@@ -121,7 +121,8 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
                         there), so every row Settings holds is still tapped; Notifications is its own screen */
                      ...["coaching", "lessons", "general", "storage", "account", "help"].map((id) => [`you:${id}`, ['[aria-label="Your profile"]', '?[data-tour="sheet-settings"]', `[data-category="${id}"]`]])];
       const seenScreens = new Set();
-      for (const [name, steps] of doors) {
+      /* DOORS=<regex> sweeps only the doors it names (DOORS=^you for Settings and its pages) */
+      for (const [name, steps] of doors.filter(([n]) => !process.env.DOORS || new RegExp(process.env.DOORS).test(n))) {
         await home();
         let ok = true;
         for (const step of steps) { const sel = step.replace(/^\?/, ""); const el = page.locator(sel).first(); if (!(await el.count())) { if (step !== sel) continue; ok = false; break; } await el.dispatchEvent("click"); await page.waitForTimeout(700); }
