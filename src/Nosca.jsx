@@ -14701,7 +14701,7 @@ function RecentCard({ l, sport, wide, poster, need, onOpen }) {
       {/* the poster is the row's, drawn at the card's width */}
       <span className="block relative w-full [&>span]:!w-full [&>span]:!h-full [&>span]:!rounded-none [&>span]:!shadow-none [&>span[data-poster-blank]]:!bg-transparent"
             style={{ aspectRatio: wide ? "16 / 9" : "4 / 3", background: "#F3EEE3" }}>
-        <Poster item={poster} sport={sport} size={wide ? 96 : 72} radius={0} />
+        <Poster item={poster} sport={sport} size={wide ? 96 : 72} radius={0} lessonId={l.id} pending={(l.media ?? l.videos ?? 0) > 0} />
       </span>
       <span className="block" style={{ padding: "10px 12px 12px" }}>
         <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{l.focus || tr("Lesson")}</span>
