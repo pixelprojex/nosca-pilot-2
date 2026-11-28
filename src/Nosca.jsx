@@ -3199,7 +3199,8 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
             {/* the day's name is a heading, the app's bold serif as every
                 section's; the pencil a small round key on its ledge, 44 to a
                 finger (it was a 14px grey glyph) */}
-            <div className="flex items-center gap-2.5 mb-3 px-1" style={{ minHeight: 34 }}>
+            {/* on the page's one left edge, where the day's card under it starts */}
+            <div className="flex items-center gap-2.5 mb-3" style={{ minHeight: 34 }}>
               <span style={{ ...TYPE.head, color: t.ink }}>
                 {isToday ? tr("Today") : (day.m === tomorrow.m && day.d === tomorrow.d) ? tr("Tomorrow") : `${DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)} ${day.d} ${day.mo.name.split(" ")[0].slice(0, 3)}`}
               </span>
@@ -11656,7 +11657,9 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
 
       {/* with no coach there is no list to head: Add a coach, below, is the first row */}
       {myConns.length > 0 && (<>
-        <Eyebrow>{kids.length ? `${profiles.find((p) => p.id === activeProfileId)?.name.split(" ")[0]}'s coaches` : "Your coaches"}</Eyebrow>
+        {/* the label stands on the card's own left edge, as the title over it
+            does (Eyebrow's own 24 in was a second inset inside the sheet's) */}
+        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{kids.length ? `${profiles.find((p) => p.id === activeProfileId)?.name.split(" ")[0]}'s coaches` : "Your coaches"}</div>
         <Card className="mb-4">
           {myConns.map((c, i) => (
             /* a coach is a person in a list, so the row carries their face
@@ -11671,7 +11674,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
 
       {mySports.length > 1 && (
         <>
-          <div className="mb-2.5 px-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Main sport")}</div>
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Main sport")}</div>
           <div className="mb-5">
             <SportGrid ids={mySports} picked={main || mySports[0]} onPick={(sp) => onSetMain && onSetMain(sp)} />
           </div>
@@ -15029,9 +15032,10 @@ function LessonTags({ lesson, cfg, className = "" }) {
   if (!stage && !extras.length && !mount && !areas.length) return null;
   const rest = [...extras, ...areas, mount ? `${tr("on")} ${mount}` : null].filter(Boolean);
   return (
-    <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 ${className}`}>
+    /* the level's pill is its own separator: a dot after it ("HI 16.4 · Chipping")
+       hung between a drawn object and a word; the words beside it keep theirs */
+    <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 ${className}`}>
       {stage && <StagePill label={stage} />}
-      {stage && rest.length > 0 && <span style={{ ...TYPE.small, color: t.faint }}>·</span>}
       {rest.length > 0 && <span style={{ ...TYPE.small, color: t.sub }}>{rest.join(" · ")}</span>}
     </div>
   );
