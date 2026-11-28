@@ -40,9 +40,10 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 /* ───────── 1. what it is: the lake at sunrise, and over it only the name, the one line and the month ───────── */
 .op{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;overflow:clip;color:var(--on-green)}
 /* the veil is deepest at the foot, where the words stand on the dark water, and thinnest over the sun */
-.op__vid{--veil-dir:0deg;--veil-a:.8;--veil-b:.4;--veil-c:.12}
-@media (min-width:900px){.op__vid{--veil-a:.76;--veil-b:.34;--veil-c:.08}}
-.op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 32px) clamp(30px,5.5vh,64px)}
+/* on a phone the words stand at the top, over the canopy, and the mist, the horses and the fence keep the lower part */
+.op__vid{--veil-dir:180deg;--veil-a:.74;--veil-b:.26;--veil-c:.46}
+@media (min-width:900px){.op__vid{--veil-dir:0deg;--veil-a:.76;--veil-b:.34;--veil-c:.08}}
+.op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-block:calc(var(--hdr-h) + 32px) clamp(30px,5.5vh,64px)}
 .op__sig{display:inline-flex;align-items:center;gap:14px;margin:0;color:var(--gold-text-on-green)}
 .op__sig .seal{--seal:50px;--seal-c:var(--gold-pin)}
 .op__sig .wordmark{font-size:12px;letter-spacing:.42em;margin-right:-.42em}
@@ -108,6 +109,12 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .sx__h{max-width:9em;font-size:var(--t-h3);line-height:.95;letter-spacing:0}
 .sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:600 clamp(46px,19vw,196px)/.88 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
 .sx__big .w{display:block}
+/* on a desk the six stand in two columns of three, so the band is about one screen tall and the course behind them is
+   enlarged half as much */
+@media (min-width:900px){
+  .sx__big{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:clamp(40px,6vw,120px);font-size:clamp(64px,8.6vw,132px)}
+  .sx__head{padding-block:clamp(96px,11vw,160px) clamp(64px,7vw,110px)}
+}
 @media (max-width:639px){.sx__w{display:none}.sx__l>span{white-space:normal}.sx__l{letter-spacing:.08em}}
 @media (min-width:900px){
   .sx__head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
@@ -146,8 +153,8 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .cl__p{margin-top:16px;max-width:30em;font:400 var(--t-lede)/1.55 var(--display);color:var(--on-green-2)}
 @media (min-width:900px){
   .cl__pic{aspect-ratio:21/8;--veil:.5}
-  .cl__in{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);padding-block:0 clamp(52px,6vw,92px)}
-  .cl__in>*{grid-column:1 / span 7}
+  .cl__in{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);padding-block:clamp(52px,6vw,92px) 0}
+  .cl__in>*{grid-column:1 / span 6}
   .cl__p{color:var(--on-green)}
 }
 

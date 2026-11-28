@@ -136,9 +136,11 @@ const GEN = {
     const credit = a.credit && typeof e.credit === 'string' ? `<p class="photo__credit">${esc(e.credit)}</p>` : '';
     const focus = a.focus || e.focus;
     const lqip = /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(e.lqip || '') ? e.lqip : '';
+    /* a portrait cut beside it (<file>-portrait.mp4) plays on a portrait screen, where cropping the landscape one enlarged it */
+    const portrait = exists(path.join(ROOT, dir, e.file.replace(/\.mp4$/, '-portrait.mp4'))) ? e.file.replace(/\.mp4$/, '-portrait.mp4') : '';
     const fig = `<figure class="vid${a.class ? ' ' + a.class : ''}" style="--ar:${w}/${h};${focus ? `--focus:${esc(focus)};` : ''}${tone ? `--tone:${tone};` : ''}${lqip ? `--lqip:url(${lqip});` : ''}"${a.attrs ? ' ' + a.attrs : ''}>` +
       /* .vid__in carries the loop's drift with the scroll: a transform on the <video> itself is painted on every frame */
-      `<span class="vid__in"><video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}" src="${dir}${e.file}"${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}></video></span></figure>`;
+      `<span class="vid__in"><video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}"${portrait ? '' : ` src="${dir}${e.file}"`}${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${portrait ? `<source media="(orientation: portrait)" src="${dir}${portrait}" type="video/mp4"><source src="${dir}${e.file}" type="video/mp4">` : ''}</video></span></figure>`;
     return credit ? `<div class="photo-wrap">${fig}${credit}</div>` : fig;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */

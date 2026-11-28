@@ -36,7 +36,12 @@
       v.addEventListener('playing', () => { v.classList.add('is-playing'); }, { once: true });
     });
     if (!glide || reduced || !('IntersectionObserver' in W)) return;
-    const play = (v) => { if (D.hidden) return; if (v.preload !== 'auto') v.preload = 'auto'; const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+    /* a phone that refuses to play without a touch (an iPhone in Low Power Mode) is asked again at the first touch,
+       click or key anywhere, for every film near the screen */
+    let armed = false;
+    const wake = () => { armed = false; vids.forEach((v) => { if (v._near && v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }); };
+    const arm = () => { if (armed) return; armed = true; ['touchend', 'click', 'keydown'].forEach((t) => D.addEventListener(t, wake, { once: true, passive: true })); };
+    const play = (v) => { if (D.hidden) return; if (v.preload !== 'auto') v.preload = 'auto'; const p = v.play(); if (p && p.catch) p.catch(arm); };
     const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; if (e.isIntersecting) play(e.target); }), { rootMargin: '200% 0px 200% 0px' });
     const far = new IntersectionObserver((ents) => ents.forEach((e) => { if (!e.isIntersecting && !e.target._near) e.target.pause(); }), { rootMargin: '300% 0px 300% 0px' });
     vids.forEach((v) => { near.observe(v); far.observe(v); });
