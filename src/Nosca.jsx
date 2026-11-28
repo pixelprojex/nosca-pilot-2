@@ -19843,10 +19843,15 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
   const field = (label, key, extra = {}) => (
     <div key={key} className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
       <div style={{ ...TYPE.caption, color: t.faint }}>{label}</div>
-      <div className="flex items-center gap-2 mt-1">
+      <div className="flex items-center gap-2 mt-1" style={{ minHeight: 26 }}>
         <input value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} aria-label={label} className="flex-1 min-w-0 outline-none"
                style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} {...extra} />
-        <MicBtn size={26} onText={(txt) => setF({ ...f, [key]: f[key] ? `${f[key]} ${txt}` : txt })} />
+        {/* a microphone a finger and an eye can find (the final hour): it was a 13px glyph in a 26 box. 40 and a 20px
+            glyph, as sign-up's fields carry it, drawn over the row's own air so no row grows — and none on a phone
+            number, a machine format speech hands back as words ("Anything you can type in words, you can say") */}
+        {!["tel", "email"].includes(extra.type) && (
+          <span className="shrink-0" style={{ margin: "-7px -8px -7px 0" }}><MicBtn size={40} onText={(txt) => setF({ ...f, [key]: f[key] ? `${f[key]} ${txt}` : txt })} /></span>
+        )}
       </div>
     </div>
   );
@@ -19927,7 +19932,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
               <div style={{ ...TYPE.caption, color: t.faint }}>{role === "coach" ? tr("About you — players see this") : tr("About you — your coach sees this")}</div>
               <textarea value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value.slice(0, 280) })} rows={3} className="w-full outline-none resize-none mt-1"
                         style={{ fontFamily: ui, fontSize: 16, lineHeight: 1.5, color: t.ink, background: "transparent" }} placeholder={tr("A line about you")} />
-              <div className="flex justify-end"><MicBtn size={28} onText={(txt) => setF({ ...f, bio: (f.bio ? `${f.bio} ${txt}` : txt).slice(0, 280) })} /></div>
+              <div className="flex justify-end" style={{ margin: "-4px -8px -8px 0" }}><MicBtn size={40} onText={(txt) => setF({ ...f, bio: (f.bio ? `${f.bio} ${txt}` : txt).slice(0, 280) })} /></div>
             </div>
           </Card>
           {err && <p className="px-2 mb-4" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
@@ -20319,7 +20324,7 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
                 {k === "Bio" ? (<textarea value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} rows={3} className="w-full outline-none resize-none mt-1" style={{ fontFamily: ui, fontSize: 15.5, lineHeight: 1.5, color: t.ink, background: "transparent" }} />)
                             : (<input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} aria-label={tr(k)} className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />)}
                 <div className={k === "Bio" ? "flex justify-end" : ""}>
-                  <MicBtn size={26} onText={(txt) => setF({ ...f, [k]: f[k] ? `${f[k]} ${txt}` : txt })} />
+                  <span className="shrink-0 inline-flex" style={{ margin: "-7px -8px -7px 0" }}><MicBtn size={40} onText={(txt) => setF({ ...f, [k]: f[k] ? `${f[k]} ${txt}` : txt })} /></span>
                 </div>
               </div>
             </div>
