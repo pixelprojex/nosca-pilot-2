@@ -7,7 +7,7 @@ picture near the weight the site budgets for it: the dark screens (a clip) carry
 need, the opening (its rings grew on 23 November) a step under it, Partners' screens the lower one they were first
 shot at."""
 import os, sys
-from PIL import Image
+from PIL import Image, ImageFilter
 
 DARK, SPLASH, LIGHT, PARTNERS = 94, 91, 86, 80
 BAR, PAPER = 54 * 3, (0xFF, 0xFF, 0xFF)   # the status bar at 3x, in the app's own ground (its theme-color, #FFFFFF)
@@ -41,6 +41,10 @@ STILLS = [
   + [(f"coach-log-{s}", f"coach-log-{s}", LIGHT) for s in SPORTS[1:]] \
   + [(f"splash-{s}", f"splash-{s}", SPLASH) for s in SPORTS]
 
+# the feed is full-bleed in the app: on these the strip under the status bar is never left in the paper, it is the
+# picture just below the header row turned over, blurred and darkened a little (the website draws the clock in white)
+FULL_BLEED = {"player-feed", "player-feed-tennis", "junior-home", "product-feed", "product-junior-home", "coach-import-feed"}
+
 # taken only when their shot is there: the import's opening page waits for feat/import-launch's redesign
 # (shoot.cjs … import-start, then this with the name)
 OPTIONAL = [("coach-import-start", "coach-import-start", LIGHT)]
@@ -61,6 +65,10 @@ def main():
         if im.size != (1170, 2532 - BAR): raise SystemExit(f"{src}.png is {im.size[0]} x {im.size[1]}, not 1170 x {2532 - BAR} (shot at 3x, under the bar?)")
         whole = Image.new("RGB", (1170, 2532), PAPER)
         whole.paste(im, (0, BAR))
+        if src in FULL_BLEED:
+            piece = im.crop((0, 300, 1170, 300 + BAR)).transpose(Image.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(21))
+            shade = Image.linear_gradient("L").resize(piece.size).transpose(Image.FLIP_TOP_BOTTOM).point(lambda v: int(v * 0.32))
+            whole.paste(Image.composite(Image.new("RGB", piece.size, (0, 0, 0)), piece, shade), (0, 0))
         im = whole
         p = os.path.join(out, name + ".webp")
         im.resize((780, 1688), Image.LANCZOS).save(p, "WEBP", quality=q, method=6)
