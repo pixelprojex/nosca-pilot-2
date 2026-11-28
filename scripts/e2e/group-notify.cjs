@@ -196,6 +196,7 @@ const { check, results, summary } = M.checker("group-notify");
     const toSettings = async (page) => {
       await tap(page, '[data-tour="profile-pill"], [aria-label="Your profile"]', 900);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 1000);
+      await M.toSetting(page, "settings-calendar");
     };
     const icsOf = async (page) => {
       const row = page.locator('[data-tour="settings-calendar"]');

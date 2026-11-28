@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-IE" class="no-js" data-world="{{world}}" data-page="{{page}}" data-top="{{header}}">
+<html lang="en-IE" class="no-js{{engineClass}}" data-world="{{world}}" data-page="{{page}}" data-top="{{header}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,7 +13,7 @@
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/NoscaSerif-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/InstrumentSans-Var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/InstrumentSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
 {{preloadImage}}
@@ -22,20 +22,18 @@
 <link rel="stylesheet" href="css/site.css">
 {{pageCss}}
 <script>
-/* Motion is only promised here; site.js confirms it. If the scripts fail, the finished page shows.
-   Every device keeps its own scroll, untouched: nothing is pinned and nothing is tied to the scroll. Every piece
-   plays ONCE, on its own clock, as it arrives (html.glide), so nothing shakes, nothing is skipped by a flick, and
-   nothing moves on after the scroll has stopped. Under Reduce Motion the page is the finished column. */
+/* Motion is allowed here (html.glide) and nothing on the page waits for a script to be seen: every piece stands in its
+   place from the first paint. What moves with the scroll, the browser moves itself (scroll-driven animation, site.css
+   15b); the opening has its own entrance as the page loads; live.js only plays the loops, glides a link to its part
+   and keeps the phones' clocks. Every device keeps its own scroll, untouched: nothing is pinned and no script runs on
+   the scroll. Under Reduce Motion the page is still. */
 (function (d, w) {
   var c = d.documentElement.classList; c.replace('no-js', 'js');
-  var ok = w.matchMedia && !w.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in w;
-  w.__siteOff = function () { c.toggle('glide', false); c.add('motion-off'); };
-  if (ok) { c.add('glide'); w.__siteFail = setTimeout(w.__siteOff, 6000); }
+  if (w.matchMedia && !w.matchMedia('(prefers-reduced-motion: reduce)').matches) c.add('glide');
+  w.__siteOff = function () { /* nothing waits on the script, so a script that fails changes nothing on the page */ };
 })(document, window);
 </script>
-<script defer src="vendor/gsap.min.js" onerror="__siteOff()"></script>
-<script defer src="vendor/SplitText.min.js" onerror="__siteOff()"></script>
-<script defer src="js/site.js" onerror="__siteOff()"></script>
+{{engine}}
 {{pageJs}}
 </head>
 <body>

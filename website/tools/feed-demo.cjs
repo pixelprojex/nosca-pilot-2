@@ -5,11 +5,11 @@
 
    It builds the app against the mocked Supabase (unless --dist names a build: see lib.cjs), seeds Cian Murphy's
    lessons with real coaching clips and photographs (fixtures/: a full swing, a chip, a putt; a forehand for tennis, a
-   rider over a pole for equestrian), signs in as Cian on a 390 x 844 phone with the iPhone's safe areas, and films the
+   rider over a pole for equestrian), signs in as Cian on a 390 x 844 phone (the app under the status bar), and films the
    screen through the DevTools screencast while real touch gestures play the app's own feed: the lesson on screen
    plays, ½× slows it, the star fills, a swipe across the picture goes to the lesson's next file (a photo, then the
    chip), a swipe up goes to the next lesson, the sound is tried, and a swipe back down ends where it began, so the
-   film loops. It writes website/assets/feed-demo.mp4 (H.264, about 19 s, under 3 MB) and feed-demo-poster.webp.
+   film loops; paced as a person scrolls, never evenly. It writes website/assets/feed-demo.mp4 (H.264, about 20 s, under 3 MB) and feed-demo-poster.webp.
    Run it again after the app changes: the website's "Every lesson, kept." plays whatever it makes.
    Needs Playwright (PLAYWRIGHT_MODULE, else the global one) and ffmpeg. */
 const path = require("path"), fs = require("fs"), os = require("os");
@@ -23,14 +23,19 @@ const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf("--" + k); return i > -1 && argv[i + 1] ? argv[i + 1] : d; };
 const SPORT = opt("sport", "golf"), PORT = +opt("port", "5851"), OUT = path.resolve(opt("out", path.join(ROOT, "website", "assets")));
 const FRAMES = path.resolve(opt("frames", path.join(os.tmpdir(), "nosca-feed-demo")));
-const W = 390, H = 844, SCALE = +opt("scale", "1.5");
+/* the phone's screen, 390 x 844; the app in the 790 under its status bar (lib.cjs, BAR), the bar laid above every
+   frame blank in the app's own ground, where the website draws the visitor's own time over the film as HTML */
+const W = 390, H = 844 - L.BAR, SCALE = +opt("scale", "1.5");
 
 /* each sport's three newest lessons and what the coach filmed at them, newest first: [kind, fixture] */
 const PLAN = {
   golf: [
     { focus: "Full swing", notes: "Tempo held all the way to the top. Feel the left side lead the way down.", files: [["video", "swing"], ["photo", "swing"], ["video", "chip"]] },
-    { focus: "Chipping · Putting", notes: "Let the putter swing; never hit at it. Pace first, then line.", files: [["video", "putt"], ["photo", "putt"], ["video", "chip"]] },
+    { focus: "Chipping · Putting", notes: "Pace first, then line. Let the stroke swing through.", files: [["video", "putt"], ["photo", "putt"], ["video", "chip"]] },
     { focus: "Short game", notes: "Land it on the towel and let it run.", files: [["photo", "chip"], ["video", "chip"]] },
+    { focus: "Putting", notes: "Eyes over the ball, and hold the finish.", files: [["video", "putt"], ["photo", "putt"]] },
+    { focus: "Pitching", notes: "One swing length per club inside 100 yards.", files: [["video", "chip"], ["photo", "chip"]] },
+    { focus: "Full swing", notes: "Setup first: grip, posture, ball position.", files: [["video", "swing"]] },
   ],
   tennis: [
     { focus: "Forehand", notes: "Earlier preparation and a full finish over the shoulder.", files: [["video", "forehand"], ["photo", "forehand"]] },
@@ -74,7 +79,7 @@ async function main() {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-IE", timezoneId: "Europe/Dublin" });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
-  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, bottom: 34, left: 0, right: 0 } });
   await page.clock.setFixedTime(new Date(D.FIXED));
   await M.attach(page, db);
   /* the coach's files: registered after the mock's own route, so it is asked first */
@@ -109,7 +114,7 @@ async function main() {
   /* a thumb across the picture (clear of the glass panel and its strip, which would take the touch as a scrub), as real touch events: the app's own scroll-snap and momentum take it from there
      (the DevTools' synthetic scroll gesture lands on the picture's pause button and moves nothing) */
   const swipe = async (dx, dy, ms = 180) => {
-    const x0 = dx ? W * 0.74 : W * 0.5, y0 = dy ? H * 0.56 : H * 0.36, n = 14, ease = (k) => 0.35 * k + 0.65 * k * k;   /* a flick: the thumb gathers speed and lifts while moving, so the snap carries on to the next */
+    const x0 = dx < 0 ? W * 0.74 : dx > 0 ? W * 0.2 : W * 0.5, y0 = dy ? H * 0.56 : H * 0.36, n = 14, ease = (k) => 0.35 * k + 0.65 * k * k;   /* a flick: the thumb gathers speed and lifts while moving, so the snap carries on to the next */
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
     for (let i = 1; i <= n; i++) { const k = ease(i / n); await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + dx * k, y: y0 + dy * k }] }); await page.waitForTimeout(ms / n); }
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -133,17 +138,28 @@ async function main() {
     return `lesson ${i + 1}, file ${rail ? Math.round(rail.scrollLeft / rail.clientWidth) + 1 : 1}`;
   }).then((w) => console.log(`  ${label}: ${w}`));
 
-  await hold(1.3);
-  await tapIn(0, 'button[aria-label="Slow motion"]'); await hold(1.4);           /* half speed */
-  await tapIn(0, '[data-tour="feed-star"]'); await hold(1.0);                   /* starred */
-  await swipe(-220, 0); await hold(1.4); await where("the lesson's photo");
-  await swipe(-220, 0); await hold(1.4); await where("its second clip");
-  await swipe(0, -455); await hold(1.3); await where("the next lesson");
-  await tapIn(1, 'button[aria-label="Sound"]'); await hold(0.8);                /* the sound tried */
-  await tapIn(1, 'button[aria-label="Mute"]'); await hold(0.5);
-  await swipe(-220, 0); await hold(1.3); await where("its photo");
-  await swipe(0, -455); await hold(1.3); await where("the third lesson");
-  await swipe(-220, 0); await hold(1.6); await where("its clip");
+  /* A PERSON'S PACE, not a machine's: already moving from the first frame (a peek at the photo and back), a quick
+     pass over two lessons, a long watch on one (slowed, then starred), a look at another's photo, and a fling back up
+     to the top, so the film ends where it began and loops. Flicks are short and fast; the holds vary. */
+  const flickUp = (ms) => swipe(0, -455, ms), flickDown = async (ms) => {
+    const x0 = W * 0.5, y0 = H * 0.3, n = 10, ease = (k) => 0.35 * k + 0.65 * k * k;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
+    for (let i = 1; i <= n; i++) { const k = ease(i / n); await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0, y: y0 + 470 * k }] }); await page.waitForTimeout(ms / n); }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await hold(0.25);
+  await swipe(-220, 0, 140); await hold(0.85); await where("a peek at the photo");
+  await swipe(220, 0, 150); await hold(0.6); await where("back to the clip");
+  await flickUp(130); await hold(0.55); await where("a quick pass");
+  await flickUp(130); await hold(0.6); await where("and another");
+  await flickUp(200); await hold(1.0); await where("a lesson to watch");
+  await tapIn(3, 'button[aria-label="Slow motion"]'); await hold(1.7);           /* watched at half speed */
+  await tapIn(3, '[data-tour="feed-star"]'); await hold(1.9);                   /* starred */
+  await flickUp(170); await hold(1.3); await where("the next");
+  await swipe(-220, 0, 170); await hold(1.6); await where("its photo");
+  await flickUp(160); await hold(1.1); await where("the last");
+  for (let i = 0; i < 7; i++) { await flickDown(110); await hold(0.16); }   /* one more than the lessons, so it is surely back at the first */
+  await hold(0.9); await where("back at the top");
 
   await cdp.send("Page.stopScreencast");
   await page.waitForTimeout(300);
@@ -156,7 +172,9 @@ async function main() {
   fs.writeFileSync(list, frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1] || f).t - f.t) || 1 / 30).toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].file}'\n`);
   fs.mkdirSync(OUT, { recursive: true });
   const mp4 = path.join(OUT, "feed-demo.mp4"), poster = path.join(OUT, "feed-demo-poster.webp");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", "fps=30,scale=600:1298:flags=lanczos,format=yuv420p",
+  /* the bar above the app, blank in the app's own ground (#FFFFFF, its theme-color), then the phone's whole screen at 600 x 1298 */
+  const bar = Math.round(L.BAR * SCALE);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=30,pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,scale=600:1298:flags=lanczos,format=yuv420p`,
     "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-maxrate", "1500k", "-bufsize", "3000k", "-profile:v", "high", "-g", "60", "-movflags", "+faststart", mp4], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", "select=eq(n\\,0)", "-frames:v", "1", "-c:v", "libwebp", "-quality", "70", poster], { stdio: "inherit" });
   const secs = (frames[frames.length - 1].t - frames[0].t).toFixed(1);

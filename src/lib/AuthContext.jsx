@@ -50,9 +50,20 @@ export function AuthProvider({ children }) {
     setLoadingProfile(true);
     setNeedsProfile(false);
     setLoadError(null);
+    /* a slow network does not hold the app back: once the read has taken
+       a moment, the copy from the last good read opens it (as a network
+       failure always has) and the fresh row replaces it when it comes —
+       the data's own kept copy follows the same rule (useNoscaData) */
+    const early = readCached(userId);
+    let answered = false;
+    const tm = early ? setTimeout(() => {
+      if (answered || loadedFor.current !== userId) return;
+      setProfile(early); setLoadingProfile(false);
+    }, 1200) : null;
     try {
       const { data, error } = await supabase
         .from("profiles").select("*").eq("id", userId).maybeSingle();
+      answered = true; if (tm) clearTimeout(tm);
 
       if (error) {
         /* no network, and a copy from the last good read: open on it */
@@ -81,6 +92,7 @@ export function AuthProvider({ children }) {
         writeCached(userId, data);
       }
     } catch (e) {
+      answered = true; if (tm) clearTimeout(tm);
       const cached = isNetDown(e && e.message) ? readCached(userId) : null;
       if (cached) { setLoadError(null); setProfile(cached); setLoadingProfile(false); return; }
       loadedFor.current = null;

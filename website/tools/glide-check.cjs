@@ -1,0 +1,291 @@
+/* The website, in the only mode it has (html.glide), at a phone and at a desk:
+   - the class and no scroll library loaded; nothing pinned or fixed but the header; nothing left waiting after a slow
+     read, after a flick, and after a jump; every loop on the screen playing when it is seen; nothing whose transform changes for 2 s after a stop; the page's length;
+     the header's anchors; the old pages' addresses; console clean, no sideways scroll;
+   - AN IPHONE'S MOMENTUM SCROLL (index and features): IntersectionObserver callbacks and requestAnimationFrame held
+     from the first frame of each fling until it has stopped, then let go, as iOS Safari may hold them. Nothing may
+     change when they are let go (a piece that waited on a script would jump into the frame then: what the founder saw
+     on his phone, 28 Nov); every piece of content wholly on the screen, mid-fling and at the stop, is fully opaque and
+     exactly where it stands on the same page with motion off; and nothing shifts while the pictures load late;
+   - A STATEMENT THAT LIGHTS AS IT PASSES (data-light): every word on the screen reads 3:1 or more on its ground,
+     dim or lit, mid-fling and at the stop, and stands in its place;
+   - THE PHONES' CLOCKS: every phone's status bar reads the visitor's own time, the same in each, in the iPhone's form
+     for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script.
+   Usage: node website/tools/glide-check.cjs <base> <outDir>   (WIDTHS=320,390,1440; the default is 390 and 1440)
+   Playwright as the e2e suites take it: PLAYWRIGHT_MODULE, else the global one. */
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
+const fs = require("fs");
+const [base, out] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+let pass = 0, fail = 0;
+const check = (n, ok, d = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"}  ${n}${ok ? "" : "  — " + d}`); };
+const WAITING = `(() => {
+  const vh = innerHeight, bad = [];
+  const sel = '[data-reveal],[data-reveal-group]>*,[data-rise],[data-ink],[data-lit],.g-wait,[data-rule],[data-stripes] path,[data-pins] path,[data-draw] path';
+  for (const el of document.querySelectorAll(sel)) {
+    const r = el.getBoundingClientRect(); if (r.width === 0 || r.height === 0) continue;
+    if (r.bottom < 0 || r.top > vh * 0.86) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    let o = 1, e = el; while (e && e !== document.documentElement) { o *= parseFloat(getComputedStyle(e).opacity); e = e.parentElement; }
+    const dash = el.tagName === 'path' ? parseFloat(cs.strokeDashoffset) || 0 : 0;
+    const tf = cs.transform; const sx = tf && tf.startsWith('matrix(') ? parseFloat(tf.slice(7)) : 1;
+    if (o < 0.95 || dash > 0.02 || (el.matches('[data-rule]') && sx < 0.98)) bad.push(el.tagName + '.' + String(el.className.baseVal !== undefined ? el.className.baseVal : el.className).split(' ')[0] + ' o=' + o.toFixed(2) + (dash ? ' dash=' + dash.toFixed(2) : '') + ' @' + Math.round(r.top));
+  }
+  for (const w of document.querySelectorAll('.split-word, .split-line, .ink-fill')) {
+    const r = w.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh * 0.86 || !r.width) continue;
+    bad.push('split "' + w.textContent.slice(0, 24) + '" @' + Math.round(r.top));
+  }
+  return bad;
+})()`;
+/* every element's transform, as the compositor would draw it (the transform and the individual properties) */
+const MOVES = `(() => { const m = {}; let i = 0;
+  for (const el of document.querySelectorAll('body *')) { i++;
+    const cs = getComputedStyle(el); if (cs.display === 'none') continue;
+    const k = cs.transform + '|' + cs.translate + '|' + cs.scale + '|' + cs.rotate;
+    if (k !== 'none|none|none|none') m[i + ':' + el.tagName + '.' + String(el.className.baseVal !== undefined ? el.className.baseVal : el.className).split(' ')[0]] = k; }
+  return m; })()`;
+/* ── an iPhone's momentum scroll: the callbacks held through each fling, let go at its stop ── */
+const SIZES = { 320: [320, 640], 390: [390, 844], 1440: [1440, 900] };
+const HOLD = () => {
+  const W = window; W.__held = false;
+  const rafQ = [], realRaf = W.requestAnimationFrame.bind(W);
+  W.__realRaf = realRaf;
+  W.requestAnimationFrame = function (cb) { if (W.__held) { rafQ.push(cb); return 1e9 + rafQ.length; } return realRaf(cb); };
+  const RealIO = W.IntersectionObserver, held = [];
+  if (RealIO) {
+    const IO = function (cb, opts) { const io = new RealIO((entries) => { if (W.__held) held.push(() => cb(entries, io)); else cb(entries, io); }, opts); return io; };
+    IO.prototype = RealIO.prototype; W.IntersectionObserver = IO;
+  }
+  W.__hold = () => { W.__held = true; };
+  W.__let = () => { W.__held = false; held.splice(0).forEach((f) => { try { f(); } catch (e) { console.error(e); } }); rafQ.splice(0).forEach((cb) => realRaf(cb)); };
+  W.__cls = 0;
+  try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) W.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true }); } catch (e) { /* none */ }
+};
+/* every piece that can be seen, keyed once, with its box and the opacity it is drawn at */
+const SAMPLE = () => {
+  const H = innerHeight, out = {};
+  const SEL = 'main h1, main h2, main h3, main h4, main p:not([data-light]), main [data-light] .w, main li, main dt, main dd, main blockquote, main figcaption, main img, main video, main .phone, main .key, main .bcard, main .ln>span, main .seal, main [class*="__fig"], main [class*="__name"], footer a, footer p';
+  let n = window.__n || 0;
+  for (const el of document.querySelectorAll(SEL)) {
+    if (el.__k === undefined) el.__k = n++;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+    if (r.bottom < -40 || r.top > H + 40) continue;
+    let o = 1, p = el; while (p && p.nodeType === 1) { const cs = getComputedStyle(p); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; p = p.parentElement; }
+    const forever = el.getAnimations ? el.getAnimations().some((a) => a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity) : false;
+    /* what moves with the scroll by design, all the way across the screen or as its own picture turns: a loop or a
+       photograph behind a part, a phone (it rises as it passes), a printed card (it turns over as it comes up) */
+    const drift = !!(el.closest('.bgv') || el.closest('.phone') || el.closest('.bcard') || el.matches('.plx img, .plx picture img, .sx__pic video, .plx video'));
+    /* a word that lights as it passes (data-light): its contrast on its ground, its own colour at the opacity it is drawn at */
+    let lit = null;
+    if (el.closest('[data-light]')) {
+      const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+      const rgb = (str) => (str.match(/[\d.]+/g) || []).map(Number);
+      const Lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      let g = el.parentElement, bg = null; while (g && g !== document.documentElement) { const c = rgb(getComputedStyle(g).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) { bg = c; break; } g = g.parentElement; }
+      const fg = rgb(getComputedStyle(el).color);
+      if (bg) { let op = 1, q = el; while (q && q.nodeType === 1) { op *= +getComputedStyle(q).opacity; q = q.parentElement; } const mix = fg.slice(0, 3).map((v, i) => op * v + (1 - op) * bg[i]); const a = Lum(mix), b2 = Lum(bg); lit = (Math.max(a, b2) + 0.05) / (Math.min(a, b2) + 0.05); }
+    }
+    const deco = !!el.closest('[aria-hidden="true"]');
+    out[el.__k] = { t: Math.round(r.top * 10) / 10, l: Math.round(r.left * 10) / 10, w: Math.round(r.width), h: Math.round(r.height), o: Math.round(o * 1000) / 1000,
+      forever, drift, deco, lit: lit === null ? null : Math.round(lit * 100) / 100, name: (el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').split(' ')[0] + ' "' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 24) + '"') };
+  }
+  window.__n = n; return { H, y: scrollY, s: out };
+};
+
+const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
+  const cs = getComputedStyle(el); if (!/^(fixed|sticky)$/.test(cs.position) || cs.display === 'none' || cs.visibility === 'hidden') return false;
+  const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
+  return !el.closest('.hdr');   /* the header, and the menu it opens (a <details>, opened by a tap) */
+}).map((el) => el.tagName + '.' + el.className + ' ' + getComputedStyle(el).position))()`;
+(async () => {
+  const b = await chromium.launch();
+  /* WIDTHS=320,390,1440 runs those; the default is a phone and a desk */
+  for (const [w, h] of (process.env.WIDTHS ? process.env.WIDTHS.split(',').map(Number).map((x) => [x, x < 500 ? 844 : 900]) : [[390, 844], [1440, 900]])) {
+    const tag = w < 500 ? (w === 390 ? 'phone' : 'phone' + w) : (w === 1440 ? 'desk' : 'desk' + w);
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 500, hasTouch: w < 500 });
+    const page = await ctx.newPage(); const errs = [];
+    page.on("pageerror", (e) => errs.push(String(e.message || e)));
+    page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errs.push(m.type() + ": " + m.text()); });
+    await page.goto(`${base}/index.html`, { waitUntil: "load" }); await page.waitForTimeout(1600);
+    const st = await page.evaluate(() => ({ cls: document.documentElement.className, st: typeof window.ScrollTrigger, lenis: typeof window.Lenis, scripts: [...document.scripts].map((s) => s.src.replace(/^.*\//, '')).filter(Boolean) }));
+    check(`${tag}: one mode, html.glide (no html.motion); ScrollTrigger and Lenis not loaded`, /\bglide\b/.test(st.cls) && !/\bmotion\b/.test(st.cls) && st.st === 'undefined' && st.lenis === 'undefined', JSON.stringify(st));
+    const H = await page.evaluate(() => document.documentElement.scrollHeight);
+    /* the founder asked for more on the one page (the sports from the air, the name, the why): at most 12 */
+    if (w < 500) check(`${tag}: a short page (${(H / h).toFixed(1)} screens, at most 12)`, H / h <= 12.2, H + 'px');
+    const pinned = await page.evaluate(PINNED);
+    check(`${tag}: nothing fixed or sticky but the header`, !pinned.length, pinned.slice(0, 4).join(' | '));
+    let slowBad = [], stillLoops = [], seenLoops = 0;
+    for (let y = 0; y < H; y += Math.round(h * 0.83)) {
+      await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(1700);
+      const bad = await page.evaluate(WAITING); if (bad.length) slowBad.push(`y${y}: ${bad.slice(0, 3).join(", ")}`);
+      /* every loop on the screen is playing (moving, never its poster) when it is seen */
+      const loops = await page.evaluate(async () => {
+        const vs = [...document.querySelectorAll('video[data-video]')].filter((v) => { const r = v.getBoundingClientRect(); return r.bottom > 40 && r.top < innerHeight - 40 && r.width > 0; });
+        const t0 = vs.map((v) => v.currentTime); await new Promise((r) => setTimeout(r, 400));
+        return vs.map((v, i) => ({ src: (v.currentSrc || '').split('/').pop(), playing: !v.paused && v.readyState >= 2 && v.currentTime !== t0[i] }));
+      });
+      seenLoops += loops.length; loops.filter((l) => !l.playing).forEach((l) => stillLoops.push(`y${y}: ${l.src}`));
+    }
+    check(`${tag}: a slow read leaves nothing waiting on any screen`, !slowBad.length, slowBad.slice(0, 4).join(" | "));
+    check(`${tag}: every loop on the screen is playing when it is seen (${seenLoops} seen)`, !stillLoops.length && seenLoops > 0, stillLoops.slice(0, 4).join(" | "));
+    /* a flick: three screens in one go, then the thumb stops; the arrivals play out, and then nothing moves for 2 s */
+    const pinnedAfter = await page.evaluate(PINNED);
+    check(`${tag}: still nothing fixed or sticky but the header, after a read`, !pinnedAfter.length, pinnedAfter.slice(0, 4).join(' | '));
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(400);
+    let flickBad = [], still = [];
+    for (let y = 0; y < H; y += Math.round(h * 3.1)) {
+      await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(1900);
+      const bad = await page.evaluate(WAITING); if (bad.length) flickBad.push(`y${y}: ${bad.slice(0, 3).join(", ")}`);
+      const a = await page.evaluate(MOVES); await page.waitForTimeout(2000); const z = await page.evaluate(MOVES);
+      const moved = Object.keys({ ...a, ...z }).filter((k) => a[k] !== z[k]);
+      if (moved.length) still.push(`y${y}: ${moved.slice(0, 3).map((k) => k + ' ' + (a[k] || '-') + ' → ' + (z[k] || '-')).join(', ')}`);
+    }
+    check(`${tag}: after each flick the screen is whole once the scroll stops`, !flickBad.length, flickBad.slice(0, 4).join(" | "));
+    check(`${tag}: once the arrivals have played, no transform changes for 2 s after a stop`, !still.length, still.slice(0, 3).join(" | "));
+    /* a jump to the foot (the footer's link to the top, the header's anchors) */
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(1800);
+    const footBad = await page.evaluate(WAITING);
+    check(`${tag}: a jump to the foot lands on a finished screen`, !footBad.length, footBad.slice(0, 3).join(', '));
+    /* Open Nosca stands in the header at every width */
+    const key = await page.evaluate(() => { const k = document.querySelector('.hdr__key'); if (!k) return null; const r = k.getBoundingClientRect(), cs = getComputedStyle(k); return { w: Math.round(r.width), vis: cs.display !== 'none' && cs.visibility !== 'hidden' && r.right <= innerWidth + 1 && r.left >= -1 }; });
+    check(`${tag}: Open Nosca stands in the header`, !!(key && key.vis && key.w > 40), JSON.stringify(key));
+    /* every part of the page from the header, straight there: the header's words on a desk, its menu under 1100 (and the
+       menu closes behind the link). The WhatsApp import is on Features alone, so nothing on the home page names it */
+    for (const part of ['coach', 'feed', 'sports', 'story']) {
+      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(350);
+      const words = await page.evaluate(() => getComputedStyle(document.querySelector('.hdr__nav')).display !== 'none');
+      if (words) await page.click(`.hdr__nav a[href="#${part}"]`);
+      else { await page.click('.hdr__menu'); await page.waitForTimeout(500); await page.click(`.menu a[href="#${part}"]`); }
+      await page.waitForTimeout(1700);
+      const r = await page.evaluate((i) => { const el = document.getElementById(i); const hd = document.querySelector('.hdr').offsetHeight; const d = document.querySelector('.hdr__more'); return { top: Math.round(el.getBoundingClientRect().top), hd, menuOpen: !!(d && d.open) }; }, part);
+      check(`${tag}: the header's ${part} (${words ? 'a word in the header' : 'the menu'}) lands its part under the header`, Math.abs(r.top - r.hd) <= 3 && !r.menuOpen, JSON.stringify(r));
+    }
+    const named = await page.evaluate(() => [...document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import')].length + (/whatsapp/i.test(document.querySelector('main').textContent) ? 1 : 0));
+    check(`${tag}: the home page names no import (Features carries it)`, named === 0, 'found ' + named);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    check(`${tag}: console clean, no sideways scroll`, !errs.length && wide <= 1, errs.slice(0, 3).join(" | ") + " · wide " + wide);
+    await page.screenshot({ path: `${out}/${tag}-pilot.png` });
+    await ctx.close();
+  }
+  /* ── an iPhone's momentum scroll, on both pages: IntersectionObserver and requestAnimationFrame held through each
+     fling of about a screen and let go only at its stop. Every picture and loop is held back a second, so a box that
+     is not reserved shows as a shift. Each piece's own place is read off the same page with motion off. */
+  const WIDTHS_N = process.env.WIDTHS ? process.env.WIDTHS.split(',').map(Number) : [390, 1440];
+  for (const pageName of ['index.html', 'features.html']) for (const wv of WIDTHS_N) {
+    const [w, h] = SIZES[wv] || [wv, wv < 500 ? 844 : 900];
+    const tag = `${pageName.replace('.html', '')} ${w}, iPhone's scroll`;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800 });
+    const page = await ctx.newPage();
+    await page.addInitScript(HOLD);
+    await page.route(/\.(webp|avif|jpg|png|mp4)(\?|$)/, async (route) => { await new Promise((r) => setTimeout(r, 1000)); route.continue(); });
+    const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(`${base}/${pageName}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(5500);   /* the opening's own entrance, which plays as the page loads, is over */
+    const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const rctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800, reducedMotion: 'reduce' });
+    const ref = await rctx.newPage();
+    await ref.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await ref.waitForTimeout(800);
+    const A = [], B = [];
+    let y = 0, flings = 0;
+    while (y < total - 2 && flings < 40) {
+      const to = Math.min(total, y + Math.round(h * 1.05)), steps = 12;
+      await page.evaluate(() => window.__hold());
+      let mid = null;
+      for (let i = 1; i <= steps; i++) {
+        const k = i / steps, e = 1 - Math.pow(1 - k, 2.4);     /* a fling: fast, then easing to the stop */
+        await page.evaluate((yy) => window.scrollTo(0, yy), Math.round(y + (to - y) * e));
+        await page.waitForTimeout(34);
+        if (i === Math.round(steps / 2)) mid = await page.evaluate(SAMPLE);
+      }
+      await page.waitForTimeout(120);
+      const s1 = await page.evaluate(SAMPLE);                       /* the stop, the callbacks still held */
+      await ref.evaluate((yy) => window.scrollTo(0, yy), s1.y); await ref.waitForTimeout(60);
+      const fin = await ref.evaluate(SAMPLE);                       /* where each piece stands, motion off */
+      await page.evaluate(() => window.__let());
+      await page.waitForTimeout(1500);
+      const s2 = await page.evaluate(SAMPLE);                       /* 1.5 s after they were let go */
+      for (const k of Object.keys(s1.s)) {
+        const a = s1.s[k], c = s2.s[k]; if (!c || a.forever) continue;
+        if (Math.abs(a.t - c.t) > 1 || Math.abs(a.l - c.l) > 1 || Math.abs(a.o - c.o) > 0.02) A.push(`y${s1.y}: ${a.name} ${a.o}→${c.o} @${a.t}→${c.t}`);
+      }
+      for (const k of Object.keys(s2.s)) if (!s1.s[k] && !s2.s[k].forever && s2.s[k].t > -1 && s2.s[k].t < s2.H) A.push(`y${s2.y}: ${s2.s[k].name} appeared after the stop`);
+      for (const [label, smp] of [['stop', s1], ['mid', mid]]) {
+        if (!smp) continue;
+        for (const k of Object.keys(smp.s)) {
+          const a = smp.s[k]; if (a.forever || a.drift || a.deco) continue;
+          if (a.t < 0 || a.t + a.h > smp.H) continue;
+          if (a.lit !== null) { if (a.lit < 3) B.push(`${label} y${smp.y}: ${a.name} lit word at ${a.lit}:1, under 3:1 @${a.t}`); }
+          else if (a.o < 0.99) B.push(`${label} y${smp.y}: ${a.name} at opacity ${a.o} @${a.t}`);
+          if (label === 'stop') { const f = fin.s[k]; if (f && (Math.abs(f.t - a.t) > 1 || Math.abs(f.l - a.l) > 1)) B.push(`stop y${smp.y}: ${a.name} ${Math.round(a.t - f.t)}px off its place @${a.t}`); }
+        }
+      }
+      y = s1.y; flings++;
+      if (to >= total) break;
+    }
+    const cls = await page.evaluate(() => window.__cls);
+    check(`${tag}: nothing changes when the held callbacks are let go at the stop (${flings} flings${A.length ? ', ' + A.length + ' pieces moved or appeared' : ''})`, !A.length, A.slice(0, 5).join(' | '));
+    check(`${tag}: every piece wholly on the screen is whole and in its place, mid-fling and at the stop${B.length ? ' (' + B.length + ' not)' : ''}`, !B.length, B.slice(0, 5).join(' | '));
+    check(`${tag}: nothing shifts while the pictures load a second late (layout shift ${cls.toFixed(4)})`, cls < 0.001);
+    check(`${tag}: no script errors`, !errs.length, errs.slice(0, 2).join(' | '));
+    await ctx.close(); await rctx.close();
+  }
+
+  /* ── the phones' clocks: the visitor's own time in every phone, in the iPhone's form for the locale; 9:41 with no
+     script. The clock stands at 14:07 on 28 November. */
+  for (const [locale, want] of [['en-US', '2:07'], ['en-GB', '14:07']]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date(2026, 10, 28, 14, 7, 30));
+    for (const pageName of ['index.html', 'features.html']) {
+      await page.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await page.waitForTimeout(600);
+      const t = await page.evaluate(() => [...document.querySelectorAll('[data-clock]')].map((e) => e.textContent));
+      const same = t.length > 1 && t.every((x) => x === t[0]);
+      check(`${pageName} ${locale}: every phone (${t.length}) shows the same live time, ${want}, not 9:41`, same && t[0] === want && t[0] !== '9:41', JSON.stringify([...new Set(t)]));
+    }
+    await ctx.close();
+  }
+  /* ── and in every phone it can be seen: each phone brought into view at 390 and 1440 carries its clock, at full
+     strength, drawn over its screen (hit-tested with the clock's own pointer events on), never 9:41 */
+  for (const w of [390, 1440]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: w >= 1000 ? 900 : 844 }, isMobile: w < 800, hasTouch: w < 800 });
+    const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date(2026, 10, 28, 14, 7, 30));   /* one minute for the whole walk, or a phone read at 7:59 differs from one read at 7:58 */
+    for (const pageName of ['index.html', 'features.html']) {
+      await page.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await page.waitForTimeout(700);
+      const n = await page.evaluate(() => document.querySelectorAll('.phone').length); const seen = [];
+      for (let i = 0; i < n; i++) {
+        await page.evaluate((k) => { const el = document.querySelectorAll('.phone')[k]; scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.25); }, i);
+        await page.waitForTimeout(1200);
+        seen.push(await page.evaluate((k) => {
+          const t = document.querySelectorAll('.phone')[k].querySelector('[data-clock]'); if (!t) return 'none';
+          const r = t.getBoundingClientRect(); let o = 1; for (let e = t; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; }
+          const pe = t.style.pointerEvents; t.style.pointerEvents = 'auto'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); t.style.pointerEvents = pe;
+          return (hit && (hit === t || t.contains(hit))) && o > 0.95 && r.width > 8 ? t.textContent : `hidden ${t.textContent} o${o.toFixed(2)}`;
+        }, i));
+      }
+      const ok = n > 1 && seen.every((x) => x === seen[0]) && /^\d{1,2}:\d\d$/.test(seen[0]) && seen[0] !== '9:41';
+      check(`${pageName} ${w}: the live time can be seen in every phone (${n})`, ok, JSON.stringify([...new Set(seen)]));
+    }
+    await ctx.close();
+  }
+  {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/index.html`, { waitUntil: 'load' });
+    const t = await page.evaluate(() => [...document.querySelectorAll('[data-clock]')].map((e) => e.textContent));
+    check(`index.html with no script: every phone reads 9:41`, t.length > 1 && t.every((x) => x === '9:41'), JSON.stringify([...new Set(t)]));
+    await ctx.close();
+  }
+
+  /* the old pages' addresses still land */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage();
+  for (const [from, to] of [['product.html', 'index.html#product'], ['story.html', 'index.html#story'], ['partners.html', 'index.html']]) {
+    await page.goto(`${base}/${from}`, { waitUntil: 'load' }); await page.waitForTimeout(900);
+    const u = page.url().replace(base + '/', '');
+    check(`${from} sends to ${to}`, u === to, u);
+  }
+  await ctx.close();
+  await b.close();
+  console.log(`glide-check: ${pass}/${pass + fail} passed`);
+})();

@@ -168,6 +168,12 @@ function render({ size, width = size, height = size, bg, ring, scale = 0.74, wei
 /* The base brand colour — the same value as BRAND in src/lib/brandmark.jsx,
    repeated here because this script runs outside the bundle. */
 const INK = "#123C30", PAPER = "#F4F6F3";
+/* The card's gold (FOIL in src/Nosca.jsx), for the shell's launch screens: the
+   splash the app opens on is the card — the brand's green with the rings in the
+   gold foil — so the launch screen in front of it is the same ground and the
+   same gold, and nothing changes colour as one gives way to the other. The
+   icons keep the paper rings. */
+const GOLD = "#C2A24C";
 /* Deliberately one colour. A gold segment on the crossing looked like a
    flaw in the ring at 60px rather than a detail; the weave already says
    linked, and it says it at every size. */
@@ -207,7 +213,8 @@ console.log("wrote favicon.svg");
 
 /* ---------- the App Store and Google Play shell ---------- */
 /* Written only where `npx cap add` has made the native projects. The
-   shell opens on its own launch screen — the brand ground and the mark —
+   shell opens on its own launch screen — the brand ground and the mark in
+   the card's gold, the splash's own first colours —
    which fades once the app has drawn its first screen (src/lib/native.js);
    the sport splash is still the app's own. */
 const IOS = join(ROOT, "ios", "App", "App", "Assets.xcassets");
@@ -235,7 +242,7 @@ if (existsSync(IOS)) {
   /* the launch screen fills the phone from one square (LaunchScreen.storyboard, aspect fill):
      a mark of 616 there stands about 192 points across on a current iPhone — the sport
      splash's own — and 150 on the smallest; at the splash's own stroke */
-  const launch = render({ size: 2732, bg: INK, ring: PAPER, markW: 616, weight: 2, rgb: true });
+  const launch = render({ size: 2732, bg: INK, ring: GOLD, markW: 616, weight: 2, rgb: true });
   for (const f of ["splash-2732x2732.png", "splash-2732x2732-1.png", "splash-2732x2732-2.png"]) put(join(IOS, "Splash.imageset", f), launch);
 }
 
@@ -258,7 +265,7 @@ if (existsSync(ANDROID)) {
 </resources>
 `);
   /* Android 12's launch screen draws an icon of 288dp inside a circle of 192: the mark's box at 192 */
-  put(join(ANDROID, "drawable", "splash_mark.xml"), vector({ dp: 288, unit: 4.8, color: PAPER, weight: 2 }));
+  put(join(ANDROID, "drawable", "splash_mark.xml"), vector({ dp: 288, unit: 4.8, color: GOLD, weight: 2 }));
   /* the launch screen for the plugin's older path: the ground and the same mark */
   put(join(ANDROID, "drawable", "splash.xml"), `<?xml version="1.0" encoding="utf-8"?>
 <!-- Written by scripts/icons.mjs. -->

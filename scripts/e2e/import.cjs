@@ -104,7 +104,7 @@ async function openSettings(page, coach) {
 /* from the home tab, so the header's pill is there */
 async function openImport(page, coach, home = coach ? "Today" : "Home") {
   if (await page.locator(`[aria-label="${home}"]`).count()) await M.tap(page, `[aria-label="${home}"]`, 800);
-  await openSettings(page, coach); await M.tap(page, sel("settings-import"), 1200);
+  await openSettings(page, coach); await M.toSetting(page, "settings-import"); await M.tap(page, sel("settings-import"), 1200);
 }
 async function choose(page, file) { await page.setInputFiles(sel("import-file"), file); await until(async () => (await count(page, sel("import-found"))) > 0 || (await count(page, sel("import-error"))) > 0 || (await count(page, sel("import-review"))) > 0, 12000); await page.waitForTimeout(400); }
 async function setRole(page, label, role) { await page.locator(`[data-label="${label}"]`).click(); await page.waitForTimeout(500); await page.locator(`[data-import-role="${role}"]`).click(); await page.waitForTimeout(500); }
@@ -170,7 +170,7 @@ const cut = (page) => page.evaluate(() => {
       const db = freshDb({ noImport: true, allow: true });
       const c = await boot(db, "coach");
       await openSettings(c.page, true);
-      const noRow = (await count(c.page, sel("settings-import"))) === 0;
+      const noRow = !(await M.hasSetting(c.page, "settings-import"));
       await M.back(c.page);
       await M.tap(c.page, '[aria-label="Roster"]', 800); await c.page.locator("button", { hasText: "Cian Murphy" }).first().click(); await c.page.waitForTimeout(900);
       const noFileRow = (await count(c.page, sel("player-import"))) === 0;
@@ -186,19 +186,19 @@ const cut = (page) => page.evaluate(() => {
       const db = freshDb({ ready: false, allow: true });
       const c = await boot(db, "coach");
       await openSettings(c.page, true);
-      check("(a3) the SQL there, the key not: one GET at most, and no control", (await count(c.page, sel("settings-import"))) === 0 && c.fn.filter((m) => m === "GET").length <= 1 && !c.fn.includes("POST"), c.fn.join(","));
+      check("(a3) the SQL there, the key not: one GET at most, and no control", !(await M.hasSetting(c.page, "settings-import")) && c.fn.filter((m) => m === "GET").length <= 1 && !c.fn.includes("POST"), c.fn.join(","));
       await c.close();
     }
     if (want("a")) {
       const db = freshDb({ ready: true, allow: false });
       const p = await boot(db, "cian");
       await openSettings(p.page, false);
-      const none = (await count(p.page, sel("settings-import"))) === 0;
+      const none = !(await M.hasSetting(p.page, "settings-import"));
       check("(a4) with the coach's switch off, a player sees no control and the function is never asked", none && p.fn.length === 0, `${none} ${p.fn}`);
       await p.close();
       const o = await boot(db, "orla");
       await openSettings(o.page, false);
-      check("(a5) …nor a parent", (await count(o.page, sel("settings-import"))) === 0 && o.fn.length === 0, o.fn.join(","));
+      check("(a5) …nor a parent", !(await M.hasSetting(o.page, "settings-import")) && o.fn.length === 0, o.fn.join(","));
       await o.close();
     }
 
@@ -218,13 +218,13 @@ const cut = (page) => page.evaluate(() => {
       check("(b3) Allow saves it, and says Allowed", db.prefs[IDS.coach].player_imports === true && /Allowed/.test(await c.text()));
       const p = await boot(db, "cian");
       await openSettings(p.page, false);
-      check("(b4) the player's control appears on their next load", (await count(p.page, sel("settings-import"))) === 1);
+      check("(b4) the player's control appears on their next load", (await M.hasSetting(p.page, "settings-import")));
       await p.close();
       await c.page.locator(`${sel("import-players")} button`).last().click(); await c.page.waitForTimeout(900);
       check("(b5) off asks nothing and saves", db.prefs[IDS.coach].player_imports === false && (await count(c.page, sel("import-allow"))) === 0);
       const p2 = await boot(db, "cian");
       await openSettings(p2.page, false);
-      check("(b6) off, the player's control goes and nothing is removed", (await count(p2.page, sel("settings-import"))) === 0 && db.lessons.length === 1);
+      check("(b6) off, the player's control goes and nothing is removed", !(await M.hasSetting(p2.page, "settings-import")) && db.lessons.length === 1);
       await p2.close(); await c.close();
     }
 
@@ -309,10 +309,10 @@ const cut = (page) => page.evaluate(() => {
         const c = await boot(db, who);
         if (who === "coach") await M.tap(c.page, '[aria-label="Today"]', 800); else if (await c.page.locator('[aria-label="Family"]').count()) await M.tap(c.page, '[aria-label="Family"]', 800);
         await openSettings(c.page, who === "coach");
-        await M.tap(c.page, sel("settings-terms"), 900);
+        await M.toSetting(c.page, "settings-terms"); await M.tap(c.page, sel("settings-terms"), 900);
         const terms = await c.text();
         await backBtn(c.page);
-        await M.tap(c.page, sel("settings-data"), 900);
+        await M.toSetting(c.page, "settings-data"); await M.tap(c.page, sel("settings-data"), 900);
         const dp = await c.text();
         await backBtn(c.page);
         const sect = terms.slice(terms.indexOf("Import You may"), terms.indexOf("Import You may") + 500);
@@ -1061,7 +1061,7 @@ const cut = (page) => page.evaluate(() => {
       check("(t1) a newer build does not reload the app while an import runs", navs.length === 0, navs.join(","));
       /* Import left the screen for the player's file; Settings is the home's pill */
       await M.tap(c.page, '[aria-label="Today"]', 800);
-      await openSettings(c.page, true);
+      await openSettings(c.page, true); await M.toSetting(c.page, "settings-sync");
       await c.page.locator(sel("settings-sync")).click().catch(() => {}); await c.page.waitForTimeout(700);
       check("(t2) Sync says Importing · wait or stop it first", /Importing · wait or stop it first/.test(await c.text()) && navs.length === 0);
       await c.close();

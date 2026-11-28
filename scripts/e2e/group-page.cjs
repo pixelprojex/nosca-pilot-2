@@ -119,7 +119,8 @@ const { check, results, summary } = M.checker("group-page");
       check("(a1) the clinic's page leads with three round keys, Message · Log · Register, in that order",
         k.length === 3 && k.map((x) => x.tour).join(",") === "group-page-message,group-page-log,group-page-register" && k.every((x) => x.round) && k.map((x) => x.word).join(",") === "Message,Log,Register",
         JSON.stringify(k));
-      check("(a2) Log is the one action, the accent; Message and Register are filled with their function's colour", k.length === 3 && k[1].bg === ACCENT && k[0].fill && k[2].fill, JSON.stringify(k.map((x) => `${x.word}:${x.bg}:${x.fill}`)));
+      /* one deep key a screen: Log the accent, Message and Register their functions' light keys beside it, never white */
+      check("(a2) Log is the one action, the accent; Message and Register are filled with their function's colour", k.length === 3 && k[1].bg === ACCENT && k[0].fill && k[2].fill && k[0].bg !== "rgb(255, 255, 255)" && k[2].bg !== "rgb(255, 255, 255)" && k[0].bg !== ACCENT && k[2].bg !== ACCENT, JSON.stringify(k.map((x) => `${x.word}:${x.bg}:${x.fill}`)));
       const order = await page.evaluate(() => { const ks = document.querySelector('[data-tour="group-page-keys"]'), ed = document.querySelector('[data-tour="group-page-edit"]'), mem = document.querySelector('[data-tour="group-members"]');
         return ks && ed && mem ? { keysAboveEdit: ks.getBoundingClientRect().bottom <= ed.getBoundingClientRect().top, editAboveMembers: ed.getBoundingClientRect().bottom <= mem.getBoundingClientRect().top } : null; });
       check("(a3) the keys stand at the top, the Edit row under them, before the members", !!order && order.keysAboveEdit && order.editAboveMembers, JSON.stringify(order));

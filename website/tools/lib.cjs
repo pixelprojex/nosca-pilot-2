@@ -1,8 +1,12 @@
 /* The harness behind every picture of the app on the website: a plain static server for a mock build of the app
    (no vite, nothing written in the repository), the repository's own mocked Supabase (scripts/e2e/mock.cjs) seeded
-   with the people in fixtures/db.cjs, and a phone: 390 x 844 with the iPhone's safe areas (47 top, 34 bottom)
-   emulated, so the app lays itself out exactly as it does on a Home Screen. Stills are shot at 3x and saved at 2x;
-   the sequences and the plus video at 2x.
+   with the people in fixtures/db.cjs, and a phone: 390 x 844, the iPhone's status bar (BAR, 54 points: the Dynamic
+   Island's) across its top and the app below it, as a Home Screen app lays itself out under a `default` status bar
+   (the bar is the phone's own, so the app has no top safe area; the home indicator's 34 points stay over its foot).
+   The app is shot in the 390 x 790 under the bar, and the bar is left blank in the picture (the app's own ground):
+   the website draws the time, the signal, the Wi-Fi and the battery over it as HTML, so the time is the visitor's
+   own, and nothing of the app ever sits under the island. Stills are shot at 3x and saved at 2x; the sequences and
+   the plus video at 2x.
 
    The build it serves (from the repository's root; the folder is any you like):
      VITE_SUPABASE_URL=https://mock.supabase.co VITE_SUPABASE_ANON_KEY=mock VITE_SUPPORT_EMAIL=help@nosca.ie \
@@ -62,16 +66,36 @@ function serve(dist, port) {
 
 const launch = () => chromium.launch();
 
+/* THE BAR AND THE ISLAND, in the phone's own points (the screen is 390 wide): the island where the website's phone
+   draws it (.phone__island: 2.5em down a 94em screen, 27em by 7.6em, centred), and the margin nothing the app offers
+   a finger may come within */
+const BAR = 54, ISLAND = { x: 139, y: 10.4, w: 112, h: 31.5 }, ISLAND_MARGIN = 8;
+/* every control of the app on the screen whose box, in the phone's points (the bar above it included), comes within
+   the island's box and its margin: none, or the still is not taken */
+const islandClashes = (page, bar = BAR) => page.evaluate(({ bar, I, m }) => {
+  const sel = 'button, a[href], input, select, textarea, label, [role="button"], [role="tab"], [role="switch"], [tabindex]:not([tabindex="-1"])';
+  const out = [];
+  for (const el of document.querySelectorAll(sel)) {
+    const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= innerHeight) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
+    const top = Math.max(0, r.top) + bar, bottom = r.bottom + bar;
+    if (r.right > I.x - m && r.left < I.x + I.w + m && bottom > I.y - m && top < I.y + I.h + m)
+      out.push(`${(el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40)} at ${Math.round(top)} pt`);
+  }
+  return out;
+}, { bar, I: ISLAND, m: ISLAND_MARGIN });
+
 /* A phone, signed in as `role` (a key of D.IDS, or null for nobody) on `db`, the clock pinned to `at` (default
    D.FIXED: Thursday 26 November 2026, 11:20 am). scale 3 for a still, 2 for a sequence. settle: wait out the
    splash and skip the walkthrough (false keeps the splash). clip: "synthetic" | "green". */
-async function boot(browser, db, role, { port, scale = 3, settle = true, insets = true, at = D.FIXED, clip = "real", width = 390, height = 844 } = {}) {
+async function boot(browser, db, role, { port, scale = 3, settle = true, insets = true, at = D.FIXED, clip = "real", width = 390, height = 844, bar = BAR } = {}) {
   if (clip === "green") clip = "real";
   if (clip === "real") realMedia(db, (Object.values(db.profiles || {}).find((p) => p && p.sport) || {}).sport || "golf");
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-IE", timezoneId: "Europe/Dublin" });
+  /* the app's own viewport: the phone's screen less the status bar above it */
+  const ctx = await browser.newContext({ viewport: { width, height: height - bar }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-IE", timezoneId: "Europe/Dublin" });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
-  if (insets) await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+  if (insets) await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: bar ? 0 : 47, bottom: 34, left: 0, right: 0 } });
   await page.clock.setFixedTime(new Date(at));
   await M.attach(page, db);
   if (clip === "real") await serveReal(page);
@@ -135,4 +159,4 @@ async function film(page, cdp, outDir, { rate = 0.1, timed = true, dedupe = true
   return { frames, grab, burst, save, pace };
 }
 
-module.exports = { serve, launch, boot, wait, tap, tapText, scrollTo, noise, film, CLIPS, realMedia, realFiles, serveReal, M, D };
+module.exports = { serve, launch, boot, wait, tap, tapText, scrollTo, noise, film, CLIPS, realMedia, realFiles, serveReal, BAR, ISLAND, ISLAND_MARGIN, islandClashes, M, D };

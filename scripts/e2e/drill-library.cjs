@@ -87,7 +87,7 @@ const { check, results, summary } = M.checker("drill-library");
          alarm clock on a wine one the Reminder for two days — All drills a door's 60 tall, the Reminder Settings' own 56 */
       const [dAll, dRem] = [await M.rowLead(page, '[data-tour="drills-all"]'), await M.rowLead(page, '[data-tour="drills-reminder"]')];
       check("(c2) All drills and the Reminder lead with their word — no glyph before either, a chevron after — on one left edge, 60 and 56 tall, the Reminder's hour in the sub grey",
-        M.plainRow(dAll) && dAll.h === 60 && dAll.inset === 15 && dAll.label === "All drills" && M.plainRow(dRem) && dRem.h === 56 && dRem.inset === 16 && dRem.label === "Reminder" && dRem.value === "8:00 am" && dRem.valueColor === "rgb(93, 89, 80)",
+        M.plainRow(dAll) && dAll.h === 60 && dAll.inset === 16 && dAll.label === "All drills" && M.plainRow(dRem) && dRem.h === 56 && dRem.inset === 16 && dRem.label === "Reminder" && dRem.value === "8:00 am" && dRem.valueColor === "rgb(93, 89, 80)",
         JSON.stringify({ dAll, dRem }));
 
       /* a drill ticked from an older set stays on the tab for the sitting */
@@ -135,12 +135,13 @@ const { check, results, summary } = M.checker("drill-library");
       await shot("03-reminder");
 
       /* Settings carries the same row, and a Drills row to the library */
-      await openSettings(page);
+      await openSettings(page); await M.toSetting(page, "settings-reminder");
       const srow = page.locator('[data-tour="settings-reminder"]');
       check("(o) Settings › Reminder reads the chosen hour", (await srow.count()) === 1 && /Reminder 7:00 pm/.test(M.norm(await srow.innerText())), M.norm(await srow.innerText().catch(() => "none")));
       await srow.locator("button").first().click(); await page.waitForTimeout(400);
       await srow.getByRole("button", { name: "6:00 am", exact: true }).first().click(); await page.waitForTimeout(1200);
       check("(p) …and changing it there writes the hour too", db.prefs[IDS.adult].reminder_time === "06:00", String(db.prefs[IDS.adult].reminder_time));
+      await M.back(page); await M.toSetting(page, "settings-drills");
       const drow = page.locator('[data-tour="settings-drills"]');
       check("(q) Settings › Drills carries the count and opens the library", (await drow.count()) === 1 && /9 drills/.test(M.norm(await drow.innerText())), M.norm(await drow.innerText().catch(() => "none")));
       await drow.click(); await page.waitForTimeout(900);
@@ -154,7 +155,7 @@ const { check, results, summary } = M.checker("drill-library");
       await tap(page, '[aria-label="Drills"]', 900);
       check("(s) with no reminder column the Drills tab shows no Reminder row", (await page.locator('[data-tour="drills-reminder"]').count()) === 0);
       await openSettings(page);
-      check("(t) …and Settings has none either", (await page.locator('[data-tour="settings-reminder"]').count()) === 0 && (await page.locator('[data-tour="settings-view"]').count()) === 1);
+      check("(t) …and Settings has none either", !(await M.hasSetting(page, "settings-reminder")) && (await M.hasSetting(page, "settings-view")));
       await ctx.close();
     }
     /* ---------- a coach with no coach of their own ---------- */
@@ -162,7 +163,7 @@ const { check, results, summary } = M.checker("drill-library");
       const db3 = freshDb();
       const { ctx, page } = await boot(db3, "coach");
       await tap(page, '[aria-label="Your profile"]', 900);
-      check("(u) a coach who takes no lessons is offered no reminder hour", (await page.locator('[data-tour="settings-reminder"]').count()) === 0 && (await page.locator('[data-tour="settings-view"]').count()) === 1);
+      check("(u) a coach who takes no lessons is offered no reminder hour", !(await M.hasSetting(page, "settings-reminder")) && (await M.hasSetting(page, "settings-view")));
       await ctx.close();
     }
     /* ---------- THE COACH'S LIBRARY: nothing toasts and pretends ----------
@@ -174,7 +175,7 @@ const { check, results, summary } = M.checker("drill-library");
       const GOLF = 12;
       const stored = (d) => (((d.prefs[IDS.coach] || {}).custom_drills) || {}).golf || null;
       const libRows = (page) => page.evaluate(() => [...document.querySelectorAll(".nsc-list > div > button[aria-expanded]")].map((b) => ((b.querySelector("span span") || b).innerText || "").trim()));
-      const openLibrary = async (page) => { await tap(page, '[aria-label="Your profile"]', 900); await tap(page, '[data-tour="settings-library"]', 900); };
+      const openLibrary = async (page) => { await tap(page, '[aria-label="Your profile"]', 900); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 900); };
       const bin = async (page, name) => {
         const row = page.locator(".nsc-list > div > button[aria-expanded]", { hasText: name });
         if (!(await row.count())) return false;
@@ -406,7 +407,9 @@ const { check, results, summary } = M.checker("drill-library");
       const STARTER = ["Tempo over speed", "Commit to the shape", "Same routine every shot", "Take one more club"];
       const tipsOf = (d) => (((d.prefs[IDS.coach] || {}).custom_tips) || {}).golf || null;
       const rowsT = (page) => page.evaluate(() => [...document.querySelectorAll("[data-tip-row]")].map((r) => r.getAttribute("data-tip-row")));
-      const openTips = async (page) => { if (!(await page.locator('[data-tour="settings-tips"]').count())) await tap(page, '[aria-label="Your profile"]', 900); await tap(page, '[data-tour="settings-tips"]', 900); };
+      const openTips = async (page) => {
+        if (!(await page.locator('[data-tour="settings-tips"]').count())) { if (!(await page.locator("[data-settings-page], [data-category]").count())) await tap(page, '[aria-label="Your profile"]', 900); await M.toSetting(page, "settings-tips"); }
+        await tap(page, '[data-tour="settings-tips"]', 900); };
       const swipeOff = async (page, tip) => {
         const row = page.locator(`[data-tip-row="${tip}"]`).first(); const b = await row.boundingBox(); if (!b) return false;
         await page.mouse.move(b.x + b.width - 20, b.y + b.height / 2); await page.mouse.down();
@@ -418,14 +421,16 @@ const { check, results, summary } = M.checker("drill-library");
       {
         const { ctx, page, shot } = await boot(dbT, "coach");
         await tap(page, '[aria-label="Your profile"]', 900);
+        await M.toSetting(page, "settings-library");
         const order = await page.evaluate(() => [...document.querySelectorAll('[data-tour="settings-library"], [data-tour="settings-tips"]')].map((x) => x.getAttribute("data-tour")));
         const near = await page.evaluate(() => { const a = document.querySelector('[data-tour="settings-library"]'), b = document.querySelector('[data-tour="settings-tips"]'); return !!(a && b && a.parentElement === b.parentElement && a.nextElementSibling === b); });
         check("(k1) Settings carries Tips, the row straight after Drills in the coach's group", JSON.stringify(order) === JSON.stringify(["settings-library", "settings-tips"]) && near, JSON.stringify({ order, near }));
+        await M.back(page);
         await page.locator('input[placeholder="Search settings"]').first().fill("tip"); await page.waitForTimeout(400);
         const found = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-row-label]')].map((x) => x.textContent.trim()));
         check("(k1) …and the search for \"tip\" finds Tips — it found Setup alone", found.includes("Tips") && found.includes("Setup"), JSON.stringify(found));
         await page.locator('input[placeholder="Search settings"]').first().fill(""); await page.waitForTimeout(300);
-        await tap(page, '[data-tour="settings-tips"]', 900);
+        await M.toSetting(page, "settings-tips"); await tap(page, '[data-tour="settings-tips"]', 900);
         const r0 = await rowsT(page), t0 = M.norm(await M.rootText(page));
         await shot("20-coach-tips");
         check("(k2) Settings › Tips opens a coach with nothing stored on golf's four starter lines, \"4 tips\", and writes nothing",
@@ -461,7 +466,7 @@ const { check, results, summary } = M.checker("drill-library");
         await page.locator("[data-sheet-scrim]").first().click({ position: { x: 20, y: 20 }, timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600);
         /* Setup opened again opens its Drills and its Tips on what is stored, ticked */
         await tap(page, '[aria-label="Your profile"]', 900);
-        await page.locator('[data-tour="settings-setup"]').first().click(); await page.waitForTimeout(900);
+        await M.toSetting(page, "settings-setup"); await page.locator('[data-tour="settings-setup"]').first().click(); await page.waitForTimeout(900);
         const S = '[data-tour="setup"]';
         await page.locator(`${S} button`, { hasText: /^Continue$/ }).first().click(); await page.waitForTimeout(600);
         const dr = await page.evaluate((S) => [...document.querySelectorAll(`${S} button[aria-pressed]`)].map((b) => [b.textContent.trim(), b.getAttribute("aria-pressed") === "true"]), S);

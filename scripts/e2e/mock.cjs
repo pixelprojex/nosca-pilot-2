@@ -73,6 +73,9 @@ function emptyDb() {
     bookings: [], competitions: [], recurring: [], messages: [], reviews: [], pushSubs: [], absences: [],
     prefs: {},            // id -> preferences row
     files: { media: {}, avatars: {} },   // bucket -> path -> { size, type }
+    posterFiles: {},      // <clip path>.jpg -> the JPEG's bytes, as uploaded
+    posterUploads: [],    // { path, by, refused } — a poster sent up beside its clip
+    posterPolicy: true,   // the storage policy reads a poster beside a clip you can see (nosca.sql since 28 November)
     /* what happened, for the checks */
     log: [], posts: [], patches: [], deletes: [], rpcs: [], signups: [], emails: [], userPuts: [], auth: [], uploads: [], signed: [],
     /* knobs */
@@ -663,6 +666,23 @@ function applyQuery(rows, url) {
 }
 
 /* the size of the file a storage upload carries: the part of a multipart form with a filename, or the whole body */
+/* the file part of a multipart body (supabase-js sends a Blob as a form) */
+function multipartFile(buf, ct) {
+  if (!buf) return Buffer.alloc(0);
+  const m = /boundary=([^;]+)/i.exec(String(ct || "")); if (!m) return buf;
+  const bnd = Buffer.from(`--${m[1].replace(/^"|"$/g, "")}`); let at = 0;
+  while ((at = buf.indexOf(bnd, at)) >= 0) {
+    const head = buf.indexOf("\r\n\r\n", at); if (head < 0) break;
+    const next = buf.indexOf(bnd, head); if (next < 0) break;
+    if (/filename=/i.test(buf.slice(at, head).toString("latin1"))) return buf.slice(head + 4, next - 2);
+    at = next;
+  }
+  return buf;
+}
+/* A CLIP'S POSTER (posters.js) is <clip path>.jpg beside it: kept apart
+   from the clips (db.posterFiles, db.posterUploads), so a suite counting a
+   lesson's uploads counts its files, never their pictures */
+const posterOf = (db, pth) => { const s = String(pth); return s.endsWith(".jpg") && !db.media.some((m) => m.storage_path === s) && db.media.some((m) => m.storage_path === s.slice(0, -4)) ? s.slice(0, -4) : null; };
 function multipartFileSize(buf, ct) {
   if (!buf) return 0;
   const m = /boundary=([^;]+)/i.exec(String(ct || "")); if (!m) return buf.length;
@@ -750,7 +770,17 @@ async function attach(page, db, opts = {}) {
         /* the storage SELECT policy: your own folder, or a file that hangs
            off a lesson you are allowed to see */
         const scope = scopeFor(db, me());
+        if (db.slowSign) await new Promise((res) => setTimeout(res, db.slowSign));
         const canSee = (pth) => {
+          /* a poster: only once it is there, and read as the clip beside it is */
+          const clip = posterOf(db, pth);
+          if (clip) {
+            if (!db.posterFiles[pth]) return false;
+            if (String(pth).split("/")[0] === me()) return true;
+            const row = db.media.find((m) => m.storage_path === clip);
+            const l = row && db.lessons.find((x) => x.id === row.lesson_id);
+            return !!db.posterPolicy && !!l && scope.lessonVisible(l);
+          }
           if (String(pth).split("/")[0] === me()) return true;
           const row = db.media.find((m) => m.storage_path === pth);
           if (!row) return false;
@@ -764,6 +794,7 @@ async function attach(page, db, opts = {}) {
          a second round of marking up has a picture to decode */
       if (rest.startsWith("sign/") && method === "GET" && db.failFetch && db.failFetch(p)) return json(500, { statusCode: "500", error: "Internal", message: "boom" });
       if (rest.startsWith("sign/") && method === "GET" && db.slowFetch) await new Promise((res) => setTimeout(res, db.slowFetch));
+      if (rest.startsWith("sign/") && method === "GET") { const asked = decodeURIComponent(rest.replace(/^sign\/[^/]+\//, "")); if (db.posterFiles[asked]) return bytes(db.posterFiles[asked], "image/jpeg"); }
       if (rest.startsWith("sign/") && method === "GET") { const isVid = /\.mp4$/.test(p) || /(markup|compare)-\d+\.webm$/.test(p); return bytes(isVid ? (CLIP || MP4) : /\.(webm|m4a)$/.test(p) ? WEBM : PNG, isVid ? (CLIP ? "video/webm" : "video/mp4") : /\.(webm|m4a)$/.test(p) ? "audio/webm" : "image/png"); }
       /* a public picture: a PNG, or a 404 for a path a suite has declared gone (db.failPublic) */
       if (rest.startsWith("public/") && method === "GET") { if (db.failPublic && db.failPublic(rest.slice(7))) return json(404, { statusCode: "404", error: "not_found", message: "Object not found" }); return bytes(PNG, "image/png"); }
@@ -781,8 +812,16 @@ async function attach(page, db, opts = {}) {
         /* nothing under import/ is a client's to delete: the sweep owns it */
         const gone = asked.filter((g) => !String(g).startsWith("import/"));
         if (asked.length && !gone.length) { db.deletes.push({ table: "storage:" + bucket, rows: [], by: me(), refused: asked }); return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }); }
-        gone.forEach((g) => { if (db.files[bucket]) delete db.files[bucket][g]; }); db.deletes.push({ table: "storage:" + bucket, rows: gone, by: me() });
+        gone.forEach((g) => { if (db.files[bucket]) delete db.files[bucket][g]; if (bucket === "media") delete db.posterFiles[g]; }); db.deletes.push({ table: "storage:" + bucket, rows: gone, by: me() });
         return json(200, gone.map((n) => ({ name: n }))); }
+      if (method === "POST" && objPath && bucket === "media" && posterOf(db, objPath)) {
+        const up = { path: objPath, by: me(), refused: false };
+        db.posterUploads.push(up);
+        if (db.failPoster && db.failPoster(objPath)) { up.refused = true; return json(500, { statusCode: "500", error: "Internal", message: "boom" }); }
+        if (String(objPath).split("/")[0] !== me()) { up.refused = true; return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }); }
+        if (db.posterFiles[objPath]) { up.refused = true; return json(409, { statusCode: "409", error: "Duplicate", message: "The resource already exists" }); }
+        db.posterFiles[objPath] = multipartFile(req.postDataBuffer(), hdr["content-type"]);
+        return json(200, { Key: `${bucket}/${objPath}`, Id: uuid("f1000000") }); }
       if (method === "POST" && objPath) {
         if (bucket === "media") db.uploadCalls += 1;
         const spec = db.failUpload ? db.failUpload(objPath, bucket) : null;
@@ -812,6 +851,8 @@ async function attach(page, db, opts = {}) {
     }
 
     /* ---- rest ---- */
+    /* db.slowRest: every read and write of the database answers late, as on a weak signal */
+    if (db.slowRest && p.startsWith("/rest/v1/")) await new Promise((res) => setTimeout(res, db.slowRest));
     const wantObject = /vnd\.pgrst\.object\+json/.test(hdr["accept"] || "");
     const respond = (rows) => wantObject ? (rows.length === 1 ? json(200, rows[0]) : json(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `Results contain ${rows.length} rows` })) : json(200, rows, { "content-range": `0-${rows.length}/${rows.length}` });
     const created = (rows) => wantObject ? json(201, rows[0]) : json(201, rows);
@@ -1251,6 +1292,24 @@ const tap = async (page, sel, wait = 700) => { await page.locator(sel).first().d
 const byText = (page, t) => page.locator("button", { hasText: t }).first();
 const click = async (page, t, wait = 800) => { await byText(page, t).click(); await page.waitForTimeout(wait); };
 const back = async (page, wait = 700) => { const b = page.locator('[aria-label="Back"]'); if (await b.count()) { await b.first().dispatchEvent("click"); await page.waitForTimeout(wait); } };
+/* SETTINGS IS A FIRST PAGE OF CATEGORIES (28 November): a row lives on its
+   category's page (General, Notifications, Coaching or Lessons, Storage,
+   Account & Privacy, Help & About), and each category's row on the first
+   page names the rows it holds (`data-holds`). `toSetting` brings the row
+   `tour` on screen — already there, or the page holding it opened, from
+   Settings' first page — and says whether it is there now; `hasSetting`
+   says whether Settings offers it at all, without moving. */
+const hasSetting = async (page, tour) => (await page.locator(`[data-tour="${tour}"]`).count()) > 0 || (await page.locator(`[data-holds~="${tour}"]`).count()) > 0;
+const toSetting = async (page, tour, wait = 800) => {
+  const here = async () => (await page.locator(`[data-tour="${tour}"]`).count()) > 0;
+  if (await here()) return true;
+  /* on another category's page: Back to the first page, which holds them all (and draws Notifications' own row) */
+  if (!(await page.locator(`[data-holds~="${tour}"]`).count()) && (await page.locator("[data-settings-page]").count())) { await back(page); if (await here()) return true; }
+  const cat = page.locator(`[data-holds~="${tour}"]`);
+  if (!(await cat.count())) return false;
+  await cat.first().dispatchEvent("click"); await page.waitForTimeout(wait);
+  return (await page.locator(`[data-tour="${tour}"]`).count()) > 0;
+};
 const codeBoxes = (page) => page.locator('input[autocapitalize="characters"]');
 /* six boxes; the first takes the whole code and the boxes share it out */
 const fillCode = async (page, code, from = 0) => { await codeBoxes(page).nth(from).fill(code); await page.waitForTimeout(900); };
@@ -1356,6 +1415,6 @@ module.exports = {
   emptyDb, addUser, addProfile, addFamily, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
-  norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
+  norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
   factsFit, factsWhole, fingerFit,
 };

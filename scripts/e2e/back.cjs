@@ -90,7 +90,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       check("(e) opening the archive again starts at the top", fresh === 0, String(fresh));
 
       /* a filter and the feed, kept across a lesson */
-      await page.getByText("Filter", { exact: true }).first().click(); await page.waitForTimeout(500);
+      await page.locator('[data-tour="archive-filter-key"]').first().click(); await page.waitForTimeout(500);
       await page.locator("button", { hasText: /^Kind/ }).first().click(); await page.waitForTimeout(400);
       await page.locator("button", { hasText: /^Private$/ }).first().click(); await page.waitForTimeout(500);
       const filtered = /Private/.test(await text());
@@ -150,8 +150,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const listFirst = (await page.locator('[data-tour="player-view"] button[aria-label="List"]').getAttribute("aria-pressed")) === "true";
       check("(j) a coach's player file opens on List", listFirst);
       await tap(page, '[aria-label="Back"]', 600); await tap(page, '[aria-label="Your profile"]', 900);
+      await M.toSetting(page, "settings-view");
       const row = page.locator('[data-tour="settings-view"]');
-      check("(k) Settings carries Default view as the first row of Coaching, reading List", (await row.count()) === 1 && /List/.test(M.norm(await row.innerText())), M.norm((await row.count()) ? await row.innerText() : "none"));
+      check("(k) Settings carries Default view as the first row of General, reading List", (await row.count()) === 1 && /List/.test(M.norm(await row.innerText())), M.norm((await row.count()) ? await row.innerText() : "none"));
       await row.locator("button").first().click(); await page.waitForTimeout(400);
       await row.getByRole("button", { name: /^Feed$/ }).first().click(); await page.waitForTimeout(700);
       check("(l) choosing Feed writes preferences.default_view and the phone's own copy", (db.prefs[IDS.coach] || {}).default_view === "feed" && (await page.evaluate((id) => localStorage.getItem(`nosca.view.${id}`), IDS.coach)) === "feed", JSON.stringify((db.prefs[IDS.coach] || {}).default_view));
@@ -200,8 +201,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       /* the setting: List as the default, and the home opens on it after a reload */
       await tap(page, '[aria-label="Your profile"]', 800);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 800);
+      await M.toSetting(page, "settings-view");
       const row = page.locator('[data-tour="settings-view"]');
-      check("(r) a player's Settings carries Default view first, reading Feed", (await row.count()) === 1 && /Feed/.test(M.norm(await row.innerText())), M.norm((await row.count()) ? await row.innerText() : "none"));
+      check("(r) a player's Settings carries Default view first in General, reading Feed", (await row.count()) === 1 && /Feed/.test(M.norm(await row.innerText())), M.norm((await row.count()) ? await row.innerText() : "none"));
       await row.locator("button").first().click(); await page.waitForTimeout(400);
       await row.getByRole("button", { name: /^List$/ }).first().click(); await page.waitForTimeout(700);
       await page.reload({ waitUntil: "networkidle" }); await M.settle(page);

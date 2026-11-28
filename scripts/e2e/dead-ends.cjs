@@ -39,13 +39,15 @@ function freshDb() {
   return db;
 }
 
-/* what the tester must not press: it would end the session or destroy data */
-const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|cancel the lesson|decline|end the/i;
+/* what the tester must not press: it would end the session or destroy data — and Contact us, which hands its
+   address to the phone's mail app (a mailto: the page itself never sees change; diary.cjs (i) reads the row). It
+   sat below the fold of the one long Settings page and was never reached; Help & About shows it whole (28 November) */
+const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|cancel the lesson|decline|end the|contact us/i;
 
 (async () => {
   const server = await M.startServer(distDir, PORT);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const dead = [], tapped = {}, consoleNoise = [];
+  const dead = [], tapped = {}, consoleNoise = [], aboutChecks = [];
   try {
     /* ROLES=coach,adult narrows a run, so the four can go in parallel */
     for (const role of (process.env.ROLES || "coach,adult,parent,junior").split(",")) {
@@ -58,6 +60,21 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
       await M.injectSession(page, M.session(u, db));
       const home = async () => { await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page); };
       await home();
+
+      /* ABOUT NOSCA ON EVERY HOME (28 November): the card at the foot of the
+         role's home opens the website at /about/ beside the app — the coach's
+         day, a player's lessons (the feed's List), the parent's family */
+      {
+        const list = page.locator('[data-tour="log-view"] button', { hasText: "List" });
+        if (["adult", "junior"].includes(role) && (await list.count())) { await list.first().dispatchEvent("click"); await page.waitForTimeout(800); }
+        const card = page.locator("[data-about-card]");
+        const n = await card.count();
+        if (n) { await card.first().scrollIntoViewIfNeeded(); await card.first().dispatchEvent("click"); await page.waitForTimeout(400); }
+        const opened = await page.evaluate(() => (window.__opened || []).slice());
+        aboutChecks.push({ role, ok: n === 1 && opened[opened.length - 1] === "/about/", n, opened });
+        await page.evaluate(() => { window.__opened = []; });
+        await home();
+      }
 
       /* a fingerprint of "what is on screen and what state it is in" */
       const state = () => page.evaluate(() => {
@@ -98,12 +115,17 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
 
       /* the screens to sweep: home, every tab, and the two header doors */
       const doors = [["home", []], ...(await page.evaluate(() => Array.from(document.querySelectorAll('[data-tour^="tab-"]')).map((t) => [t.getAttribute("data-tour"), [`[data-tour="${t.getAttribute("data-tour")}"]`]]))),
-                     ["you", ['[aria-label="Your profile"]']], ["alerts", ['[aria-label="Alerts"]']], ["quick", ['[data-tour="quick"]']]];
+                     ["you", ['[aria-label="Your profile"]']], ["alerts", ['[aria-label="Alerts"]']], ["quick", ['[data-tour="quick"]']],
+                     /* Settings is a first page of categories (28 November): each category's own page is a door, reached
+                        through the switcher's Settings where there is one (a step marked ? is passed by where it is not
+                        there), so every row Settings holds is still tapped; Notifications is its own screen */
+                     ...["coaching", "lessons", "general", "storage", "account", "help"].map((id) => [`you:${id}`, ['[aria-label="Your profile"]', '?[data-tour="sheet-settings"]', `[data-category="${id}"]`]])];
       const seenScreens = new Set();
-      for (const [name, steps] of doors) {
+      /* DOORS=<regex> sweeps only the doors it names (DOORS=^you for Settings and its pages) */
+      for (const [name, steps] of doors.filter(([n]) => !process.env.DOORS || new RegExp(process.env.DOORS).test(n))) {
         await home();
         let ok = true;
-        for (const sel of steps) { const el = page.locator(sel).first(); if (!(await el.count())) { ok = false; break; } await el.dispatchEvent("click"); await page.waitForTimeout(700); }
+        for (const step of steps) { const sel = step.replace(/^\?/, ""); const el = page.locator(sel).first(); if (!(await el.count())) { if (step !== sel) continue; ok = false; break; } await el.dispatchEvent("click"); await page.waitForTimeout(700); }
         if (!ok) continue;
         const key = (await state()).text.slice(0, 160); if (seenScreens.has(key)) continue; seenScreens.add(key);
         const controls = (await visible()).map((c, _, all) => ({ ...c, nth: all.slice(0, c.i).filter((o) => o.label === c.label).length }));
@@ -118,7 +140,7 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
           /* back to this exact screen before every tap, so each control is judged on its own */
           db.prefs = JSON.parse(JSON.stringify(prefsBefore));
           await home();
-          for (const sel of steps) { const el = page.locator(sel).first(); if (await el.count()) { await el.dispatchEvent("click"); await page.waitForTimeout(600); } }
+          for (const step of steps) { const el = page.locator(step.replace(/^\?/, "")).first(); if (await el.count()) { await el.dispatchEvent("click"); await page.waitForTimeout(600); } }
           const before = await state();
           const hit = await tapOne({ label: c.label, nth: c.nth }); if (!hit || hit.skipped) continue;
           const lab = hit.lab;
@@ -141,8 +163,9 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
   for (const d of dead) console.log(`DEAD  ${d.role} · ${d.screen} · "${d.control}"`);
   const noise = consoleNoise.filter((x, i, a) => a.findIndex((y) => y.text === x.text) === i);
   for (const n of noise.slice(0, 20)) console.log(`CONSOLE ${n.role} ${n.type}: ${n.text}`);
+  for (const a of aboutChecks) console.log(`${a.ok ? "PASS" : "FAIL"}  About Nosca's card on the ${a.role}'s home opens /about/ (${JSON.stringify({ n: a.n, opened: a.opened })})`);
   console.log(`${dead.length === 0 ? "PASS" : "FAIL"}  no dead ends (${dead.length})`);
   console.log(`${noise.length === 0 ? "PASS" : "FAIL"}  console clean (${noise.length} distinct)`);
-  console.log(`\ndead-ends: ${dead.length === 0 && noise.length === 0 ? "clean" : "issues"}`);
+  console.log(`\ndead-ends: ${dead.length === 0 && noise.length === 0 && aboutChecks.every((a) => a.ok) ? "clean" : "issues"}`);
   process.exit(0);
 })();

@@ -3689,13 +3689,18 @@ begin
   end loop;
 
   -- Reading: your own folder, or any file whose lesson_media row you
-  -- are allowed to see — which is decided by the policies above.
+  -- are allowed to see — which is decided by the policies above — or a
+  -- clip's poster, <clip path>.jpg beside it in the uploader's folder
+  -- (src/lib/posters.js), read by whoever may read the clip. Only the
+  -- uploader can write into that folder, so nobody else can plant one.
   execute $p$
     create policy "media: your own folder, or a file from a lesson you can see" on storage.objects
       for select to authenticated using (
         bucket_id = 'media'
         and ((storage.foldername(name))[1] = auth.uid()::text
-             or exists (select 1 from public.lesson_media lm where lm.storage_path = name))
+             or exists (select 1 from public.lesson_media lm where lm.storage_path = name)
+             or (name like '%.jpg'
+                 and exists (select 1 from public.lesson_media lm where lm.storage_path = left(name, -4))))
       )
   $p$;
 
@@ -3766,6 +3771,23 @@ exception when others then
 end
 $storage$;
 
+
+-- PILOT FEEDBACK (28 November, the evening). The About page's pilot section
+-- takes a few words from anyone who tried the pilot and posts them here with
+-- the public key (the build writes /public-config.json). The table takes
+-- inserts only: nobody reads it through the API; the project's owner reads it
+-- in the dashboard's table editor.
+create table if not exists public.pilot_feedback (
+  id         uuid primary key default gen_random_uuid(),
+  body       text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+alter table public.pilot_feedback enable row level security;
+revoke all on public.pilot_feedback from anon, authenticated;
+grant insert (body) on public.pilot_feedback to anon, authenticated;
+drop policy if exists "pilot_feedback: anyone may leave a few words" on public.pilot_feedback;
+create policy "pilot_feedback: anyone may leave a few words" on public.pilot_feedback
+  for insert to anon, authenticated with check (true);
 
 -- ============================================================
 -- 14 · CHECK IT WORKED

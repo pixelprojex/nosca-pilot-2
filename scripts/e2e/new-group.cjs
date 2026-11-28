@@ -61,12 +61,12 @@ const shape = (page) => page.evaluate(() => {
   });
   const groups = [...s.querySelectorAll(".nsc-group")].filter((g) => g.querySelector("button[aria-pressed][aria-label]")).map((g) => {
     const cs = getComputedStyle(g); const rows = [...g.children];
-    return { rows: rows.length, edge: cs.borderTopColor, radius: cs.borderTopLeftRadius, rules: rows.slice(0, -1).map((r) => getComputedStyle(r).borderBottomWidth), last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomWidth : null,
+    return { rows: rows.length, edge: cs.borderTopColor, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), radius: cs.borderTopLeftRadius, rules: rows.slice(0, -1).map((r) => getComputedStyle(r).borderBottomWidth), last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomWidth : null,
              rowBorders: rows.map((r) => getComputedStyle(r).borderTopWidth) };
   });
   /* a round ring of the radio's kind anywhere among the people */
   const rings = [...s.querySelectorAll("button[aria-pressed][aria-label] span")].filter((x) => { const c = getComputedStyle(x); return Math.round(x.getBoundingClientRect().width) === 22 && parseFloat(c.borderTopLeftRadius) >= 11 && parseFloat(c.borderTopWidth) > 0; }).length;
-  const days = btns.filter((b) => /^(Mo|Tu|We|Th|Fr|Sa|Su)$/.test(txt(b))).map((b) => { const r = b.getBoundingClientRect(); return { d: txt(b), bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color, right: Math.round(r.right), h: Math.round(r.height) }; });
+  const days = btns.filter((b) => /^(Mo|Tu|We|Th|Fr|Sa|Su)$/.test(txt(b))).map((b) => { const r = b.getBoundingClientRect(); return { d: txt(b), bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color, ring: getComputedStyle(b).borderTopColor, right: Math.round(r.right), h: Math.round(r.height) }; });
   const times = btns.filter((b) => /^\d{1,2}:\d{2} [ap]m$/.test(txt(b))).map((b) => { const r = b.getBoundingClientRect(); return { x: txt(b), on: b.getAttribute("aria-pressed") === "true", right: Math.round(r.right) }; });
   const create = btns.filter((b) => /^Create/.test(txt(b))).map((b) => ({ label: txt(b), disabled: b.disabled }));
   return { title: h ? txt(h) : null, ph: inp ? inp.placeholder : null, ink: h ? getComputedStyle(h).color : null, people, groups, rings, days, times, create,
@@ -114,7 +114,7 @@ const brief = (sh) => sh ? `${sh.title} · "${sh.ph}" · ${sh.people.length} peo
          tick box on its right — they were a box a person, each with a round ring, a radio's mark for a choice of one.
          Since 28 November (the design render) Settings' white groups stand on the white card's warm ring, #E6E2D9 */
       check("(b3) the people are the rows of one grouped box on the card's line — four rows, the group's rule between them and none under the last — never a box a person",
-        !!A && A.groups.length === 1 && A.groups[0].rows === 4 && A.people.every((p) => p.grouped && !p.inList) && A.groups[0].rules.every((w) => parseFloat(w) >= 1) && parseFloat(A.groups[0].last) === 0 && A.groups[0].edge === "rgb(230, 226, 217)",
+        !!A && A.groups.length === 1 && A.groups[0].rows === 4 && A.people.every((p) => p.grouped && !p.inList) && A.groups[0].rules.every((w) => parseFloat(w) >= 1) && parseFloat(A.groups[0].last) === 0 && A.groups[0].white,   // the white card's warm line, a ring of its shadow, since the visual render of 28 November
         JSON.stringify(A && { groups: A.groups, people: A.people.map((p) => [p.name, p.grouped, p.inList]) }));
       check("(b4) …each row ends on a square tick box, empty at rest, 22 across at the row's right — no round radio ring anywhere among them",
         !!A && A.people.every((p) => p.tick && p.tick.state === "off" && p.tick.w === 22 && p.tick.r > 0 && p.tick.r < 11 && p.tick.right <= 20) && A.rings === 0,
@@ -132,15 +132,17 @@ const brief = (sh) => sh ? `${sh.title} · "${sh.ph}" · ${sh.people.length} peo
 
       /* every key is filled since 23 November: the chosen day is golf's cloth tone with the hue's ink, the six others
          the quiet key in golf's pale (it was the pale face on a white key, and the ink before that); never the success green */
-      const SEL_FACE = "rgb(164, 201, 172)", SEL_FG = "rgb(22, 49, 30)";   // fairway's cloth #A4C9AC; its ink
-      const QUIET = "rgb(219, 238, 223)";                                     // fairway's pale #DBEEDF
-      const on = C ? C.days.filter((d) => d.bg === SEL_FACE) : [], off = C ? C.days.filter((d) => d.bg !== SEL_FACE) : [];
-      check("(e) the chosen day is the chosen answer, golf's light colour filling it with the word in its ink; the six others are the quiet key in golf's pale; none is the success green",
-        !!C && on.length === 1 && on[0].d === "Sa" && on[0].fg === SEL_FG && off.length === 6 && new Set(off.map((d) => d.bg)).size === 1 && off[0].bg === QUIET && !C.days.some((d) => d.bg === STEADY),
-        C ? JSON.stringify(C.days.map((d) => `${d.d} ${d.bg}`)) : "no sheet");
+      /* the evening of 28 November: the chosen answer is the paper face in a ring of the lead with the lead's word — the deep
+         fill is the one action's (Create group) alone; the six others are the paper key in its warm ring, the word in the ink */
+      const SEL_RING = "rgb(40, 89, 55)", SEL_FG = "rgb(40, 89, 55)";      // fairway #285937
+      const QUIET = "rgb(255, 255, 255)";                                     // the paper key
+      const on = C ? C.days.filter((d) => d.ring === SEL_RING) : [], off = C ? C.days.filter((d) => d.ring !== SEL_RING) : [];
+      check("(e) the chosen day is the chosen answer, the paper in golf's lead with the lead's word; the six others are the paper key; none is the success green",
+        !!C && on.length === 1 && on[0].d === "Sa" && on[0].fg === SEL_FG && on[0].bg === QUIET && off.length === 6 && new Set(off.map((d) => d.bg)).size === 1 && off[0].bg === QUIET && off.every((d) => d.fg !== SEL_FG) && !C.days.some((d) => d.bg === STEADY),
+        C ? JSON.stringify(C.days.map((d) => `${d.d} ${d.bg} ${d.ring} ${d.fg}`)) : "no sheet");
       await page.locator("[data-sheet] button", { hasText: /^Th$/ }).first().click(); await page.waitForTimeout(300);
       const C2 = await shape(page);
-      check("(e2) tapping Thursday moves the chosen answer to it", !!C2 && C2.days.filter((d) => d.bg === SEL_FACE).map((d) => d.d).join() === "Th", C2 ? JSON.stringify(C2.days.map((d) => `${d.d} ${d.bg}`)) : "no sheet");
+      check("(e2) tapping Thursday moves the chosen answer to it", !!C2 && C2.days.filter((d) => d.ring === SEL_RING).map((d) => d.d).join() === "Th", C2 ? JSON.stringify(C2.days.map((d) => `${d.d} ${d.ring}`)) : "no sheet");
       /* the coach's own times, every one: a junior clinic is after school. Two o'clock opens picked, as it always did,
          where two is one of them; five, the last, takes the pick */
       const C2b = await shape(page);

@@ -130,7 +130,7 @@ const { check, results, summary } = M.checker("progress");
       const t1b = await text();
       check("(g4) …which opens the same Progress the row does", /Cian Murphy/.test(t1b) && /8 lessons/.test(t1b) && /HI 16\.4/.test(t1b) && (await page.locator('[data-progress="level"] svg circle').count()) === 8, t1b.slice(0, 160));
       await tap(page, '[aria-label="Back"]', 900);
-      check("(g5) …and Back lands on the file again, the four keys and the last lessons as they were", (await page.locator('[data-tour="player-level"]').count()) === 1 && (await page.locator('[data-tour="player-actions"] button').count()) === 4 && (await page.locator('[data-tour="player-lessons"] > *').count()) === 5, "");
+      check("(g5) …and Back lands on the file again, the four keys and the last lessons as they were", (await page.locator('[data-tour="player-level"]').count()) === 1 && (await page.locator('[data-tour="player-actions"] button').count()) === 4 && (await page.locator('[data-tour="player-lessons"] > :not([data-tour="player-all-lessons"])').count()) === 5, "");  /* All lessons is the list's last row since the render */
       /* a player with no lesson has no level, so no door */
       await tap(page, '[aria-label="Back"]', 900);
       await page.locator("button", { hasText: "Rory Dunne" }).first().click(); await page.waitForTimeout(900);
@@ -207,7 +207,7 @@ const { check, results, summary } = M.checker("progress");
         if (!a || !b) return null; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         return { switchWidth: ra.width, gap: rb.left - ra.right, pillRight: rb.right, top: Math.abs(ra.top + ra.height / 2 - (rb.top + rb.height / 2)) };
       });
-      check("(m2) the feed's List · Feed switch gives way to the header pill: one row, a gap between them, nothing off the right", !!g && g.gap >= 8 && g.switchWidth >= 108 && g.pillRight <= 390 && g.top < 4, JSON.stringify(g));
+      check("(m2) the feed's List · Feed switch gives way to the header pill: one row, a gap between them, nothing off the right", !!g && g.gap >= 8 && g.switchWidth >= 100 && g.pillRight <= 390 && g.top < 4   /* 100: the header's two keys since 28 November, the night */, JSON.stringify(g));
       await shot("05-junior-feed-header");
       await ctx.close();
     }
