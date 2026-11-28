@@ -825,7 +825,8 @@ seeded data and no account.
     375, `narrow.cjs` (c3), (c4)); the Logged burst's medal rim (a 2px
     ring 5 in from the disc's edge, its light crossing once as the medal
     lands, `foilSweep`); a filled star (the lesson page's, a starred row's
-    badge in the paper foil, the feed's in the bright); the chosen tab's
+    badge and the coach profile's picked stars in the paper foil, the
+    feed's in the bright); the chosen tab's
     mark (18 by 3, the paper foil on `FOIL`); the header's mark on a root
     screen, the walkthrough's and the front door's bar (the paper foil:
     it reads at 18px on the ivory); the sign-in landing's mark and rule
@@ -834,8 +835,8 @@ seeded data and no account.
     chevrons (`foilOn`: 4.65:1 on squash's sienna, the lowest lead; a
     coach's own colour that would carry it under 4.5 keeps white) and the
     burst's tally keep the flat `FOIL_LIGHT` — words are never the metal.
-    The star on the rating sheet, a tip and a trophy keep `STAR` and the
-    gold's ink; and where a line is 2px or less and reads the same either
+    An outline star (Ask for a rating), a tip and a trophy keep `STAR` and
+    the gold's ink; and where a line is 2px or less and reads the same either
     way, the gold stays the flat `FOIL` the visual render and One object
     set — the title's 28 by 2 rule, today's ring on the month, the ticker
     and the home's week, the About card's mark, the empty tab's ring and

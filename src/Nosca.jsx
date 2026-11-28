@@ -7533,8 +7533,8 @@ function CoachProfile({ coachName, sport, reviewSummary, myReview, onSubmitRevie
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button key={n} onClick={() => { haptic(6); setRating(n); setSent(false); }} className="flex items-center justify-center active:opacity-60"
                           style={{ width: 44, height: 44 }}>
-                    <Star size={30} strokeWidth={1.6} color={n <= rating ? STAR : LINE_STRONG}
-                          fill={n <= rating ? STAR : "none"} />
+                    <Star size={30} strokeWidth={1.6} color={n <= rating ? foilPaint(true) : LINE_STRONG}
+                          fill={n <= rating ? foilPaint(true) : "none"} />
                   </button>
                 ))}
               </div>
