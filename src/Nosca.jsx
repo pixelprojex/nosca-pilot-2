@@ -3789,9 +3789,7 @@ function EventCard({ event, sport, onPress, delay = 0 }) {
               competition carries a date and a venue and no `when` at
               all, so this line was blank on every real account */}
           {(event.when || event.date || event.venue) && (
-            <span className="block mt-0.5" style={{ ...TYPE.small, color: t.faint }}>
-              {[event.when || event.date, event.venue].filter(Boolean).join(" · ")}
-            </span>
+            <Facts className="mt-0.5" style={{ ...TYPE.small, color: t.faint }} parts={[event.when || event.date, event.venue]} />
           )}
         </span>
         <ChevronRight size={15} color={t.trace || t.faint} />
@@ -3829,8 +3827,8 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
               right={<HeaderAdd label={adding ? tr("Cancel") : tr("Add")} open={adding} onTap={() => { haptic(9); soft(); setAdding(!adding); }} />}>
         <div className="px-6 pb-2">
           {adding && (
-            <div className="mb-6 p-5" style={{ background: t.surface, borderRadius: R.surface, boxShadow: (t.elev || ELEV).rest,
-                   animation: "contentRise 340ms cubic-bezier(.22,1,.36,1) both" }}>
+            /* on the page's own left edge (28 November): it was a box with no line, its fields 20 in from every card under it */
+            <div style={{ marginBottom: SPACE.block, animation: "contentRise 340ms cubic-bezier(.22,1,.36,1) backwards" }}>
               <VoiceInput value={name} onChange={setName} ph={tr("Name")} autoFocus />
 
               <div className="mt-4 mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Kind")}</div>
@@ -5958,7 +5956,8 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
                 <span data-name="" className="min-w-0 py-2"
                       style={{ flex: `1 1 ${PERSON_TEXT_MIN}px`, ...TYPE.body, color: m === "out" ? t.faint : t.ink, overflowWrap: "break-word", hyphens: "auto", lineHeight: 1.25 }}>{r.name}</span>
 
-                <span className="shrink-0 flex items-center gap-2.5 ml-auto py-1.5">
+                {/* 8 over the pair and 10 under it: the keys' 3px ledge stood 3 off the row's rule where the pair drops under the name */}
+                <span className="shrink-0 flex items-center gap-2.5 ml-auto pt-2 pb-2.5">
                 {[["in", tr("Present"), STEADY], ["out", tr("Absent"), DANGER]].map(([v, lbl, tone]) => {
                   const on = m === v;
                   return (
@@ -16165,6 +16164,21 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
 }
 
 
+/* WHERE A PLAYER'S LEVEL SITS ON A ROSTER ROW (28 November). It stood at the row's right as a value, and
+   beside a long one ("Passport · Learn") the day and the time under the name broke onto two lines, so that
+   one row stood taller than the rest. The level rides on the name's line now, at the right (PersonRow's
+   `meta`), and the grey line has the row's whole width. A long level cannot sit beside a name on a narrow
+   phone, or beside a long word at any width — the name broke inside itself ("Saoi-rse") — so there it
+   takes the line under the name, whole, with where the player stands under it. */
+const levelOnRow = (t, name, stage, standing, narrow) => {
+  if (!stage) return { sub: standing };
+  const longLevel = String(stage).length > 10;
+  const longWord = String(name || "").split(/[\s-]+/).some((w) => w.length > 8);
+  if (longLevel && (narrow || longWord)) {
+    return { subLines: 3, sub: <><span data-level="" className="block" style={{ color: t.sub }}>{stage}</span>{standing}</> };
+  }
+  return { sub: standing, meta: <span data-level="" style={{ ...TYPE.small, color: t.sub, whiteSpace: "nowrap" }}>{stage}</span> };
+};
 function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 0, stageFor, standingFor = null }) {
   const t = useT(); const L = useL();
   const nounTitle = nouns ? nouns.charAt(0).toUpperCase() + nouns.slice(1) : "Players";
@@ -16173,13 +16187,10 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
   const list = all.filter((r) => r.name.toLowerCase().includes(q.toLowerCase()));
   /* a search only once the list is long enough to need one */
   const searchable = all.length > 8;
-  /* the level rides on the name's line, at the right (PersonRow's `meta`), so the grey line has the row's
-     whole width: beside a long level ("Passport · Learn") the day and the time broke onto two lines and
-     that one row stood taller than the rest (28 November) */
+  const narrow = useNarrow();
   const row = (key, tour, onTap, avatar, label, sub, subTone = "faint", value = null) => (
-    <PersonRow key={key} tour={tour} onTap={onTap} face={avatar} name={label} sub={sub} subTone={subTone}
-               subAttrs={{ "data-standing": subTone }} chevron
-               meta={value ? <span data-level="" style={{ ...TYPE.small, color: t.sub, whiteSpace: "nowrap" }}>{value}</span> : null} />
+    <PersonRow key={key} tour={tour} onTap={onTap} face={avatar} name={label} subTone={subTone}
+               subAttrs={{ "data-standing": subTone }} chevron {...levelOnRow(t, label, value, sub, narrow)} />
   );
   return (
     /* There was a filled accent circle in the header that opened the same
@@ -16676,6 +16687,8 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {live && past.length === 0 && (
             <p data-tour="player-no-lessons" style={{ ...TYPE.small, color: t.faint, marginBottom: SPACE.block }}>{tr("No lessons yet")}</p>
           )}
+          {/* no box with nothing in it: a player with no lessons drew the empty list as a bar under "No lessons yet" (28 November) */}
+          {(shown.length > 0 || past.length > 0) && (
           <div className="nsc-list" data-tour="player-lessons" style={{ marginBottom: SPACE.block }}>
             {shown.map((l, i) => (
               <LessonRow key={l.id || i} lesson={l} index={i} first={false} poster={posterFor(l)} need={needFor(l)} sport={sport}
@@ -16687,6 +16700,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
                        onPress={() => { onAllLessons ? onAllLessons() : push("history:" + (r.id || name)); }} />
             )}
           </div>
+          )}
           {/* the whole archive, said in words, under the last few — the
               block at the top says how many; this is the door */}
           {/* the door to the rest is a row in a box of its own, as All
@@ -17244,6 +17258,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
                         onLesson = null, onDownload = null, liveMedia = null, onNeedMedia = null, sport, standingFor = null, stageFor = null,
                         onLog = null, onRegister = null, onEdit = null }) {
   const t = useT();
+  const narrow = useNarrow();
   const real = !!sessions;
   const weeks = real ? sessions.map((l) => {
     /* the exact day and the group's name; the day-and-month key only where a lesson has no ISO day */
@@ -17358,8 +17373,8 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
                   const st = standingFor && r.id ? standingFor[r.id] : null;
                   const stage = stageFor && r.id && stageFor[r.id] ? stageFor[r.id].stage : null;
                   return <PersonRow key={r.id || r.name} name={r.name} src={avatarUrl(r.avatarPath)} chevron onTap={() => onOpen && onOpen(r)}
-                                    sub={st ? st.text : null} subTone={st ? st.tone : "faint"} subAttrs={st ? { "data-standing": st.tone } : undefined}
-                                    meta={st && stage ? <span data-level="" style={{ ...TYPE.small, color: t.sub, whiteSpace: "nowrap" }}>{stage}</span> : null} />;
+                                    subTone={st ? st.tone : "faint"} subAttrs={st ? { "data-standing": st.tone } : undefined}
+                                    {...(st ? levelOnRow(t, r.name, stage, st.text, narrow) : {})} />;
                 })()
               ))}</div>
             </div>
@@ -17395,7 +17410,7 @@ function JoinRequests({ requests, onAccept, onDecline, pop }) {
                the one person in the app drawn as a card. */
             <div className="nsc-list" style={cardOf(t, HUE.blue)}>
               {requests.map((r) => (
-                <PersonRow key={r.id || r.name} tour="request-card" className="pr-1 py-3.5" name={r.name}
+                <PersonRow key={r.id || r.name} tour="request-card" className="pr-1" name={r.name}
                            sub={[r.note, r.sport && SPORTS[r.sport] ? SPORTS[r.sport].label : null, r.junior ? tr("Under 18") : null, askedOn(r)].filter(Boolean).join(" · ")}
                            textMin={r.note ? 180 : 168} subLines={r.note ? 0 : undefined}
                            actions={<AskKeys onAccept={() => { hapticCommit(); onAccept(r); }} onDecline={() => { haptic(9); onDecline(r); }} />} />
