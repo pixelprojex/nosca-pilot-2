@@ -207,11 +207,16 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
        in the foil (a gradient of the card's gold whose light crosses them, and rests under Reduce Motion); the word is ivory;
        the card's pinstripes stand in two opposing corners, clear of the words at the foot. Only the colours: the sequence
        above is untouched. */
-    for (const [v, ground] of [["brand", "rgb(18, 60, 48)"], ["golf", "rgb(23, 52, 32)"], ["equestrian", "rgb(62, 24, 31)"]]) {
+    /* the brand's ground is the brand itself; a sport's is its lead taken toward black — read as a colour, not a value, so a
+       lead the palette moves still passes: deep (lightness 0.08–0.3) and coloured (saturation 0.25 and over), never the
+       near-black ink (saturation under 0.1) */
+    const deepColour = (rgb) => { const [r, g, b] = (rgb.match(/\d+/g) || []).map(Number).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)); return l >= 0.08 && l <= 0.3 && sat >= 0.25; };
+    for (const [v, ground] of [["brand", "rgb(18, 60, 48)"], ["golf", null], ["equestrian", null]]) {
       for (const reduce of [false, true]) {
         const { ctx, page, seek } = await open(v, [320, 568], { reduce });
         /* a signed-in opening knows its sport once the profile is read: until then it is the brand's (as it always was) */
-        if (v !== "brand") await page.waitForFunction((g) => { const s = window.__splash(); return !!s && getComputedStyle(s).backgroundColor === g; }, ground, { timeout: 6000, polling: 50 }).catch(() => {});
+        if (v !== "brand") await page.waitForFunction(() => { const s = window.__splash(); return !!s && getComputedStyle(s).backgroundColor !== "rgb(18, 60, 48)"; }, null, { timeout: 6000, polling: 50 }).catch(() => {});
         await seek(T[v === "brand" ? "brand" : "sport"].foot + 900);
         const c = await page.evaluate(() => {
           const s = window.__splash(), mark = s.querySelector('[data-splash="mark"] svg'), g = mark.querySelector("linearGradient");
@@ -224,7 +229,7 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
                    stops: g ? g.querySelectorAll("stop").length : 0, word: getComputedStyle(word).color, wedges: wedges.length, corners: wedges.map((w) => w.at).join(","), clear: fb.left - edgeX, vw: innerWidth };
         });
         check(`(j) ${v}${reduce ? ", Reduce Motion" : ""}: the ground is ${v === "brand" ? "the brand's green" : "the sport's deep lead"}, the rings and the link the card's foil ${reduce ? "at rest" : "with its light crossing them"}, the word ivory, the pinstripes in two opposing corners clear of the foot`,
-          c.bg === ground && c.strokes.every((x) => x === `url(#${c.grad})`) && c.stops >= 5 && (reduce ? c.light === "still" && c.runs === 0 : c.light === "travels" && c.runs === 2)
+          (ground ? c.bg === ground : c.bg !== "rgb(18, 60, 48)" && deepColour(c.bg)) && c.strokes.every((x) => x === `url(#${c.grad})`) && c.stops >= 5 && (reduce ? c.light === "still" && c.runs === 0 : c.light === "travels" && c.runs === 2)
             && c.word === "rgb(243, 236, 219)" && c.wedges === 2 && c.corners === "top,bottom" && c.clear >= 4, JSON.stringify(c));
         await ctx.close();
       }

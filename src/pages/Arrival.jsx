@@ -17,7 +17,8 @@ import { AuthShell } from "./Auth";
  * and Family from now on.
  *
  * IN THE FRONT DOOR'S SHELL (28 November): the bar with the brand's mark,
- * the title, the code on the wash as the app's own panel, Copy and Share
+ * the title, the code on the card (since the moments, 28 November: the
+ * brand's green, its pinstripes, a rule of the foil), Copy and Share
  * as the app's quiet keys (they were two pills on a 1px hairline), and
  * one key at the foot, Show me around — the line for the Home Screen
  * above it in a browser tab, Skip under it. Every key here is the app's
