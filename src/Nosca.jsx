@@ -70,7 +70,7 @@ import {
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
   ListChecks, Download, Palette, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat } from "lucide-react";
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -9379,6 +9379,32 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
     </div>
   );
 }
+/* LIST · FEED AS TWO GLYPHS (grammar round, 10): where a screen already has
+   one switch (Saved's Starred · Downloads, Import review's All · To check),
+   the second is not a second bar of words but a small two-glyph toggle on
+   the count line — the same thumb gliding, the same chosen answer. The
+   words stay for a screen reader (and for the suites). */
+function ViewToggle({ value, onChange, tour }) {
+  const t = useT();
+  const opts = [["List", ListIcon], ["Feed", Film]];
+  const idx = Math.max(0, opts.findIndex(([k]) => tr(k) === value));
+  const sel = SEL(t);
+  return (
+    <div data-tour={tour} data-view-toggle="" className="relative flex shrink-0 p-1" style={{ width: 92, borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(98,80,44,0.08)" }}>
+      <span aria-hidden="true" className="absolute" data-thumb="" style={{ top: 4, bottom: 4, left: 4, width: "calc((100% - 8px) / 2)", transform: `translateX(${idx * 100}%)`, borderRadius: 10,
+                     background: sel.face, boxShadow: lipOf(sel.lip, 2), transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
+      {opts.map(([k, G], i) => {
+        const on = i === idx;
+        return (
+          <button key={k} aria-pressed={on} aria-label={tr(k)} onClick={() => { haptic(6); onChange(tr(k)); }} className="relative flex-1 flex items-center justify-center"
+                  style={{ minHeight: 36, color: on ? sel.fg : t.sub, transition: `color ${MOTION.move}ms` }}>
+            <G size={17} strokeWidth={2} /><span className="sr-only">{tr(k)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 function Toggle({ on, onChange }) {
   const t = useT();
   return (
@@ -9467,7 +9493,7 @@ function useDictation(onText, onNotice) {
    sheets, the log's Who page, the drill library and Settings all draw
    it; they were one field drawn five ways (a pill at 15px, 16px
    corners at 15px, 10px corners at 14.5px), three of them zooming. */
-function SearchField({ value, onChange, placeholder, tour, onEnter, className = "", mic = true }) {
+function SearchField({ value, onChange, placeholder, tour, onEnter, className = "", mic = true, trailing = null }) {
   const t = useT();
   const ph = placeholder || tr("Search");
   return (
@@ -9478,6 +9504,7 @@ function SearchField({ value, onChange, placeholder, tour, onEnter, className = 
              className="flex-1 outline-none min-w-0" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
       {value ? <button onClick={() => { haptic(6); onChange(""); }} aria-label={tr("Clear")} className="p-1 active:opacity-50"><X size={15} color={t.trace || t.faint} /></button>
              : mic ? <MicBtn onText={(txt) => onChange(txt)} size={28} /> : null}
+      {trailing}
     </div>
   );
 }
@@ -16478,15 +16505,29 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
               meta={metaText != null ? metaText : shown.length === lessons.length ? `${lessons.length} ${lessons.length === 1 ? tr("lesson") : tr("lessons")}`
                                                     : `${shown.length} ${tr("of")} ${lessons.length}`}>
         {head && <div className="px-6 mb-3">{head}</div>}
+        {/* THE ARCHIVE'S CHROME IS ONE LINE (grammar round, 11): the search,
+            its Filter a sliders key in the field's own trailing slot (a dot
+            while anything is set), and List · Feed the two-glyph toggle
+            beside it — it was four layers (title, a switch, the search, a
+            Filter card) before the first lesson */}
         {lessons.length > 0 && (
-          <div className="px-6 mb-3">
-            <Segmented tour="archive-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
-                       onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
+          <div className="px-6 mb-3 flex items-center gap-2.5">
+            {sift ? (
+              <div className="flex-1 min-w-0">
+                <SearchField value={q} onChange={setQ}
+                  trailing={(
+                    <button data-tour="archive-filter-key" onClick={() => { haptic(6); setFilters((v) => !v); }} aria-expanded={filters} aria-label={tr("Filter")}
+                            className="relative shrink-0 flex items-center justify-center active:opacity-60" style={{ width: 32, height: 32, borderRadius: 16, background: filters || active.length ? SEL(t).face : "transparent", transition: "background 160ms" }}>
+                      <SlidersHorizontal size={16} color={filters || active.length ? SEL(t).fg : t.sub} strokeWidth={2} />
+                      <span className="sr-only">{tr("Filter")}</span>
+                    </button>
+                  )} />
+              </div>
+            ) : <div className="flex-1" />}
+            <ViewToggle tour="archive-view" value={view === "feed" ? tr("Feed") : tr("List")}
+                        onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
           </div>
         )}
-        {sift && (<div className="px-6 mb-3">
-          <SearchField value={q} onChange={setQ} />
-        </div>)}
 
         {forPlayer && onClearPlayer && (
           <button onClick={() => { haptic(6); onClearPlayer(); }} className="w-full flex items-center gap-3 px-6 text-left active:opacity-50"
@@ -16505,18 +16546,10 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
             ink, the value grey, the chevron turning), each on the group's rule.
             What is set reads on Filter while it is folded, whole — on the line
             under the word where the row cannot hold both. */}
-        {sift && (
+        {sift && filters && (
           <div className="px-6 mb-4">
-            <div className="nsc-group" data-group="" data-tour="archive-filter">
-              <button data-row="" onClick={() => { haptic(6); setFilters((v) => !v); }} aria-expanded={filters}
-                      className="w-full flex items-center gap-3.5 text-left active:opacity-50" style={{ minHeight: 56, paddingTop: 6, paddingBottom: 6 }}>
-                <span className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between" style={{ columnGap: 14 }}>
-                  <span data-row-label="" style={{ ...TYPE.body, color: t.ink }}>{tr("Filter")}</span>
-                  <span data-filter-value="" className="min-w-0" style={{ ...TYPE.body, color: active.length ? t.ink : t.sub, fontWeight: active.length ? 600 : 400, maxWidth: "100%", overflowWrap: "anywhere" }}>{active.length ? active.join(" · ") : tr("All")}</span>
-                </span>
-                <ChevronRight size={17} color={t.trace || t.faint} style={{ transform: filters ? "rotate(90deg)" : "none", transition: "transform 200ms" }} />
-              </button>
-              {filters && [
+            <div className="nsc-group" data-group="" data-tour="archive-filter" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+              {[
                 [tr("Year"), years, year, setYear],
                 [tr("Month"), months, month, setMonth],
                 !forPlayer && people.length > 2 ? [tr("Player"), people, who, setWho] : null,
@@ -21619,8 +21652,11 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
             </div>
           )}
           {audience.length > 0 && <p data-tour="import-audience" style={{ ...TYPE.small, color: t.sub, marginBottom: SPACE.block }}>{`${andList(audience)} ${tr("will see these lessons")}`}</p>}
-          <RowHead>{nOf(ticked.length, "lesson", "lessons")}</RowHead>
-          {rows.length > 0 && <div style={{ marginBottom: SPACE.tight }}><Segmented tour="import-view" options={[tr("List"), tr("Feed")]} value={mine.listView === "feed" ? tr("Feed") : tr("List")} onChange={(o) => lib.setListView(o === tr("Feed") ? "feed" : "list")} /></div>}
+          {/* the count line carries the List · Feed toggle: two switches of words stacked were one too many (grammar round, 10) */}
+          <div className="flex items-center justify-between gap-3" style={{ marginBottom: SPACE.tight }}>
+            <div className="min-w-0 -mb-2"><RowHead>{nOf(ticked.length, "lesson", "lessons")}</RowHead></div>
+            {rows.length > 0 && <ViewToggle tour="import-view" value={mine.listView === "feed" ? tr("Feed") : tr("List")} onChange={(o) => lib.setListView(o === tr("Feed") ? "feed" : "list")} />}
+          </div>
           {showFilter && <div style={{ marginBottom: SPACE.tight }}><Segmented tour="import-filter" options={[tr("All"), `${tr("To check")} ${toCheck.length}`]} value={mine.filter === "check" ? `${tr("To check")} ${toCheck.length}` : tr("All")} onChange={(o) => lib.setFilter(o === tr("All") ? "all" : "check")} /></div>}
           {shown.length > 0 && (
             <div className="nsc-list">
