@@ -4189,9 +4189,10 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
                   animation: waits ? "fadeIn 320ms ease both" : "celebFade 1900ms ease backwards" }}>
       {/* the card's two wedges: the top one the card's size, the bottom one
          small enough to stay in its corner, clear of Ask for a rating at
-         320 (the key stands 36 in, its face ending 26 over the foot) */}
+         320 (the key stands 36 in, its face ending 26 over the foot: the
+         wedge's edge passes 15 left of its corner) */}
       <Pinstripes w={124} h={84} d={BURST_STRIPES_TOP} at="top" opacity={0.55} />
-      <Pinstripes w={72} h={48} d={BURST_STRIPES_FOOT} at="bottom" opacity={0.42} />
+      <Pinstripes w={60} h={40} d={BURST_STRIPES_FOOT} at="bottom" opacity={0.42} />
       <div className="w-full flex flex-col items-center relative" style={{ gridRow: 2 }}>
         <span className="relative rounded-full flex items-center justify-center shrink-0"
               data-medal=""
@@ -6432,7 +6433,7 @@ function SportGround({ sport, mark }) {
 const GROUND_STRIPES = wedgePath(150, 102);
 /* the Logged burst's wedges, and its medal's rim: a ring 2 wide at the edge
    of the box it masks (the disc, 5 in) */
-const BURST_STRIPES_TOP = wedgePath(124, 84), BURST_STRIPES_FOOT = wedgePath(72, 48);
+const BURST_STRIPES_TOP = wedgePath(124, 84), BURST_STRIPES_FOOT = wedgePath(60, 40);
 const MEDAL_RING = "radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.6px), #000 99%, transparent 100%)";
 /* the card's pieces, for the front door's pages (the Arrival code's card) */
 export { Pinstripes, wedgePath, deepOf };

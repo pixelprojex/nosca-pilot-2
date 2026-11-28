@@ -250,9 +250,9 @@ seeded data and no account.
     with its rim in the foil (above); one line in the serif, "Cian ·
     Chipping" (`data-burst-line`; a group's name for a group), where it
     was the name over the focus in two small lines of the system face;
-    the wedges the card's, the top one 124 by 84 and the foot's 72 by 48,
-    so it stays in its corner clear of Ask for a rating (it ran behind
-    the key, the audit's item 36).
+    the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
+    so it stays in its corner, its edge 15 clear of Ask for a rating's
+    corner at 320 (it ran behind the key, the audit's item 36).
   - **The Arrival code is the card**: the brand's green, 20px corners on
     the card's soft shadow, the pinstripes in two opposing corners (72 by
     48, off the code at 320), the code in ivory, a 44 by 1.5 rule of the
