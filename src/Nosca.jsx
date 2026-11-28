@@ -26765,14 +26765,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
               : sheet === "decline" && declining ? (
                   <>
                     <h2 className="mb-1" style={{ ...TYPE.head, color: theme.ink }}>{tr("Decline request")}</h2>
-                    {/* who, then the day and the time asked for, on the line under the name, as Move's head
-                        reads them — "Cian Murphy" alone could be either of two requests of his */}
-                    <p className="mb-5" style={{ ...TYPE.small, color: theme.faint }}>
-                      {declining.who}
-                      {declining.time && (declining.date || (declining.m && declining.d)) && (
-                        <span className="block" data-tour="decline-when">{fmtIsoDay(declining.date || isoOf(declining.m, declining.d))} · {declining.time}</span>
-                      )}
-                    </p>
+                    <p className="mb-5" style={{ ...TYPE.small, color: theme.faint }}>{declining.who}</p>
                     {/* what the player asked for, in their words */}
                     {declining.note && <p className="mb-5" data-tour="decline-note" style={{ ...TYPE.body, color: theme.ink }}>{declining.note}</p>}
                     {/* why — the coach's own reasons, optional; the chosen one leads the
