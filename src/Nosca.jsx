@@ -19250,6 +19250,9 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
      founder found the boxed rows "heavy and tacky … like a page" */
   const Thread = ({ c, tour }) => (
     <PersonRow key={c.id || c.name} tour={tour} onTap={() => { haptic(6); push("thread:" + (c.id || c.name)); }} minHeight={76}
+               /* the row's own air (28 November, the final hour): a name on two lines over two of the last word is taller than the
+                  row's 76, and with no padding it sat on the rule above it */
+               style={{ paddingTop: 12, paddingBottom: 12 }}
                face={<Avatar name={c.name} size={54} group={c.group} />}
                name={`${c.name}${c.group ? ` · ${c.n}` : ""}`} faceName={c.name} group={c.group} bold={c.unread > 0} subTone="ink" subLines={2}
                meta={<span className="flex items-center gap-1.5">
@@ -19315,7 +19318,8 @@ function BroadcastBody({ nouns, say, done, close, onSend, group = null, members 
   const named = firsts.length > 4 ? `${firsts.slice(0, 3).join(" · ")} · +${firsts.length - 3}` : firsts.join(" · ");
   return (
     <>
-      <h2 className="mb-1" data-tour={group ? "group-message" : undefined} style={{ ...TYPE.head, color: t.ink }}>{group ? `${tr("Message")} ${group}` : tr("Message everyone")}</h2>
+      {/* the title stands off the field by the same air with or without the line of names (Everyone's sat 4 over its box) */}
+      <h2 className={group && named ? "mb-1" : "mb-5"} data-tour={group ? "group-message" : undefined} style={{ ...TYPE.head, color: t.ink }}>{group ? `${tr("Message")} ${group}` : tr("Message everyone")}</h2>
       {group && named && <p className="mb-5" data-tour="group-message-to" style={{ ...TYPE.small, color: t.sub }}>{named}</p>}
       <div className="mb-6"><VoiceArea value={text} onChange={setText} rows={4} ph={tr("Message")} /></div>
       <Button disabled={!text.trim() || busy} onClick={send}>{busy ? tr("Sending…") : tr("Send")}</Button>
@@ -19508,14 +19512,16 @@ function ThreadBubble({ m, mine, end, live }) {
           thread is the app's and not a copy of Apple's (the founder, on the
           iOS look: "our own personal twist on it") */}
       <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : "#FFFFFF", border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
-                                          /* nothing of content stands on a ledge (28 November, the evening — the audit): mine the colour flat,
-                                             theirs the card's white on its warm line with the card's soft fall of light */
-                                          boxShadow: mine ? "none" : `0 0 0 1.5px ${CARD_LINE}, 0 1px 2px rgba(60,46,20,0.06), 0 8px 18px -12px rgba(60,46,20,0.22)`, marginBottom: 2 }}>
+                                          /* CRISP (28 November, the final hour): theirs is the card — white on its warm line and the card's own
+                                             solid two-point ledge — and mine the colour on a ledge of itself made deeper; never a blurred
+                                             shadow under a bubble (it was a soft fall of light, the one blur left on the screen) */
+                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, marginBottom: mine ? 2 : 4 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
         {m.via && <span className="block mb-0.5" style={{ ...TYPE.caption, color: t.faint }}>{m.via}</span>}
-        <p style={{ fontFamily: ui, fontSize: 17, lineHeight: 1.35, letterSpacing: "-0.015em", color: mine ? "#fff" : t.ink }}>{body}</p>
+        {/* the words at a row's own 16 (they were 17, the largest running text in the app) */}
+        <p style={{ fontFamily: ui, fontSize: 16, lineHeight: 1.4, letterSpacing: "-0.01em", color: mine ? "#fff" : t.ink }}>{body}</p>
         {/* a line that carries a clip opens it, and looks like one */}
         {m.lessonId && live && live.openLesson && <ClipCard lessonId={m.lessonId} live={live} mine={mine} />}
       </div>
@@ -19612,19 +19618,20 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
                 asynchronous loop every video-coaching product is built on */}
             {live && live.sendClip && (
               <button data-tour="thread-clip" onClick={() => { haptic(8); live.sendClip(); }} aria-label={tr("Send a clip")}
-                      className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: "transparent" }}>
+                      className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 42, background: "transparent" }}>
                 <Camera size={24} color={t.sub} strokeWidth={2.2} />
               </button>
             )}
             {/* the composer is a field like every other, recessed into the dock (28 November, the evening) */}
-            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 py-2 flex items-center gap-2" style={FIELD_FACE}>
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 17, color: t.ink, background: "transparent" }} />
+            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 flex items-center gap-2" style={{ minHeight: 42, ...FIELD_FACE }}>
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
               {/* the field gives way, never the mic or Send: an input's own
                   width at 17px pushed the mic over Send on a narrow phone */}
-              {/* the microphone the send disc's size (28 November, the evening): at 28 with a 13px glyph it read as a speck beside the 36 Send */}
-              <span className="flex shrink-0" style={{ margin: "-6px -10px -6px 0" }}><MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={36} /></span>
+              {/* the microphone a proper size (28 November, the final hour): 44 to a finger with a glyph of 22, the camera's own weight —
+                  at 36 its 18px glyph still read small beside the camera and Send. The field, the camera and Send share one height, 42 */}
+              <span className="flex shrink-0" style={{ margin: "-1px -12px -1px 0" }}><MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={44} /></span>
             </div>
-            <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 36, height: 36, marginBottom: 2, background: draft.trim() && !sending ? t.accent : "#D3CEC4", transition: "background 160ms" }} aria-label={tr("Send")}><Send size={17} color={t.onAccent} /></button>
+            <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 42, height: 42, background: draft.trim() && !sending ? t.accent : "#D3CEC4", transition: "background 160ms" }} aria-label={tr("Send")}><Send size={19} color={t.onAccent} strokeWidth={2.2} /></button>
           </div>
         </div>
       </div>
@@ -21102,9 +21109,11 @@ function SearchScreen({ role, cfg, library, tips, pop, go, push, lessons: given,
             field is empty, the clear cross once there is something to
             clear — never two controls at its end, which pushed Cancel
             off the right of the screen */}
-        <div className="shrink-0 flex items-center gap-3 px-4 pb-3" style={{ paddingTop: TOP_AIR + 6, borderBottom: `1px solid ${t.hair}` }}>
-          <div className="flex-1 min-w-0 flex items-center gap-2.5 rounded-full pl-4 pr-2" style={{ minHeight: 44, background: t.wash }}>
-            <Search size={17} color={t.trace || t.faint} />
+        {/* one left edge and one search field (28 November, the final hour): the field starts where the results' cards do (it stood
+            8 further out), and wears the face every other search field in the app does — it was the one grey pill */}
+        <div className="shrink-0 flex items-center gap-3 px-6 pb-3" style={{ paddingTop: TOP_AIR + 6, borderBottom: `1px solid ${t.hair}` }}>
+          <div data-field="" className="flex-1 min-w-0 flex items-center gap-2.5 rounded-full pl-4 pr-2" style={{ minHeight: 46, ...(darkPage(t) ? { background: t.wash } : FIELD_FACE) }}>
+            <Search size={16} color={t.sub} strokeWidth={2.2} />
             {/* a placeholder is the noun of what goes in it: "Lessons, drills,
                 tips, people" read "…peopl" at 390 (24 November). The field
                 takes the focus on a fresh open only: come back to a search
@@ -21399,7 +21408,8 @@ function BellDays({ items, row, head }) {
   });
   return days.map((d) => (
     <section key={d.key} data-bell-day={d.label || ""} style={{ marginBottom: SPACE.block }}>
-      {d.label && <h2 className="px-1" data-bell-head="" style={head || { ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{d.label}</h2>}
+      {/* one left edge: a day's head stands where its card starts, as the title over it does (it sat 4 in) */}
+      {d.label && <h2 data-bell-head="" style={head || { ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: SPACE.tight }}>{d.label}</h2>}
       <div className="nsc-group" data-group="" data-bell-card="">{d.items.map(row)}</div>
     </section>
   ));
@@ -21469,7 +21479,7 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
               <section data-bell-day="requests" style={{ marginBottom: SPACE.block }}>
                 {/* the bell's Requests and its days are the page's sections, in
                     the titles' serif as Settings' groups are (28 November) */}
-                <h2 className="px-1" data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{tr("Requests")}</h2>
+                <h2 data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: SPACE.tight }}>{tr("Requests")}</h2>
                 <div className="nsc-group" data-group="" data-bell-card="requests">{waiting.map((w) => <BellAsk key={w.id} w={w} />)}</div>
               </section>
             )}
