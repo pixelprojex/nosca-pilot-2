@@ -14,6 +14,7 @@ import { useSyncExternalStore } from "react";
 import { listImports, clearImports } from "./lib/offline";
 import { isNative, nativeHaptic, nativeShareFile, keepCopy, openExternal, onNativeOpen, PUBLIC_ORIGIN } from "./lib/native";
 import { Mark, BrandLoader, RING_L, RING_R, RING_LEN, BRAND as BRAND_COLOUR, BRAND_PAPER } from "./lib/brandmark.jsx";
+import SPLASH_CAST from "./assets/splash-cast.webp";
 /* THE LIST'S OWN RULES, shared with the pages that render without
    Nosca mounted (pages/Install.jsx): a list is a column of soft rows,
    each its own surface on the wash with no edge. Interpolated into the
@@ -691,9 +692,11 @@ const FOIL_CSS = `
   /* a short rule or mark shows more of the metal at once — the card's back rule, gold with its light in it */
   .nsc-foil-line { background-size: 140% 100%; }
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
-  /* the splash: the pen's drawing fades as the cast lands; the construction marks come up faintly and go */
-  @keyframes penOut { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes sketchGuide { 0% { opacity: 0; } 18% { opacity: 0.55; } 62% { opacity: 0.55; } 100% { opacity: 0; } }
+  /* the splash: the construction marks come up faintly and go; the gold pours along the pen's path, swelling; one glint */
+  @keyframes sketchGuide { 0% { opacity: 0; } 16% { opacity: 0.55; } 53% { opacity: 0.55; } 100% { opacity: 0; } }
+  @keyframes pourRun { from { stroke-dashoffset: var(--a); } to { stroke-dashoffset: var(--b); } }
+  @keyframes pourLift { from { stroke-width: 0; } to { stroke-width: 12px; } }
+  @keyframes castGlint { from { transform: translateX(-170%) skewX(-16deg); } to { transform: translateX(330%) skewX(-16deg); } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
      crosses once over the whole of a screen's scroll */
@@ -2847,8 +2850,8 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const still = calm || reducedMotion();
   useEffect(() => {
     if (still) return undefined;
-    const a = setTimeout(() => haptic(8), 1050);
-    const c = setTimeout(() => hapticSuccess(), 1700);
+    const a = setTimeout(() => haptic(6), 920);
+    const c = setTimeout(() => hapticSuccess(), 2080);
     return () => { clearTimeout(a); clearTimeout(c); };
   }, [replayKey]);
   /* Before sign-up there is no sport, so the opening is the brand alone. */
@@ -2861,7 +2864,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const IVORY = "#F3ECDB";
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = 2800;
+  const HOLD = 3300;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
@@ -2880,7 +2883,38 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      evenly; the cast fades in over the drawing as the line fades; the word,
      the rule and the line under it fade in; at rest by 2.0 s, the lift at
      2.8 s. Opacity and the pen's own line, nothing else. */
-  const T = { guide: 0, guideFor: 1250, sketch: 150, sketchFor: 950, cast: 1000, castFor: 700, word: 1400, rule: 1450, sub: 1500, foot: 1500, rise: 500 };
+  /* the first 0.35 s hold still — the ground and its wedges — while the app mounts underneath, so whatever
+     that costs falls where nothing moves; the right ring runs a beat (120 ms) behind the left, as a hand would */
+  const T = { guide: 350, guideFor: 1500, sketch: 500, sketchFor: 950, beat: 120, pour: 900, pourFor: 1050, glint: 2100, glintFor: 700, word: 2250, rule: 2300, sub: 2350, foot: 2350, rise: 450 };
+  /* THE HEAD OF THE POUR is drawn out: eight strokes of the mask, from the pen's hairline to the full ring and then
+     the soft lift under it, each a little behind the last — at the start the full band trails the hairline by a
+     fifth of the ring and more, and the taper shortens as the ring closes, so the head runs into its own start and
+     melts in; butt ends, so no two round ends ever meet. One easing for the whole pour: a gentle start, an even
+     run, a soft landing. */
+  const POUR_EASE = "cubic-bezier(.45,.05,.4,.95)";
+  const TAPER = Array.from({ length: 22 }, (_, k) => [0.28 + (2.32 * k) / 21, (10.8 * k) / 21]);
+  /* the soft lift under the piece comes up once both rings are whole: a stroke of the mask as wide as the piece and
+     its shadow, run with the pour it would show the other ring early */
+  const LIFT_AT = T.pour + T.beat + T.pourFor + 10, LIFT_FOR = 320;
+  /* each stroke of the mask runs on past the top over the ring's own start (EXT), so the taper keeps its length
+     to the end and slides into the start rather than closing on it; the pour's lead runs to RUN */
+  const EXT = 14.5, PL = CIRC + EXT, RUN = CIRC + 11.3;
+  const pourPath = (cx) => {
+    const a = EXT / R, x = cx + R * Math.sin(a), y = 12.5 - R * Math.cos(a), top = 12.5 - R, foot = 12.5 + R;
+    return `M${cx} ${top}A${R} ${R} 0 1 1 ${cx} ${foot}A${R} ${R} 0 1 1 ${cx} ${top}A${R} ${R} 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)}`;
+  };
+
+  /* THE GOLD FOLLOWS THE PEN (28 November, the night's last word): the founder, of the gold fading in over the
+     sketch: "the rings just … pop into the frame. That's not the way it should work … do it properly". So the
+     metal never fades in: as the pen nears the end of its line, the cast gold pours along the same path, from
+     where the pen began, at the pen's pace, swelling from the pen's fine weight to the full ring as it goes —
+     the approved piece seen through a mask that grows along the path — and the two rings fuse where the pours
+     meet; the construction marks dissolve under it; one slow, soft glint crosses the finished piece; the word
+     and the rule come last. The piece is a picture, drawn once from its SVG by scripts/splash-cast.cjs
+     (src/assets/splash-cast.webp), so the pour moves a mask over a picture and nothing is lit, at any frame,
+     on the phone — drawing it on the phone was a 200ms task just as the pour began. At rest by 2.45 s; the
+     lift at 3.0 s. */
+  const castHref = SPLASH_CAST;
   const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19;
   const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2;
   const run = (name, ms, dur, ease = "cubic-bezier(.22,1,.36,1)") => (still ? "none" : `${name} ${dur}ms ${ease} ${ms}ms both`);
@@ -2916,7 +2950,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
       <div data-splash="mark" role="img" aria-label={BRAND} style={{ position: "relative", width: MARK_W, height: MARK_W * 0.625 }}>
         {/* the sketch: the draughtsman's construction marks first, faint, then a fine pen line drawing both rings by
             hand; the whole drawing fades as the cast lands on it */}
-        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible", animation: run("penOut", T.cast, T.castFor, "ease") }}>
+        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible" }}>
           <defs>
             {/* the gold's base across the piece: pale gold to the top left, deep old gold to the bottom right */}
             <linearGradient id="nsc-splash-foil" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="36" y2="23">
@@ -2937,45 +2971,38 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
             <circle key={cx} cx={cx} cy="12.5" r={R} fill="none" stroke="#F3E3B5" strokeWidth={SKETCH} strokeLinecap="round"
                     transform={`rotate(-90 ${cx} 12.5)`}
                     style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: still ? 0 : CIRC,
-                             animation: run("draw", T.sketch, T.sketchFor, "cubic-bezier(.37,0,.63,1)") }} />
+                             animation: run("draw", T.sketch + (cx === 26 ? T.beat : 0), T.sketchFor, POUR_EASE) }} />
           ))}
         </svg>
-        {/* the cast: the rings as one piece of gold, lit once (nsc-splash-metal) and never again — a layer that fades in */}
-        <div data-splash="cast" style={{ ...box, opacity: still ? 1 : 0, willChange: still ? "auto" : "opacity", animation: run("fadeIn", T.cast, T.castFor, "ease") }}>
-          <svg width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ overflow: "visible", display: "block" }}>
+        {/* the cast: the approved piece, poured — seen through two strokes that run round the pen's own path,
+            swelling from the pen's weight to the whole ring; under Reduce Motion the piece as it rests */}
+        <svg data-splash="cast" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible" }}>
+          {!still && (
             <defs>
-              {/* one cast piece of real gold: the union's alpha softened into a rounded surface, lit from the top left
-                  (the far edges a deeper gold, never black), a broad soft highlight, a faint warm light from below, a
-                  faint lift off the ground */}
-              <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="185%" colorInterpolationFilters="sRGB">
-                <feGaussianBlur in="SourceAlpha" stdDeviation="0.62" result="surface" />
-                <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="1.15" lightingColor="#FFFFFF" result="diffuse">
-                  <feDistantLight azimuth="228" elevation="50" />
-                </feDiffuseLighting>
-                <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.4" k2="0.6" k3="0" k4="0" result="shaded" />
-                <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="0.55" lightingColor="#E0A24A" result="bounce">
-                  <feDistantLight azimuth="90" elevation="18" />
-                </feDiffuseLighting>
-                <feComposite in="bounce" in2="SourceAlpha" operator="in" result="bounceIn" />
-                <feSpecularLighting in="surface" surfaceScale="2.2" specularConstant="0.75" specularExponent="7" lightingColor="#FFF0C8" result="spec">
-                  <feDistantLight azimuth="228" elevation="50" />
-                </feSpecularLighting>
-                <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-                <feComposite in="bounceIn" in2="shaded" operator="arithmetic" k1="0" k2="0.16" k3="1" k4="0" result="warm" />
-                <feComposite in="specIn" in2="warm" operator="arithmetic" k1="0" k2="0.5" k3="1" k4="0" result="metal" />
-                <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="shadowBlur" />
-                <feOffset in="shadowBlur" dx="0" dy="1.4" result="shadowOff" />
-                <feFlood floodColor="#000000" floodOpacity="0.14" />
-                <feComposite in2="shadowOff" operator="in" result="shadow" />
-                <feMerge><feMergeNode in="shadow" /><feMergeNode in="metal" /></feMerge>
-              </filter>
+              <mask id="nsc-splash-pour" maskUnits="userSpaceOnUse" x="-4" y="-4" width="48" height="35">
+                {[14, 26].flatMap((cx) => TAPER.map(([w, lag]) => (
+                  <path key={`${cx}-${w}`} data-splash-pour={w} d={pourPath(cx)} fill="none" stroke="#FFFFFF" strokeLinecap="butt" strokeWidth={w}
+                        style={{ "--a": PL + lag, "--b": PL + lag - RUN, strokeDasharray: `${PL} ${PL + 30}`, strokeDashoffset: PL + lag,
+                                 animation: `pourRun ${T.pourFor}ms ${POUR_EASE} ${T.pour + (cx === 26 ? T.beat : 0)}ms both` }} />
+                )))}
+                {[14, 26].map((cx) => (
+                  <circle key={`lift-${cx}`} data-splash-lift="" cx={cx} cy="12.5" r={R} fill="none" stroke="#FFFFFF"
+                          style={{ strokeWidth: 0, animation: `pourLift ${LIFT_FOR}ms cubic-bezier(.22,1,.36,1) ${LIFT_AT}ms both` }} />
+                ))}
+              </mask>
             </defs>
-            <g filter="url(#nsc-splash-metal)">
-              <circle cx="14" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} />
-              <circle cx="26" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} />
-            </g>
-          </svg>
-        </div>
+          )}
+          <image data-splash="piece" href={castHref} x="-3" y="-3" width="46" height="33" preserveAspectRatio="none" mask={still ? undefined : "url(#nsc-splash-pour)"} />
+        </svg>
+        {/* one slow, soft glint across the finished piece: a band moved by transform alone, seen only through the mark */}
+        {!still && (
+          <div data-splash="glint" aria-hidden="true" style={{ ...box, overflow: "hidden", pointerEvents: "none",
+                 WebkitMaskImage: SPLASH_MASK, maskImage: SPLASH_MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }}>
+            <span style={{ position: "absolute", top: "-30%", bottom: "-30%", left: 0, width: "30%", willChange: "transform", mixBlendMode: "screen",
+                           background: "linear-gradient(90deg, rgba(255,244,214,0) 0%, rgba(255,244,214,0.12) 30%, rgba(255,248,230,0.32) 50%, rgba(255,244,214,0.12) 70%, rgba(255,244,214,0) 100%)",
+                           transform: "translateX(-170%) skewX(-16deg)", animation: run("castGlint", T.glint, T.glintFor, "cubic-bezier(.45,0,.35,1)") }} />
+          </div>
+        )}
       </div>
 
       <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: WORD_WEIGHT, color: IVORY, marginTop: 40,
@@ -2995,6 +3022,13 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
     </button>
   );
 }
+/* THE CAST PIECE AS A PICTURE: the approved gold — the two rings as one shape, lit once (the union's alpha softened
+   into a rounded surface, one light from the top left, the far edges a deeper gold and never black, a broad soft
+   highlight, a faint warm light from below, a faint lift off the ground) — rendered from its SVG by
+   scripts/splash-cast.cjs into a box 3 units wider than the mark all round (for the shadow), at two and a half
+   times the mark's size on the screen */
+/* the glint is seen only through the mark: the two rings, 2.6 wide, as a mask */
+const SPLASH_MASK = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 25' width='40' height='25'><g fill='none' stroke='#000' stroke-width='2.6'><circle cx='14' cy='12.5' r='8.6'/><circle cx='26' cy='12.5' r='8.6'/></g></svg>")}")`;
 /* the splash's wedge: the card's stripes in a 160 by 109 corner, 10 apart */
 const SPLASH_STRIPES = wedgePath(160, 109, 10);
 
@@ -3385,8 +3419,11 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                     <span className="flex-1 min-w-0">
                       <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{mn.groupName || coachName || tr("Your coach")}</span>
                       {mn.out && <span data-tour="agenda-out" className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Not going")}</span>}
+                      {/* Requested under the name too, as Not going is (28 November,
+                          the final hour): beside it at 320 the coach's name had 60px
+                          and broke inside the word, "Niam / h / Byrne" */}
+                      {mn.status === "requested" && <span className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Requested")}</span>}
                     </span>
-                    {mn.status === "requested" && <span className="shrink-0" style={{ ...TYPE.small, color: t.faint }}>{tr("Requested")}</span>}
                   </>);
                   const litStyle = lit ? { background: t.accent, ...(whole ? null : CHIP.lit) } : whole ? null : mn.status === "requested" ? CHIP.ask : CHIP.booked;
                   const mineRow = (juvenile || !onMine) ? (
@@ -6465,8 +6502,10 @@ function SportGround({ sport, mark }) {
     <div className="absolute inset-0 flex justify-center" aria-hidden="true" data-sport-ground=""
          style={{ paddingTop: "26%",
                   background: `linear-gradient(172deg, rgba(11,15,16,0) 0%, rgba(11,15,16,0.55) 58%, #0B0F10 100%), ${mark}` }}>
-      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it */}
-      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 64, right: 0 }}>
+      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it:
+          the header row stands at TOP_AIR + 26 and is 42 tall, so at + 64 the wedge still ran under the pill
+          and its ledge (the final hour); at + 80 it starts clear of both */}
+      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 80, right: 0 }}>
         <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
       </svg>
       <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
@@ -7236,8 +7275,15 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
               name: a player has one, a coach knows their own — with the
               discs at the right of that line */}
           <div className="flex items-center gap-3" style={{ marginTop: 6 }}>
-            <button onClick={open} className="flex-1 min-w-0 text-left truncate active:opacity-80" style={{ ...TYPE.caption, color: "rgba(255,255,255,0.72)" }}>
-              {showWho && lesson.who ? `${lesson.who.split(" ")[0]} · ` : ""}{lesson.iso ? fmtDayYear(lesson.iso) : `${lesson.d} ${lesson.m}`}{importedByLine(lesson) ? ` · ${importedByLine(lesson)}` : ""}{lesson.type === "Group" ? ` · ${tr("Group")}` : ""}{stageOf(cfg, lesson) ? ` · ${stageOf(cfg, lesson)}` : ""}
+            {/* each fact kept whole (28 November, the final hour): at 320 the
+                three discs leave the line a hundred pixels and it read "Fri 27
+                Nov · HI…"; now a fact that does not fit takes the line under,
+                its dot riding at its head, never an ellipsis */}
+            <button onClick={open} className="flex-1 min-w-0 text-left active:opacity-80" style={{ ...TYPE.caption, color: "rgba(255,255,255,0.72)" }}>
+              {[showWho && lesson.who ? lesson.who.split(" ")[0] : null, lesson.iso ? fmtDayYear(lesson.iso) : `${lesson.d} ${lesson.m}`, importedByLine(lesson) || null,
+                lesson.type === "Group" ? tr("Group") : null, stageOf(cfg, lesson) || null].filter(Boolean).map((f, i) => (
+                <React.Fragment key={i}>{i > 0 && " "}<span style={{ whiteSpace: "nowrap" }}>{i > 0 && "· "}{f}</span></React.Fragment>
+              ))}
             </button>
             {onDownload && <DownloadDisc lesson={lesson} onTap={onDownload} size={40} dark />}
             {current && current.type === "video" && (
@@ -7416,7 +7462,10 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
           way: it takes what is left of the row, never wider than 172 and
           never narrower than two short words. The row itself lets taps
           through to the picture; only the controls take them. */}
-      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: 12, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
+      {/* the row stands on the glass panel's own edges, 16 either side (it
+          was 16 and 12, so the pill ran 4px past the panel's right edge);
+          a phone of 350 and under keeps its 12, the room the switch needs */}
+      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: feedNarrow ? 12 : 16, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
         <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: 100, marginTop: 2, pointerEvents: "auto" }}>
           <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
@@ -7566,13 +7615,16 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
               premium object, where it was a lone monogram centred under a
               title set on the left. The title says what the screen is (the
               Settings row's own word) and the card names the coach once.
-              Information, not a key: it rests on its long shadow, no ledge */}
+              Information, not a key: it takes no press, and stands on the
+              Next card's solid ledge (it rested on a long blurred shadow) */}
           {(() => {
             const what = sport && SPORTS[sport] ? `${SPORTS[sport].label} ${tr("coach")}` : tr("Coach");
             return (
               <div data-coach-card="" className="relative w-full overflow-hidden flex items-center gap-4"
-                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block, borderRadius: 20, background: deepOf(t.accent),
-                            boxShadow: "0 20px 36px -18px rgba(20,26,16,0.5)", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block + LIP_H, borderRadius: 20, background: deepOf(t.accent),
+                            /* its own solid ledge, as the Next card stands on (28 November, the
+                               final hour): a long blurred shadow read as a glow behind the card */
+                            boxShadow: lipOf(LIP(deepOf(t.accent)), LIP_H), animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
                 <Pinstripes at="top" />
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={coachName || "?"} size={58} /></span>
                 <span className="relative flex-1 min-w-0">
@@ -8034,7 +8086,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             {/* a junior joins the family an adult made; they are never
                 handed a code nobody would show them */}
             {!isJunior && (<>
-              <Eyebrow>{tr("Start a family")}</Eyebrow>
+              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
               <Card tour="family-create" className="p-5 mb-8">
                 <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
                   {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
@@ -8049,7 +8101,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                 <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
               </Card>
             </>)}
-            <Eyebrow>{tr("Join a family")}</Eyebrow>
+            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
             <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             <div style={{ height: 26 }} />
           </div>
@@ -8070,7 +8122,10 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
       <Screen title={family.displayName} onBack={pop} meta={`${family.members.length} ${family.members.length === 1 ? tr("person") : tr("people")}`}>
         <div className="px-6">
           {!isJunior && (<>
-            <Eyebrow>{tr("Family code")}</Eyebrow>
+            {/* ONE LEFT EDGE (28 November, the final hour): the labels and the
+                Members heading stand on the cards' own edge — Eyebrow's own 24
+                in, inside this page's 24, set them a second step in */}
+            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</div>
             <Card className="p-6 mb-8 text-center" tour="family-code">
               <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{code}</span>
               <div className="mt-5 flex items-center justify-center gap-2.5">
@@ -8086,7 +8141,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             </Card>
           </>)}
 
-          <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
+          <RowHead>{tr("Members")}</RowHead>
           <Card className="mb-8" tour="family-members">
             {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
             {kids.map((m, i) => member(m, i, i === kids.length - 1))}
@@ -8253,10 +8308,15 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
                 const kids = b.group ? (b.forIds || []).map((id) => first(nameOf(id))).filter(Boolean).join(", ") : "";
                 const label = b.group ? [kids, b.groupName || b.who].filter(Boolean).join(" · ") : (first(nameOf(b.playerId)) || b.who);
                 return (
-                <div key={b.id} className="flex items-center gap-3 py-3" style={{ borderBottom: RULE.hair(t.ink) }}>
-                  <span className="shrink-0" style={{ width: 84, ...TYPE.caption, color: t.faint }}>{fmtDay(b.date)}</span>
-                  <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{label}</span>
-                  <span className="shrink-0" style={{ ...TYPE.small, color: b.status === "requested" ? CAUTION : t.sub }}>{b.time}</span>
+                /* the child's own row's form (28 November, the final hour): who at
+                   a name's 16/600, the day and the time on the grey line under it —
+                   it was the day in a faint 12px column, the name at 400 and the
+                   time at the right, three sizes on one line */
+                <div key={b.id} className="flex flex-col justify-center" style={{ minHeight: 60, paddingTop: 10, paddingBottom: 10 }}>
+                  <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, overflowWrap: "break-word" }}>{label}</span>
+                  <span className="block" style={{ ...TYPE.small, color: b.status === "requested" ? CAUTION : t.sub, marginTop: 2 }}>
+                    {fmtDay(b.date)} · {b.time}{b.status === "requested" ? ` · ${tr("Requested")}` : ""}
+                  </span>
                 </div>
                 );
               })}
@@ -8268,7 +8328,11 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 
           {/* who is in it — faces, not a table */}
           <RowHead>{tr("In the family")}</RowHead>
-          <div className="flex gap-4 overflow-x-auto pb-1 mb-7" data-tour="family-people" style={{ scrollbarWidth: "none" }}>
+          {/* one left edge: each face is centred in a 62 column, so the row
+              steps back the 8 the first column carries either side of its
+              46 face, and the first face stands on the page's edge under
+              the heading (it stood 8 in) */}
+          <div className="flex gap-4 overflow-x-auto pb-1 mb-7" data-tour="family-people" style={{ scrollbarWidth: "none", marginLeft: -8 }}>
             {family.members.map((m) => (
               <span key={m.id} className="flex flex-col items-center shrink-0" style={{ width: 62 }}>
                 <Avatar name={m.name} size={46} src={avatarUrl(m.avatarPath)} />
@@ -8280,9 +8344,12 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
               </span>
             ))}
           </div>
-          {/* the website, at the foot of the family's home (28 November) */}
-          <AboutCard tour="family-about" />
-          <div style={{ height: 26 }} />
+          {/* the website, at the foot of the family's home (28 November): the
+              coach's home's own slim row, the words and an arrow out — the
+              olive card with its line was a second coloured card under the
+              lit child row, and the founder asked for the row to say About
+              Nosca and nothing else */}
+          <AboutRow tour="family-about" />
         </div>
       )}
     </Screen>
@@ -8301,7 +8368,10 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 function NextLessonCard({ b, todayIso, onOpen, tour }) {
   const t = useT();
   const deep = deepOf(t.accent), foil = foilOn(deep);
-  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)") : null;
+  /* crisp (28 November, the final hour): the card stands on its own solid
+     ledge and nothing else — the long blurred shadow under it read as a
+     glow behind the one card on a white page */
+  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS) : null;
   const Comp = onOpen ? "button" : "div";
   const day = b.date === todayIso ? tr("Today") : fmtIsoDay(b.date);
   return (
@@ -8309,7 +8379,7 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
           onClick={onOpen ? () => { haptic(7); soft(); onOpen(b); } : undefined}
           className="w-full flex items-center gap-3.5 text-left"
           style={{ position: "relative", overflow: "hidden", background: deep, borderRadius: 20, padding: "18px 16px 20px 18px",
-                   marginBottom: SPACE.block + (p ? LIP_H : 0), boxShadow: p ? p.rest : "0 20px 36px -18px rgba(20,26,16,0.5)",
+                   marginBottom: SPACE.block + LIP_H, boxShadow: p ? p.rest : lipOf(LIP(deep), LIP_H),
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
       <CardFoil strong />
       <span className="relative block flex-1 min-w-0" style={{ zIndex: 1 }}>
@@ -8353,8 +8423,14 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               Button's flat white key with the faint word, sunk onto where its
               ledge was — never the key faded, which read as broken */}
           <div className="flex gap-2" style={{ marginBottom: SPACE.block }}>
-            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key"
-                    style={{ "--key-lip": LIP(t.accent), minHeight: 52, borderRadius: R.surface, background: t.accent, ...TYPE.subhead, fontWeight: 600, color: t.onAccent, ...(canBook ? null : asleep) }}>
+            {/* ONE DEEP THING A SCREEN (28 November, the final hour): with the
+                Next card on the page, the card is the screen's one deep object
+                and Book a lesson the paper key beside Message coach, as the
+                coach's home carries its card and no deep key; with nothing
+                booked, Book a lesson is the one action in the sport's colour */}
+            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={next ? undefined : ""}
+                    style={{ ...(next ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
+                             minHeight: 52, borderRadius: R.surface, ...TYPE.subhead, fontWeight: 600, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
             </button>
             <button onClick={() => { haptic(8); onMessage && onMessage(kid); }} disabled={!kid.coachId} className="flex-1 n-key"
@@ -11910,7 +11986,10 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
           {profiles.map((pf, i) => (
             <Row key={pf.id} label={pf.name}
                  sub={pf.kin ? [pf.age ? `Age ${pf.age}` : null, pf.coach ? `${tr("with")} ${pf.coach}` : tr("in your family")].filter(Boolean).join(" · ") : !pf.age ? "You" : pf.turns18 ? `Age ${pf.age} · yours until ${pf.turns18}` : `Age ${pf.age} · managed by you`}
-                 checked={pf.id === activeProfileId} last={i === profiles.length - 1}
+                 /* a tick only where a tap moves it: on a real account these
+                    rows switch nothing, and a tick on a row that cannot be
+                    chosen read as an answer picked (28 November, the final hour) */
+                 checked={!live && pf.id === activeProfileId} last={i === profiles.length - 1}
                  icon={<Avatar name={pf.name} size={38} />} onToggle={live ? undefined : () => { onSwitchProfile(pf.id); close(); }} />
           ))}
         </Card>
@@ -11926,7 +12005,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
             /* a coach is a person in a list, so the row carries their face
                like the family rows above it — it carried a 10px sport dot,
                and the sport is on the grey line */
-            <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={c.id === activeConnId} last={i === myConns.length - 1}
+            <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={!live && c.id === activeConnId} last={i === myConns.length - 1}
                  icon={<Avatar name={c.coach} size={38} />}
                  onToggle={live ? undefined : () => { onPickConn(c.id); close(); }} />
           ))}
@@ -11958,11 +12037,19 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
         {/* it opens the next step, so it carries the chevron Photos, Family, Progress and Settings do */}
         {!(live && hasCoach) && <Row label={tr("Add a coach")} chevron onToggle={() => setStage(live ? "code" : "sport")} />}
         <Row label={tr("Photos")}  chevron onToggle={() => { close(); setTimeout(() => onPhoto && onPhoto(), 220); }} />
-        <Row label={tr("Family")} chevron last={!onSettings && !onProgress} onToggle={() => { close(); onFamily && onFamily(); }} />
+        <Row label={tr("Family")} chevron onToggle={() => { close(); onFamily && onFamily(); }} />
         {/* the journey so far, read off the lessons — the player's own
             Progress, the same screen the coach has on their file */}
-        {onProgress && <Row label={tr("Progress")} tour="sheet-progress" last={!onSettings} chevron onToggle={() => { close(); onProgress(); }} />}
-        {onSettings && <Row label={tr("Settings")} tour="sheet-settings" last chevron onToggle={() => { close(); onSettings(); }} />}
+        {onProgress && <Row label={tr("Progress")} tour="sheet-progress" chevron onToggle={() => { close(); onProgress(); }} />}
+        {onSettings && <Row label={tr("Settings")} tour="sheet-settings" chevron onToggle={() => { close(); onSettings(); }} />}
+        {/* ABOUT NOSCA FROM EVERY HOME (28 November, the final hour): a
+            player's and a junior's home is the feed, which carries no row of
+            its own, and every home's pill opens this sheet — so the website
+            is its last row, the coach's home's row in words: About Nosca and
+            nothing else, the arrow out, /about/ beside the app (openAbout) */}
+        <Row label={tr("About Nosca")} tour="sheet-about" last attrs={{ "data-about-row": "" }}
+             right={<ExternalLink size={16} color={t.faint} strokeWidth={2.2} />}
+             onToggle={() => { close(); openAbout(); }} />
       </Card>
     </>
   );
@@ -12296,8 +12383,10 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
               </button>
             </div>
           )}
-          {/* the website, at the foot of a player's lessons (28 November) */}
-          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutCard tour="lessons-about" /></div>
+          {/* the website, at the foot of a player's lessons (28 November): the
+              coach's home's slim row, About Nosca and nothing else, where an
+              olive card stood under the Next card as a second coloured block */}
+          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutRow tour="lessons-about" /></div>
         </>
       )}
     </Screen>
