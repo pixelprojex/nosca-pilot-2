@@ -111,7 +111,7 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
     const st = await page.evaluate(() => ({ cls: document.documentElement.className, st: typeof window.ScrollTrigger, lenis: typeof window.Lenis, scripts: [...document.scripts].map((s) => s.src.replace(/^.*\//, '')).filter(Boolean) }));
     check(`${tag}: one mode, html.glide (no html.motion); ScrollTrigger and Lenis not loaded`, /\bglide\b/.test(st.cls) && !/\bmotion\b/.test(st.cls) && st.st === 'undefined' && st.lenis === 'undefined', JSON.stringify(st));
     const H = await page.evaluate(() => document.documentElement.scrollHeight);
-    /* the founder asked for more on the one page (the invitation, the sports from the air, pricing): at most 12 */
+    /* the founder asked for more on the one page (the sports from the air, the name, the why): at most 12 */
     if (w < 500) check(`${tag}: a short page (${(H / h).toFixed(1)} screens, at most 12)`, H / h <= 12.2, H + 'px');
     const pinned = await page.evaluate(PINNED);
     check(`${tag}: nothing fixed or sticky but the header`, !pinned.length, pinned.slice(0, 4).join(' | '));
@@ -152,7 +152,7 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
     check(`${tag}: Open Nosca stands in the header`, !!(key && key.vis && key.w > 40), JSON.stringify(key));
     /* every part of the page from the header, straight there: the header's words on a desk, its menu under 1100 (and the
        menu closes behind the link). The WhatsApp import is on Features alone, so nothing on the home page names it */
-    for (const part of ['coach', 'feed', 'sports', 'story', 'pricing']) {
+    for (const part of ['coach', 'feed', 'sports', 'story']) {
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(350);
       const words = await page.evaluate(() => getComputedStyle(document.querySelector('.hdr__nav')).display !== 'none');
       if (words) await page.click(`.hdr__nav a[href="#${part}"]`);

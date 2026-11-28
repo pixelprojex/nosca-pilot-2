@@ -7,7 +7,7 @@ preloadImage: assets/photo/loop-sport-mix-1-poster.webp
 -->
 
 <!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), what the coach
-     does, what the player keeps, the six sports from the air, the name and the why, what it costs, and how to start.
+     does, what the player keeps, the six sports from the air, the name and the why, and how to start.
      Light and dark grounds take turns; the card's language (the olive and the deep green, the gold pinstripes, the
      band, the gold rule, the woven mark) carries the moments. Nothing is pinned, no script runs on the scroll and
      nothing waits on a script to be seen: what moves with the scroll the browser moves itself (site.css 15b), the
@@ -109,52 +109,15 @@ preloadImage: assets/photo/loop-sport-mix-1-poster.webp
   </div>
 </section>
 
-<!-- 9. WHAT IT COSTS. The coach subscribes; players and parents use it free. Round prices, said once, the middle one on
-     the deep green card with its gold wedge. On the website only: the app shows no price. -->
-<section class="g-rest px" id="pricing" data-header="rest" aria-labelledby="px-title">
-  <div class="wrap">
-    <div class="px__head">
-      <h2 class="px__h" id="px-title" data-lines><span class="ln" style="--li:0"><span>For coaches.</span></span> <span class="ln" style="--li:1"><span>Free for players and&nbsp;parents.</span></span></h2>
-      <p class="px__p">By the month or by the year, and a year is ten months.</p>
-    </div>
-    <div class="px__plans">
-      <article class="px__plan" data-rise>
-        <h3 class="px__name">Solo</h3>
-        <p class="px__price"><span class="px__fig">€35</span><span class="px__per">a month</span></p>
-        <p class="px__year">or €350 a year</p>
-        <ul class="px__facts"><li>Up to 25 players</li><li>100 GB of video and photos</li><li>About 50 lessons a month</li></ul>
-      </article>
-      <article class="px__plan px__plan--pro" data-rise>
-        <!-- @include pins class="pins--tr px__pins" -->
-        <h3 class="px__name">Professional</h3>
-        <p class="px__price"><span class="px__fig">€70</span><span class="px__per">a month</span></p>
-        <p class="px__year">or €700 a year</p>
-        <ul class="px__facts"><li>Up to 75 players</li><li>500 GB of video and photos</li><li>About 100 lessons a month</li></ul>
-      </article>
-      <article class="px__plan" data-rise>
-        <h3 class="px__name">Academy</h3>
-        <p class="px__price"><span class="px__fig">€140</span><span class="px__per">a month</span></p>
-        <p class="px__year">or €1,400 a year</p>
-        <ul class="px__facts"><li>Up to 200 players</li><li>2 TB of video and photos</li><li>About 200 lessons a month</li></ul>
-      </article>
-    </div>
-    <div class="px__notes">
-      <p class="px__sum" data-rise>About 70 cents a lesson: a euro on a €60 lesson pays for it.</p>
-      <p class="px__how" data-rise>Coaches subscribe here, and the app is free to download. The pilot is free, and its coaches are founding coaches: they keep their first price for as long as they stay.</p>
-    </div>
-  </div>
-</section>
-
-<!-- 10. HOW TO START, the finale: on the deep green card's ground under its band, the month it opens, the way in,
-     and the two cards themselves, as printed. -->
-<section class="g-green pi" id="pilot" data-header="green" aria-labelledby="pi-title">
-  <!-- @include band edge="top" class="pi__band" -->
+<!-- 10. HOW TO START, the finale: the two cards laid on the ivory paper, as /install lays them (on the green they
+     read as the ground itself), the pilot and the way in. -->
+<section class="g-paper pi" id="pilot" data-header="paper" aria-labelledby="pi-title">
   <div class="wrap pi__in">
     <div class="pi__copy">
       <h2 class="pi__h" id="pi-title" data-lines><span class="ln" style="--li:0"><span>In pilot,</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland.</span></span></h2>
       <p class="pi__p">In English, on iPhone, Android and computer.</p>
       <div class="keys pi__keys" data-rise>
-        <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
+        <a class="key key--lg" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
         <a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a>
       </div>
       <!-- @if contactEmail --><p class="pi__contact">To reach us: <a href="mailto:{{contactEmail}}">{{contactEmail}}</a></p><!-- @endif -->
