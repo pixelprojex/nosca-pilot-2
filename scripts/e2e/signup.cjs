@@ -335,6 +335,17 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       if (/New password|Sign in/.test(t.slice(0, 40))) note("FAIL did not continue into the app after the new password"); else note("continued into the app, signed in");
     });
 
+    await scenario(browser, "09b-reset-link-expired-says-so", async ({ page, shot, note }) => {
+      /* a reset link that has expired, or that a mail scanner opened first, comes back with an error in the address:
+         the app opened on its front door with nothing said, which read as a link that did nothing (28 November) */
+      await page.goto(`${BASE}/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1200); await shot("expired");
+      const t = await rootText(page);
+      if (!/Reset password/.test(t)) { note("FAIL an expired link did not open Reset password: " + t.slice(0, 120)); return; }
+      if (!/expired or was already used/.test(t)) note("FAIL the reason is not said: " + t.slice(0, 160));
+      if (/error/.test(page.url().split("#")[1] || "")) note("FAIL the error stayed in the address: " + page.url());
+      note("an expired link opens Reset password with the reason, and the address is clean");
+    });
     await scenario(browser, "10-deep-link-join-prefills-code", async ({ page, db, shot, note }) => {
       await page.goto(`${BASE}/?join=abc234`, { waitUntil: "networkidle" });
       await page.waitForTimeout(400); await shot("landing-invited");

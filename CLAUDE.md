@@ -84,6 +84,44 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **After the 22:00 release, the same night (28 November) — what a later
+  session keeps:**
+  - **The splash is a touch slower** (the founder: "a tiny bit slower and
+    better. So that they can see it properly while not being extensively
+    long"): `T` and `HOLD` in `Splash` — the pen and the pour about a
+    third longer, the finished piece at rest most of a second, the lift
+    at 4.2 s (it was 3.3). `splash.cjs` holds the new numbers.
+  - **A link that comes back refused is said.** A reset link that has
+    expired, or that a mail scanner opened first, returns as
+    `#error=…&error_code=otp_expired`; the app opened on its front door
+    with nothing said ("the reset password link isn't working"), and the
+    library, meeting the error, threw away the sign-in the phone held.
+    `LINK_ERROR` in `lib/supabase.js` reads it before the library does
+    and cleans the address; `Auth` opens on Reset password with "That
+    link has expired or was already used. Send a new one".
+    `signup.cjs` 09b. **The reset email itself is Supabase's built-in
+    test mailer** (a couple of emails an hour, poor delivery): on the
+    night two were accepted and neither link was ever opened. A real
+    sender on the founder's own domain is the fix, and it is set in the
+    Supabase dashboard (Authentication › SMTP), not here.
+  - **On the website a film is painted only once it is playing.** An
+    iPhone in Low Power Mode starts no film by itself and draws its own
+    play button over one that waits; the founder opened the About page
+    to that button: "absolutely disgraceful. I do not want to see this
+    again." `video[data-video]` is `opacity: 0` until `.is-playing`
+    (`live.js` sets it on the first `playing`), its still stands under it
+    (`--poster` / `--poster-p` on `.vid__in` from `build.mjs`, the phone's
+    screen for a phone's film), and the first touch starts it. Never show
+    a waiting `<video>`.
+  - **No band of gold stripes between parts of the website** (the
+    founder: "I'm not so sure if I like these design sections"): the
+    opening's film dissolves into the green part below it (its last
+    tenth), and Features' green parts stand plain. The olive card's own
+    corner wedges stay.
+  - **A film behind words gets an upright cut for a phone**
+    (`<name>-portrait.mp4` and `-portrait-poster.webp` beside it; the
+    build serves them to a portrait screen): the golf aerial has one now,
+    from the clip's 4K file, frame for frame with the wide film.
 - **Every gold mark is the cast piece (28 November, the logos' sprint,
   after the 22:00 release).** The founder: "these logos look very, very
   tacky, very, very flat … the logo for the splash page … actually does
@@ -159,7 +197,8 @@ seeded data and no account.
   - **The splash** holds still 0.35 s, then the construction marks, the
     pen, and the gold poured along the pen's own path into the cast piece
     (stroke masks over a pre-rendered picture), a glint, the word; it lifts
-    at 3.3 s. The gold never fades or pops in.
+    at 4.2 s (3.3 until late that night, when the founder asked for it "a
+    tiny bit slower"). The gold never fades or pops in.
   - **Compare:** each clip has its own play, scrub and time; Play both
     keeps the gap; either side is changed from its label.
   - **The log's tip is optional** — a quiet "Add a tip" line; the plus is
@@ -522,8 +561,8 @@ seeded data and no account.
       what the app costs as it mounts underneath falls where nothing is
       moving; a fine pen line (0.19 of the mark's 40 units, about 0.9px,
       pale ivory) draws the rings by hand from the top, the right a beat
-      (120 ms) behind the left (`draw`, 0.5–1.57 s); the cast gold pours
-      along the same path behind it (0.9–2.07 s), on one easing for the
+      (120 ms) behind the left (`draw`, 0.5–1.89 s); the cast gold pours
+      along the same path behind it (1.15–2.64 s), on one easing for the
       whole pour (`POUR_EASE`: a gentle start, an even run, a soft landing).
       It "read a little like a progress ring filling … a thick arc with a
       blunt round head", so the head is drawn out: the approved piece is
@@ -541,9 +580,11 @@ seeded data and no account.
       and left out: inside the poured gold it read as a bright patch, not
       metal catching light. Then one slow, soft glint crosses the finished
       piece (`castGlint`: a band moved by transform alone, seen through a
-      mask of the mark, `SPLASH_MASK`, 2.1–2.8 s); the word, the rule and
-      the line under it fade in last (opacity only, 2.25–2.8 s); the lift
-      at 3.3 s, the same for the brand and a sport. **The piece is a picture**
+      mask of the mark, `SPLASH_MASK`, 2.7–3.55 s); the word, the rule and
+      the line under it fade in last (opacity only, 2.85–3.47 s); the lift
+      at 4.2 s, the same for the brand and a sport (every time here is the
+      slower timeline of late that night: the pen and the pour a third
+      longer, the piece at rest most of a second; `T` and `HOLD`). **The piece is a picture**
       (`src/assets/splash-cast.webp`, rendered by
       `python3 scripts/cast-mark.py` at three times the mark's size on the
       screen — the bullet "Every gold mark is the cast piece"), so the

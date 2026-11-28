@@ -19,8 +19,8 @@ fs.mkdirSync(outDir, { recursive: true });
 const COACH = "00000000-0000-4000-8000-00000000c0ac";
 const SIZES = [[320, 568], [375, 667], [430, 932]];
 const VARIANTS = ["brand", "golf", "tennis", "equestrian"];
-const HOLD = 3300, LIFT = 700;   // the lift at 3.3 s: the first 0.35 s hold still while the app mounts (28 November, the pour refined)
-const MOMENTS = [["1-sketch", 800], ["2-pour", 1350], ["3-glint", 2400], ["4-settled", 3000]];
+const HOLD = 4200, LIFT = 700;   // the lift at 4.2 s (a touch slower, late on 28 November; it was 3.3): the first 0.35 s hold still while the app mounts (28 November, the pour refined)
+const MOMENTS = [["1-sketch", 1000], ["2-pour", 1750], ["3-glint", 3050], ["4-settled", 3900]];
 /* the keyframes the opening is made of, as they are written */
 const KEYFRAMES = [
   "@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}",
@@ -33,9 +33,9 @@ const KEYFRAMES = [
 ];
 /* name : delay : duration : iterations : fill, for every animation the opening runs — the same for the brand and a sport */
 /* the pour is twenty-two strokes of the mask a ring, the hairline to the full band, and the soft lift under the piece once both are whole; the right ring runs a beat (120 ms) behind the left */
-const SEQUENCE = ["sketchGuide:350:1500:1:both", "draw:500:950:1:both", "draw:620:950:1:both",
-  ...Array(22).fill("pourRun:900:1050:1:both"), ...Array(22).fill("pourRun:1020:1050:1:both"), "pourLift:2080:320:1:both", "pourLift:2080:320:1:both",
-  "castGlint:2100:700:1:both", "fadeIn:2250:450:1:both", "fadeIn:2300:450:1:both", "fadeIn:2350:450:1:both", "fadeIn:2350:450:1:both"].sort();
+const SEQUENCE = ["sketchGuide:350:1900:1:both", "draw:500:1250:1:both", "draw:640:1250:1:both",
+  ...Array(22).fill("pourRun:1150:1350:1:both"), ...Array(22).fill("pourRun:1290:1350:1:both"), "pourLift:2650:320:1:both", "pourLift:2650:320:1:both",
+  "castGlint:2700:850:1:both", "fadeIn:2850:500:1:both", "fadeIn:2910:500:1:both", "fadeIn:2970:500:1:both", "fadeIn:2970:500:1:both"].sort();
 const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
 
 const { check, summary } = M.checker("splash");
@@ -67,7 +67,7 @@ const IN_PAGE = () => {
     };
   };
 };
-const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 3300 || ms === 4000) return 0; return st.call(window, fn, ms, ...a); }; };
+const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 4200 || ms === 4900) return 0; return st.call(window, fn, ms, ...a); }; };
 
 (async () => {
   const server = await M.startServer(distDir, PORT);

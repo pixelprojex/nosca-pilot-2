@@ -2891,7 +2891,10 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const IVORY = "#F3ECDB";
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = 3300;
+  /* a touch slower (28 November, after the 22:00 release; the founder: "a tiny bit slower and better. So that they can
+     see it properly while not being extensively long"): the pen and the pour each take about a third longer, the
+     finished piece rests for most of a second, and the lift begins at 4.2 s where it began at 3.3 */
+  const HOLD = 4200;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
@@ -2912,7 +2915,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      2.8 s. Opacity and the pen's own line, nothing else. */
   /* the first 0.35 s hold still — the ground and its wedges — while the app mounts underneath, so whatever
      that costs falls where nothing moves; the right ring runs a beat (120 ms) behind the left, as a hand would */
-  const T = { guide: 350, guideFor: 1500, sketch: 500, sketchFor: 950, beat: 120, pour: 900, pourFor: 1050, glint: 2100, glintFor: 700, word: 2250, rule: 2300, sub: 2350, foot: 2350, rise: 450 };
+  const T = { guide: 350, guideFor: 1900, sketch: 500, sketchFor: 1250, beat: 140, pour: 1150, pourFor: 1350, glint: 2700, glintFor: 850, word: 2850, rule: 2910, sub: 2970, foot: 2970, rise: 500 };
   /* THE HEAD OF THE POUR is drawn out: eight strokes of the mask, from the pen's hairline to the full ring and then
      the soft lift under it, each a little behind the last — at the start the full band trails the hairline by a
      fifth of the ring and more, and the taper shortens as the ring closes, so the head runs into its own start and

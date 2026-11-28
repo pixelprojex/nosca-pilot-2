@@ -26,6 +26,25 @@ if (!url || !anonKey) {
                         login screen they didn't ask for
      detectSessionInUrl — pick up the token from an email confirmation
                         link and complete the sign-in automatically */
+/* A LINK THAT CAME BACK REFUSED (28 November, late). A reset link that has expired, or that a mail scanner opened
+   before the person did, comes back as #error=access_denied&error_code=otp_expired&error_description=… . The app
+   opened on its front door with nothing said — "the reset password link isn't working" — and the library, finding
+   the error in the address, also threw away whatever sign-in the phone already held. So the error is read here,
+   before the library looks at the address, kept for the sign-in page to say (pages/Auth.jsx), and taken out of the
+   address so that neither the library nor a reload meets it again. */
+export const LINK_ERROR = (() => {
+  try {
+    if (typeof window === "undefined") return null;
+    const read = (s) => new URLSearchParams(String(s || "").replace(/^[#?]/, ""));
+    const h = read(window.location.hash), q = read(window.location.search);
+    const code = h.get("error_code") || q.get("error_code") || h.get("error") || q.get("error");
+    if (!code) return null;
+    const description = h.get("error_description") || q.get("error_description") || "";
+    try { window.history.replaceState(window.history.state, "", window.location.pathname); } catch (e) { /* the address stays as it is */ }
+    return { code, description };
+  } catch (e) { return null; }
+})();
+
 export const supabase = createClient(url, anonKey, {
   auth: {
     persistSession: true,
