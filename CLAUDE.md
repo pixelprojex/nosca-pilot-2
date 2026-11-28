@@ -3210,23 +3210,26 @@ seeded data and no account.
   App.jsx) — no reload, no white page; Back returns to the guide. Opened
   from a Home Screen at /install (iOS can keep the address an app was
   added from) the app goes straight to "/" (`installAtStart`).
-  **The render, and three choices (28 November, the afternoon).** The
-  founder: "it's really still not there yet … Visuals is a huge
-  importance", then "very easy to spot all of them so that people don't
-  miss it". The page leads with the website's own photograph — a coxed
-  four on dark water (`/about/assets/photo/rowing-crew-2`, its lqip the
-  ground until it loads, credited at the foot, `install-credit`) — with
-  the two cards lying across its lower edge, fanning in as a sheen
-  crosses their foil; the card's pinstripe wedge in its corner and a
-  foil hairline where it meets the paper; the paper warm (`#F8F5EE`),
-  the steps' numerals in the title's serif in a deeper gold. Then three
-  finished keys, never quiet lines (`install-three`): **Add to your
-  phone** (`install-add`, the one deep key, bottle green: the guide comes
-  up to the top of the screen and its numerals answer once), **Continue
-  in the browser** or **Open Nosca** (`install-open`) and **About Nosca**
+  **The hero is the card, and three choices (28 November).** The founder:
+  "it's really still not there yet … Visuals is a huge importance", then
+  "very easy to spot all of them so that people don't miss it" — and, of
+  a photograph that led the page for an afternoon, "I don't really like
+  that photo at the top … maybe we actually don't need a photo up there".
+  So nothing is fetched: the two cards rest on the card's own deep green
+  (`install-ground`, lit from the top left), its gold pinstripe wedges in
+  two opposing corners and a hairline of foil where it meets the warm
+  paper (`#F8F5EE`); they fan in as a sheen crosses their foil. Cards on
+  the paper alone were rendered beside it and read calmer but flat, the
+  "anticlimactic" of 23 November. Then one sentence ("One coaching app
+  for lessons, video and drills.") and three finished keys, never quiet
+  lines (`install-three`): **Add to your phone** (`install-add`, the one
+  deep key, bottle green with a foil hairline: the guide comes up to the
+  top of the screen and its numerals answer once), **Continue in the
+  browser** or **Open Nosca** (`install-open`) and **About Nosca**
   (`install-about`, /about/ beside the page) — whole on the first screen
-  at 320 by 568, and step one too at 390 by 844. From 720 wide the
-  photograph is the whole left half, fixed, and the page the right.
+  at 320 by 568, step one too at 390 by 844. The steps' numerals are the
+  title's serif in a deeper gold. From 720 wide the green ground is the
+  whole left half, fixed, with the cards on it, and the page the right.
   Everything that moves is transform and opacity, over in 1.6 s.
   `install.cjs` (o).
 - **Two Netlify sites, one repository; the first address is a signpost

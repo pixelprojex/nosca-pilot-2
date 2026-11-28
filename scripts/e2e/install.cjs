@@ -34,10 +34,10 @@
    else Continue in the browser, filled); the cards are small and still;
    a computer reads one column; and Continue and the X hand over in the
    page, to sign-up's Join as.
-   THE RENDER (28 November, the afternoon): the page leads with the
-   website's own photograph (credited at the foot), the cards lie across
-   its lower edge on a phone, the paper is warm, Continue is the brand's
-   bottle green, and from 720 wide the photograph is the whole left half.
+   THE RENDER (28 November): the hero is the card itself — the two cards
+   resting on the card's own deep green with its gold pinstripe wedges, no
+   photograph and nothing fetched for it; the paper is warm; from 720 wide
+   the green ground is the whole left half with the cards on it.
    And it leads with three choices (o): Add to your phone, Continue in the
    browser and About Nosca, whole on the first screen at 320 and 390, each
    going where it says.
@@ -246,10 +246,11 @@ const openSettings = async (page) => {
       const out = await page.evaluate(() => { const k = document.querySelector('[data-tour="install-open"]'); const p = document.querySelector('[data-tour="install-page"]'); return { word: k ? k.innerText.trim() : "", bg: k ? getComputedStyle(k).backgroundColor : "", page: p ? getComputedStyle(p).backgroundColor : "" }; });
       const three = await page.evaluate(() => ["install-add", "install-open", "install-about"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); return el ? { n, word: el.innerText.trim(), bg: getComputedStyle(el).backgroundColor, tag: el.tagName } : { n }; }));
       check("(a) THE THREE CHOICES (28 November, the founder): the page leads with three finished keys — Add to your computer the one deep key in the brand's bottle green, Continue in the browser and About Nosca the paper's white key", out.word === "Continue in the browser" && three[0].word === "Add to your computer" && three[0].bg === "rgb(18, 60, 48)" && three[1].bg === "rgb(255, 255, 255)" && three[2].word === "About Nosca" && three[2].bg === "rgb(255, 255, 255)" && three.every((k) => k.tag === "BUTTON"), JSON.stringify(three));
-      /* THE RENDER (28 November): the page leads with a photograph, the website's own, and names its maker */
-      const photo = await page.evaluate(() => { const ph = document.querySelector('[data-tour="install-photo"]'), img = ph && ph.querySelector("img"), cr = document.querySelector('[data-tour="install-credit"]');
-        return { src: img ? img.currentSrc || img.src : "", hidden: ph ? ph.getAttribute("aria-hidden") : null, credit: cr ? cr.textContent : "", size: cr ? parseFloat(getComputedStyle(cr).fontSize) : 0 }; });
-      check("(a) the page leads with the website's own photograph of the sport, kept from a screen reader, and its maker is named at the foot", /\/about\/assets\/photo\/rowing-crew-2-/.test(photo.src) && photo.hidden === "true" && /Nick Gorniok/.test(photo.credit) && /Pexels/.test(photo.credit) && photo.size >= 12, JSON.stringify(photo));
+      /* THE HERO IS THE CARD (28 November, the evening): no photograph — the cards rest on the card's own green ground, nothing is fetched for it */
+      const hero = await page.evaluate(() => { const g = document.querySelector('[data-tour="install-ground"]'), bg = g && g.querySelector(".ins-ground");
+        return { ground: !!g, imgs: g ? g.querySelectorAll("img").length : -1, paint: bg ? getComputedStyle(bg).backgroundImage : "", wedges: g ? g.querySelectorAll(".ins-wedge").length : 0, cards: g ? g.querySelectorAll("[data-card]").length : 0,
+                 fetched: performance.getEntriesByType("resource").filter((e) => /\/about\/assets\//.test(e.name)).length }; });
+      check("(a) the hero is the card itself: the two cards resting on the card's own deep green with its gold pinstripe wedges in two corners — no photograph, nothing fetched from the website for it", hero.ground && hero.imgs === 0 && /rgb\(16, 43, 35\)/.test(hero.paint) && hero.wedges === 2 && hero.cards === 2 && hero.fetched === 0, JSON.stringify(hero));
       await shot("a-install-computer");
       /* the website, for somebody who has only the card */
       await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });
@@ -430,11 +431,11 @@ const openSettings = async (page) => {
         const st = document.querySelector("[data-ins-step]");
         return { vh: window.innerHeight, vw: window.innerWidth, y: window.scrollY, card: box(document.querySelector('[data-tour="install-card"]')), what: box(document.querySelector('[data-tour="install-what"]')), h1: box(document.querySelector("h1")),
                  num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")), x: box(document.querySelector('[data-tour="install-close"]')),
-                 photo: box(document.querySelector('[data-tour="install-photo"]')), add: box(document.querySelector('[data-tour="install-add"]')), open: box(document.querySelector('[data-tour="install-open"]')), about: box(document.querySelector('[data-tour="install-about"]')) };
+                 ground: box(document.querySelector('[data-tour="install-ground"]')), add: box(document.querySelector('[data-tour="install-add"]')), open: box(document.querySelector('[data-tour="install-open"]')), about: box(document.querySelector('[data-tour="install-about"]')) };
       });
       check("(m) on a 375 × 667 phone, with nothing scrolled, the card, the line and the three choices are whole on the first screen, in that order (28 November: the choices lead)",
         first.y === 0 && first.card.top >= 0 && first.card.bottom <= first.what.top + 12 && first.what.bottom <= first.add.top && first.add.bottom <= first.open.top && first.open.bottom <= first.about.top && first.about.bottom <= first.vh && first.about.bottom <= first.h1.top, JSON.stringify(first));
-      check("(m) …and the cards lie across the photograph's lower edge — half on the picture, half on the paper — inside the screen and clear of the X (28 November, the render)", first.photo.top <= 0 && first.photo.left <= 0 && first.photo.right >= first.vw && first.card.top < first.photo.bottom && first.card.bottom > first.photo.bottom && first.card.left >= 0 && first.card.right <= first.vw && (first.card.right <= first.x.left + 12 || first.card.top >= first.x.bottom - 12), JSON.stringify({ card: first.card, photo: first.photo, x: first.x }));
+      check("(m) …and the cards rest whole on their green ground across the top of the screen, inside the screen and clear of the X (28 November, the hero is the card)", first.ground.top <= 0 && first.ground.left <= 0 && first.ground.right >= first.vw && first.card.top >= first.ground.top && first.card.bottom <= first.ground.bottom && first.card.left >= 0 && first.card.right <= first.vw && (first.card.right <= first.x.left + 12 || first.card.top >= first.x.bottom - 12), JSON.stringify({ card: first.card, ground: first.ground, x: first.x }));
       await page.screenshot({ path: path.join(outDir, "m-first-screen-375x667.png") });
       await M.tap(page, '[data-tour="install-add"]', 1200);
       const down = await page.evaluate(() => {
@@ -487,14 +488,15 @@ const openSettings = async (page) => {
         const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width) }; };
         return { vw: window.innerWidth, vh: window.innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, tall: document.documentElement.scrollHeight,
                  card: box('[data-tour="install-card"]'), what: box('[data-tour="install-what"]'), open: box('[data-tour="install-open"]'), about: box('[data-tour="install-about"]'), h1: box("h1"), steps: box('[data-tour="install-steps"]'), dev: box('[data-tour="install-device"]'), x: box('[data-tour="install-close"]'),
-                 photo: box('[data-tour="install-photo"]'), add: box('[data-tour="install-add"]') };
+                 ground: box('[data-tour="install-ground"]'), add: box('[data-tour="install-add"]') };
       });
       const mid = lay.vw / 2, right = lay.vw * 0.75;
-      check("(n) on a computer the page is two halves: the photograph the whole left half; on the right, centred in it, the cards, the line, the three choices whole on the first screen, then the title, the device and the steps — and no scroll across",
-        lay.over <= 0 && lay.photo.left === 0 && lay.photo.top === 0 && Math.abs(lay.photo.right - mid) <= 1 && lay.photo.bottom === lay.vh
-        && lay.card.left >= mid && lay.h1.left >= mid && lay.card.bottom <= lay.what.top + 16 && lay.what.bottom <= lay.add.top && lay.add.bottom <= lay.open.top && lay.open.bottom <= lay.about.top && lay.about.bottom <= lay.vh && lay.about.bottom <= lay.h1.top
+      check("(n) on a computer the page is two halves: the card's green ground the whole left half with the two cards resting in its middle; on the right, centred in it, the line, the three choices whole on the first screen, then the title, the device and the steps — and no scroll across",
+        lay.over <= 0 && lay.ground.left === 0 && lay.ground.top === 0 && Math.abs(lay.ground.right - mid) <= 1 && lay.ground.bottom === lay.vh
+        && lay.card.right <= mid && Math.abs((lay.card.left + lay.card.right) / 2 - lay.vw / 4) <= 4 && lay.what.left >= mid && lay.h1.left >= mid
+        && lay.what.bottom <= lay.add.top && lay.add.bottom <= lay.open.top && lay.open.bottom <= lay.about.top && lay.about.bottom <= lay.vh && lay.about.bottom <= lay.h1.top
         && lay.h1.bottom <= lay.dev.top && lay.dev.bottom <= lay.steps.top + 4
-        && Math.abs((lay.card.left + lay.card.right) / 2 - right) <= 4 && Math.abs((lay.open.left + lay.open.right) / 2 - right) <= 4 && lay.x.right <= lay.vw && lay.x.top >= 0, JSON.stringify(lay));
+        && Math.abs((lay.open.left + lay.open.right) / 2 - right) <= 4 && lay.x.right <= lay.vw && lay.x.top >= 0, JSON.stringify(lay));
       check("(n) …with its controls a pointer's size and over: the X, Change and the three choices 44 tall", [lay.x, lay.dev, lay.add, lay.open, lay.about].every((b) => b.bottom - b.top >= 44), JSON.stringify([lay.x, lay.dev, lay.add, lay.open, lay.about]));
       /* hung from a fixed top: opening Change pushes only what is under it — centred on its own height, the row just clicked jumped from under the pointer */
       const before = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().top; return { dev: r('[data-tour="install-device"]'), card: r('[data-tour="install-card"]') }; });
@@ -503,8 +505,8 @@ const openSettings = async (page) => {
       const after = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().top; return { dev: r('[data-tour="install-device"]'), card: r('[data-tour="install-card"]') }; });
       check("(n) …opening Change and choosing the iPhone's four steps moves neither the row just clicked nor the card", Math.abs(after.dev - before.dev) <= 1 && Math.abs(after.card - before.card) <= 1, JSON.stringify({ before, after }));
       await page.evaluate(() => window.scrollTo(0, 500)); await page.waitForTimeout(400);
-      const held = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.left + r.right) / 2) }; }; return { steps: b('[data-tour="install-steps"]'), open: b('[data-tour="install-open"]'), photo: b('[data-tour="install-photo"]'), vw: window.innerWidth, vh: window.innerHeight, y: window.scrollY }; });
-      check("(n) …and with the iPhone's steps chosen the choices still stand over them, centred in the right half, while the photograph stands still beside the page as it scrolls", held.open.bottom <= held.steps.top && Math.abs(held.open.mid - held.vw * 0.75) <= 4 && held.photo.top === 0 && held.photo.bottom === held.vh, JSON.stringify(held));
+      const held = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.left + r.right) / 2) }; }; return { steps: b('[data-tour="install-steps"]'), open: b('[data-tour="install-open"]'), ground: b('[data-tour="install-ground"]'), vw: window.innerWidth, vh: window.innerHeight, y: window.scrollY }; });
+      check("(n) …and with the iPhone's steps chosen the choices still stand over them, centred in the right half, while the green ground stands still beside the page as it scrolls", held.open.bottom <= held.steps.top && Math.abs(held.open.mid - held.vw * 0.75) <= 4 && held.ground.top === 0 && held.ground.bottom === held.vh, JSON.stringify(held));
       await page.screenshot({ path: path.join(outDir, "n-desktop-1280-iphone-scrolled.png") });
       await page.screenshot({ path: path.join(outDir, "n-desktop-1280.png") });
       await ctx.close();
