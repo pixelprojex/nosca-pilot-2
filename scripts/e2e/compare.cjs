@@ -199,6 +199,26 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
       s = await state(page);
       check("(g4) …and the other's own Pause the other", s.a.paused && s.b.paused, JSON.stringify(s));
 
+      /* the pair ends when the first clip does, and Play both then starts again from the first moment both have */
+      const len = s.a.dur;
+      await scrubTo(page, "compare-a-scrub", len - 0.6); await scrubTo(page, "compare-b-scrub", len - 1.2); await page.waitForTimeout(400);
+      const set = await state(page);
+      await tap(page, T("compare-both"), 1700);
+      s = await state(page);
+      check("(g5) the pair ends when the first clip does: both still, the gap kept", s.a.paused && s.b.paused && s.a.t >= len - 0.12 && near(s.a.t - s.b.t, set.a.t - set.b.t, 0.2) && /Play both/.test(M.norm(await page.locator(T("compare-both")).innerText())), JSON.stringify({ set, s }));
+      await tap(page, T("compare-both"), 350);
+      const again = await state(page);
+      await tap(page, T("compare-both"), 300);
+      check("(g6) Play both then starts again from the first moment both clips have, the gap kept", !again.a.paused && !again.b.paused && again.b.t < 0.9 && near(again.a.t - again.b.t, 0.6, 0.2), JSON.stringify(again));
+
+      /* an extra, never the only way: a drag across a paused picture moves that clip a frame per six points */
+      const d0 = await state(page);
+      const pic = await page.locator('[data-compare-picture="b"]').boundingBox();
+      await page.mouse.move(pic.x + pic.width / 2 - 20, pic.y + pic.height / 2); await page.mouse.down();
+      await page.mouse.move(pic.x + pic.width / 2 + 10, pic.y + pic.height / 2, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300);
+      s = await state(page);
+      check("(g7) a drag across a paused picture moves that clip alone", near(s.b.t - d0.b.t, 5 / 30, 0.03) && near(s.a.t, d0.a.t, 0.005), JSON.stringify({ d0, s }));
+
       /* ½× on both */
       await tap(page, T("compare-slow"), 200);
       await tap(page, T("compare-both"), 400);
