@@ -1,4 +1,6 @@
-"""The stills shoot.cjs wrote (PNG, 1170 x 2532) -> website/assets/<name>.webp at 780 x 1688.
+"""The stills shoot.cjs wrote (PNG, 1170 x 2370: the app under the phone's status bar) -> website/assets/<name>.webp at
+780 x 1688, the phone's whole screen: the status bar's 54 points laid above the app in the app's own white, blank (the
+website draws the time, the signal, the Wi-Fi and the battery over it as HTML, so they are never in a picture).
    python3 website/tools/stills.py <rawDir> <assetsDir> [name,name,...] [--present]
 Each still is its raw shot at two thirds, Lanczos, WebP at the quality below (method 6). The qualities hold each
 picture near the weight the site budgets for it: the dark screens (a clip) carry the higher quality their gradients
@@ -8,6 +10,7 @@ import os, sys
 from PIL import Image
 
 DARK, SPLASH, LIGHT, PARTNERS = 94, 91, 86, 80
+BAR, PAPER = 54 * 3, (255, 255, 255)   # the status bar at 3x, in the app's white (its theme-color)
 SPORTS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"]
 # the still, the raw shot it is made from, its quality
 STILLS = [
@@ -55,7 +58,10 @@ def main():
             if not present and (name, src, q) not in OPTIONAL: missing.append(src)
             continue
         im = Image.open(f).convert("RGB")
-        if im.size != (1170, 2532): raise SystemExit(f"{src}.png is {im.size[0]} x {im.size[1]}, not 1170 x 2532 (shot at 3x?)")
+        if im.size != (1170, 2532 - BAR): raise SystemExit(f"{src}.png is {im.size[0]} x {im.size[1]}, not 1170 x {2532 - BAR} (shot at 3x, under the bar?)")
+        whole = Image.new("RGB", (1170, 2532), PAPER)
+        whole.paste(im, (0, BAR))
+        im = whole
         p = os.path.join(out, name + ".webp")
         im.resize((780, 1688), Image.LANCZOS).save(p, "WEBP", quality=q, method=6)
         done.append((name, round(os.path.getsize(p) / 1024, 1)))
