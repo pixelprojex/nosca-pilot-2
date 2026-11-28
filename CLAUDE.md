@@ -3210,6 +3210,25 @@ seeded data and no account.
   App.jsx) — no reload, no white page; Back returns to the guide. Opened
   from a Home Screen at /install (iOS can keep the address an app was
   added from) the app goes straight to "/" (`installAtStart`).
+  **The render, and three choices (28 November, the afternoon).** The
+  founder: "it's really still not there yet … Visuals is a huge
+  importance", then "very easy to spot all of them so that people don't
+  miss it". The page leads with the website's own photograph — a coxed
+  four on dark water (`/about/assets/photo/rowing-crew-2`, its lqip the
+  ground until it loads, credited at the foot, `install-credit`) — with
+  the two cards lying across its lower edge, fanning in as a sheen
+  crosses their foil; the card's pinstripe wedge in its corner and a
+  foil hairline where it meets the paper; the paper warm (`#F8F5EE`),
+  the steps' numerals in the title's serif in a deeper gold. Then three
+  finished keys, never quiet lines (`install-three`): **Add to your
+  phone** (`install-add`, the one deep key, bottle green: the guide comes
+  up to the top of the screen and its numerals answer once), **Continue
+  in the browser** or **Open Nosca** (`install-open`) and **About Nosca**
+  (`install-about`, /about/ beside the page) — whole on the first screen
+  at 320 by 568, and step one too at 390 by 844. From 720 wide the
+  photograph is the whole left half, fixed, and the page the right.
+  Everything that moves is transform and opacity, over in 1.6 s.
+  `install.cjs` (o).
 - **Two Netlify sites, one repository; the first address is a signpost
   (23 November).** The business cards are printed, and the code on them
   opens `nosca-pilot-2.netlify.app/install` for good — so that site is

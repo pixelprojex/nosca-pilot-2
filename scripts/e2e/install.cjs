@@ -34,6 +34,13 @@
    else Continue in the browser, filled); the cards are small and still;
    a computer reads one column; and Continue and the X hand over in the
    page, to sign-up's Join as.
+   THE RENDER (28 November, the afternoon): the page leads with the
+   website's own photograph (credited at the foot), the cards lie across
+   its lower edge on a phone, the paper is warm, Continue is the brand's
+   bottle green, and from 720 wide the photograph is the whole left half.
+   And it leads with three choices (o): Add to your phone, Continue in the
+   browser and About Nosca, whole on the first screen at 320 and 390, each
+   going where it says.
    Usage: node install.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium, devices } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -202,8 +209,8 @@ const openSettings = async (page) => {
           return { ground: rect ? rect.getAttribute("fill") : null, w: Math.round(r.width), markSeen: !!hit && c.contains(hit), z: Number(getComputedStyle(c).zIndex) }; };
         return { green: one("green"), olive: one("olive"), n: document.querySelectorAll("[data-card]").length };
       });
-      check("(a3) the page lays both cards the founder hands out — the deep green in front, the olive behind it — each on its own ground, each mark in sight, small (28 November: the focus off the cards)",
-        pair.n === 2 && !!pair.green && !!pair.olive && pair.green.ground === "#183D3A" && /^#4F5B29$/i.test(pair.olive.ground) && pair.green.z > pair.olive.z && pair.green.markSeen && pair.olive.markSeen && pair.green.w >= 90 && pair.olive.w >= 90 && pair.green.w <= 140, JSON.stringify(pair));
+      check("(a3) the page lays both cards the founder hands out — the deep green in front, the olive behind it — each on its own ground, each mark in sight, staged at a size to be seen (28 November, the render)",
+        pair.n === 2 && !!pair.green && !!pair.olive && pair.green.ground === "#183D3A" && /^#4F5B29$/i.test(pair.olive.ground) && pair.green.z > pair.olive.z && pair.green.markSeen && pair.olive.markSeen && pair.green.w >= 150 && pair.olive.w >= 150 && pair.green.w <= 240, JSON.stringify(pair));
       /* each card as it was printed (the founder, 24 November: "our original design … was the darker color with the
          vertical lines, not diagonal lines … I don't know why they both have the same diagonal lines"): the deep green
          is the first print file — pinstripes across its top and its foot, the band clear through the middle, no gold
@@ -230,20 +237,25 @@ const openSettings = async (page) => {
         return { num: c(num), act: c(act), page: c(pg, "backgroundColor"), key: c(key, "backgroundColor"), keyWord: c(key), what: c(whatEl) };
       });
       const rNum = ratio(gold.num, gold.page), rAct = ratio(gold.act, gold.page), rKey = ratio(gold.keyWord, gold.key), rWhat = ratio(gold.what, gold.page);
-      check("(a) contrast, computed: the gold numerals and the gold Done 4.5:1 and over on the white page, the line of what Nosca is and the key's word too",
-        gold.page === "rgb(255, 255, 255)" && gold.num === "rgb(142, 110, 38)" && rNum >= 4.5 && rAct >= 4.5 && rKey >= 4.5 && rWhat >= 4.5, `numeral ${rNum.toFixed(2)} · action ${rAct.toFixed(2)} · key ${rKey.toFixed(2)} · line ${rWhat.toFixed(2)} · ${JSON.stringify(gold)}`);
+      check("(a) contrast, computed: the gold numerals and the gold Done 4.5:1 and over on the warm paper, the line of what Nosca is and the key's word too",
+        gold.page === "rgb(248, 245, 238)" && gold.num === "rgb(122, 93, 28)" && rNum >= 4.5 && rAct >= 4.5 && rKey >= 4.5 && rWhat >= 4.5, `numeral ${rNum.toFixed(2)} · action ${rAct.toFixed(2)} · key ${rKey.toFixed(2)} · line ${rWhat.toFixed(2)} · ${JSON.stringify(gold)}`);
       /* the new controls answer a finger 44 tall */
-      const hits = await page.evaluate(() => ["install-device", "install-close", "install-about", "install-open"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 }; return [n, Math.round(r.width), Math.round(r.height)]; }));
-      check("(a) Change, the X, the way out and About Nosca are each 44 to a finger", hits.every(([, w, h]) => w >= 44 && h >= 44), JSON.stringify(hits));
+      const hits = await page.evaluate(() => ["install-device", "install-close", "install-about", "install-open", "install-add"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 }; return [n, Math.round(r.width), Math.round(r.height)]; }));
+      check("(a) Change, the X and the three choices are each 44 to a finger", hits.every(([, w, h]) => w >= 44 && h >= 44), JSON.stringify(hits));
       /* the foot's way out is the quiet key and says what it does: the steps are the page's one action */
       const out = await page.evaluate(() => { const k = document.querySelector('[data-tour="install-open"]'); const p = document.querySelector('[data-tour="install-page"]'); return { word: k ? k.innerText.trim() : "", bg: k ? getComputedStyle(k).backgroundColor : "", page: p ? getComputedStyle(p).backgroundColor : "" }; });
-      check("(a) with nothing offered by the browser, Continue in the browser is the page's one key, filled in the olive", out.word === "Continue in the browser" && out.bg === "rgb(79, 91, 41)", JSON.stringify(out));
+      const three = await page.evaluate(() => ["install-add", "install-open", "install-about"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); return el ? { n, word: el.innerText.trim(), bg: getComputedStyle(el).backgroundColor, tag: el.tagName } : { n }; }));
+      check("(a) THE THREE CHOICES (28 November, the founder): the page leads with three finished keys — Add to your computer the one deep key in the brand's bottle green, Continue in the browser and About Nosca the paper's white key", out.word === "Continue in the browser" && three[0].word === "Add to your computer" && three[0].bg === "rgb(18, 60, 48)" && three[1].bg === "rgb(255, 255, 255)" && three[2].word === "About Nosca" && three[2].bg === "rgb(255, 255, 255)" && three.every((k) => k.tag === "BUTTON"), JSON.stringify(three));
+      /* THE RENDER (28 November): the page leads with a photograph, the website's own, and names its maker */
+      const photo = await page.evaluate(() => { const ph = document.querySelector('[data-tour="install-photo"]'), img = ph && ph.querySelector("img"), cr = document.querySelector('[data-tour="install-credit"]');
+        return { src: img ? img.currentSrc || img.src : "", hidden: ph ? ph.getAttribute("aria-hidden") : null, credit: cr ? cr.textContent : "", size: cr ? parseFloat(getComputedStyle(cr).fontSize) : 0 }; });
+      check("(a) the page leads with the website's own photograph of the sport, kept from a screen reader, and its maker is named at the foot", /\/about\/assets\/photo\/rowing-crew-2-/.test(photo.src) && photo.hidden === "true" && /Nick Gorniok/.test(photo.credit) && /Pexels/.test(photo.credit) && photo.size >= 12, JSON.stringify(photo));
       await shot("a-install-computer");
       /* the website, for somebody who has only the card */
       await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });
       await M.tap(page, '[data-tour="install-about"]', 400);
       const aboutOpened = await page.evaluate(() => window.__opened);
-      check("(a) About Nosca, a quiet line under the key, opens /about/ beside the page and the guide stays", /About Nosca/.test(await page.locator('[data-tour="install-about"]').innerText()) && aboutOpened.length === 1 && aboutOpened[0][0] === "/about/" && aboutOpened[0][1] === "_blank" && (await page.locator('[data-tour="install-steps"]').count()) === 1, JSON.stringify(aboutOpened));
+      check("(a) About Nosca, a key of its own among the three choices, opens /about/ beside the page and the guide stays", /About Nosca/.test(await page.locator('[data-tour="install-about"]').innerText()) && aboutOpened.length === 1 && aboutOpened[0][0] === "/about/" && aboutOpened[0][1] === "_blank" && (await page.locator('[data-tour="install-steps"]').count()) === 1, JSON.stringify(aboutOpened));
       await page.evaluate(() => { window.__samePage = true; });
       await M.tap(page, '[data-tour="install-open"]', 300); await page.waitForTimeout(900);
       const t2 = await text();
@@ -286,7 +298,7 @@ const openSettings = async (page) => {
 
       const btn = page.locator('[data-tour="install-now"]');
       const foot = await page.evaluate(() => { const k = document.querySelector('[data-tour="install-open"]'); return k ? getComputedStyle(k).backgroundColor : ""; });
-      check("(c) a Chrome that offers to install leads with one key, Install Nosca, the steps folded behind Or by hand, and Continue in the browser steps back to the quiet key", (await btn.count()) === 1 && /Install Nosca/.test(await btn.innerText()) && (await page.locator('[data-tour="install-steps"]').count()) === 0 && (await page.locator('[data-tour="install-hand"]').count()) === 1 && foot !== "rgb(79, 91, 41)", `${(await text()).slice(0, 220)} · ${foot}`);
+      check("(c) a Chrome that offers to install leads the guide with its one key, Install Nosca, the steps folded behind Or by hand, and Continue in the browser stays the paper's white key", (await btn.count()) === 1 && /Install Nosca/.test(await btn.innerText()) && (await page.locator('[data-tour="install-steps"]').count()) === 0 && (await page.locator('[data-tour="install-hand"]').count()) === 1 && foot === "rgb(255, 255, 255)", `${(await text()).slice(0, 220)} · ${foot}`);
       await M.tap(page, '[data-tour="install-hand"]', 600);
       check("(c) Or by hand opens this phone's steps: Android, Chrome, four of them", /^Android · Chrome/.test(await device(page)) && (await page.locator('[data-tour="install-platform"]').count()) === 0 && (await steps(page)).length === 4, await device(page));
       await shot("c-android-offer");
@@ -417,12 +429,51 @@ const openSettings = async (page) => {
         const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width) }; };
         const st = document.querySelector("[data-ins-step]");
         return { vh: window.innerHeight, vw: window.innerWidth, y: window.scrollY, card: box(document.querySelector('[data-tour="install-card"]')), what: box(document.querySelector('[data-tour="install-what"]')), h1: box(document.querySelector("h1")),
-                 num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")), x: box(document.querySelector('[data-tour="install-close"]')) };
+                 num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")), x: box(document.querySelector('[data-tour="install-close"]')),
+                 photo: box(document.querySelector('[data-tour="install-photo"]')), add: box(document.querySelector('[data-tour="install-add"]')), open: box(document.querySelector('[data-tour="install-open"]')), about: box(document.querySelector('[data-tour="install-about"]')) };
       });
-      check("(m) on a 375 × 667 phone, with nothing scrolled, step one is whole on the first screen — its numeral, its words and its picture with the ringed key — under the card, the line and the title",
-        first.y === 0 && first.card.top >= 0 && first.card.bottom <= first.what.top + 12 && first.what.bottom <= first.h1.top && first.h1.bottom <= first.num.top && first.num.top > 0 && first.text.bottom <= first.pic.top && first.pic.bottom <= first.vh && first.key.bottom <= first.pic.bottom, JSON.stringify(first));
-      check("(m) …and the cards are small and quiet — under half the screen's width — clear of the X (28 November: the focus off the cards)", first.card.w <= first.vw * 0.5 && first.card.w >= 140 && first.card.right <= first.vw && (first.card.right <= first.x.left + 12 || first.card.top >= first.x.bottom - 12), JSON.stringify({ card: first.card, x: first.x }));
+      check("(m) on a 375 × 667 phone, with nothing scrolled, the card, the line and the three choices are whole on the first screen, in that order (28 November: the choices lead)",
+        first.y === 0 && first.card.top >= 0 && first.card.bottom <= first.what.top + 12 && first.what.bottom <= first.add.top && first.add.bottom <= first.open.top && first.open.bottom <= first.about.top && first.about.bottom <= first.vh && first.about.bottom <= first.h1.top, JSON.stringify(first));
+      check("(m) …and the cards lie across the photograph's lower edge — half on the picture, half on the paper — inside the screen and clear of the X (28 November, the render)", first.photo.top <= 0 && first.photo.left <= 0 && first.photo.right >= first.vw && first.card.top < first.photo.bottom && first.card.bottom > first.photo.bottom && first.card.left >= 0 && first.card.right <= first.vw && (first.card.right <= first.x.left + 12 || first.card.top >= first.x.bottom - 12), JSON.stringify({ card: first.card, photo: first.photo, x: first.x }));
       await page.screenshot({ path: path.join(outDir, "m-first-screen-375x667.png") });
+      await M.tap(page, '[data-tour="install-add"]', 1200);
+      const down = await page.evaluate(() => {
+        const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; };
+        const st = document.querySelector("[data-ins-step]");
+        return { vh: window.innerHeight, y: window.scrollY, h1: box(document.querySelector("h1")), num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")) };
+      });
+      check("(m) …and Add to your phone brings the guide up: the title, then step one whole — its numeral, its words and its picture with the ringed key — on the screen",
+        down.y > 0 && down.h1.top >= 0 && down.h1.bottom <= down.num.top && down.num.top > 0 && down.text.bottom <= down.pic.top && down.pic.bottom <= down.vh && down.key.bottom <= down.pic.bottom, JSON.stringify(down));
+      await ctx.close();
+    }
+
+    /* ---------- (o) THE THREE CHOICES (28 November, the founder: "very easy to spot all of them so that people don't miss it"):
+       on the first screen at 320 and at 390, each a key nothing covers, each going where it says ---------- */
+    for (const [w, h] of [[320, 568], [390, 844]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IOS27 });
+      const page = await ctx.newPage(); await M.attach(page, db);
+      page.on("pageerror", (e) => errors.push(String(e.message || e)));
+      await guide(page);
+      const seen = await page.evaluate(() => ["install-add", "install-open", "install-about"].map((n) => {
+        const el = document.querySelector(`[data-tour="${n}"]`); if (!el) return { n };
+        const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { n, word: el.innerText.trim(), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height), hit: !!hit && el.contains(hit), vh: window.innerHeight, vw: window.innerWidth };
+      }));
+      check(`(o) at ${w}: the three choices — Add to your phone, Continue in the browser, About Nosca — are whole on the first screen, each a key a finger reaches with nothing over it and nothing cut`,
+        seen.length === 3 && seen[0].word === "Add to your phone" && seen[1].word === "Continue in the browser" && seen[2].word === "About Nosca"
+        && seen.every((k) => k.top >= 0 && k.bottom <= k.vh && k.left >= 0 && k.right <= k.vw && k.h >= 44 && k.hit), JSON.stringify(seen));
+      await M.tap(page, '[data-tour="install-add"]', 1200);
+      const down = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); return { y: window.scrollY, h1: Math.round(r(document.querySelector("h1")).top), step: Math.round(r(document.querySelector("[data-ins-step]")).top), vh: window.innerHeight }; });
+      check(`(o) at ${w}: Add to your phone goes to the guide — its title comes up to the top of the screen, step one under it`, down.y > 0 && down.h1 >= 0 && down.h1 <= 40 && down.step > down.h1 && down.step < down.vh, JSON.stringify(down));
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
+      await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });
+      await M.tap(page, '[data-tour="install-about"]', 400);
+      const opened = await page.evaluate(() => window.__opened);
+      check(`(o) at ${w}: About Nosca opens the website, /about/, beside the page`, opened.length === 1 && opened[0][0] === "/about/" && opened[0][1] === "_blank", JSON.stringify(opened));
+      await page.screenshot({ path: path.join(outDir, `o-choices-${w}.png`) });
+      await page.evaluate(() => { window.__samePage = true; });
+      await M.tap(page, '[data-tour="install-open"]', 1000);
+      check(`(o) at ${w}: Continue in the browser goes into the app in the page — sign-up's first question, at /`, new URL(page.url()).pathname === "/" && /Join as/.test(await M.rootText(page)) && (await page.evaluate(() => window.__samePage === true)), page.url());
       await ctx.close();
     }
 
@@ -435,13 +486,16 @@ const openSettings = async (page) => {
       const lay = await page.evaluate(() => {
         const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width) }; };
         return { vw: window.innerWidth, vh: window.innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, tall: document.documentElement.scrollHeight,
-                 card: box('[data-tour="install-card"]'), what: box('[data-tour="install-what"]'), open: box('[data-tour="install-open"]'), about: box('[data-tour="install-about"]'), h1: box("h1"), steps: box('[data-tour="install-steps"]'), dev: box('[data-tour="install-device"]'), x: box('[data-tour="install-close"]') };
+                 card: box('[data-tour="install-card"]'), what: box('[data-tour="install-what"]'), open: box('[data-tour="install-open"]'), about: box('[data-tour="install-about"]'), h1: box("h1"), steps: box('[data-tour="install-steps"]'), dev: box('[data-tour="install-device"]'), x: box('[data-tour="install-close"]'),
+                 photo: box('[data-tour="install-photo"]'), add: box('[data-tour="install-add"]') };
       });
-      const midL = (lay.card.left + lay.card.right) / 2, mid = lay.vw / 2;
-      check("(n) on a computer the page is one calm column, centred, the cards small at its head: the cards, the line, the title, the device, the steps, the way out and About Nosca, in that order, the whole inside the screen with no scroll either way",
-        lay.over <= 0 && lay.tall <= lay.vh && lay.card.bottom <= lay.what.top + 16 && lay.what.bottom <= lay.h1.top && lay.h1.bottom <= lay.dev.top && lay.dev.bottom <= lay.steps.top + 4 && lay.steps.bottom <= lay.open.top && lay.open.bottom <= lay.about.top + 8
-        && Math.abs((lay.card.left + lay.card.right) / 2 - mid) <= 4 && Math.abs((lay.open.left + lay.open.right) / 2 - mid) <= 4 && lay.card.w <= 240 && lay.x.right <= lay.vw && lay.x.top >= 0, JSON.stringify(lay));
-      check("(n) …with its controls a pointer's size and over: the X, Change, the way out and About Nosca 44 tall", [lay.x, lay.dev, lay.open, lay.about].every((b) => b.bottom - b.top >= 44), JSON.stringify([lay.x, lay.dev, lay.open, lay.about]));
+      const mid = lay.vw / 2, right = lay.vw * 0.75;
+      check("(n) on a computer the page is two halves: the photograph the whole left half; on the right, centred in it, the cards, the line, the three choices whole on the first screen, then the title, the device and the steps — and no scroll across",
+        lay.over <= 0 && lay.photo.left === 0 && lay.photo.top === 0 && Math.abs(lay.photo.right - mid) <= 1 && lay.photo.bottom === lay.vh
+        && lay.card.left >= mid && lay.h1.left >= mid && lay.card.bottom <= lay.what.top + 16 && lay.what.bottom <= lay.add.top && lay.add.bottom <= lay.open.top && lay.open.bottom <= lay.about.top && lay.about.bottom <= lay.vh && lay.about.bottom <= lay.h1.top
+        && lay.h1.bottom <= lay.dev.top && lay.dev.bottom <= lay.steps.top + 4
+        && Math.abs((lay.card.left + lay.card.right) / 2 - right) <= 4 && Math.abs((lay.open.left + lay.open.right) / 2 - right) <= 4 && lay.x.right <= lay.vw && lay.x.top >= 0, JSON.stringify(lay));
+      check("(n) …with its controls a pointer's size and over: the X, Change and the three choices 44 tall", [lay.x, lay.dev, lay.add, lay.open, lay.about].every((b) => b.bottom - b.top >= 44), JSON.stringify([lay.x, lay.dev, lay.add, lay.open, lay.about]));
       /* hung from a fixed top: opening Change pushes only what is under it — centred on its own height, the row just clicked jumped from under the pointer */
       const before = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().top; return { dev: r('[data-tour="install-device"]'), card: r('[data-tour="install-card"]') }; });
       await M.tap(page, '[data-tour="install-device"]', 500);
@@ -449,8 +503,8 @@ const openSettings = async (page) => {
       const after = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().top; return { dev: r('[data-tour="install-device"]'), card: r('[data-tour="install-card"]') }; });
       check("(n) …opening Change and choosing the iPhone's four steps moves neither the row just clicked nor the card", Math.abs(after.dev - before.dev) <= 1 && Math.abs(after.card - before.card) <= 1, JSON.stringify({ before, after }));
       await page.evaluate(() => window.scrollTo(0, 500)); await page.waitForTimeout(400);
-      const held = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.left + r.right) / 2) }; }; return { steps: b('[data-tour="install-steps"]'), open: b('[data-tour="install-open"]'), vw: window.innerWidth }; });
-      check("(n) …and with the iPhone's steps chosen the way out still stands under them, centred", held.open.top >= held.steps.bottom && Math.abs(held.open.mid - held.vw / 2) <= 4, JSON.stringify(held));
+      const held = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.left + r.right) / 2) }; }; return { steps: b('[data-tour="install-steps"]'), open: b('[data-tour="install-open"]'), photo: b('[data-tour="install-photo"]'), vw: window.innerWidth, vh: window.innerHeight, y: window.scrollY }; });
+      check("(n) …and with the iPhone's steps chosen the choices still stand over them, centred in the right half, while the photograph stands still beside the page as it scrolls", held.open.bottom <= held.steps.top && Math.abs(held.open.mid - held.vw * 0.75) <= 4 && held.photo.top === 0 && held.photo.bottom === held.vh, JSON.stringify(held));
       await page.screenshot({ path: path.join(outDir, "n-desktop-1280-iphone-scrolled.png") });
       await page.screenshot({ path: path.join(outDir, "n-desktop-1280.png") });
       await ctx.close();
