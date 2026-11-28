@@ -256,14 +256,10 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const area = page.getByRole("button", { name: "Chipping", exact: true });
       if (await area.count()) { await area.first().click(); await page.waitForTimeout(300); }
       await page.getByRole("button", { name: "Log it", exact: true }).click(); await page.waitForTimeout(1700);
-      /* since 28 November (the moments) the rim is the foil: a ring of the card's gold as a metal, 5 in from the disc's edge */
-      const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-medal]'), r = d && d.querySelector("[data-foil]"); if (!d || !r) return null;
-        const db = d.getBoundingClientRect(), rb = r.getBoundingClientRect(), rs = getComputedStyle(r);
-        return { bg: getComputedStyle(d).backgroundColor, metal: /linear-gradient/.test(rs.backgroundImage) && rs.backgroundImage.includes("rgb(194, 162, 76)"), ring: /radial-gradient/.test(rs.maskImage || rs.webkitMaskImage || ""),
-                 inset: Math.round((db.width - rb.width) / 2), d: Math.round(db.width) }; });
+      const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-foil]'); return d ? { shadow: getComputedStyle(d).boxShadow, bg: getComputedStyle(d).backgroundColor } : null; });
       await shot("k-burst");
-      check("(k) the Logged burst's tick sits in the accent's disc with a fine ring of the card's foil set in from its edge",
-        !!disc && disc.bg === ACCENT && disc.metal && disc.ring && disc.inset === 5, JSON.stringify(disc));
+      check("(k) the Logged burst's tick sits in the accent's disc with a fine ring of the card's gold set in from its edge",
+        !!disc && disc.bg === ACCENT && disc.shadow.includes(`${FOIL} 0px 0px 0px 6.5px inset`) && disc.shadow.includes(`${ACCENT} 0px 0px 0px 5px inset`), JSON.stringify(disc));
     }
 
     await ctx.close();

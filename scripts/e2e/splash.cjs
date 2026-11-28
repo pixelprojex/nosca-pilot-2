@@ -21,7 +21,8 @@
    it reads the colours too, (j): the card's ground — the brand's green,
    or the sport's lead taken toward black — the rings and the link in the
    foil with its light crossing them (still under Reduce Motion), the
-   word ivory, the pinstripes in two opposing corners clear of the foot.
+   word ivory, and (late that day) no ornament at rest; the rings, the
+   word and the rule bolder.
    The light is SMIL on the gradient, so the sixteen above are untouched.
    Usage: node splash.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
@@ -69,7 +70,9 @@ const sequence = (t) => [
 ].sort();
 
 /* the sizes: the mark; the ripples, which are the mark's; the orbit and the pool, which are the column's; the wordmark and its rule */
-const MARK_W = 192, WEIGHT = 2, RIPPLE = 246, ORBIT = 272, POOL = 448, POOL_BLUR = 142, WORD = 23, RULE = 64, GUTTER = 16;
+/* bolder since 28 November, late: the rings 2.6 of the mark's 40 units (2 that afternoon, 1.6 before), the word 600 (500), the rule 2 tall (1) */
+const MARK_W = 192, WEIGHT = 2.6, RIPPLE = 246, ORBIT = 272, POOL = 448, POOL_BLUR = 142, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
+const INK_W = (29.2 + WEIGHT) * (MARK_W / 40);   // the rings' ink across: centres 12 apart, two radii of 8.6, and the stroke
 
 const { check, summary } = M.checker("splash");
 const near = (a, b, tol = 0.6) => Math.abs(a - b) <= tol;
@@ -151,16 +154,16 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
       const px = f.mark.w / 40, sw = WEIGHT * px, ink = { l: f.ringL.l - sw / 2, r: f.ringR.r + sw / 2 };
       /* (c) the mark's size and weight */
       check(`(c) ${tag}: the mark's box is ${MARK_W} across and its own shape, 40 by 25 (it was 148 by 92)`, near(f.mark.w, MARK_W) && near(f.mark.h, MARK_W * 0.625), `${f.mark.w} × ${f.mark.h}`);
-      check(`(c) ${tag}: the rings, the link and its travelling dash are one weight, ${WEIGHT} of the mark's 40 units — ${(WEIGHT * 4.8).toFixed(1)}px on the screen where they were 5.9`, f.strokes.length === 4 && f.strokes.every((s) => s === `${WEIGHT}px`) && near(sw, 9.6, 0.1), `${f.strokes.join(" ")} · ${sw.toFixed(2)}px`);
-      check(`(c) ${tag}: the rings stand about 150 across, 1.3 times the 113 they were, centred on the screen`, near(ink.r - ink.l, 149.8, 1) && near((ink.l + ink.r) / 2, f.vw / 2, 1), `${(ink.r - ink.l).toFixed(1)} wide, centre ${((ink.l + ink.r) / 2).toFixed(1)} of ${f.vw}`);
+      check(`(c) ${tag}: the rings, the link and its travelling dash are one weight, ${WEIGHT} of the mark's 40 units — ${(WEIGHT * 4.8).toFixed(1)}px on the screen (9.6 that afternoon, 5.9 before)`, f.strokes.length === 4 && f.strokes.every((s) => s === `${WEIGHT}px`) && near(sw, WEIGHT * 4.8, 0.1), `${f.strokes.join(" ")} · ${sw.toFixed(2)}px`);
+      check(`(c) ${tag}: the rings stand about ${INK_W.toFixed(0)} across, centred on the screen`, near(ink.r - ink.l, INK_W, 1) && near((ink.l + ink.r) / 2, f.vw / 2, 1), `${(ink.r - ink.l).toFixed(1)} wide, centre ${((ink.l + ink.r) / 2).toFixed(1)} of ${f.vw}`);
       /* (d) what was drawn round the old mark went with the new one: the ripples by the mark's 1.3, the orbit and the pool by
          the column's 1.18, since they turn and glow about the middle of the whole column */
       check(`(d) ${tag}: the ripples are ${RIPPLE} (190 beside the old mark), the orbit ${ORBIT} (230) and the pool ${POOL} under a blur of ${POOL_BLUR} (380 under 120)`, f.ripples.length === 3 && f.ripples.every((r) => r === RIPPLE) && f.orbit === ORBIT && f.pool === POOL && f.poolBlur === `blur(${POOL_BLUR}px)`, `ripples ${f.ripples} orbit ${f.orbit} pool ${f.pool} ${f.poolBlur}`);
       const cy = (f.splash.t + f.splash.b) / 2, orbitR = ORBIT * 0.42, orbitLine = ORBIT * 0.004 / 2, markTop = f.ringL.t - sw / 2;
       check(`(d) ${tag}: the orbit passes behind the top of the rings and its foot stops over the line under the rule — never through its letters`, cy - orbitR > markTop && cy - orbitR < markTop + sw && cy + orbitR + orbitLine <= f.sub.t + 1, `orbit ${(cy - orbitR).toFixed(1)}–${(cy + orbitR).toFixed(1)} · the rings' top edge ${markTop.toFixed(1)}–${(markTop + sw).toFixed(1)} · the line's box from ${f.sub.t.toFixed(1)}`);
       /* (e) the wordmark and its rule */
-      check(`(e) ${tag}: the wordmark is ${WORD}px at 500, tracked 0.34em, and narrower than the rings over it (it was 20 at 400)`, f.wordSize === `${WORD}px` && f.wordWeight === "500" && near(parseFloat(f.wordSpace), WORD * 0.34, 0.05) && f.wordOpacity === "1" && f.word.w < ink.r - ink.l, `${f.wordSize} ${f.wordWeight} ${f.wordSpace} · ${f.word.w.toFixed(1)} wide under ${(ink.r - ink.l).toFixed(1)}`);
-      check(`(e) ${tag}: the rule is ${RULE} by 1, centred under the word (it was 54)`, near(f.rule.w, RULE) && near(f.rule.h, 1, 0.2) && near((f.rule.l + f.rule.r) / 2, f.vw / 2, 1), `${f.rule.w} × ${f.rule.h}`);
+      check(`(e) ${tag}: the wordmark is ${WORD}px at ${WORD_WEIGHT}, tracked 0.34em, and narrower than the rings over it (it was 20 at 400, then 23 at 500)`, f.wordSize === `${WORD}px` && f.wordWeight === WORD_WEIGHT && near(parseFloat(f.wordSpace), WORD * 0.34, 0.05) && f.wordOpacity === "1" && f.word.w < ink.r - ink.l, `${f.wordSize} ${f.wordWeight} ${f.wordSpace} · ${f.word.w.toFixed(1)} wide under ${(ink.r - ink.l).toFixed(1)}`);
+      check(`(e) ${tag}: the rule is ${RULE} by ${RULE_H}, centred under the word (it was 54 by 1)`, near(f.rule.w, RULE) && near(f.rule.h, RULE_H, 0.2) && near((f.rule.l + f.rule.r) / 2, f.vw / 2, 1), `${f.rule.w} × ${f.rule.h}`);
       /* (f) nothing crowds: the column in its order with air between, every piece inside the screen */
       const order = f.mark.b < f.word.t && f.word.b + 8 <= f.rule.t && f.rule.b + 8 <= f.sub.t && f.sub.b + 24 <= f.foot.t && f.foot.b <= f.vh - 16;
       check(`(f) ${tag}: the column holds — the mark, the word, the rule, "${f.subText}", and "${f.footText}" at the foot with air over it`, order && f.mark.t >= 32, `mark ${f.mark.t.toFixed(0)}–${f.mark.b.toFixed(0)} word ${f.word.t.toFixed(0)}–${f.word.b.toFixed(0)} rule ${f.rule.t.toFixed(0)} sub ${f.sub.t.toFixed(0)}–${f.sub.b.toFixed(0)} foot ${f.foot.t.toFixed(0)}–${f.foot.b.toFixed(0)} of ${f.vh}`);
@@ -205,8 +208,8 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
     /* (j) THE CARD AND ITS GOLD (28 November, the moments): the ground is the brand's own green before a sport and the
        sport's lead taken toward black inside one — never the near-black ink, never a grey; the rings and the link are drawn
        in the foil (a gradient of the card's gold whose light crosses them, and rests under Reduce Motion); the word is ivory;
-       the card's pinstripes stand in two opposing corners, clear of the words at the foot. Only the colours: the sequence
-       above is untouched. */
+       and nothing else is drawn at rest (the pinstripe wedges went late that day: "quite simple"). Only the colours: the
+       sequence above is untouched. */
     /* the brand's ground is the brand itself; a sport's is its lead taken toward black — read as a colour, not a value, so a
        lead the palette moves still passes: deep (lightness 0.08–0.3) and coloured (saturation 0.25 and over), never the
        near-black ink (saturation under 0.1) */
@@ -224,13 +227,12 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
           const word = s.querySelector('[data-splash="word"]'), foot = [...s.children].pop(), fb = foot.getBoundingClientRect();
           const wedges = [...s.querySelectorAll("[data-splash-wedge]")].map((w) => { const b = w.getBoundingClientRect(); return { at: w.getAttribute("data-splash-wedge"), l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; });
           /* the wedge's inner edge, where it passes the foot's line, against the line's left end */
-          const bl = wedges.find((w) => w.at === "bottom"), edgeX = bl ? bl.l + (fb.bottom - bl.t) / bl.h * bl.w : 0;
           return { bg: getComputedStyle(s).backgroundColor, strokes, grad: g ? g.id : null, light: g ? g.getAttribute("data-splash-foil") : null, runs: g ? g.querySelectorAll("animateTransform").length : 0,
-                   stops: g ? g.querySelectorAll("stop").length : 0, word: getComputedStyle(word).color, wedges: wedges.length, corners: wedges.map((w) => w.at).join(","), clear: fb.left - edgeX, vw: innerWidth };
+                   stops: g ? g.querySelectorAll("stop").length : 0, word: getComputedStyle(word).color, wedges: wedges.length, vw: innerWidth };
         });
-        check(`(j) ${v}${reduce ? ", Reduce Motion" : ""}: the ground is ${v === "brand" ? "the brand's green" : "the sport's deep lead"}, the rings and the link the card's foil ${reduce ? "at rest" : "with its light crossing them"}, the word ivory, the pinstripes in two opposing corners clear of the foot`,
+        check(`(j) ${v}${reduce ? ", Reduce Motion" : ""}: the ground is ${v === "brand" ? "the brand's green" : "the sport's deep lead"}, the rings and the link the card's foil ${reduce ? "at rest" : "with its light crossing them"}, the word ivory, and no ornament at rest — no pinstripe wedge (late on 28 November: "quite simple")`,
           (ground ? c.bg === ground : c.bg !== "rgb(18, 60, 48)" && deepColour(c.bg)) && c.strokes.every((x) => x === `url(#${c.grad})`) && c.stops >= 5 && (reduce ? c.light === "still" && c.runs === 0 : c.light === "travels" && c.runs === 2)
-            && c.word === "rgb(243, 236, 219)" && c.wedges === 2 && c.corners === "top,bottom" && c.clear >= 4, JSON.stringify(c));
+            && c.word === "rgb(243, 236, 219)" && c.wedges === 0, JSON.stringify(c));
         await ctx.close();
       }
     }

@@ -658,9 +658,8 @@ export const STAR = "#9A7B2B";
    The splash runs the same stops on its own gradient (`SPLASH_FOIL`), its
    light crossing the rings twice, as they draw and as they settle.
    Rationed, and in these places only: the splash's rings and link, the
-   day's card's pinstripes (CardFoil), the Logged burst's rim, a filled
-   star, the chosen tab's mark, the header's mark and the Arrival code's
-   rule. Never a key's face, never words, never a fill larger than a line
+   day's card's pinstripes (CardFoil), a filled star, the chosen tab's
+   mark, the header's mark and the Arrival code's rule. Never a key's face, never words, never a fill larger than a line
    or a small glyph. */
 const FOIL_STOPS = [[0, "#A3843A"], [0.26, "#C2A24C"], [0.42, "#DDC57A"], [0.5, "#F8EDC8"], [0.58, "#DDC57A"], [0.74, "#C2A24C"], [1, "#A3843A"]];
 const FOIL_PAPER_STOPS = [[0, "#7B5E1E"], [0.26, "#957628"], [0.42, "#B39443"], [0.5, "#D8BC6C"], [0.58, "#B39443"], [0.74, "#957628"], [1, "#7B5E1E"]];
@@ -684,8 +683,6 @@ const FOIL_CSS = `
   /* a short rule or mark shows more of the metal at once — the card's back rule, gold with its light in it */
   .nsc-foil-line { background-size: 140% 100%; }
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
-  @keyframes foilSweep { from { background-position: 88% 50%; } to { background-position: 40% 50%; } }
-  @keyframes medalIn { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
      crosses once over the whole of a screen's scroll */
@@ -2810,9 +2807,8 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      splash page", and of the whole app: "the epitome of luxury … have
      some gold elements throughout, or brass elements that reflect what
      is on the card, so they're actually shiny". So the opening is the
-     business card's front: its deep ground, the gold pinstripes in two
-     opposing corners with a hairline of gold on each wedge's edge, the
-     rings and the link in the foil — a metal whose light crosses them as
+     business card's front: its deep ground, the rings and the link in the
+     foil — a metal whose light crosses them as
      they draw and again as they settle — the rule in the foil, the word
      in ivory. Before a sport the ground is the brand's own green (the
      launch screen's, the icon's); inside one it is the sport's lead taken
@@ -2881,8 +2877,17 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      and began to shout; 192 at 2.2 made the link a slab and closed the
      eye between the rings. scripts/e2e/splash.cjs holds the sizes and
      the sequence. */
-  const MARK_W = 192, WEIGHT = 2, RIPPLE = Math.round(190 * (MARK_W / 148));
-  const WORD = 23, RULE = 64, ORBIT = 272, POOL = 448, POOL_BLUR = 142;
+  /* BOLDER, AND NOTHING AT REST BUT THE CARD (28 November, late): the
+     founder, of the gold opening: "ensure that it is sublime and it's not
+     too much going on, so quite simple … the bronze or gold shiny parts …
+     a little bit thicker … make everything a little bit more bold … it is
+     still a sporting app". So the pinstripe wedges are gone, the rings and
+     the link carry 2.6 of the mark's 40 units (2 that afternoon: 12.5px on
+     the screen for 9.6, the eye between the rings still 2.6 units open),
+     the word is 600 (500), the line under the rule 600, and the rule 2 tall
+     (1) — and nothing of the sequence moves. */
+  const MARK_W = 192, WEIGHT = 2.6, RIPPLE = Math.round(190 * (MARK_W / 148));
+  const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2, ORBIT = 272, POOL = 448, POOL_BLUR = 142;
   /* the light on the metal: the foil's stops repeated every 60 of the
      mark's 40 units along a slight diagonal, its highlight resting on the
      right ring (where the card's own catches the light); a run moves the
@@ -2891,19 +2896,6 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      end. Two runs: while the rings draw and slide together, and while the
      word comes in; then it rests. */
   const runs = [[T.r1, T.join + 900 - T.r1], [T.word + 300, HOLD - 100 - (T.word + 300)]];
-  /* the card's two wedges of pinstripes, a corner each: 42% of the width
-     at the card's own slope, the stripes 11 apart, one hairline of the gold
-     along each wedge's edge, drawn from the first frame (the ground and
-     its stripes are the card; the rings are what arrives) */
-  const WEDGE_W = 160, WEDGE_H = 109;
-  const wedge = (at) => (
-    <svg viewBox={`0 0 ${WEDGE_W} ${WEDGE_H}`} data-splash-wedge={at} className="absolute"
-         style={{ width: "42%", maxWidth: 220, height: "auto", pointerEvents: "none",
-                  ...(at === "top" ? { top: 0, right: 0 } : { bottom: 0, left: 0, transform: "rotate(180deg)" }) }}>
-      <path d={SPLASH_STRIPES} stroke={foilPaint()} strokeOpacity="0.62" strokeWidth="1.1" vectorEffect="non-scaling-stroke" fill="none" />
-      <path d={`M0 0L${WEDGE_W} ${WEDGE_H}`} stroke={foilPaint()} strokeOpacity="0.85" strokeWidth="1.4" vectorEffect="non-scaling-stroke" fill="none" />
-    </svg>
-  );
 
   return (
     <button onClick={() => { haptic(8); setLeaving(true); setTimeout(() => onDone && onDone(), 400); }}
@@ -2930,12 +2922,6 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
         <circle cx="50" cy="50" r="42" fill="none" stroke={accent} strokeWidth="0.4"
                 strokeDasharray="3 7" strokeLinecap="round" />
       </svg>
-
-      {/* the card's pinstripes, top right and bottom left */}
-      <div aria-hidden="true" className="absolute inset-0" style={{ pointerEvents: "none" }}>
-        {wedge("top")}
-        {wedge("bottom")}
-      </div>
 
       <div data-splash="mark" style={{ position: "relative", animation: `breathe 5s ease-in-out ${T.link}ms infinite` }}>
         {/* the box is the mark's own shape, 40 by 25, so MARK_W is the whole of its size */}
@@ -2975,15 +2961,15 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
         </svg>
       </div>
 
-      <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: 500, color: IVORY, marginTop: 40,
+      <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: WORD_WEIGHT, color: IVORY, marginTop: 40,
                     opacity: 0, animation: `tighten 1200ms cubic-bezier(.32,.72,0,1) ${T.word}ms forwards` }}>{BRAND}</div>
 
       {/* the rule in the foil, its light in the middle, as the card's back carries it */}
-      <div data-splash="rule" style={{ position: "relative", width: RULE, height: 1, background: foilCss(FOIL_STOPS, 90), marginTop: 28,
+      <div data-splash="rule" style={{ position: "relative", width: RULE, height: RULE_H, borderRadius: 1, background: foilCss(FOIL_STOPS, 90), marginTop: 28,
                     transformOrigin: "center", transform: "scaleX(0)",
                     animation: `trackFill 950ms cubic-bezier(.35,0,.15,1) ${T.rule}ms forwards` }} />
 
-      <div style={{ position: "relative", marginTop: 24, fontFamily: ui, fontSize: 12, letterSpacing: "0.3em",
+      <div style={{ position: "relative", marginTop: 24, fontFamily: ui, fontSize: 12, fontWeight: 600, letterSpacing: "0.3em",
                     textTransform: "uppercase", color: "rgba(243,236,219,0.82)", opacity: 0,
                     animation: `fadeUp 900ms cubic-bezier(.32,.72,0,1) ${T.sub}ms forwards` }}>
         {branded ? "Coaching that carries" : `${cfg.label} · ${roleLabel}`}
@@ -2995,8 +2981,6 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
     </button>
   );
 }
-/* the splash's wedge: the card's stripes in a 160 by 109 corner, 11 apart */
-const SPLASH_STRIPES = wedgePath(160, 109, 11);
 
 /* ==================================================================
    LOADER
@@ -4199,24 +4183,10 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
      between two of them and never ends on a dot (a fact past FACT_MAX is
      words, and wraps like words) */
   const FACT_MAX = 28;
-  /* ONE LINE IN THE SERIF (28 November, the moments): who and what, "Cian ·
-     Putting", as the card would set it — it was two small lines of the
-     system face, the name over the focus */
-  const line = [lesson.groupName || first, ...String(lesson.focus || "").split(" · ")].map((a) => String(a || "").trim()).filter(Boolean);
-  /* one line it is: on a narrow phone the line steps down from 24 to fit its
-     width (to 18 at the least), so "Cian · Chipping · Putting" stays one line
-     at 320 rather than wrapping onto a line that opens on its dot; past the
-     floor (five areas) it wraps, balanced, as every line of facts does */
-  const lineRef = useRef(null);
-  const [lineFit, setLineFit] = useState({ size: 24, wrap: false });
-  useLayoutEffect(() => {
-    const el = lineRef.current, room = el && el.parentElement ? el.parentElement.clientWidth : 0;
-    if (!el || !room) return;
-    const natural = el.scrollWidth;   // laid out on one line (nowrap) at 24
-    if (natural <= room) return;
-    const size = Math.floor(24 * room / natural);
-    setLineFit(size >= 18 ? { size, wrap: false } : { size: 18, wrap: true });
-  }, []);
+  const rows = [
+    lesson.groupName ? `${lesson.groupName} · ${lesson.who.length}` : first,
+    lesson.focus,
+  ].filter(Boolean).map((line) => String(line).split(" · ").map((a) => a.trim()).filter(Boolean));
 
   /* THE WHITE PAGE (22 November). It was the one black page in a white
      app — a green disc with a glow and a shockwave on #1C1C1E, off-white
@@ -4249,84 +4219,65 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
   return (
     <div className="absolute inset-0 grid px-9" aria-live="polite"
          onClick={() => { if (waits) { haptic(6); onDone && onDone(); } }}
-         /* THE LOGGED MOMENT IS THE CARD (28 November, the visual render): the
-            sport's deep ground with the business card's gold pinstripes in two
-            opposing corners, the medal's gold rim, Logged in white — where it
-            was the white page */
-         data-burst=""
-         /* one column the width of the page inside its padding: an auto column grew to the serif line's own width
-            at 320, so the line could never be measured against the room it has */
-         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1, gridTemplateRows: "1fr auto 1fr", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", overflowY: "auto",
+         style={{ zIndex: 70, background: t.page, opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
                   animation: waits ? "fadeIn 320ms ease both" : "celebFade 1900ms ease backwards" }}>
-      {/* the card's two wedges: the top one the card's size, the bottom one
-         small enough to stay in its corner, clear of Ask for a rating at
-         320 (the key stands 36 in, its face ending 26 over the foot: the
-         wedge's edge passes 15 left of its corner) */}
-      <Pinstripes w={124} h={84} d={BURST_STRIPES_TOP} at="top" opacity={0.55} />
-      <Pinstripes w={60} h={40} d={BURST_STRIPES_FOOT} at="bottom" opacity={0.42} />
-      <div className="w-full flex flex-col items-center relative" style={{ gridRow: 2 }}>
-        <span className="relative rounded-full flex items-center justify-center shrink-0"
-              data-medal=""
-              /* it lands and rests — no bounce past rest (the design study): a
-                 medal is set down, not stamped */
-              style={{ width: 94, height: 94, background: t.accent, boxShadow: lipOf(LIP(t.accent), 4),
-                       animation: "medalIn 560ms cubic-bezier(.22,1,.36,1) both" }}>
-          {/* a medal's rim: a ring of the foil set 5 in from the disc's edge,
-             its light crossing once as the medal lands (`foilSweep`), then
-             resting — at once, under Reduce Motion */}
-          <span aria-hidden="true" data-foil="" className="absolute rounded-full nsc-foil"
-                style={{ inset: 5, WebkitMaskImage: MEDAL_RING, maskImage: MEDAL_RING,
-                         animation: "foilSweep 1500ms cubic-bezier(.3,0,.2,1) 420ms both" }} />
-          <Check size={42} color={t.onAccent} strokeWidth={2.1} className="relative" />
+      <div className="w-full flex flex-col items-center" style={{ gridRow: 2 }}>
+        <span className="rounded-full flex items-center justify-center shrink-0"
+              /* a fine ring of the card's foil set in from the disc's edge, as
+                 a medal's rim — the gold's one moment in the log (FOIL) */
+              data-foil=""
+              style={{ width: 94, height: 94, background: t.accent,
+                       boxShadow: `inset 0 0 0 5px ${t.accent}, inset 0 0 0 6.5px ${FOIL}, ${lipOf(LIP(t.accent), 4)}`,
+                       animation: "stampIn 620ms cubic-bezier(.34,1.56,.64,1) both" }}>
+          <Check size={42} color={t.onAccent} strokeWidth={2.1} />
         </span>
 
         <div className="text-center" style={{ marginTop: AIR, animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 460ms both" }}>
-          <div style={{ ...TYPE.screen, color: "#FFFFFF" }}>{tr("Logged")}</div>
+          <div style={{ ...TYPE.screen, color: t.ink }}>{tr("Logged")}</div>
         </div>
 
-        {/* what it amounted to, one line in the serif, centred under Logged */}
-        {line.length > 0 && (
-          <div className="w-full flex flex-col items-center text-center" style={{ marginTop: AIR_ROWS }}>
-            <span data-burst-line="" ref={lineRef}
-                  style={{ fontFamily: serif, fontSize: lineFit.size, lineHeight: 1.25, fontWeight: 600, color: "rgba(255,255,255,0.92)", textWrap: "balance",
-                           display: "inline-block", maxWidth: lineFit.wrap ? "100%" : "none", whiteSpace: lineFit.wrap ? "normal" : "nowrap",
-                           animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 640ms both" }}>
-              {line.map((part, j) => (
+        {/* what it amounted to, counting in, centred under Logged */}
+        <div className="w-full flex flex-col items-center text-center gap-1.5" style={{ marginTop: AIR_ROWS }}>
+          {rows.map((parts, i) => (
+            <span key={i} data-burst-row={i ? "focus" : "who"}
+                  style={{ ...TYPE.body, color: t.sub, textWrap: "balance", maxWidth: "100%",
+                           animation: `tally 420ms cubic-bezier(.34,1.56,.64,1) ${700 + i * 110}ms both` }}>
+              {parts.map((part, j) => (
                 <React.Fragment key={j}>
                   {j > 0 && " "}
                   <span style={{ whiteSpace: part.length <= FACT_MAX ? "nowrap" : "normal" }}>
-                    {j > 0 && <span aria-hidden="true" data-sep="" style={{ whiteSpace: "pre", color: FOIL_LIGHT }}>{"· "}</span>}
+                    {j > 0 && <span aria-hidden="true" data-sep="" style={{ whiteSpace: "pre" }}>{"· "}</span>}
                     {part}
                   </span>
                 </React.Fragment>
               ))}
             </span>
-          </div>
-        )}
+          ))}
+        </div>
 
         {/* the app's Button; it calls its handler without the event and buzzes
             itself, so the wrapper is what keeps the tap from the page's dismiss */}
         {onLogNext && (
           <div className="w-full" onClick={(e) => e.stopPropagation()}
                style={{ marginTop: AIR, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1150ms both" }}>
-            <Button tone="quiet" onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
+            <Button onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
           </div>
         )}
       </div>
 
       {/* the foot: the running count for the day, and the rating key under it */}
-      <div className="w-full flex flex-col items-center relative" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
+      <div className="w-full flex flex-col items-center" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
              paddingBottom: onAskRating ? FOOT : `calc(${ASK_H}px + ${FOOT})` }}>
         <div className="flex items-baseline gap-2" style={{ animation: "streakUp 560ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-          <span style={{ fontFamily: serif, fontSize: 44, fontWeight: 700, ...FIG, color: FOIL_LIGHT }}>{tally}</span>
-          <span style={{ ...TYPE.caption, color: "rgba(255,255,255,0.84)" }}>
+          <span style={{ fontFamily: serif, fontSize: 38, fontWeight: 600, ...FIG, color: t.accent }}>{tally}</span>
+          <span style={{ ...TYPE.caption, color: t.sub }}>
             {tr("logged today")}
           </span>
         </div>
 
         {onAskRating && (
           <div className="w-full flex flex-col items-stretch gap-2" style={{ marginTop: ASK_GAP, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-            {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: "#FFB9AE", textAlign: "center" }}>{askErr}</span>}
+            {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: DANGER, textAlign: "center" }}>{askErr}</span>}
             {/* the white key on its grey ledge; once asked, the chosen answer with its tick */}
             <button key={askOff ? "off" : "on"} onClick={askNow} disabled={askOff} data-ask={ask}
                     {...(askOff ? {} : askP.handlers)}
@@ -6508,10 +6459,6 @@ function SportGround({ sport, mark }) {
   );
 }
 const GROUND_STRIPES = wedgePath(150, 102);
-/* the Logged burst's wedges, and its medal's rim: a ring 2 wide at the edge
-   of the box it masks (the disc, 5 in) */
-const BURST_STRIPES_TOP = wedgePath(124, 84), BURST_STRIPES_FOOT = wedgePath(60, 40);
-const MEDAL_RING = "radial-gradient(circle closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.6px), #000 99%, transparent 100%)";
 /* the card's pieces, for the front door's pages (the Arrival code's card) */
 export { Pinstripes, wedgePath, deepOf };
 
@@ -8479,9 +8426,10 @@ function untilText(hoursFromNow) {
    draws, and a tick strokes through. Energetic in timing, restrained
    in colour — a moment of lift that still looks like the brand.
 ================================================================== */
-function Celebration({ label, sub, onDone }) {
+function Celebration({ label, sub, onDone, tone = "accent" }) {
   useEffect(() => { hapticSuccess(); const x = setTimeout(() => haptic(10), 380); return () => clearTimeout(x); }, []);
   const t = useT();
+  const colour = tone === "accent" ? t.accent : tone;
   useEffect(() => {
     hapticSuccess();
     swell();
@@ -8489,52 +8437,41 @@ function Celebration({ label, sub, onDone }) {
     return () => clearTimeout(x);
   }, [onDone]);
 
+  const R = 8.6, CIRC = 2 * Math.PI * R;
   const sparks = [[-42,-30],[40,-26],[-30,34],[34,32],[0,-48],[-52,4],[50,10]];
-  /* THE CARD, AS THE LOGGED BURST IS (28 November, the moments): the few
-     moments that earn a whole screen — joined, asked, called off — stand on
-     the sport's deep ground with the card's pinstripes, the mark completing
-     itself in the foil and the words in ivory, where they were the ivory
-     page with the mark in the accent. A call-off is the same moment — the
-     coach's call made and everyone told — so it is the gold too: its red
-     on the deep ground read salmon (the word says what happened). */
-  const light = FOIL;
-  const IVORY = "#F3ECDB";
+
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden" aria-live="polite" data-celebration=""
-         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1,
+    <div className="absolute inset-0 flex flex-col items-center justify-center" aria-live="polite"
+         style={{ zIndex: 70, background: `${t.page}F2`, opacity: 1,
                   animation: "celebFade 1750ms ease backwards" }}>
-      <Pinstripes w={124} h={84} d={BURST_STRIPES_TOP} at="top" opacity={0.55} />
-      <Pinstripes w={60} h={40} d={BURST_STRIPES_FOOT} at="bottom" opacity={0.42} />
       {/* halo pushing out from the mark */}
       <span className="absolute rounded-full" aria-hidden="true"
-            style={{ width: 150, height: 150, border: `1.5px solid ${light}`,
+            style={{ width: 150, height: 150, border: `1.5px solid ${colour}`,
                      animation: "haloOut 1100ms cubic-bezier(.2,.6,.3,1) 120ms both" }} />
       {sparks.map(([dx, dy], i) => (
         <span key={i} className="absolute rounded-full" aria-hidden="true"
-              style={{ width: 5, height: 5, background: FOIL_LIGHT, "--dx": `${dx}px`, "--dy": `${dy}px`,
+              style={{ width: 5, height: 5, background: colour, "--dx": `${dx}px`, "--dy": `${dy}px`,
                        animation: `spark 900ms cubic-bezier(.2,.6,.3,1) ${180 + i * 45}ms both` }} />
       ))}
 
       <svg width={128} height={80} viewBox="0 0 40 25" style={{ overflow: "visible",
              animation: "ringPop 620ms cubic-bezier(.22,1,.36,1) both" }}>
-        {/* the first ring is there, in the foil; the second's faint track, then
-            the second ring closing over it — the mark completing itself, whole
-            in the gold once it has */}
-        <path d={RING_L} fill="none" stroke={foilPaint()} strokeWidth={2.4} strokeLinecap="round" />
-        <path d={RING_R} fill="none" stroke={IVORY} strokeWidth={2.4} strokeLinecap="round" opacity={0.22} />
-        <path d={RING_R} fill="none" stroke={foilPaint()} strokeWidth={2.4} strokeLinecap="round"
+        <path d={RING_L} fill="none" stroke={t.ink} strokeWidth={2.4} strokeLinecap="round" opacity={0.22} />
+        <path d={RING_R} fill="none" stroke={t.ink} strokeWidth={2.4} strokeLinecap="round" opacity={0.22} />
+        {/* the second ring closing is the mark completing itself */}
+        <path d={RING_R} fill="none" stroke={colour} strokeWidth={2.4} strokeLinecap="round"
               style={{ strokeDasharray: RING_LEN, strokeDashoffset: RING_LEN,
                        animation: "tickDraw 520ms cubic-bezier(.35,0,.15,1) 380ms both" }} />
         {/* the tick, struck through the middle */}
-        <path d="M15.4 12.9 L18.7 16.2 L25 9.6" fill="none" stroke={IVORY} strokeWidth={2.1}
+        <path d="M15.4 12.9 L18.7 16.2 L25 9.6" fill="none" stroke={colour} strokeWidth={2.1}
               strokeLinecap="round" strokeLinejoin="round"
               style={{ strokeDasharray: 16, strokeDashoffset: 16,
                        animation: "tickDraw 460ms cubic-bezier(.35,0,.15,1) 700ms both" }} />
       </svg>
 
-      <div className="mt-7 px-10 text-center relative" style={{ animation: "streakUp 560ms cubic-bezier(.22,1,.36,1) 820ms both" }}>
-        <div style={{ ...TYPE.screen, color: "#FFFFFF" }}>{label}</div>
-        {sub && <div className="mt-2" style={{ ...TYPE.small, color: "rgba(243,236,219,0.84)" }}>{sub}</div>}
+      <div className="mt-7 px-10 text-center" style={{ animation: "labelUp 620ms cubic-bezier(.34,1.56,.64,1) 880ms both" }}>
+        <div style={{ ...TYPE.screen, color: t.ink }}>{label}</div>
+        {sub && <div className="mt-2" style={{ fontFamily: ui, fontSize: 13.5, color: t.faint }}>{sub}</div>}
       </div>
     </div>
   );
