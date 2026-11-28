@@ -14,6 +14,7 @@ import { useSyncExternalStore } from "react";
 import { listImports, clearImports } from "./lib/offline";
 import { isNative, nativeHaptic, nativeShareFile, keepCopy, openExternal, onNativeOpen, PUBLIC_ORIGIN } from "./lib/native";
 import { Mark, BrandLoader, RING_L, RING_R, RING_LEN, BRAND as BRAND_COLOUR, BRAND_PAPER } from "./lib/brandmark.jsx";
+import SPLASH_CAST from "./assets/splash-cast.webp";
 /* THE LIST'S OWN RULES, shared with the pages that render without
    Nosca mounted (pages/Install.jsx): a list is a column of soft rows,
    each its own surface on the wash with no edge. Interpolated into the
@@ -683,9 +684,10 @@ const FOIL_CSS = `
   /* a short rule or mark shows more of the metal at once — the card's back rule, gold with its light in it */
   .nsc-foil-line { background-size: 140% 100%; }
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
-  /* the splash: the pen's drawing fades as the cast lands; the construction marks come up faintly and go */
-  @keyframes penOut { from { opacity: 1; } to { opacity: 0; } }
-  @keyframes sketchGuide { 0% { opacity: 0; } 18% { opacity: 0.55; } 62% { opacity: 0.55; } 100% { opacity: 0; } }
+  /* the splash: the construction marks come up faintly and go; the gold pours along the pen's path, swelling; one glint */
+  @keyframes sketchGuide { 0% { opacity: 0; } 16% { opacity: 0.55; } 53% { opacity: 0.55; } 100% { opacity: 0; } }
+  @keyframes pourSwell { 0% { stroke-width: 0.25px; } 86% { stroke-width: 2.6px; } 100% { stroke-width: 12px; } }
+  @keyframes castGlint { from { transform: translateX(-170%) skewX(-16deg); } to { transform: translateX(330%) skewX(-16deg); } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
      crosses once over the whole of a screen's scroll */
@@ -2830,8 +2832,8 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const still = calm || reducedMotion();
   useEffect(() => {
     if (still) return undefined;
-    const a = setTimeout(() => haptic(8), 1050);
-    const c = setTimeout(() => hapticSuccess(), 1700);
+    const a = setTimeout(() => haptic(6), 560);
+    const c = setTimeout(() => hapticSuccess(), 1600);
     return () => { clearTimeout(a); clearTimeout(c); };
   }, [replayKey]);
   /* Before sign-up there is no sport, so the opening is the brand alone. */
@@ -2844,7 +2846,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const IVORY = "#F3ECDB";
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = 2800;
+  const HOLD = 3000;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
@@ -2863,7 +2865,18 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      evenly; the cast fades in over the drawing as the line fades; the word,
      the rule and the line under it fade in; at rest by 2.0 s, the lift at
      2.8 s. Opacity and the pen's own line, nothing else. */
-  const T = { guide: 0, guideFor: 1250, sketch: 150, sketchFor: 950, cast: 1000, castFor: 700, word: 1400, rule: 1450, sub: 1500, foot: 1500, rise: 500 };
+  const T = { guide: 0, guideFor: 1500, sketch: 150, sketchFor: 950, pour: 550, pourFor: 1050, glint: 1650, glintFor: 850, word: 1900, rule: 1950, sub: 2000, foot: 2000, rise: 450 };
+  /* THE GOLD FOLLOWS THE PEN (28 November, the night's last word): the founder, of the gold fading in over the
+     sketch: "the rings just … pop into the frame. That's not the way it should work … do it properly". So the
+     metal never fades in: as the pen nears the end of its line, the cast gold pours along the same path, from
+     where the pen began, at the pen's pace, swelling from the pen's fine weight to the full ring as it goes —
+     the approved piece seen through a mask that grows along the path — and the two rings fuse where the pours
+     meet; the construction marks dissolve under it; one slow, soft glint crosses the finished piece; the word
+     and the rule come last. The piece is a picture, drawn once from its SVG by scripts/splash-cast.cjs
+     (src/assets/splash-cast.webp), so the pour moves a mask over a picture and nothing is lit, at any frame,
+     on the phone — drawing it on the phone was a 200ms task just as the pour began. At rest by 2.45 s; the
+     lift at 3.0 s. */
+  const castHref = SPLASH_CAST;
   const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19;
   const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2;
   const run = (name, ms, dur, ease = "cubic-bezier(.22,1,.36,1)") => (still ? "none" : `${name} ${dur}ms ${ease} ${ms}ms both`);
@@ -2899,7 +2912,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
       <div data-splash="mark" role="img" aria-label={BRAND} style={{ position: "relative", width: MARK_W, height: MARK_W * 0.625 }}>
         {/* the sketch: the draughtsman's construction marks first, faint, then a fine pen line drawing both rings by
             hand; the whole drawing fades as the cast lands on it */}
-        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible", animation: run("penOut", T.cast, T.castFor, "ease") }}>
+        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible" }}>
           <defs>
             {/* the gold's base across the piece: pale gold to the top left, deep old gold to the bottom right */}
             <linearGradient id="nsc-splash-foil" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="36" y2="23">
@@ -2923,42 +2936,31 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
                              animation: run("draw", T.sketch, T.sketchFor, "cubic-bezier(.37,0,.63,1)") }} />
           ))}
         </svg>
-        {/* the cast: the rings as one piece of gold, lit once (nsc-splash-metal) and never again — a layer that fades in */}
-        <div data-splash="cast" style={{ ...box, opacity: still ? 1 : 0, willChange: still ? "auto" : "opacity", animation: run("fadeIn", T.cast, T.castFor, "ease") }}>
-          <svg width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ overflow: "visible", display: "block" }}>
+        {/* the cast: the approved piece, poured — seen through two strokes that run round the pen's own path,
+            swelling from the pen's weight to the whole ring; under Reduce Motion the piece as it rests */}
+        <svg data-splash="cast" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible" }}>
+          {!still && (
             <defs>
-              {/* one cast piece of real gold: the union's alpha softened into a rounded surface, lit from the top left
-                  (the far edges a deeper gold, never black), a broad soft highlight, a faint warm light from below, a
-                  faint lift off the ground */}
-              <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="185%" colorInterpolationFilters="sRGB">
-                <feGaussianBlur in="SourceAlpha" stdDeviation="0.62" result="surface" />
-                <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="1.15" lightingColor="#FFFFFF" result="diffuse">
-                  <feDistantLight azimuth="228" elevation="50" />
-                </feDiffuseLighting>
-                <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.4" k2="0.6" k3="0" k4="0" result="shaded" />
-                <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="0.55" lightingColor="#E0A24A" result="bounce">
-                  <feDistantLight azimuth="90" elevation="18" />
-                </feDiffuseLighting>
-                <feComposite in="bounce" in2="SourceAlpha" operator="in" result="bounceIn" />
-                <feSpecularLighting in="surface" surfaceScale="2.2" specularConstant="0.75" specularExponent="7" lightingColor="#FFF0C8" result="spec">
-                  <feDistantLight azimuth="228" elevation="50" />
-                </feSpecularLighting>
-                <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-                <feComposite in="bounceIn" in2="shaded" operator="arithmetic" k1="0" k2="0.16" k3="1" k4="0" result="warm" />
-                <feComposite in="specIn" in2="warm" operator="arithmetic" k1="0" k2="0.5" k3="1" k4="0" result="metal" />
-                <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="shadowBlur" />
-                <feOffset in="shadowBlur" dx="0" dy="1.4" result="shadowOff" />
-                <feFlood floodColor="#000000" floodOpacity="0.14" />
-                <feComposite in2="shadowOff" operator="in" result="shadow" />
-                <feMerge><feMergeNode in="shadow" /><feMergeNode in="metal" /></feMerge>
-              </filter>
+              <mask id="nsc-splash-pour" maskUnits="userSpaceOnUse" x="-4" y="-4" width="48" height="35">
+                {[14, 26].map((cx) => (
+                  <circle key={cx} data-splash-pour="" cx={cx} cy="12.5" r={R} fill="none" stroke="#FFFFFF" strokeLinecap="round" transform={`rotate(-90 ${cx} 12.5)`}
+                          style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: CIRC, strokeWidth: 0.25,
+                                   animation: `draw ${T.pourFor}ms cubic-bezier(.37,0,.63,1) ${T.pour}ms both, pourSwell ${T.pourFor}ms linear ${T.pour}ms both` }} />
+                ))}
+              </mask>
             </defs>
-            <g filter="url(#nsc-splash-metal)">
-              <circle cx="14" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} />
-              <circle cx="26" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} />
-            </g>
-          </svg>
-        </div>
+          )}
+          <image data-splash="piece" href={castHref} x="-3" y="-3" width="46" height="33" preserveAspectRatio="none" mask={still ? undefined : "url(#nsc-splash-pour)"} />
+        </svg>
+        {/* one slow, soft glint across the finished piece: a band moved by transform alone, seen only through the mark */}
+        {!still && (
+          <div data-splash="glint" aria-hidden="true" style={{ ...box, overflow: "hidden", pointerEvents: "none",
+                 WebkitMaskImage: SPLASH_MASK, maskImage: SPLASH_MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }}>
+            <span style={{ position: "absolute", top: "-30%", bottom: "-30%", left: 0, width: "30%", willChange: "transform", mixBlendMode: "screen",
+                           background: "linear-gradient(90deg, rgba(255,244,214,0) 0%, rgba(255,244,214,0.12) 30%, rgba(255,248,230,0.32) 50%, rgba(255,244,214,0.12) 70%, rgba(255,244,214,0) 100%)",
+                           transform: "translateX(-170%) skewX(-16deg)", animation: run("castGlint", T.glint, T.glintFor, "cubic-bezier(.45,0,.35,1)") }} />
+          </div>
+        )}
       </div>
 
       <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: WORD_WEIGHT, color: IVORY, marginTop: 40,
@@ -2978,6 +2980,13 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
     </button>
   );
 }
+/* THE CAST PIECE AS A PICTURE: the approved gold — the two rings as one shape, lit once (the union's alpha softened
+   into a rounded surface, one light from the top left, the far edges a deeper gold and never black, a broad soft
+   highlight, a faint warm light from below, a faint lift off the ground) — rendered from its SVG by
+   scripts/splash-cast.cjs into a box 3 units wider than the mark all round (for the shadow), at two and a half
+   times the mark's size on the screen */
+/* the glint is seen only through the mark: the two rings, 2.6 wide, as a mask */
+const SPLASH_MASK = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 25' width='40' height='25'><g fill='none' stroke='#000' stroke-width='2.6'><circle cx='14' cy='12.5' r='8.6'/><circle cx='26' cy='12.5' r='8.6'/></g></svg>")}")`;
 /* the splash's wedge: the card's stripes in a 160 by 109 corner, 10 apart */
 const SPLASH_STRIPES = wedgePath(160, 109, 10);
 
