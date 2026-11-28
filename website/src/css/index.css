@@ -40,8 +40,8 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 /* ───────── 1. what it is: the lake at sunrise, and over it only the name, the one line and the month ───────── */
 .op{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;overflow:clip;color:var(--on-green)}
 /* the veil is deepest at the foot, where the words stand on the dark water, and thinnest over the sun */
-.op__vid{--veil-dir:0deg;--veil-a:.84;--veil-b:.5;--veil-c:.24}
-@media (min-width:900px){.op__vid{--veil-a:.8;--veil-b:.42;--veil-c:.18}}
+.op__vid{--veil-dir:0deg;--veil-a:.8;--veil-b:.4;--veil-c:.12}
+@media (min-width:900px){.op__vid{--veil-a:.76;--veil-b:.34;--veil-c:.08}}
 .op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 32px) clamp(30px,5.5vh,64px)}
 .op__sig{display:inline-flex;align-items:center;gap:14px;margin:0;color:var(--gold-text-on-green)}
 .op__sig .seal{--seal:50px;--seal-c:var(--gold-pin)}
@@ -82,7 +82,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   .piece{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
   .piece__copy{grid-column:1 / span 5}
   .piece__devs{grid-column:7 / -1}
-  .piece__phone{--phone-w:clamp(250px,21vw,320px)}
+  .piece__phone{--phone-w:clamp(280px,23vw,350px)}
 }
 
 /* ───────── 4. what the player keeps: the feed, large, on light ───────── */
@@ -106,7 +106,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .sx__bg{--veil-dir:180deg;--veil-a:.5;--veil-b:.6;--veil-c:.8}
 .sx__head{position:relative;padding-block:clamp(110px,18vw,240px) var(--sec)}
 .sx__h{max-width:9em;font-size:var(--t-h3);line-height:.95;letter-spacing:0}
-.sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:var(--title-wt) clamp(46px,19vw,220px)/.86 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
+.sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:600 clamp(46px,19vw,196px)/.88 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
 .sx__big .w{display:block}
 @media (max-width:639px){.sx__w{display:none}.sx__l>span{white-space:normal}.sx__l{letter-spacing:.08em}}
 @media (min-width:900px){

@@ -1416,8 +1416,8 @@
    "source": "https://www.pexels.com/video/aerial-shot-of-gold-course-4475017/",
    "licence": "Pexels Licence",
    "orientation": "landscape",
-   "width": 1280,
-   "height": 720,
+   "width": 1920,
+   "height": 1080,
    "ratio": 1.7778,
    "duration": 6.967,
    "fps": 30.0,
@@ -1428,12 +1428,12 @@
    "credit": "Mat Brown / Pexels",
    "grade": "the site's one grade: deep greens in the shadows, soft gold in the light",
    "file": "loop-golf-air-1.mp4",
-   "bytes": 871133,
+   "bytes": 3083124,
    "poster": {
     "file": "loop-golf-air-1-poster.webp",
-    "width": 1280,
-    "height": 720,
-    "bytes": 63442
+    "width": 1920,
+    "height": 1080,
+    "bytes": 112290
    },
    "lqip": "data:image/webp;base64,UklGRnAAAABXRUJQVlA4IGQAAADwAwCdASocABAAPulep00pJSOiMAgBIB0JZgDCgCHD8M6tLGAZjRwAAP5b9yl+CRrJ7LYdZFiT50O6v80ng58NcXToSP3mU5dtd/yY0T/e5kDCzs3ktShten6NQfEqwc5sQAAA"
   },
@@ -1628,10 +1628,10 @@
    "subject": "Horses in a pasture at dawn under a great tree, the mist low over the grass, the picture breathing slowly in and out",
    "alt": "Horses in a misty pasture at dawn under a large tree",
    "focal": {
-    "x": 0.5,
+    "x": 0.38,
     "y": 0.5
    },
-   "focus": "50% 50%",
+   "focus": "38% 50%",
    "dominant": "#2E3A2A",
    "headline": "the opening's: the name, the one line and the month, under a veil deepest at the foot",
    "author": "Rino Adamo",
