@@ -8127,7 +8127,37 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 
 /* One young player, opened from the family. Everything an adult does
    for them is here, so the dashboard above can stay a glance. */
-function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, pop }) {
+/* THE NEXT LESSON, ON THE PLAYER'S SIDE (28 November, the render of the
+   player's side): the coach's home stands the lesson on next over the rest of
+   the day as the business card's deep green; a player's own Lessons list and
+   a parent's screen for a child carry the same object — the day in the light
+   foil, the time in the serif, the pinstripe corner — and a tap lands on that
+   day in the Diary, where the lesson's own block (Cancel · Reschedule) is, as
+   a booking's notice does. Who it is with is said elsewhere on the screen. */
+function NextLessonCard({ b, todayIso, onOpen, tour }) {
+  const t = useT();
+  const deep = deepOf(t.accent), foil = foilOn(deep);
+  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)") : null;
+  const Comp = onOpen ? "button" : "div";
+  const day = b.date === todayIso ? tr("Today") : fmtIsoDay(b.date);
+  return (
+    <Comp data-tour={tour} data-next-lesson={b.status === "requested" ? "requested" : "next"} {...(p ? p.handlers : {})}
+          onClick={onOpen ? () => { haptic(7); soft(); onOpen(b); } : undefined}
+          className="w-full flex items-center gap-3.5 text-left"
+          style={{ position: "relative", overflow: "hidden", background: deep, borderRadius: 20, padding: "18px 16px 20px 18px",
+                   marginBottom: SPACE.block + (p ? LIP_H : 0), boxShadow: p ? p.rest : "0 20px 36px -18px rgba(20,26,16,0.5)",
+                   transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+      <CardFoil strong />
+      <span className="relative block flex-1 min-w-0" style={{ zIndex: 1 }}>
+        <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foil }}>{b.status === "requested" ? tr("Requested") : tr("Next")} · {day}</span>
+        <span className="block" data-next-time="" style={{ fontFamily: serif, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 600, color: "#FFFFFF", ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{b.time}</span>
+      </span>
+      {onOpen && <ChevronRight size={18} color={foil} strokeWidth={2.2} className="relative shrink-0" style={{ zIndex: 1 }} />}
+    </Comp>
+  );
+}
+
+function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop }) {
   const t = useT();
   if (!kid) return null;
   const first = (n) => (n || "").split(" ")[0];
@@ -8146,29 +8176,13 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               meta={kid.coachName ? `${tr("with")} ${kid.coachName}${kid.sport && SPORTS[kid.sport] ? ` · ${SPORTS[kid.sport].label}` : ""}` : tr("No coach yet")}>
         <div className="px-6">
           {/* THE NEXT LESSON IS THE SCREEN'S ONE CARD (28 November, the render
-              of the player's side): the coach's home has the business card's
-              deep green for the lesson on next, and the child's screen — the
-              page a parent opens to see where their child stands — carries
-              the same object: the day in the light foil and the time in the
-              serif (the coach is the line under the title). It was the
-              first row of a two-row table, "Next" in a grey column beside the
-              day in the body's size, the same weight as "Drills". Information,
-              not a key: it rests on its long shadow and takes no tap */}
-          {next && (
-            <div data-tour="kid-next" data-kid-next={next.status === "requested" ? "requested" : "next"}
-                 style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, padding: "18px 18px 20px",
-                          marginBottom: SPACE.block, boxShadow: "0 20px 36px -18px rgba(20,26,16,0.5)", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
-              <CardFoil strong />
-              <span className="relative block" style={{ zIndex: 1 }}>
-                <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foilOn(deepOf(t.accent)) }}>
-                  {next.status === "requested" ? tr("Requested") : tr("Next")} · {fmtDay(next.date)}
-                </span>
-                {/* the time alone under the day: who it is with is the line under
-                    the title already, and said once */}
-                <span className="block" data-next-time="" style={{ fontFamily: serif, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 600, color: "#FFFFFF", ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{next.time}</span>
-              </span>
-            </div>
-          )}
+              of the player's side): the child's screen — the page a parent
+              opens to see where their child stands — carries the coach's
+              home's object, NextLessonCard (the coach is the line under the
+              title). It was the first row of a two-row table, "Next" in a
+              grey column beside the day in the body's size, the same weight
+              as "Drills" */}
+          {next && <NextLessonCard b={next} todayIso={todayIso} tour="kid-next" onOpen={onOpenNext || null} />}
 
           {/* the pair at the Button's own size; a key not yet live is the
               Button's flat white key with the faint word, sunk onto where its
@@ -11958,7 +11972,7 @@ function PlayerHome({ conn, lessons, go, push, right, nextBooking, upcoming = []
 
 
 
-function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia, onUpload, liveMedia, onNeedMedia, showWho = false, onDownload, view, setView, top = null, emptyAction = null, feedPill = null }) {
+function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia, onUpload, liveMedia, onNeedMedia, showWho = false, onDownload, view, setView, top = null, emptyAction = null, feedPill = null, next = null, todayIso = null, onOpenNext = null }) {
   const t = useT();
   const ready = useLoad();
   /* the list a page at a time, as the archive is: an imported chat alone can be hundreds of lessons */
@@ -12015,6 +12029,9 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
         <EmptyHero className="px-6" sport={sport} tour="lessons-empty" action={emptyAction}>{tr("No lessons yet")}</EmptyHero>
       ) : (
         <>
+          {/* the person's own next lesson stands over their lessons, as the
+              coach's next lesson stands over the coach's day */}
+          {next && <div className="px-6"><NextLessonCard b={next} todayIso={todayIso} tour="lessons-next" onOpen={onOpenNext} /></div>}
           {top}
           {/* the starred ones, as a section of their own — a row that is
               there only while something is starred */}
@@ -23954,6 +23971,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     openImportSheet(<ImportRemoveBody count={1} who={l.who || null} own={b.importedBy === account.id} verify={data.verifyPassword} close={closeImportSheet}
                                       onRemove={async () => { const r = await data.undoImport(b.id, l.id); if (!(r && r.error)) { done(tr("Removed"), nOf(1, "lesson", "lessons")); pop(); } return r; }} />);
   };
+  /* a player's or a junior's own next confirmed lesson not yet begun, for the
+     card over their Lessons list (a parent's is on the child's screen) */
+  const myNextLesson = (() => {
+    if (!data || !account || role === "coach" || account.accountType === "parent") return null;
+    const today = isoOf(todayMD.m, todayMD.d);
+    return (liveBookingRows || []).filter((b) => b && b.playerId === account.id && b.status === "confirmed"
+      && (b.date > today || (b.date === today && (parseTime(b.time) ?? 0) > nowMins))).sort(byWhen)[0] || null;
+  })();
+  const nextLessonProps = myNextLesson ? { next: myNextLesson, todayIso: isoOf(todayMD.m, todayMD.d),
+    onOpenNext: (b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); } } : {};
   const importLogProps = data ? {
     emptyAction: importOn && role !== "coach" ? <Button tour="lessons-import" onClick={() => push("chatImport")}>{tr("Import")}</Button> : null,
     top: <ImportBanner onOpen={() => push("chatImport")} />,
@@ -25489,7 +25516,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                         canBook={!!(k && k.coachId) && Object.values(((famHours[k && k.id] || {}).days) || {}).some((x) => x && x.length)}
                         onBook={(x) => { setBookFor(x); go("calendar"); }} onMessage={(x) => push("thread:" + x.name)}
                         onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))}
-                        liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} pop={pop} />;
+                        liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                        onOpenNext={data ? ((b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); }) : null} pop={pop} />;
     } else {
       body = <FamilyHome family={fam} isJunior={juvenile} dependants={juvenile ? [] : kids}
                          lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
@@ -25601,8 +25629,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
        a real account reaches it through the gate above. */
     if (sc && screen === "nocoach") { body = <NoCoach juvenile={juvenile} onJoin={async () => ({})} />; bare = true; }
     else body = {
-      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
-      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
+      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />,
+      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />,
       lesson: <PlayerLesson {...shared} pop={pop} push={push} toggleSave={toggleSave} minimise={(clip, lid) => { setMini({ label: clip, id: lid }); go("log"); say("Playing in the corner"); }}
                             lessonId={screen.startsWith("lesson:") ? screen.slice(7) : null}
                             mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? liveMedia : null}
@@ -25615,7 +25643,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                             onBook={data ? ((l) => { const kid = (data.dependants || []).find((k) => k.id === l.playerId); if (kid) { setBookFor(kid); go("calendar"); } else if (!parentAccount) go("calendar"); }) : () => go("calendar")}
                             onDownload={(l) => downloadLesson(l)}
                             onRate={data && !data.myReview ? () => push("coachProfile") : null} />,
-    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />;
+    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />;
   }
 
   return (

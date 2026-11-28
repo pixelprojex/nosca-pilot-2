@@ -292,7 +292,7 @@ const { check, results, summary } = M.checker("narrow");
         return { right: Math.round(cr.right), day: day ? read(day) : null, time: time ? read(time) : null };
       });
       await shot("05-kid-next");
-      const whole = !!o && !!o.day && !!o.time && /^Next · (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}$/.test(o.day.text) && o.time.text === "10:30 am"
+      const whole = !!o && !!o.day && !!o.time && /^Next · (Today|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2})$/.test(o.day.text) && o.time.text === "10:30 am"
         && [o.day, o.time].every((x) => !x.cut && x.lines === 1 && x.right <= o.right - 8) && /Fraunces/.test(o.time.font);
       check(`(e${width === 320 ? "" : "2"}) at ${width} the child's next lesson is its card: "Next · the day" over the time in the serif, each whole on one line inside the card`, whole, JSON.stringify(o));
       await ctx.close();
