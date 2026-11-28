@@ -17006,10 +17006,10 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
         <div className="relative h-full">
           <LessonFeed lessons={shown} mediaFor={feedMedia} onNeed={onNeedMedia} showWho={showName} cfg={cfg} onDownload={onDownload}
                       view={view} setView={setView} onOpen={openRow}
-                      /* BACK IS A KEY ON THE PICTURE (28 November): the header's pill went when its controls became
-                         keys of their own, and this one was left a bare dark chevron on a dark clip */
-                      right={<button onClick={() => { haptic(6); pop(); }} aria-label={tr("Back")} className="flex items-center justify-center n-key"
-                                     style={{ width: 40, height: 40, borderRadius: 20, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronLeft size={22} color={t.ink} strokeWidth={2.4} style={{ marginLeft: -2 }} /></button>} />
+                      /* BACK IS THE FEED'S OWN HEADER KEY (28 November): the header's pill went when its controls
+                         became keys of their own, and this one was left a bare ink chevron on the clip. It is the
+                         header's capsule with one stop — the paper face, the ring, the ledge — so it reads on any picture */
+                      right={<HeaderKeys><IconBtn C={ChevronLeft} label={tr("Back")} onOpen={pop} /></HeaderKeys>} />
         </div>
       ) : (
       /* "Cian Murphy" over a screen you reached from "Cian Murphy" told
