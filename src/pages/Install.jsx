@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronDown, ArrowRight, ArrowUpRight } from "lucide-react";
-import { ThemeCtx, NEUTRAL, CLUB, tr, ui, serif, TYPE, MOTION, InstallGuide, INSTALL_CSS, haptic, openAbout, press3d, LIP, FOIL_LIGHT, FOIL as FOIL_GOLD } from "../Nosca";
+import { ThemeCtx, NEUTRAL, CLUB, tr, ui, serif, TYPE, MOTION, InstallGuide, INSTALL_CSS, haptic, openAbout, press3d, LIP, KEY_RING, TINT_LIP, FOIL_LIGHT, FOIL as FOIL_GOLD } from "../Nosca";
 import { RING_L, RING_R, BRAND, Mark } from "../lib/brandmark.jsx";
 import { registerSw } from "../lib/push";
 import { isStandalone, platformOf } from "../lib/install";
@@ -200,13 +200,14 @@ function InstallCard() {
    where it goes with its glyph at the right: down into the steps, on into
    the app, out to the website. */
 function Choice({ tour, lead, onClick, glyph: Glyph, children, expanded, controls, turn }) {
-  const lip = lead ? LIP(BRAND) : "#DCD3C2";
+  /* the paper key is the app's own (its ring and its ledge are the system's, so the page's keys are sign-in's keys) */
+  const lip = lead ? LIP(BRAND) : TINT_LIP(NEUTRAL);
   /* crisp (the final hour): a key stands on its solid ledge and casts nothing soft under it */
   const p = press3d(lip, 4, 3);
   return (
     <button type="button" data-tour={tour} data-lead={lead ? "" : undefined} onClick={onClick} {...p.handlers} className="ins-choice"
             aria-expanded={expanded} aria-controls={controls}
-            style={{ background: lead ? BRAND : "#FFFFFF", color: lead ? PAPER : NEUTRAL.ink, border: `1.5px solid ${lead ? "rgba(194,162,76,.42)" : "#DCD3C3"}`, boxShadow: p.rest }}>
+            style={{ background: lead ? BRAND : "#FFFFFF", color: lead ? PAPER : NEUTRAL.ink, border: `1.5px solid ${lead ? "rgba(194,162,76,.42)" : KEY_RING(NEUTRAL)}`, boxShadow: p.rest }}>
       <span className="min-w-0 text-left">{children}</span>
       <Glyph size={20} strokeWidth={2.1} aria-hidden="true" className="ins-glyph" data-turned={turn ? "" : undefined} style={{ flexShrink: 0, color: lead ? FOIL_LIGHT : GOLD_READ }} />
     </button>

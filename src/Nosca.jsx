@@ -20235,8 +20235,8 @@ function Settings(props) {
             const what = role === "coach" ? (cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")) : !live ? sub : (cfg && cfg.label) || null;
             return (
               <button data-tour="settings-profile" data-member-card="" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} {...mp.handlers}
-                      className="relative w-full overflow-hidden flex items-center gap-4 text-left"
-                      style={{ minHeight: 88, padding: "16px 16px 16px 18px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
+                      className="relative w-full overflow-hidden flex items-center gap-3 text-left"
+                      style={{ minHeight: 88, padding: "16px 14px 16px 18px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
                                transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
                 <Pinstripes at="top" />
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={52} src={avatar} /></span>
