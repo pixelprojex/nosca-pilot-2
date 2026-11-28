@@ -7413,7 +7413,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={coachName || "?"} size={58} /></span>
                 <span className="relative flex-1 min-w-0">
                   <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>
-                  <span className="block" style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.12, fontWeight: 650, color: "#FFFFFF", marginTop: 2, overflowWrap: "break-word" }}>{coachName || tr("Your coach")}</span>
+                  <span className="block" style={{ ...TYPE.screen, fontSize: 27, lineHeight: 1.12, color: "#FFFFFF", marginTop: 2, overflowWrap: "break-word" }}>{coachName || tr("Your coach")}</span>
                   {club && <span className="block" style={{ ...TYPE.small, color: "rgba(255,255,255,0.8)", marginTop: 4, overflowWrap: "break-word" }}>{club}</span>}
                 </span>
               </div>
@@ -8150,7 +8150,8 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
       <CardFoil strong />
       <span className="relative block flex-1 min-w-0" style={{ zIndex: 1 }}>
         <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foil }}>{b.status === "requested" ? tr("Requested") : tr("Next")} · {day}</span>
-        <span className="block" data-next-time="" style={{ fontFamily: serif, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 600, color: "#FFFFFF", ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{b.time}</span>
+        {/* the system's big figure at the card's 36, so it follows the type */}
+        <span className="block" data-next-time="" style={{ ...TYPE.figure, ...FIG, fontSize: 36, lineHeight: 1.1, color: "#FFFFFF", whiteSpace: "nowrap", marginTop: 2 }}>{b.time}</span>
       </span>
       {onOpen && <ChevronRight size={18} color={foil} strokeWidth={2.2} className="relative shrink-0" style={{ zIndex: 1 }} />}
     </Comp>
@@ -8204,7 +8205,7 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               /* "All done" is praise; nothing set is not the same thing */
               [tr("Drills"), mineDrills.length === 0 ? tr("None set") : todo ? `${todo} ${todo === 1 ? tr("drill") : tr("drills")}` : tr("All done"), mineDrills.length === 0]].map(([lbl, val, quiet]) => (
               <div key={lbl} className="flex items-center justify-between gap-3" style={{ minHeight: 56 }}>
-                <span className="shrink-0" style={{ ...TYPE.body, color: t.ink }}>{lbl}</span>
+                <span className="shrink-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{lbl}</span>
                 <span className="min-w-0 text-right" style={{ ...TYPE.body, color: quiet ? t.faint : t.sub }}>{val}</span>
               </div>
             ))}
