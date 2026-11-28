@@ -39,8 +39,10 @@ function freshDb() {
   return db;
 }
 
-/* what the tester must not press: it would end the session or destroy data */
-const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|cancel the lesson|decline|end the/i;
+/* what the tester must not press: it would end the session or destroy data — and Contact us, which hands its
+   address to the phone's mail app (a mailto: the page itself never sees change; diary.cjs (i) reads the row). It
+   sat below the fold of the one long Settings page and was never reached; Help & About shows it whole (28 November) */
+const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|cancel the lesson|decline|end the|contact us/i;
 
 (async () => {
   const server = await M.startServer(distDir, PORT);
