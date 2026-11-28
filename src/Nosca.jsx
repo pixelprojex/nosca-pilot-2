@@ -683,6 +683,9 @@ const FOIL_CSS = `
   /* a short rule or mark shows more of the metal at once — the card's back rule, gold with its light in it */
   .nsc-foil-line { background-size: 140% 100%; }
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
+  /* the splash: the cast fades in over the sketch, the shine sweeps once */
+  @keyframes castIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
+  @keyframes castShine { from { transform: translateX(-160%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
      crosses once over the whole of a screen's scroll */
@@ -2801,137 +2804,61 @@ function HomeSkeleton() {
    than appearing, and the wordmark settling from wide to set.
 ================================================================== */
 function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
-  /* the mark landing, the wordmark, then the lift away — each gets its
-     own pulse, so the sequence is felt as well as seen */
+  /* THE SKETCH, THE CAST, THE SHINE (28 November, the last of the night).
+     The founder: "the rings in the background … the circles that are
+     pulsing … get rid of them … they overcomplicate it"; and of the
+     opening: "a quick sketch of the 2 rings pops up, and then they get
+     filled with the cast … and then the shine goes across them … fast
+     enough to happen within the time that a usual splash would happen in,
+     but while still being elegant, curated, specialist and premium … no
+     glitching, no faltering, no pausing". So, on the card's ground with its
+     wedges from the first frame:
+     - 0.06–0.54 s, the sketch: a fine gold line draws both rings together,
+       one easing;
+     - 0.52–0.97 s, the cast: the lit cast-gold piece — the two rings as one
+       shape, lit once by its filter and never again — fades in over the
+       line (opacity and a hair of scale, ease-out, no overshoot);
+     - 0.90–1.42 s, the shine: one band of light sweeps across the piece,
+       moved by transform alone and masked to the mark, then rest;
+     - from 0.80 s the word, the rule and the line under it rise in; all at
+       rest by 1.6 s; the opening lifts at 2.4 s, brand or sport.
+     After the sketch nothing animates a filter, a layout or a paint: the
+     cast is a layer that fades, the shine a layer that moves. A tap skips
+     it; Reduce Motion (the phone's or Settings') shows the settled cast at
+     once. The haptics fall on the cast and on the shine. The ripples, the
+     orbit, the pool, the breath and the glint that ran under the mark are
+     gone. */
+  const still = calm || reducedMotion();
   useEffect(() => {
-    const a = setTimeout(() => haptic(12), 180);
-    const b = setTimeout(() => haptic(8), 620);
-    const c = setTimeout(() => hapticSuccess(), 1180);
-    return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); };
+    if (still) return undefined;
+    const a = setTimeout(() => haptic(10), 520);
+    const c = setTimeout(() => hapticSuccess(), 900);
+    return () => { clearTimeout(a); clearTimeout(c); };
   }, [replayKey]);
   /* Before sign-up there is no sport, so the opening is the brand alone. */
   const branded = !sport;
   const cfg = SPORTS[sport] || null;
-  /* THE OPENING IS THE SPORT'S, ONCE THERE IS A SPORT.
-
-     This had been collapsed to one palette — every sport opened on the
-     same bottle green, so the six were indistinguishable at the one
-     moment the app has your whole attention. CLAUDE.md's rule is that
-     the brand colour is "the splash BEFORE a sport", and that the sport
-     tints the app inside a sport; this is inside one: each sport's
-     ground is its own deep lead, so the six openings are six rooms of
-     one house (below). */
-  /* THE CARD, AND ITS GOLD (28 November, the moments). The founder, of
-     this opening: "at the moment it's a very kind of grey, dull looking
-     splash page", and of the whole app: "the epitome of luxury … have
-     some gold elements throughout, or brass elements that reflect what
-     is on the card, so they're actually shiny". So the opening is the
-     business card's front: its deep ground, the rings and the link in the
-     foil — a metal whose light crosses them as
-     they draw and again as they settle — the rule in the foil, the word
-     in ivory. Before a sport the ground is the brand's own green (the
-     launch screen's, the icon's); inside one it is the sport's lead taken
-     toward black (`deepOf`, the next lesson's card and the Logged burst's
-     ground): a deep fairway, a deep claret, never near-black and never a
-     grey. The pool is the ground's own colour lit, so the middle of the
-     card glows in its colour rather than greying it; the ripples and the
-     orbit are hairlines of the gold. Every keyframe, delay, duration,
-     haptic, the hold and the skip are as they were — the light on the
-     metal is the gradient's own (`SPLASH_FOIL`: SMIL on the gradient, not
-     a CSS animation, so the sequence of sixteen is untouched), and it
-     holds still under Reduce Motion. */
+  /* the ground: the brand's green before a sport, the sport's lead taken
+     toward black inside one (deepOf) — never the near-black ink, never grey */
   const lead = branded ? BRAND_COLOUR : cfg.theme.accent;
   const bg = branded ? BRAND_COLOUR : deepOf(lead);
-  const pool = branded ? "#2A7560" : MIX(lead, "#FFFFFF", 0.14);
-  const accent = FOIL;
   const IVORY = "#F3ECDB";
-  const still = calm || reducedMotion();
-  const markRef = useRef(null);
-  useLayoutEffect(() => { const m = markRef.current; if (m && m.setCurrentTime) { try { m.setCurrentTime(0); } catch (e) { /* no SMIL clock */ } } }, []);
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = branded ? 5400 : 4000;
+  const HOLD = 2400;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [onDone, replayKey, HOLD]);
 
-  const R = 8.6, CIRC = 2 * Math.PI * R, ARC = 27;
-  const T = branded
-    ? { r1: 350, r2: 800, join: 1750, link: 2150, word: 2800, rule: 3300, sub: 3700, foot: 4200 }
-    : { r1: 250, r2: 600, join: 1350, link: 1700, word: 2200, rule: 2600, sub: 2950, foot: 3350 };
-  /* THE RINGS, LARGER AND BOLDER — AND NOTHING ELSE (23 November).
+  const R = 8.6, CIRC = 2 * Math.PI * R;
+  /* the timeline, in ms: when each piece begins and how long it runs */
+  const T = { sketch: 60, sketchFor: 480, cast: 520, castFor: 450, shine: 900, shineFor: 520, word: 800, rule: 900, sub: 950, foot: 1000, rise: 600 };
+  const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.7;
+  const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2;
+  const run = (name, ms, dur, ease = "cubic-bezier(.22,1,.36,1)") => (still ? "none" : `${name} ${dur}ms ${ease} ${ms}ms both`);
 
-     The founder, of this opening: "I love the animation, but I think you
-     might need to enlarge the rings a small bit, as they just look a
-     little bit small and timid almost. I want something a bit more bold
-     … keep the animation the exact same … a bit more sporty, a bit more
-     energetic … keep the classy professionalism."
-
-     So no keyframe, delay, duration, haptic or hold above or below is
-     touched: the sequence is the one that was loved. Two numbers say
-     what it is drawn at. MARK_W is the mark's box across (148 until
-     now, so the rings are 1.3 times as wide: 150px of a phone's width
-     where they were 113), and WEIGHT the rings' stroke in the mark's
-     own 40-unit box (1.6 until now — 6px on the screen, 9.6 now; the
-     mark in the header carries 2.75) — the link and its travelling dash
-     are the rings' weight, as they always were. The ripples are born at
-     about the mark's width, so RIPPLE goes with it, 190 to 246. The
-     wordmark and its rule grow by less (WORD 20 → 23 at 500, RULE 54 →
-     64, the air between them a few points more), enough that the mark
-     does not dwarf them and little enough that nothing crowds at 320.
-
-     The orbit and the pool are the column's, not the mark's. They turn
-     and glow about the middle of the whole column — the orbit behind
-     the top of the rings, its foot just clear over the line under the
-     rule — and the column grew by less than the mark did (225 tall to
-     265, 1.18 times), so ORBIT goes from 230 to 272 and POOL from 380
-     to 448 under a blur of 142 for 120. Carried at the mark's 1.3 the
-     orbit's foot ran through the letters of "COACHING THAT CARRIES",
-     and the pool washed a 320 screen to its edges and lost its depth.
-
-     Tried beside it, at 320, 375 and 430 wide: 180 at 2.1 was still
-     slight on the big phone; 208 took more than half of a 320 screen
-     and began to shout; 192 at 2.2 made the link a slab and closed the
-     eye between the rings. scripts/e2e/splash.cjs holds the sizes and
-     the sequence. */
-  /* BOLDER, AND NOTHING AT REST BUT THE CARD (28 November, late): the
-     founder, of the gold opening: "ensure that it is sublime and it's not
-     too much going on, so quite simple … the bronze or gold shiny parts …
-     a little bit thicker … make everything a little bit more bold … it is
-     still a sporting app". So the pinstripe wedges are gone, the rings and
-     the link carry 2.6 of the mark's 40 units (2 that afternoon: 12.5px on
-     the screen for 9.6, the eye between the rings still 2.6 units open),
-     the word is 600 (500), the line under the rule 600, and the rule 2 tall
-     (1) — and nothing of the sequence moves. */
-  /* A HYBRID, AND THE GOLD A METAL OBJECT (28 November, later still): the
-     founder, of the two: "a hybrid of the two … the first option was a
-     little bit too complex, but it was great on the luxury and premium …
-     the second one is a little bit too simplified and too flat … the rings
-     look so flat … like 2D objects". So the rings and the link are struck
-     metal — a bevel across the stroke (`nsc-splash-metal`: the stroke's own
-     alpha as a surface, lit from the top left, its lit edge bright, its
-     shaded edge dark, a soft specular along the crown, and a shadow under
-     it that lifts the mark off the ground; the link carries its own, so it
-     passes over the right ring with a shadow at both crossings), the foil's
-     travelling light along the ring as before — at the evening's 2.6 of the
-     mark's 40 units (the eye between the rings still open), its shaded edge
-     a deep bronze and never black, its highlight subtle, the shadow under it
-     soft, wide and faint, so the mark floats; the wedges back,
-     smaller and finer; the word 600 and the 2px rule kept. It is a filter
-     on what is drawn, so it follows the rings as they draw, with nothing
-     added to the sequence. */
-  const MARK_W = 192, WEIGHT = 2.6, RIPPLE = Math.round(190 * (MARK_W / 148));
-  const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2, ORBIT = 272, POOL = 448, POOL_BLUR = 142;
-  /* the light on the metal: the foil's stops repeated every 60 of the
-     mark's 40 units along a slight diagonal, its highlight resting on the
-     right ring (where the card's own catches the light); a run moves the
-     whole pattern one period on, so the light crosses the mark and the
-     next one comes to rest where the last one was — no jump at either
-     end. Two runs: while the rings draw and slide together, and while the
-     word comes in; then it rests. */
-  const runs = [[T.r1, T.join + 900 - T.r1], [T.word + 300, HOLD - 100 - (T.word + 300)]];
   /* the card's two wedges, a corner each, refined: 36% of the width (190 at
      most) at the card's own slope, the stripes 10 apart and fine, one
      hairline of the gold along each wedge's edge, there from the first frame */
@@ -2944,6 +2871,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
       <path d={`M0 0L${WEDGE_W} ${WEDGE_H}`} stroke={foilPaint()} strokeOpacity="0.85" strokeWidth="1.2" vectorEffect="non-scaling-stroke" fill="none" />
     </svg>
   );
+  const box = { position: "absolute", inset: 0, width: MARK_W, height: MARK_W * 0.625 };
 
   return (
     <button onClick={() => { haptic(8); setLeaving(true); setTimeout(() => onDone && onDone(), 400); }}
@@ -2953,133 +2881,97 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
                      animation: leaving ? "splashOut 680ms cubic-bezier(.4,0,.2,1) forwards" : "none" }}
             aria-label={tr("Skip")}>
 
-      {/* slow colour pool: the ground's own colour, lit */}
-      <span className="absolute rounded-full" style={{ width: POOL, height: POOL, background: pool, filter: `blur(${POOL_BLUR}px)`,
-                     opacity: branded ? 0.2 : 0.28, animation: "glow 6s ease-in-out infinite" }} />
-
-      {/* ripples pushing out from where the rings meet: hairlines of the gold */}
-      {[0, 1, 2].map((i) => (
-        <span key={i} className="absolute rounded-full" aria-hidden="true"
-              style={{ width: RIPPLE, height: RIPPLE, border: `1px solid ${accent}`, opacity: 0,
-                       animation: `ripple 3.6s cubic-bezier(.2,.6,.3,1) ${T.link + i * 900}ms infinite` }} />
-      ))}
-
-      {/* a slow orbiting dashed ring behind everything */}
-      <svg className="absolute" width={ORBIT} height={ORBIT} viewBox="0 0 100 100" aria-hidden="true"
-           style={{ opacity: 0.2, animation: `orbit 26s linear ${T.r1}ms infinite` }}>
-        <circle cx="50" cy="50" r="42" fill="none" stroke={accent} strokeWidth="0.4"
-                strokeDasharray="3 7" strokeLinecap="round" />
-      </svg>
-
       {/* the card's pinstripes, top right and bottom left */}
       <div aria-hidden="true" className="absolute inset-0" style={{ pointerEvents: "none" }}>
         {wedge("top")}
         {wedge("bottom")}
       </div>
 
-      <div data-splash="mark" style={{ position: "relative", animation: `breathe 5s ease-in-out ${T.link}ms infinite` }}>
-        {/* the box is the mark's own shape, 40 by 25, so MARK_W is the whole of its size */}
-        <svg ref={markRef} width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ overflow: "visible" }} aria-label={BRAND}>
+      <div data-splash="mark" role="img" aria-label={BRAND} style={{ position: "relative", width: MARK_W, height: MARK_W * 0.625 }}>
+        {/* the sketch: a fine gold line draws both rings, together */}
+        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible" }}>
           <defs>
-            {/* ONE CAST PIECE OF REAL GOLD (28 November, last): the founder, of the bevelled rings: "why is it so broken
-                up … It's two rings welded together, like they are molded into each other … it does not look like real
-                gold". So the two rings and the link are one shape, lit once: a warm base across the whole piece (pale gold
-                to the top left, deep old gold to the bottom right — never black, never olive), the union's own alpha
-                softened into a rounded surface, one light from the top left for a broad soft highlight that follows
-                the curve, the far edges a deeper gold, a faint warm light thrown up from below, and a faint lift off
-                the ground. Where the rings meet they melt into each other: there is no weave, no gap and no shadow at
-                the crossings. The light moves once over the metal as the rings close and once as the word comes in
-                (the light's own angle, SMIL), and rests; under Reduce Motion it is still. */}
-            <linearGradient id="nsc-splash-foil" data-splash-foil={still ? "still" : "travels"} gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="36" y2="23">
+            {/* the gold's base across the piece: pale gold to the top left, deep old gold to the bottom right */}
+            <linearGradient id="nsc-splash-foil" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="36" y2="23">
               <stop offset="0" stopColor="#F2D98F" />
               <stop offset="0.32" stopColor="#DDB65A" />
               <stop offset="0.62" stopColor="#C39236" />
               <stop offset="1" stopColor="#9C6C22" />
             </linearGradient>
-            <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="185%" colorInterpolationFilters="sRGB">
-              <feGaussianBlur in="SourceAlpha" stdDeviation="0.62" result="surface" />
-              <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="1.15" lightingColor="#FFFFFF" result="diffuse">
-                <feDistantLight azimuth="228" elevation="50">
-                  {!still && runs.map(([at, dur], i) => (
-                    <animate key={i} attributeName="azimuth" values="196;262;228" keyTimes="0;0.6;1" begin={`${at}ms`} dur={`${dur}ms`}
-                             calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" fill="freeze" />
-                  ))}
-                </feDistantLight>
-              </feDiffuseLighting>
-              {/* the gold times (0.6 + 0.4 × the light): the far edges a deeper gold, never black */}
-              <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.4" k2="0.6" k3="0" k4="0" result="shaded" />
-              {/* the warm light thrown up from below, faint */}
-              <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="0.55" lightingColor="#E0A24A" result="bounce">
-                <feDistantLight azimuth="90" elevation="18" />
-              </feDiffuseLighting>
-              <feComposite in="bounce" in2="SourceAlpha" operator="in" result="bounceIn" />
-              {/* the highlight: broad and soft, following the curve */}
-              <feSpecularLighting in="surface" surfaceScale="2.2" specularConstant="0.75" specularExponent="7" lightingColor="#FFF0C8" result="spec">
-                <feDistantLight azimuth="228" elevation="50">
-                  {!still && runs.map(([at, dur], i) => (
-                    <animate key={i} attributeName="azimuth" values="196;262;228" keyTimes="0;0.6;1" begin={`${at}ms`} dur={`${dur}ms`}
-                             calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" fill="freeze" />
-                  ))}
-                </feDistantLight>
-              </feSpecularLighting>
-              <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-              <feComposite in="bounceIn" in2="shaded" operator="arithmetic" k1="0" k2="0.16" k3="1" k4="0" result="warm" />
-              <feComposite in="specIn" in2="warm" operator="arithmetic" k1="0" k2="0.5" k3="1" k4="0" result="metal" />
-              <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="shadowBlur" />
-              <feOffset in="shadowBlur" dx="0" dy="1.4" result="shadowOff" />
-              <feFlood floodColor="#000000" floodOpacity="0.14" />
-              <feComposite in2="shadowOff" operator="in" result="shadow" />
-              <feMerge><feMergeNode in="shadow" /><feMergeNode in="metal" /></feMerge>
-            </filter>
           </defs>
-          <g filter="url(#nsc-splash-metal)">
-          {/* the rings draw, then slide together into their linked position */}
-          <g style={{ "--from": "-7px", animation: `converge 900ms cubic-bezier(.32,.72,0,1) ${T.join}ms both` }}>
-            <circle cx="14" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} strokeLinecap="round"
-                    style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: CIRC,
-                             animation: `draw 1250ms cubic-bezier(.35,0,.15,1) ${T.r1}ms forwards` }} />
-          </g>
-          <g style={{ "--from": "7px", animation: `converge 900ms cubic-bezier(.32,.72,0,1) ${T.join}ms both` }}>
-            <circle cx="26" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} strokeLinecap="round"
-                    style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: CIRC,
-                             animation: `draw 1250ms cubic-bezier(.35,0,.15,1) ${T.r2}ms forwards` }} />
-          </g>
-          {/* the link, drawn last, inside the one piece: it is the left ring's own arc, so it melts into the crossing */}
-          <path d="M19.6 5.7 A 8.6 8.6 0 0 1 19.6 19.3" fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} strokeLinecap="round"
-                style={{ "--len": ARC, strokeDasharray: ARC, strokeDashoffset: ARC,
-                         animation: `draw 850ms cubic-bezier(.35,0,.15,1) ${T.link}ms forwards` }} />
-          </g>
-          {/* Starts fully transparent. Without this it parks a white
-              segment at the top of the arc for the whole delay — which
-              reads as a stray floating line between the rings. A glint of
-              warm white on the gold. */}
-          <path d="M19.6 5.7 A 8.6 8.6 0 0 1 19.6 19.3" fill="none" stroke="#FFE7B0" strokeWidth={WEIGHT} strokeLinecap="round"
-                style={{ strokeDasharray: "4 104", strokeDashoffset: 0, opacity: 0, mixBlendMode: "screen",
-                         animation: `dashRun 2.6s linear ${T.link + 900}ms infinite` }} />
+          {[14, 26].map((cx) => (
+            <circle key={cx} cx={cx} cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={SKETCH} strokeLinecap="round"
+                    transform={`rotate(-90 ${cx} 12.5)`}
+                    style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: still ? 0 : CIRC,
+                             animation: run("draw", T.sketch, T.sketchFor, "cubic-bezier(.45,0,.2,1)") }} />
+          ))}
         </svg>
+        {/* the cast: the rings as one piece of gold, lit once (nsc-splash-metal) and never again — a layer that fades in */}
+        <div data-splash="cast" style={{ ...box, opacity: still ? 1 : 0, willChange: still ? "auto" : "opacity, transform", animation: run("castIn", T.cast, T.castFor) }}>
+          <svg width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ overflow: "visible", display: "block" }}>
+            <defs>
+              {/* one cast piece of real gold: the union's alpha softened into a rounded surface, lit from the top left
+                  (the far edges a deeper gold, never black), a broad soft highlight, a faint warm light from below, a
+                  faint lift off the ground */}
+              <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="185%" colorInterpolationFilters="sRGB">
+                <feGaussianBlur in="SourceAlpha" stdDeviation="0.62" result="surface" />
+                <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="1.15" lightingColor="#FFFFFF" result="diffuse">
+                  <feDistantLight azimuth="228" elevation="50" />
+                </feDiffuseLighting>
+                <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.4" k2="0.6" k3="0" k4="0" result="shaded" />
+                <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="0.55" lightingColor="#E0A24A" result="bounce">
+                  <feDistantLight azimuth="90" elevation="18" />
+                </feDiffuseLighting>
+                <feComposite in="bounce" in2="SourceAlpha" operator="in" result="bounceIn" />
+                <feSpecularLighting in="surface" surfaceScale="2.2" specularConstant="0.75" specularExponent="7" lightingColor="#FFF0C8" result="spec">
+                  <feDistantLight azimuth="228" elevation="50" />
+                </feSpecularLighting>
+                <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
+                <feComposite in="bounceIn" in2="shaded" operator="arithmetic" k1="0" k2="0.16" k3="1" k4="0" result="warm" />
+                <feComposite in="specIn" in2="warm" operator="arithmetic" k1="0" k2="0.5" k3="1" k4="0" result="metal" />
+                <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="shadowBlur" />
+                <feOffset in="shadowBlur" dx="0" dy="1.4" result="shadowOff" />
+                <feFlood floodColor="#000000" floodOpacity="0.14" />
+                <feComposite in2="shadowOff" operator="in" result="shadow" />
+                <feMerge><feMergeNode in="shadow" /><feMergeNode in="metal" /></feMerge>
+              </filter>
+            </defs>
+            <g filter="url(#nsc-splash-metal)">
+              <circle cx="14" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} />
+              <circle cx="26" cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} />
+            </g>
+          </svg>
+        </div>
+        {/* the shine: one band of light, moved by transform alone, seen only through the mark */}
+        {!still && (
+          <div data-splash="shine" aria-hidden="true" style={{ ...box, overflow: "hidden", pointerEvents: "none",
+                 WebkitMaskImage: SPLASH_MASK, maskImage: SPLASH_MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }}>
+            <span style={{ position: "absolute", top: "-30%", bottom: "-30%", left: 0, width: "34%", willChange: "transform", mixBlendMode: "screen",
+                           background: "linear-gradient(90deg, rgba(255,244,214,0) 0%, rgba(255,244,214,0.55) 45%, rgba(255,250,236,0.85) 50%, rgba(255,244,214,0.55) 55%, rgba(255,244,214,0) 100%)",
+                           transform: "translateX(-160%) skewX(-18deg)", animation: run("castShine", T.shine, T.shineFor, "cubic-bezier(.45,0,.25,1)") }} />
+          </div>
+        )}
       </div>
 
       <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: WORD_WEIGHT, color: IVORY, marginTop: 40,
-                    opacity: 0, animation: `tighten 1200ms cubic-bezier(.32,.72,0,1) ${T.word}ms forwards` }}>{BRAND}</div>
+                    letterSpacing: "0.34em", paddingLeft: "0.34em", opacity: still ? 1 : 0, animation: run("fadeUp", T.word, T.rise) }}>{BRAND}</div>
 
       {/* the rule in the foil, its light in the middle, as the card's back carries it */}
       <div data-splash="rule" style={{ position: "relative", width: RULE, height: RULE_H, borderRadius: 1, background: foilCss(FOIL_STOPS, 90), marginTop: 28,
-                    transformOrigin: "center", transform: "scaleX(0)",
-                    animation: `trackFill 950ms cubic-bezier(.35,0,.15,1) ${T.rule}ms forwards` }} />
+                    transformOrigin: "center", transform: still ? "none" : "scaleX(0)", animation: run("trackFill", T.rule, T.rise, "cubic-bezier(.35,0,.15,1)") }} />
 
       <div style={{ position: "relative", marginTop: 24, fontFamily: ui, fontSize: 12, fontWeight: 600, letterSpacing: "0.3em",
-                    textTransform: "uppercase", color: "rgba(243,236,219,0.82)", opacity: 0,
-                    animation: `fadeUp 900ms cubic-bezier(.32,.72,0,1) ${T.sub}ms forwards` }}>
+                    textTransform: "uppercase", color: "rgba(243,236,219,0.82)", opacity: still ? 1 : 0, animation: run("fadeUp", T.sub, T.rise) }}>
         {branded ? "Coaching that carries" : `${cfg.label} · ${roleLabel}`}
       </div>
 
       <div className="absolute" style={{ bottom: 46, fontFamily: ui, fontSize: 12, letterSpacing: "0.26em",
-                    textTransform: "uppercase", color: "rgba(243,236,219,0.36)", opacity: 0,
-                    animation: `fadeUp 900ms ease ${T.foot}ms forwards` }}>{tr("Made in Ireland")}</div>
+                    textTransform: "uppercase", color: "rgba(243,236,219,0.36)", opacity: still ? 1 : 0, animation: run("fadeUp", T.foot, T.rise, "ease") }}>{tr("Made in Ireland")}</div>
     </button>
   );
 }
-
+/* the splash's shine is seen only through the mark: the two rings, 2.6 wide, as a mask */
+const SPLASH_MASK = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 25' width='40' height='25'><g fill='none' stroke='#000' stroke-width='2.6'><circle cx='14' cy='12.5' r='8.6'/><circle cx='26' cy='12.5' r='8.6'/></g></svg>")}")`;
 /* the splash's wedge: the card's stripes in a 160 by 109 corner, 10 apart */
 const SPLASH_STRIPES = wedgePath(160, 109, 10);
 
