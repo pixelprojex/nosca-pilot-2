@@ -477,6 +477,8 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
   font:600 4.1em/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Instrument Sans",system-ui,sans-serif;letter-spacing:-.012em;font-synthesis:none;white-space:nowrap}
 .phone__sys{position:absolute;right:0;top:0;bottom:0;width:32.8em;display:flex;align-items:center;justify-content:center;gap:1.35em}
 .phone__sys svg{display:block;height:2.66em;width:auto;fill:currentColor;overflow:visible}
+/* a full-bleed feed runs under the status bar, as it does in the app: the clock and the icons in white over the picture */
+.phone:has(video[src*="feed-demo"]) .phone__bar,.phone:has(img[src*="player-feed"]) .phone__bar,.phone:has(img[src*="junior-home"]) .phone__bar,.phone:has(img[src*="product-feed"]) .phone__bar,.phone:has(img[src*="product-junior-home"]) .phone__bar{color:#fff}
 .phone__sig{width:4.1em}.phone__wifi{width:3.71em}.phone__batt{width:6.15em;height:2.9em!important}
 .phone__batt-case{fill:none;stroke:currentColor;stroke-opacity:.36;stroke-width:1}
 .phone__batt-cap{opacity:.4}
