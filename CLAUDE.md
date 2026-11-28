@@ -122,6 +122,58 @@ seeded data and no account.
     (`<name>-portrait.mp4` and `-portrait-poster.webp` beside it; the
     build serves them to a portrait screen): the golf aerial has one now,
     from the clip's 4K file, frame for frame with the wide film.
+- **The first row of Settings is the person, and it opens Account (28
+  November, the pilot's feedback).** The founder: "People find it
+  confusing when they go into their settings and they want to click on
+  the first account section to change their name account sign out etc.
+  this should be their own photos and account instead". Their photo,
+  whole name, email and a chevron on a plain white box
+  (`settings-profile`; never a decorated card) open the `profile` route,
+  titled Account: the photo and name, then Name · Email · Change
+  password in one box, the Coaching profile (a player's Profile), Sign
+  out, and Delete account last. No Account row lives on another Settings
+  page except Sign out at the foot of the first; the category left over
+  is Privacy (Family & Privacy for a player), and the search finds
+  Account's rows through the `account` group of `settingsGroups`, whose
+  `tour`s are the hooks the rows carry on the page. `delete-account.cjs`,
+  `diary.cjs` (f), `ease.cjs` (g3), (g4).
+- **Recently deleted (28 November, the pilot's feedback).** The founder:
+  "Players can't delete lessons. They should be able to. Should be able
+  to select to delete and then [they] go into recently deleted." Anyone
+  looking at a lesson they did not teach — a player, a junior, a parent
+  on a child's, a coach on one they took, a sent clip or a practice —
+  deletes it from the foot of its page (`lesson-delete`, the quiet red
+  key, then the one sheet), by a swipe on the Lessons list, or by Select
+  (`lessons-select`: a tick box a row, Done, `lessons-delete-selected`
+  asleep at none); a lesson the person taught keeps the coach's own real
+  Delete and is never hidden. It leaves THAT person's app for thirty
+  days and nothing else changes — the lesson row, the coach's record, no
+  notice: it rides on their own `preferences.binned` as `[{ id, at,
+  gone? }]` (nullable jsonb; the phone's `nosca.binned.<uid>` where the
+  column is missing, as a star is kept), and Nosca takes those rows out
+  of `data.lessons` at the top of the component (`allData` still holds
+  them), so no list, feed, Saved, search or Progress ever filters for
+  itself — a new reader of lessons reads `data`, and only Recently
+  deleted and the import read `allData`. Recently deleted (route
+  `binned`; the door `lessons-binned` under the list and
+  `settings-binned` in Settings › Storage, each only while something is
+  in it) lists "Deleted Sat 28 Nov · 30 days left" with Restore, a swipe
+  for Delete now (`gone`: hidden for good, its download removed) and
+  Restore all past one; after thirty days a lesson is no longer listed
+  and stays hidden. Everything goes through `BinCtx`;
+  `scripts/e2e/bin.cjs` holds it (43 checks). Known edges: a binned
+  lesson's download stays on the phone until Delete now; one reached
+  from a notice reads "That lesson isn't available".
+- **A lesson with nothing filmed is an enamel tile, and the feed's card
+  for it carries a seal (28 November, late).** The founder: "the mini
+  icons that show in the list and the big icons that show on the feed
+  when there is no video or photo. I think we could do a slightly better
+  job on them." `Poster`'s blank box is the sport's cloth tone on a
+  two-point foot inside the box, the glyph in the sport's deep colour at
+  half the box and a bolder line (`SportGlyph`'s `weight`); `SportGround`
+  sets the glyph in the pale gold inside two fine rings of the foil
+  (`data-sport-seal`). It was a white box with a small thin glyph, and
+  the glyph alone at seven tenths.
 - **Every gold mark is the cast piece (28 November, the logos' sprint,
   after the 22:00 release).** The founder: "these logos look very, very
   tacky, very, very flat … the logo for the splash page … actually does

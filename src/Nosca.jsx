@@ -6558,10 +6558,10 @@ function NoteAudio({ src, audRef, dark = false }) {
   </>);
 }
 
-function SportGlyph({ sport, size = 22, color }) {
+function SportGlyph({ sport, size = 22, color, weight = 1.8 }) {
   const t = useT();
   const c = color || t.mark;
-  const P = { stroke: c, strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" };
+  const P = { stroke: c, strokeWidth: weight, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" };
   const body = {
     golf:       <><path d="M7 21V3" {...P} /><path d="M7 3l9 3.5L7 10" {...P} /><path d="M3 21h11" {...P} /></>,
     tennis:     <><circle cx="14.5" cy="9" r="5.5" {...P} /><path d="M10.6 12.9L4 19.5" {...P} /><path d="M11.5 7.5l6 3M16 6l-3 6" {...P} strokeWidth={1.1} /></>,
@@ -6597,8 +6597,14 @@ function SportGround({ sport, mark }) {
       <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 80, right: 0 }}>
         <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
       </svg>
-      <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
-        <SportGlyph sport={sport} size={96} color={FOIL} />
+      {/* the glyph in a seal (28 November, late; the founder: "we could do a slightly better job on them. Considering
+          that we have elevated everything"): two fine rings of the foil round it, as the website's seal and an empty
+          list's disc carry the mark, the glyph itself in the pale gold at full strength — it was the glyph alone at
+          seven tenths */}
+      <span className="relative flex items-center justify-center" data-sport-seal=""
+            style={{ width: 172, height: 172, borderRadius: "50%", boxShadow: `inset 0 0 0 1.25px ${FOIL}`, animation: "fadeIn 600ms ease-out both" }}>
+        <span aria-hidden="true" className="absolute" style={{ inset: 7, borderRadius: "50%", boxShadow: `inset 0 0 0 1px ${FOIL}`, opacity: 0.45 }} />
+        <SportGlyph sport={sport} size={86} color={FOIL_LIGHT} weight={1.5} />
       </span>
     </div>
   );
@@ -6654,6 +6660,12 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
   const want = given && isVisual(given) && !phone ? `${given.path}|${given.poster || ""}|${given.url || ""}` : "";
   useEffect(() => (want ? whenNear(box.current, () => ensurePoster(given, lessonId)) : undefined), [want]);
   const fade = { objectFit: "cover", opacity: ready ? 1 : 0, transition: "opacity 260ms ease" };
+  /* A LESSON WITH NOTHING FILMED IS AN ENAMEL TILE (28 November, late; the founder, of this box and the feed's
+     card: "we could do a slightly better job on them … ensure that that looks very good as well"): the sport's
+     cloth tone filled, standing on a two-point foot of itself made deeper inside the box (so no row moves), the
+     glyph in the sport's deep colour at half the box and a bolder line — it was a white box with a small thin
+     glyph, the one flat thing left in a row */
+  const blankFill = (lightsOf(t.accent) || [])[2] || t.wash;
   if (!item) return (
     /* no clip: the same box, the sport's glyph in it, so every row lines up —
        Apple's grey with no ring, where a ring of the sport's tint drew a box
@@ -6662,8 +6674,8 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
        colour, ringed in its cloth: a lesson with nothing filmed is still
        the sport, never a grey square (the design render) */
     <span className="flex items-center justify-center shrink-0" aria-hidden="true" data-poster-blank=""
-          style={{ width: size, height: size, borderRadius: Math.max(radius, 12), background: "#FFFFFF", boxShadow: `inset 0 0 0 ${EDGE_W}px var(--card-ring, ${KEY_RING(t)})` }}>
-      <SportGlyph sport={sport} size={Math.round(size * 0.42)} color={t.accent} />
+          style={{ width: size, height: size, borderRadius: Math.max(radius, 12), background: blankFill, boxShadow: `inset 0 -2px 0 ${LIP(blankFill)}` }}>
+      <SportGlyph sport={sport} size={Math.round(size * 0.5)} color={t.accent} weight={2.1} />
     </span>
   );
   const flat = item.type === "sim" || item.type === "audio";
