@@ -107,7 +107,7 @@ function hand(page, cdp) {
     console.log(`  tap ${label}`);
   };
   const flick = async (dy, { x = W * 0.5, y = H * 0.62, ms = 260 } = {}) => {
-    const n = 14, ease = (k) => 0.5 * k + 0.5 * k * k;
+    const n = 32, ease = (k) => 0.5 * k + 0.5 * k * k;   /* a step every film frame or less, so the page moves on every one */
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let i = 1; i <= n; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy * ease(i / n) }] }); await page.waitForTimeout(ms * SLOW / n); }
     await page.waitForTimeout(60 * SLOW);   /* a slow drag that comes to rest, not a fling */
@@ -158,7 +158,7 @@ function encode(name, frames, until) {
   const vf = `pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,fillborders=top=${bar}:mode=smear,scale=${W * SCALE}:${844 * SCALE}:flags=lanczos,setsar=1`;
   const mp4 = path.join(OUT, `demo-${name}.mp4`), poster = path.join(OUT, `demo-${name}-poster.webp`);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", "60", "-i", path.join(seq, "o%05d.jpg"), "-vf", `${vf},format=yuv420p`, "-r", "60",
-    "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-profile:v", "high", "-level", "4.0", "-g", "120", "-movflags", "+faststart", mp4], { stdio: "inherit" });
+    "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-bf", "0", "-profile:v", "high", "-level", "4.0", "-g", "120", "-movflags", "+faststart", mp4], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", frames[0].file, "-vf", vf, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster], { stdio: "inherit" });
   const secs = ((end - frames[0].t) * RATE).toFixed(1);
   console.log(`${name}: ${frames.length} frames over ${secs} s -> ${path.relative(ROOT, mp4)} (${(fs.statSync(mp4).size / 1048576).toFixed(2)} MB), poster ${Math.round(fs.statSync(poster).size / 1024)} KB`);
@@ -386,6 +386,9 @@ async function still(browser, name) {
     const { ctx, page, cdp, errors } = await phone(browser, f.db(), f.role);
     try {
       if (f.prep) await f.prep(page);
+      /* the caret blinks on the browser's own clock, which no rate slows: in a take played a tenth as fast it would
+         flicker ten times too fast, so a field's caret is not drawn while the film is taken */
+      await page.addStyleTag({ content: "*{caret-color:transparent!important}" });
       await page.evaluate((r) => window.__setRate(r), RATE);
       await cdp.send("Animation.enable"); await cdp.send("Animation.setPlaybackRate", { playbackRate: RATE });
       const r = await roll(cdp, path.join(FRAMES, name));
