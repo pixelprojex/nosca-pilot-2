@@ -4508,6 +4508,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
         {tiles.map((h) => {
           const bk = bookedAt(h);
           const face = { minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t),
+                         boxShadow: bk ? "none" : lipOf(TINT_LIP(t), 3),
                          ...TYPE.small, fontWeight: 600, color: bk ? t.faint : t.ink };
           const inner = (<>
             {/* the start time alone: the length is one value for the day and
@@ -4535,7 +4536,8 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
         {!editing && addable.length > 0 && (
           <button data-tour="editday-add" onClick={() => { haptic(6); setAdding(!adding); }} aria-label={tr("Add a time")} aria-pressed={adding}
                   className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
-                  style={{ minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px dashed ${EDGE(t)}`, background: adding ? t.wash : "transparent", ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                  style={{ minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: adding ? SEL(t).face : TINT(t),
+                           boxShadow: lipOf(adding ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: adding ? SEL(t).fg : t.ink }}>
             <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
           </button>
         )}
@@ -9345,6 +9347,9 @@ function Toast({ msg }) {
 }
 function Segmented({ options, value, onChange, tour, tall = false }) {
   const t = useT();
+  /* three words on a 320 phone (Weekly · Fortnightly · Monthly) stood edge to edge:
+     13.5 under 350 and the least side padding (grammar round, 30) */
+  const narrow = useNarrow();
   const idx = Math.max(0, options.indexOf(value));
   const n = options.length || 1;
   return (
@@ -9368,7 +9373,7 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
           <button key={o} aria-pressed={on} aria-label={o} onClick={() => { haptic(6); onChange(o); }} className="relative flex-1 rounded-lg"
                   /* `tall`: 44 to a finger, where the control is the only way to another answer (the install guide's Change) */
                   style={{ minHeight: tall ? 44 : 38, paddingBottom: 2, background: "transparent", transition: `color ${MOTION.move}ms`,
-                           fontFamily: ui, fontSize: tall ? 14.5 : 14.5, fontWeight: on ? 700 : 600, color: on ? t.ink : t.sub }}>{o}</button>
+                           fontFamily: ui, fontSize: narrow && n >= 3 ? 13.5 : 14.5, paddingLeft: narrow && n >= 3 ? 2 : undefined, paddingRight: narrow && n >= 3 ? 2 : undefined, fontWeight: on ? 700 : 600, color: on ? t.ink : t.sub }}>{o}</button>
         );
       })}
     </div>
@@ -9620,7 +9625,7 @@ const Rail = ({ children, tone, style = {} }) => {
    a heading's size and weight, tabular, in a column wide enough for
    "10:00 am" at that size; a free hour keeps the quiet figure */
 /* the time in the serif, tabular, a touch larger (28 November) */
-const TIME_LEAD = { fontFamily: serif, fontSize: 20, lineHeight: 1.2, fontWeight: 700, letterSpacing: "0.005em", width: 74, fontVariantNumeric: "tabular-nums lining-nums" };
+const TIME_LEAD = { fontFamily: serif, fontSize: 20, lineHeight: 1.2, fontWeight: 700, letterSpacing: "0.005em", width: 84, textAlign: "left", fontVariantNumeric: "tabular-nums lining-nums" };
 
 const Card = ({ children, className = "", style = {}, delay = 0, tour }) => {
   const t = useT();
@@ -18077,7 +18082,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
                 {!removing && (
                   <button onClick={() => { haptic(6); setAddingTime(!addingTime); }} aria-label={tr("Add a time")} aria-pressed={addingTime}
                           className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
-                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px dashed ${EDGE(t)}`, background: addingTime ? t.wash : "transparent", ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: addingTime ? SEL(t).face : TINT(t),
+                                   boxShadow: lipOf(addingTime ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: addingTime ? SEL(t).fg : t.ink }}>
                     <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
                   </button>
                 )}
@@ -18101,7 +18107,7 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
               <Toggle on={on} onChange={(v) => { togDay(day, v); setOpenDay(v ? day : -1); }} />
             </div>
             {expanded && on && (<div className="px-5 pb-4 pt-3" style={{ background: "rgba(255, 255, 255, 0.55)" }}>
-              <TimeGrid times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
+              <TimeGrid cols={3} times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
               {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, fontFamily: ui, fontSize: 13, fontWeight: 600, color: t.ink }}>{tr("Copy to all weekdays")}</button>)}
             </div>)}
           </div>

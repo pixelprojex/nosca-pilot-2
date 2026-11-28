@@ -229,9 +229,9 @@ const { check, results, summary } = M.checker("narrow");
       if (at === "16:10" && width !== 375) {
         const r = await dayRow(page, LONG);
         /* the time in the serif at 20/700 since 28 November (it was 17/600 in the system face) */
-        const lead = !!r && r.timeLeads && r.timeSize === "20px" && r.timeWeight === "700" && r.timeW === 74 && !r.timeCut;
+        const lead = !!r && r.timeLeads && r.timeSize === "20px" && r.timeWeight === "700" && r.timeW === 84 && !r.timeCut;
         check(width === 320
-          ? "(c7) at 320 the time leads the day's other rows at 20/700 in the serif in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
+          ? "(c7) at 320 the time leads the day's other rows at 20/700 in the serif in its 84 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
           : "(c8) at 360 the same row keeps its face, the time leading at 20/700 in the serif, the long name whole on three lines at most, no word broken",
           /* the card's 18 inside (28 November, the Lares card) gives the long name its third line at 320, whole */
           lead && r.name === LONG && !r.nameCut && !r.broken && r.log && r.logBeside && (width === 320 ? (!r.face && r.lines <= 3) : (r.face && r.lines <= 3)), JSON.stringify(r));
