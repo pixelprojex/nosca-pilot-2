@@ -39,7 +39,7 @@ const { check, summary } = M.checker("delete-account");
     /* header avatar → You */
     await M.tap(page, 'button[aria-label="Your profile"]', 800);
     let t = await text();
-    check("You opens; a real account has no Delete account row there (it lives on the profile)", t.includes("Sign out") && !t.includes("Delete account") && (await page.locator('[data-tour="settings-profile"]').count()) === 1, t.slice(0, 160));
+    check("You opens on its categories: Delete account is not on the first page — it is Account & Privacy's, as it is the profile's", t.includes("Sign out") && !t.includes("Delete account") && (await page.locator('[data-tour="settings-profile"]').count()) === 1 && (await M.hasSetting(page, "settings-delete")), t.slice(0, 160));
     await M.tap(page, '[data-tour="settings-profile"]', 900);
     t = await text(); await page.screenshot({ path: path.join(outDir, "profile.png") });
     check("Your profile reached; Delete account row present once", t.includes("Your profile") && (t.match(/Delete account/g) || []).length === 1, t.slice(0, 160));

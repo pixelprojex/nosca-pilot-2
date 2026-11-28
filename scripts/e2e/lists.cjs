@@ -223,7 +223,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
 
       /* (s) the hours' days */
-      await openSettings(page);
+      await openSettings(page); await M.toSetting(page, "settings-availability");
       await tap(page, '[data-tour="settings-availability"]', 1000);
       /* the days stay one Card — the edge, the surface's corner — with the
          days as rows inside on the 1px hairline; Slots and lesson length
@@ -373,7 +373,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(r) the Calendar view's free hours (TimeList) are rows on one white card, as the List view's day", boxedRows(fr, EDGE.golf) && fr.length >= 2 && fr.every((r) => r.inDay && r.radius === "0px") && !!frD && frD.white && frD.radius === "20px", `${rowSaid(fr)} · ${JSON.stringify(frD)}`);
 
       /* (u) the attendance record */
-      await openSettings(page, '[aria-label="Home"]');
+      await openSettings(page, '[aria-label="Home"]'); await M.toSetting(page, "settings-attendance");
       await tap(page, '[data-tour="settings-attendance"]', 1000);
       const at = await rowsOf(page, SCREEN, `return [...root.querySelectorAll("span")].filter((s) => /^\\d{2} [A-Z][a-z]{2}$|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d/.test(s.textContent.trim()) && s.parentElement.querySelector("svg")).map((s) => s.parentElement);`);
       const atDays = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] span')].map((s) => s.textContent.trim()).filter((x) => /^\d{2} [A-Z][a-z]{2}$|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/.test(x)));

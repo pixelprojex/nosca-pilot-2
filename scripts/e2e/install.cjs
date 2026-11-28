@@ -553,8 +553,12 @@ const openSettings = async (page) => {
       const { ctx, page, text, shot } = await boot({ session: userOf("coach") });
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await openSettings(page);
+      /* Settings is a first page of categories (28 November): Add to Home Screen is General's, Walkthrough Help & About's */
+      const both = (await M.hasSetting(page, "settings-install")) && (await M.hasSetting(page, "settings-tour"));
+      await M.toSetting(page, "settings-install");
       const row = page.locator('[data-tour="settings-install"]');
-      check("(f) Settings carries Add to Home Screen in a browser tab, beside Walkthrough", (await row.count()) === 1 && /Add to Home Screen/.test(await row.innerText()) && (await page.locator('[data-tour="settings-tour"]').count()) === 1, await row.count());
+      check("(f) Settings carries Add to Home Screen in a browser tab, in General, and Walkthrough beside it in Help & About", (await row.count()) === 1 && /Add to Home Screen/.test(await row.innerText()) && both && (await page.locator('[data-settings-page="general"]').count()) === 1, await row.count());
+      await M.back(page);
       const search = page.locator('input[aria-label="Search settings"]').first();
       if (await search.count()) {
         await search.fill("phone"); await page.waitForTimeout(500);
@@ -563,17 +567,22 @@ const openSettings = async (page) => {
       } else check("(f) the search finds it by \"phone\"", false, "no search field found");
       /* ABOUT NOSCA (23 November): the company's website is a row of Settings, found by "about" or "website", and it
          opens /about/ beside the app — the founder: "a button that is easily findable … that says about on it" */
+      await M.toSetting(page, "settings-about");
       const about = page.locator('[data-tour="settings-about"]');
-      check("(f2) Settings carries About Nosca, leading Support", (await about.count()) === 1 && /About Nosca/.test(await about.innerText()), await about.count());
+      const firstOfHelp = M.norm(await page.locator('[data-settings-page="help"] [data-row-label]').first().innerText().catch(() => ""));
+      check("(f2) Settings carries About Nosca, leading Help & About", (await about.count()) === 1 && /About Nosca/.test(await about.innerText()) && firstOfHelp === "About Nosca", `${await about.count()} · ${firstOfHelp}`);
+      await M.back(page);
       if (await search.count()) {
         await search.fill("website"); await page.waitForTimeout(500);
         check("(f2) the search finds it by \"website\"", (await page.locator('[data-tour="settings-about"]').count()) === 1 && (await page.locator('[data-tour="settings-tour"]').count()) === 0, (await text()).slice(0, 120));
         await search.fill(""); await page.waitForTimeout(400);
       }
       await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });
+      await M.toSetting(page, "settings-about");
       await page.locator('[data-tour="settings-about"]').first().dispatchEvent("click"); await page.waitForTimeout(500);
       const opened = await page.evaluate(() => window.__opened);
       check("(f2) the row opens the website at /about/ beside the app, and the app stays where it was", opened.length === 1 && opened[0][0] === "/about/" && opened[0][1] === "_blank" && (await page.locator('[data-tour="settings-about"]').count()) === 1, JSON.stringify(opened));
+      await M.toSetting(page, "settings-install");
       await page.locator('[data-tour="settings-install"]').first().dispatchEvent("click"); await page.waitForTimeout(1300);
       const t = await text();
       check("(f) the row opens the guide as a screen titled Add to Home Screen", /^Add to Home Screen/.test(t.replace(/^.*?Add to Home Screen/, "Add to Home Screen")) && (await page.locator('[data-tour="install-steps"]').count()) === 1 && (await page.locator('[data-tour="install-device"]').count()) === 1 && (await page.locator('[aria-label="Back"]').count()) === 1, t.slice(0, 160));
@@ -599,7 +608,7 @@ const openSettings = async (page) => {
       const { ctx, page } = await boot({ session: userOf("coach"), init: () => { Object.defineProperty(navigator, "standalone", { get: () => true, configurable: true }); } });
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await openSettings(page);
-      check("(g) once the app runs from a Home Screen the row is not there, and Walkthrough still is", (await page.locator('[data-tour="settings-install"]').count()) === 0 && (await page.locator('[data-tour="settings-tour"]').count()) === 1);
+      check("(g) once the app runs from a Home Screen the row is not there, and Walkthrough still is", !(await M.hasSetting(page, "settings-install")) && (await M.hasSetting(page, "settings-tour")));
       await ctx.close();
     }
 

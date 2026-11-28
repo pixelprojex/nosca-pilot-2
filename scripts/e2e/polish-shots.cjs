@@ -89,8 +89,9 @@ function freshDb() {
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap('[aria-label="Diary"]'); await tap('[data-tour="agenda-book"], [data-tour="cal-open"]', 700); await shot("c14-book-sheet");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      await tap('[aria-label="Your profile"]'); await page.locator('[data-tour="settings-appearance"]').first().scrollIntoViewIfNeeded().catch(() => {}); await shot("c15-settings-mid");
-      await page.mouse.wheel(0, 600); await page.waitForTimeout(400); await shot("c16-settings-scrolled"); await page.mouse.wheel(0, -600);
+      /* Settings is a first page of categories (28 November): the first page, then Coaching's own */
+      await tap('[aria-label="Your profile"]'); await shot("c15-settings");
+      await tap('[data-category="coaching"]'); await shot("c16-settings-coaching");
       await text("Setup", 800); await shot("c17-setup-1");
       await page.getByRole("button", { name: "Continue" }).click().catch(() => {}); await page.waitForTimeout(600); await shot("c18-setup-2");
       await page.getByRole("button", { name: "Continue" }).click().catch(() => {}); await page.waitForTimeout(600); await shot("c19-setup-3");
@@ -151,7 +152,7 @@ function freshDb() {
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       const shot = (n) => page.screenshot({ path: path.join(outDir, `${n}.png`) });
       const tap = async (sel, ms = 800) => { const el = page.locator(sel).first(); if (await el.count()) { await el.dispatchEvent("click"); await page.waitForTimeout(ms); return true; } return false; };
-      await tap('[data-tour="profile-pill"]', 900); await tap('[data-tour="settings-import"]', 1200); await shot("i1-import-start");
+      await tap('[data-tour="profile-pill"]', 900); await tap('[data-holds~="settings-import"]', 900); await tap('[data-tour="settings-import"]', 1200); await shot("i1-import-start");
       /* the opening page, scrolled: the safeguards and WhatsApp's steps under the key held at the foot, then its end */
       const scrollTo = async (f) => { await page.evaluate((k) => { const s = document.querySelector('[data-scroll="screen"]'); s.scrollTo(0, k * s.scrollHeight); }, f); await page.waitForTimeout(500); };
       await scrollTo(0.36); await shot("i1b-import-start-safe");
@@ -177,7 +178,7 @@ function freshDb() {
       const tap2 = async (sel, ms = 800) => { const el = page2.locator(sel).first(); if (await el.count()) { await el.dispatchEvent("click"); await page2.waitForTimeout(ms); } };
       M.setPrefs(idb, C, { setup_done: true, player_imports: true });
       await page2.reload({ waitUntil: "networkidle" }); await M.settle(page2);
-      await tap2('[data-tour="profile-pill"]', 900); await tap2('[data-tour="sheet-settings"]', 900); await tap2('[data-tour="settings-import"]', 1200);
+      await tap2('[data-tour="profile-pill"]', 900); await tap2('[data-tour="sheet-settings"]', 900); await tap2('[data-holds~="settings-import"]', 900); await tap2('[data-tour="settings-import"]', 1200);
       await page2.screenshot({ path: path.join(outDir, "i7-import-start-player-320.png") });
       await ctx2.close(); }
   } catch (e) { notes.push(`ABORTED: ${String(e).slice(0, 220)}`); } finally { await browser.close(); M.stopServer(server); }

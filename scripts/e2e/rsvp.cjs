@@ -344,6 +344,7 @@ const { check, results, summary } = M.checker("rsvp");
         const { ctx, page } = await boot(db, who);
         await tap(page, '[data-tour="profile-pill"], [aria-label="Your profile"]', 800);
         if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
+        await M.toSetting(page, "settings-calendar");
         const rowC = page.locator('[data-tour="settings-calendar"]');
         let ics = "";
         if (await rowC.count()) {

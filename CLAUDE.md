@@ -1707,16 +1707,54 @@ seeded data and no account.
   row's `sub`, and for the foot of a list: the diary ended on "End of
   your hours", which told a coach what they could already see, and
   carries Recurring lessons there now.
-- **Settings is a list, not a page, and it is searchable.**
-  `settingsGroups` builds the groups of rows ({ label, sub, value, onTap,
+- **Settings is a short first page of categories, and it is searchable
+  (28 November).** The founder: "simplify the settings a bit and use more
+  common settings jargon … take reference from the Apple iOS settings
+  where everything is like filtered … so that you don't just have
+  everything thrown at you at once" — and "it's good that there's a lot
+  of customizability". So the first page is the person's own card (the
+  profile), the search field, one box of categories in a phone's own
+  settings words, and Sign out on its own at the foot. Each category is
+  a row (`data-category`) that opens a page of its own (route
+  `you:<id>`, the same `Settings` with `page`; Back is the first page as
+  it was left, `useKept`), its rows in boxes with no heading, as iOS
+  splits a page: **Coaching** for a coach (Hours, Away, Add to phone
+  calendar · Drills, Tips · Invite code, Register, Ask for a rating,
+  Reviews · Lessons you've taken or Lessons as a player · Setup,
+  Import) or **Lessons** for a player, a parent and a junior (Your
+  coach, Drills, This month, Attendance · Add to phone calendar,
+  Import); **General** (Default view, Opens on, Shortcuts for a coach ·
+  Sound, Haptics, Reduce motion · Add to Home Screen); **Notifications**,
+  which opens the Notifications screen itself (`opens`) with the
+  category's other rows — the drills' Reminder — drawn under its own;
+  **Storage** (Downloads, Lesson logs); **Account & Privacy** (Email,
+  Change password · Family for anyone but a coach · Data & permissions ·
+  Delete account — the profile's own sign-in rows, the same handlers, so
+  a password is where a phone's owner looks for one); **Help & About**
+  (About Nosca, Walkthrough, Contact us · Version, Sync · Terms,
+  Privacy, Licences). The harness's own rows (Paperwork, Requests,
+  Roster & groups, Branding under Coaching; Photo, Personal details,
+  Connections, Subscription under Account & Privacy) are filed the same
+  way. A category with nothing in it for this person is not drawn.
+  `settingsGroups` builds them ({ id, title, tour, sections, opens };
+  `rows` is the sections flat) of rows ({ label, sub, value, onTap,
   right, pick, tour, keys }) — the one list `Settings` renders through
   `SettingRow` and the header's search finds (below); the search field
-  under the profile row filters every row by label, value and `keys`
-  (`settingFinds`). Add a setting by adding a row with keys there, and
-  the header's search finds it too; keep its `tour` id if the
-  walkthrough rings it. The search was cut once and the founder called
-  that a big miss — it stays. No text-size control: the type is set once
-  for everyone.
+  under the card filters every row of every page by label, value and
+  `keys` (`settingFinds`) and draws the hits under their category's
+  name, each the row itself — a tap opens it, flips it or unfolds it
+  there. Add a setting by adding a row with keys and a `tour` to the
+  category it belongs to, and the header's search finds it too; the
+  category's row names every row it holds (`data-holds`), which is how
+  a suite reaches one (`M.toSetting`, `M.hasSetting` in
+  `scripts/e2e/mock.cjs`). Words a phone's settings use, never the
+  app's own: "Review prompt" is **Ask for a rating**, the log's word for
+  what it switches. The walkthrough's Add a player rings Invite code on
+  Coaching's page (`stack: ["today", "you", "you:coaching"]`). The
+  search was cut once and the founder called that a big miss — it
+  stays. No text-size control: the type is set once for everyone.
+  `ease.cjs` (f)–(l) reads every row page by page; `install.cjs` (f),
+  (f2) the filing.
 - **A coach may also be somebody's player.** `request_coach()` allows
   it, so `data.lessons` holds both what they taught and what they took.
   `taught()` is every coach-side list; `mineOnly()` is their own.
@@ -3564,7 +3602,7 @@ seeded data and no account.
   `website/BRIEF.md` is the founder's words for it, `API.md` the
   foundation's contract. It is reached from the app by **About Nosca**:
   a quiet line under Sign in on the landing page (`auth-about`) and the
-  first row of Settings' Support group (`settings-about`, found by
+  first row of Settings' Help & About (`settings-about`, found by
   "website", "story", "partners", "name"), both `openAbout()` — `/about/`
   in a new tab. `install.cjs` (a2), (f2).
 - **Away is a span of days on the coach's hours, and no diary offers a
@@ -3981,8 +4019,8 @@ seeded data and no account.
   overload is what the job would have gone on calling. Set from the
   Reminder row at the foot of the Drills tab (`drills-reminder`, a
   `FilterRow` in a `Card`, there once the first drills land) and from
-  Settings › Reminder (`settings-reminder`, the second shape, 6:00 am to
-  9:00 pm); a coach is offered it only when they take lessons
+  Settings › Notifications › Reminder (`settings-reminder`, the second
+  shape, 6:00 am to 9:00 pm); a coach is offered it only when they take lessons
   themselves. The database sends it, so nothing lives on the phone: the
   hook probes the column once (`reminderOn`) and until the SQL has been
   re-run no row is offered anywhere — a setting that stores nothing is
@@ -4316,7 +4354,10 @@ seeded data and no account.
   bottom `Sheet` and the player's tip block, and by nothing else.
 - **Settings is three shapes and no fourth.** Label and chevron; label,
   a value on the right and a list that unfolds as rows with a tick; or
-  label and a toggle. No bespoke control ever lives inside the list.
+  label and a toggle. No bespoke control ever lives inside the list. A
+  category on the first page is the first shape — its word and a
+  chevron, no value and no glyph — and every page under it is drawn in
+  the same three.
 - **Chat is a list of people, so it is rows.** Do not tile it, the
   thread, the alerts list, the roster or the Who page's Everyone
   section. One unread signal a surface: a dot beside the time in the

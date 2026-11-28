@@ -1251,6 +1251,23 @@ const tap = async (page, sel, wait = 700) => { await page.locator(sel).first().d
 const byText = (page, t) => page.locator("button", { hasText: t }).first();
 const click = async (page, t, wait = 800) => { await byText(page, t).click(); await page.waitForTimeout(wait); };
 const back = async (page, wait = 700) => { const b = page.locator('[aria-label="Back"]'); if (await b.count()) { await b.first().dispatchEvent("click"); await page.waitForTimeout(wait); } };
+/* SETTINGS IS A FIRST PAGE OF CATEGORIES (28 November): a row lives on its
+   category's page (General, Notifications, Coaching or Lessons, Storage,
+   Account & Privacy, Help & About), and each category's row on the first
+   page names the rows it holds (`data-holds`). `toSetting` brings the row
+   `tour` on screen — already there, or the page holding it opened, from
+   Settings' first page — and says whether it is there now; `hasSetting`
+   says whether Settings offers it at all, without moving. */
+const hasSetting = async (page, tour) => (await page.locator(`[data-tour="${tour}"]`).count()) > 0 || (await page.locator(`[data-holds~="${tour}"]`).count()) > 0;
+const toSetting = async (page, tour, wait = 800) => {
+  if (await page.locator(`[data-tour="${tour}"]`).count()) return true;
+  /* on another category's page: Back to the first page, which holds them all */
+  if (!(await page.locator(`[data-holds~="${tour}"]`).count()) && (await page.locator("[data-settings-page]").count())) await back(page);
+  const cat = page.locator(`[data-holds~="${tour}"]`);
+  if (!(await cat.count())) return false;
+  await cat.first().dispatchEvent("click"); await page.waitForTimeout(wait);
+  return (await page.locator(`[data-tour="${tour}"]`).count()) > 0;
+};
 const codeBoxes = (page) => page.locator('input[autocapitalize="characters"]');
 /* six boxes; the first takes the whole code and the boxes share it out */
 const fillCode = async (page, code, from = 0) => { await codeBoxes(page).nth(from).fill(code); await page.waitForTimeout(900); };
@@ -1356,6 +1373,6 @@ module.exports = {
   emptyDb, addUser, addProfile, addFamily, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
-  norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
+  norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
   factsFit, factsWhole, fingerFit,
 };

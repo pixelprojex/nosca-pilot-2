@@ -477,11 +477,12 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
 
       /* (i) reviews, help */
       await tap(page, '[aria-label="Your profile"]');
-      await click(page, "Reviews");
+      await M.toSetting(page, "settings-reviews"); await click(page, "Reviews");
       const t15 = await leak("coach reviews"); await shot("37-coach-reviews");
       check("(i) Reviews shows the coach's real review, not testimonials", t15.includes("Cian Murphy") && t15.includes("Brilliant with the short game.") && t15.includes("5.0 · 1 reviews") && !t15.includes("Marcus T."), t15.slice(0, 200));
       await back(page);
       /* one row, straight to the mail app: no Help screen between */
+      await M.toSetting(page, "settings-contact");
       const contact = page.locator('[data-tour="settings-contact"]');
       check("(i) Contact us is one row carrying the address, and no FAQ screen sits behind it", (await contact.count()) === 1 && /help@nosca\.ie/.test(await contact.innerText()) && !(await page.locator("body").innerText()).includes("How do I connect"), (await contact.count()) ? await contact.innerText() : "no row");
       await ctx.close();
@@ -495,6 +496,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       check("(j) an adult's pill opens the switcher: their coaches, Family and Settings", ts.includes("Your coaches") && ts.includes("Family") && (await page.locator('[data-tour="sheet-settings"]').count()) === 1 && !ts.includes("Marcus Tran"), ts.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t1 = await leak("adult you"); await shot("39-adult-you");
+      await M.toSetting(page, "settings-dashboard");
       check("(j) an adult's pill opens their own account, with Family honest about there being none", t1.includes("Cian Murphy") && !/Byrne family|Murphy family/.test(await page.locator('[data-tour="settings-dashboard"]').innerText()) && !t1.includes("Ray Doyle") && !t1.includes("Marcus Tran") && !t1.includes("Ellie Tran"), t1.slice(0, 200));
       await ctx.close();
     }
@@ -512,6 +514,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       check("(j) the parent's pill opens the switcher with both profiles on it", tp.includes("Orla Kelly") && tp.includes("Saoirse Kelly") && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, tp.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t1 = await leak("parent you"); await shot("42-parent-you");
+      await M.toSetting(page, "settings-dashboard");
       check("(j) the parent's pill opens their own account, never the family", t1.includes("Orla Kelly") && t1.includes("Sign out") && /Orla's family/.test(await page.locator('[data-tour="settings-dashboard"]').innerText()), t1.slice(0, 200));
       await ctx.close();
     }

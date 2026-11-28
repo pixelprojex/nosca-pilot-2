@@ -519,6 +519,7 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
         await page.getByRole("button", { name: "You" }).first().click(); await page.waitForTimeout(700);
         /* a player's pill opens the switcher; Settings is a row on it */
         if (await page.locator('[data-tour="sheet-settings"]').count()) { await page.locator('[data-tour="sheet-settings"]').click(); await page.waitForTimeout(800); }
+        await M.toSetting(page, "settings-tour");
         await page.getByRole("button", { name: /Walkthrough/ }).first().click(); await page.waitForTimeout(1200);
       };
 
