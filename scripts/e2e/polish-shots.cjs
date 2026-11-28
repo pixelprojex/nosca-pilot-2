@@ -77,6 +77,7 @@ function freshDb() {
       await text("Set tip", 700) || await tap('[data-tour="player-actions"] button:nth-child(2)', 700); await shot("c6-tip-sheet");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap('[aria-label="Your profile"]'); await shot("c7-you");
+      await tap('[data-holds~="settings-library"]', 800);
       await page.getByRole("button", { name: /^Drills/ }).first().click(); await page.waitForTimeout(800); await shot("c8-drill-library");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap('[data-tour="quick"]', 900); await shot("c9-plus");
