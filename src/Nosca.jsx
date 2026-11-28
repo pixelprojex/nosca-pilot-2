@@ -7364,7 +7364,7 @@ function AttendanceScreen({ role, cfg, records, rule, pop }) {
    Who they are, and one honest way to say something about them —
    whenever the player chooses to, not only when asked. A five-star tap
    and an optional line, nothing more ceremonial than that. */
-function CoachProfile({ coachName, sport, reviewSummary, myReview, onSubmitReview, onMessage, onLeaveCoach, juvenile, pop }) {
+function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeaveCoach, juvenile, pop }) {
   const t = useT();
   const [rating, setRating] = useState(myReview?.rating || 0);
   const [comment, setComment] = useState(myReview?.comment || "");
@@ -7390,21 +7390,41 @@ function CoachProfile({ coachName, sport, reviewSummary, myReview, onSubmitRevie
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={coachName || tr("Your coach")} onBack={pop}
+      <Screen title={tr("Your coach")} onBack={pop}
               meta={reviewSummary ? `${reviewSummary.average.toFixed(1)} ★ · ${reviewSummary.count} ${reviewSummary.count === 1 ? tr("review") : tr("reviews")}` : ""}>
         <div className="px-6">
-          {/* the screen's title names the coach; the face and the sport under it say the rest */}
-          <div className="flex flex-col items-center py-6 mb-2">
-            <Avatar name={coachName || "?"} size={64} />
-            {sport && <span className="mt-3" style={{ ...TYPE.small, color: t.faint }}>{SPORTS[sport]?.label || sport}</span>}
-          </div>
+          {/* THE COACH IS A CARD (28 November, the render of the player's
+              side): the business card's deep ground, its gold pinstripes in
+              the corner, the face in a gold ring, the sport in the light foil
+              and the name in the serif in white — the Settings membership
+              card's own dress, so the person a player pays is drawn as the
+              premium object, where it was a lone monogram centred under a
+              title set on the left. The title says what the screen is (the
+              Settings row's own word) and the card names the coach once.
+              Information, not a key: it rests on its long shadow, no ledge */}
+          {(() => {
+            const what = sport && SPORTS[sport] ? `${SPORTS[sport].label} ${tr("coach")}` : tr("Coach");
+            return (
+              <div data-coach-card="" className="relative w-full overflow-hidden flex items-center gap-4"
+                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block, borderRadius: 20, background: deepOf(t.accent),
+                            boxShadow: "0 20px 36px -18px rgba(20,26,16,0.5)", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                <Pinstripes at="top" />
+                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={coachName || "?"} size={58} /></span>
+                <span className="relative flex-1 min-w-0">
+                  <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>
+                  <span className="block" style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.12, fontWeight: 650, color: "#FFFFFF", marginTop: 2, overflowWrap: "break-word" }}>{coachName || tr("Your coach")}</span>
+                  {club && <span className="block" style={{ ...TYPE.small, color: "rgba(255,255,255,0.8)", marginTop: 4, overflowWrap: "break-word" }}>{club}</span>}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* the group page's own Message: the app's white Button with the
               glyph and the word, one key family with Submit review under it
               (it was hand-drawn at 50 on the control's corner over the 52-tall
               Button); the Button buzzes, so the handler does not */}
           {!juvenile && (
-            <div className="mb-8">
+            <div style={{ marginBottom: SPACE.section }}>
               <Button tone="quiet" tour="coach-message" onClick={() => { soft(); onMessage(); }}>
                 <span className="inline-flex items-center justify-center gap-2"><MessageCircle size={18} color={t.ink} strokeWidth={1.9} />{tr("Message")}</span>
               </Button>
@@ -7412,11 +7432,14 @@ function CoachProfile({ coachName, sport, reviewSummary, myReview, onSubmitRevie
           )}
 
           {!juvenile && (
-            <div className="pt-2" data-tour="coach-review" style={{ borderTop: `1px solid ${HAIR(t.ink, 0.14)}` }}>
-              <Eyebrow>{myReview ? tr("Your review") : tr("Leave a review")}</Eyebrow>
+            /* whitespace is the separator (the study's 13): no rule across the
+               page between the coach, the review and the way out; the review
+               is a section, so it is a heading on the page's one left edge */
+            <div data-tour="coach-review">
+              <RowHead>{myReview ? tr("Your review") : tr("Leave a review")}</RowHead>
               {/* five stars, each a 44 target edge to edge: an empty one on the
                   tick box's strong grey ring (3.3:1), a picked one the palette's gold */}
-              <div className="flex items-center justify-center gap-0 py-5">
+              <div className="flex items-center justify-center gap-0 py-4">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button key={n} onClick={() => { haptic(6); setRating(n); setSent(false); }} className="flex items-center justify-center active:opacity-60"
                           style={{ width: 44, height: 44 }}>
@@ -7439,7 +7462,7 @@ function CoachProfile({ coachName, sport, reviewSummary, myReview, onSubmitRevie
           {/* The way out. Without it a wrong six-character code bonded a
               player to a coach for the life of the account. */}
           {!juvenile && onLeaveCoach && (
-            <div className="mt-8 pt-2" style={{ borderTop: `1px solid ${HAIR(t.ink, 0.14)}` }}>
+            <div style={{ marginTop: SPACE.section - 16, paddingBottom: SPACE.block }}>
               {leaving ? (
                 <div className="py-4">
                   <p className="mb-3" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>
@@ -8103,7 +8126,7 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 
 /* One young player, opened from the family. Everything an adult does
    for them is here, so the dashboard above can stay a glance. */
-function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, pop }) {
+function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, pop }) {
   const t = useT();
   if (!kid) return null;
   const first = (n) => (n || "").split(" ")[0];
@@ -8121,10 +8144,35 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
       <Screen title={first(kid.name)} onBack={pop}
               meta={kid.coachName ? `${tr("with")} ${kid.coachName}${kid.sport && SPORTS[kid.sport] ? ` · ${SPORTS[kid.sport].label}` : ""}` : tr("No coach yet")}>
         <div className="px-6">
+          {/* THE NEXT LESSON IS THE SCREEN'S ONE CARD (28 November, the render
+              of the player's side): the coach's home has the business card's
+              deep green for the lesson on next, and the child's screen — the
+              page a parent opens to see where their child stands — carries
+              the same object: the day in the light foil and the time in the
+              serif (the coach is the line under the title). It was the
+              first row of a two-row table, "Next" in a grey column beside the
+              day in the body's size, the same weight as "Drills". Information,
+              not a key: it rests on its long shadow and takes no tap */}
+          {next && (
+            <div data-tour="kid-next" data-kid-next={next.status === "requested" ? "requested" : "next"}
+                 style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, padding: "18px 18px 20px",
+                          marginBottom: SPACE.block, boxShadow: "0 20px 36px -18px rgba(20,26,16,0.5)", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+              <CardFoil strong />
+              <span className="relative block" style={{ zIndex: 1 }}>
+                <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foilOn(deepOf(t.accent)) }}>
+                  {next.status === "requested" ? tr("Requested") : tr("Next")} · {fmtDay(next.date)}
+                </span>
+                {/* the time alone under the day: who it is with is the line under
+                    the title already, and said once */}
+                <span className="block" data-next-time="" style={{ fontFamily: serif, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 600, color: "#FFFFFF", ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{next.time}</span>
+              </span>
+            </div>
+          )}
+
           {/* the pair at the Button's own size; a key not yet live is the
               Button's flat white key with the faint word, sunk onto where its
               ledge was — never the key faded, which read as broken */}
-          <div className="flex gap-2 mb-7">
+          <div className="flex gap-2" style={{ marginBottom: SPACE.block }}>
             <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key"
                     style={{ "--key-lip": LIP(t.accent), minHeight: 52, borderRadius: R.surface, background: t.accent, ...TYPE.subhead, fontWeight: 600, color: t.onAccent, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
@@ -8133,42 +8181,33 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
                     style={{ minHeight: 52, borderRadius: R.surface, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.subhead, fontWeight: 600, color: t.ink, ...(kid.coachId ? null : asleep) }}>{tr("Message coach")}</button>
           </div>
 
-          <div className="mb-7 nsc-list">
-            {[[tr("Next"), next ? [fmtDay(next.date), next.time, ...(next.status === "requested" ? [tr("Requested")] : [])] : tr("Nothing booked"), !next],
+          {/* what is still to say, as values on the card: the day when nothing
+              is booked (the card above says it when something is), and the
+              drills to do */}
+          <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
+            {[...(next ? [] : [[tr("Next"), tr("Nothing booked"), true]]),
               /* "All done" is praise; nothing set is not the same thing */
               [tr("Drills"), mineDrills.length === 0 ? tr("None set") : todo ? `${todo} ${todo === 1 ? tr("drill") : tr("drills")}` : tr("All done"), mineDrills.length === 0]].map(([lbl, val, quiet]) => (
-              <div key={lbl} className="flex items-baseline gap-3 py-3">
-                <span className="shrink-0" style={{ width: 76, ...TYPE.caption, color: t.faint }}>{lbl}</span>
-                {/* the facts are never cut ("Tue 24 Nov · 10:0…" at 320): each is
-                    kept whole and the line breaks only at a dot, which rides
-                    with the next fact and hangs, clipped, off a wrapped line's
-                    start — PersonRow's grey line, so it reads "10:00 am", never
-                    "· 10:00 am"; the inner line hangs into the gap, so the
-                    value's box stays in the lessons' column */}
-                <span className="flex-1 min-w-0" style={{ ...TYPE.body, color: quiet ? t.faint : t.ink }}>
-                  {Array.isArray(val)
-                    ? <span data-facts="" className="block" style={{ marginLeft: `-${SEP_HANG}`, textIndent: SEP_HANG, clipPath: `inset(0 0 0 ${SEP_HANG})` }}>
-                        {val.map((part, i) => (
-                          <React.Fragment key={i}>{i ? " " : ""}<span className="whitespace-nowrap">{i ? <span style={{ display: "inline-block", width: SEP_HANG, whiteSpace: "pre", textIndent: 0 }}>{"· "}</span> : null}{part}</span></React.Fragment>
-                        ))}
-                      </span>
-                    : val}
-                </span>
+              <div key={lbl} className="flex items-center justify-between gap-3" style={{ minHeight: 56 }}>
+                <span className="shrink-0" style={{ ...TYPE.body, color: t.ink }}>{lbl}</span>
+                <span className="min-w-0 text-right" style={{ ...TYPE.body, color: quiet ? t.faint : t.sub }}>{val}</span>
               </div>
             ))}
           </div>
 
           {mine.length > 0 && (<>
             <RowHead>{tr("Lessons")}</RowHead>
-            <div className="nsc-list mb-7">
-              {shown.map((l) => (
-                <button key={l.id} onClick={() => { haptic(7); soft(); onOpenLesson && onOpenLesson(l); }} className="w-full flex items-center gap-3 text-left active:opacity-50"
-                        style={{ minHeight: 46 }}>
-                  <span className="shrink-0 whitespace-nowrap" style={{ minWidth: 76, ...TYPE.caption, color: t.faint }}>{l.iso ? fmtDayYear(l.iso) : `${l.d} ${l.m}`}</span>
-                  <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontSize: 14.5, color: t.ink }}>{l.focus}</span>
-                  {(l.media || l.videos) > 0 && <Play size={12} color={t.faint} />}
-                  <ChevronRight size={13} color={t.trace || t.faint} />
-                </button>
+            {/* THE APP'S ONE LESSON ROW: the poster (or the sport's glyph in its
+                tile), what was worked on at a name's 16/600 and the day under it
+                — the player's own list, the archive and the player file's form.
+                They were a caption-sized day in a grey column and the focus at
+                14.5, the one list of lessons in the app drawn another way */}
+            <div className="nsc-list" data-tour="kid-lessons" style={{ marginBottom: SPACE.block }}>
+              {shown.map((l, i) => (
+                <LessonRow key={l.id ?? i} lesson={l} index={i} first={false} sport={kid.sport}
+                           poster={(() => { const m = liveMedia ? liveMedia[l.id] : null; return m && m.length ? m[0] : null; })()}
+                           need={(liveMedia && onNeedMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0) ? () => onNeedMedia(l) : null}
+                           onOpen={(x) => onOpenLesson && onOpenLesson(x)} />
               ))}
             </div>
             {/* A DOOR IS A ROW, NEVER A BUTTON: the rest of the lessons and the
@@ -8179,7 +8218,7 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
                 keys, 46 tall on the control's corner under the 52-tall Book ·
                 Message pair */}
             {(mine.length > shown.length || onProgress) && (
-              <div className="nsc-list mb-7">
+              <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
                 {mine.length > shown.length && (
                   <HomeRow boxed tour="kid-all-lessons" label={tr("All lessons")} value={String(mine.length)}
                            onPress={() => onAllLessons && onAllLessons()} />
@@ -16166,9 +16205,12 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
             {p.areas.length > 0 && (
               <div style={{ marginBottom: SPACE.block }} data-progress="areas">
                 <RowHead>{tr("Worked on")}</RowHead>
-                <div style={{ ...boxOf(HUE.blue), padding: "6px 18px" }}>
+                {/* each area its word, its count and its bar — the bar is the
+                    separator, so no rule runs between them as well (a rule over
+                    every bar read as two lines a row) */}
+                <div style={{ ...boxOf(HUE.blue), padding: "8px 18px 10px" }}>
                   {p.areas.map(([label, count], i) => (
-                    <div key={label} style={{ padding: "9px 0", borderBottom: i === p.areas.length - 1 ? "none" : RULE.hair(t.ink) }}>
+                    <div key={label} style={{ padding: "9px 0" }}>
                       <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
                         <span className="min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{label}</span>
                         <span className="shrink-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{count}</span>
@@ -18821,7 +18863,10 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
             {myDays.map((myDay) => (
               <div key={myDay.id || myDay.time} data-tour="day-mine" className="py-4">
                 <span className="block mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{myDay.status === "requested" ? tr("Requested") : myDay.out ? tr("Not going") : tr("Your lesson")}</span>
-                <span className="block" style={{ ...TYPE.section, ...FIG, color: t.ink }}>{span(myDay.time, myDay.duration || duration)}</span>
+                {/* the lesson's time is a big figure, so it is the serif's (the
+                    coach's next card sets its time the same way); at the head's
+                    24 a span across noon stays on one line at 320 */}
+                <span className="block" data-mine-time="" style={{ ...TYPE.head, ...FIG, fontWeight: 600, color: t.ink }}>{span(myDay.time, myDay.duration || duration)}</span>
                 <div className="mt-1" style={{ ...TYPE.small, color: t.faint }}>{myDay.duration || duration} min with {conn?.coach || "your coach"}</div>
                 {myDay.group
                   ? <>
@@ -25262,7 +25307,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                          onLeave={data ? () => data.leaveFamily() : async () => ({})} onRename={data ? (n) => data.renameFamily(n) : async () => ({})}
                          lookup={data ? data.lookupCode : null} say={say} pop={pop} />;
   } else if (screen === "coachProfile") {
-    body = <CoachProfile coachName={coachName} sport={sport}
+    body = <CoachProfile coachName={coachName} sport={sport} club={(data && data.coach && data.coach.club) || null}
                           reviewSummary={data ? data.reviewSummary : null}
                           myReview={data ? data.myReview : null}
                           onSubmitReview={(rating, comment) => (data ? data.submitReview(rating, comment) : Promise.resolve({}))}
@@ -25439,7 +25484,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       body = <FamilyKid kid={k} lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
                         canBook={!!(k && k.coachId) && Object.values(((famHours[k && k.id] || {}).days) || {}).some((x) => x && x.length)}
                         onBook={(x) => { setBookFor(x); go("calendar"); }} onMessage={(x) => push("thread:" + x.name)}
-                        onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))} pop={pop} />;
+                        onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))}
+                        liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} pop={pop} />;
     } else {
       body = <FamilyHome family={fam} isJunior={juvenile} dependants={juvenile ? [] : kids}
                          lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
