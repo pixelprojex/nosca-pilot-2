@@ -804,9 +804,11 @@ seeded data and no account.
   - **EditDay and Hours.** Add a time is a paper key like the tiles
     (`TINT`, `KEY_RING`, the ledge) — never the app's one dashed control
     — and the tiles stand on their ledge; a day's own times in Hours are
-    three across. The serif time column (`TIME_LEAD`) is 84 wide and
-    left-aligned, so "10:00 am" at 20px no longer overruns it (a
-    `Rail` at 74 was right-aligned and jagged).
+    three across. The time column (`TIME_LEAD`) is left-aligned, so a
+    column of times starts where it starts (a `Rail` at 74 was
+    right-aligned and jagged with the serif's "10:00 am" at 20 in it);
+    since the evening's merge it is the system face at 17/600 again, 74
+    wide, which holds "10:00 am" whole (the serif at 20 needed 84).
   - **The cadence `Segmented` of three or more options is 13.5 with 2px
     sides under 350.**
   - **Who's filters are one row of compact chips** that scrolls across
