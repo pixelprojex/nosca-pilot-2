@@ -1,101 +1,99 @@
-/* The one page, in the house style of a heritage maker done with modern restraint. The headlines are the app's own
-   title face (Nosca Serif: Noto Serif Display, extra-condensed, bold), so the site and the app are one family; every
-   other word is Instrument Sans; the few labels are small capitals, generously tracked, set like a printed programme;
-   fine gold rules that end in a point are the only ornament, and the mark is a seal. The grounds are the deep bottle
-   green (over foggy-morning loops under one even veil), ivory paper and a warmer ivory for rest.
-   ONE GRID: on a desk every part stands on the same twelve columns inside the same measure as the header, the words
-   in the first five (the opening's headline in seven) and the app, the card or the list's second column from the
-   seventh, so every left edge on the page is one of the grid's edges. Nothing here pins or moves with the scroll; what
-   moves plays once as it arrives (site.css, html.glide). */
+/* The one page. Headlines in the app's own title face (Nosca Serif), every other word Instrument Sans, labels in
+   small capitals tracked wide; gold only as a fine rule, the seal, the card's pinstripes and band, and a few small
+   capitals. Light and dark grounds take turns: ivory paper and a warmer ivory, the deep bottle green and the olive of
+   the two printed cards, and the foggy-morning and from-the-air loops under a graded veil.
+   ONE GRID: on a desk every part stands on the same twelve columns inside the same measure as the header. Every
+   arrival is CSS on the compositor (site.css, "alive"); nothing pins, and no script runs on the scroll. */
 
 :root{
   /* one scale, and nothing between its steps (a phone's; the desk's below) */
   --t-display:clamp(60px,20.5vw,132px);
   --t-h2:clamp(46px,14.4vw,76px);
   --t-h3:clamp(34px,9.6vw,52px);
-  --t-name:clamp(30px,8.4vw,40px);
+  --t-name:clamp(28px,8vw,40px);
   --t-lede:clamp(18px,1.45vw,21px);
-  --sec:clamp(72px,11.5vw,176px);
+  --sec:clamp(80px,11.5vw,176px);
   --g:clamp(16px,2vw,28px);
 }
 @media (min-width:900px){
-  /* sized to the columns they stand in: "Coaching," whole in seven, "Every lesson," whole in five */
-  :root{--t-display:clamp(96px,12vw,160px);--t-h2:clamp(56px,6.4vw,90px);--t-h3:clamp(40px,4.4vw,64px);--t-name:clamp(32px,3vw,44px)}
+  :root{--t-display:clamp(96px,12vw,160px);--t-h2:clamp(56px,6.4vw,90px);--t-h3:clamp(40px,4.4vw,64px);--t-name:clamp(30px,2.6vw,40px)}
 }
-.op,.prod,.im,.pr,.fd,.sp,.st,.pi{scroll-margin-top:var(--hdr-h)}
-.hdr__nav a[aria-current="true"]{color:inherit}
-.hdr__nav a[aria-current="true"]::after{transform:scaleX(1)}
+.lx,.op,.prod,.im,.pr,.fd,.sx,.nm,.why,.cl,.px,.pi{scroll-margin-top:var(--hdr-h)}
+.hdr__nav a[aria-current="true"],.hdr__nav a[aria-current="page"]{color:inherit}
+.hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
 
-/* the headlines: the title face, large, set close, balanced over their lines */
-.op__h,.piece__h,.fd__h,.sp__h,.pi__h,.st__h,.st__ch,.st__pcs,.sp__n{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0;text-wrap:balance}
-.piece__h,.fd__h,.sp__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
-.piece__p,.fd__p,.sp__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
-.op__p,.st__long,.st__qs,.st__cp,.foot__name{text-wrap:pretty}
+/* the headlines: the title face, large, set close */
+.op__h,.im__h,.piece__h,.fd__h,.sx__h,.nm__h,.px__h,.pi__h,.cl__h,.im__sh,.why__pcs,.sx__n,.px__name,.px__fig,.lx__d{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0}
+.im__h,.piece__h,.fd__h,.sx__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
+.px__h{font-size:var(--t-h3);line-height:1;letter-spacing:0}
+.im__p,.piece__p,.fd__p,.sx__p,.px__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
 
-/* the grounds that are loops: each fills its part under a veil of the deep green, deepest where the words stand (so
-   every word holds 4.5:1 on the brightest fog the loop passes through) and thinning away from them, as a film grades
-   a frame; the fog stays luminous where nothing is read */
-.bgv{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;--veil:.5;background-color:var(--ground-green-deep)}
+/* a loop behind a part: it fills the part a little taller than the part, so it can drift with the scroll, under a veil
+   of the deep green that is deepest where the words stand */
+.bgv{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;background-color:var(--ground-green-deep)}
 .bgv.vid--veil::after{opacity:1;background:linear-gradient(var(--veil-dir,180deg),rgba(10,37,29,var(--veil-a,.7)) 0%,rgba(10,37,29,var(--veil-b,.58)) 48%,rgba(10,37,29,var(--veil-c,.42)) 100%)}
 @media (min-width:900px){.bgv{--veil-dir:90deg;--veil-a:.7;--veil-b:.54;--veil-c:.38}}
 
-/* the grid every part stands on, on a desk */
-@media (min-width:900px){
-  .op__in,.piece,.fd__in,.pi__in{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);align-items:center}
-  .piece__copy,.fd__copy,.pi__copy{grid-column:1 / span 5}
-  .piece__devs,.fd__dev,.pi__cards{grid-column:7 / -1}
-}
+/* ───────── 0. the invitation: an engraved card at the top of the page ───────── */
+.lx{padding:calc(var(--hdr-h) + clamp(16px,2.4vw,28px)) 0 clamp(16px,2.4vw,28px)}
+.lx__card{position:relative;display:grid;justify-items:center;gap:6px;max-width:640px;margin:0 auto;padding:clamp(22px,3vw,34px) clamp(18px,4vw,48px) clamp(20px,2.8vw,30px);text-align:center;
+  box-shadow:inset 0 0 0 1px var(--gold-line),inset 0 0 0 5px var(--ground-paper),inset 0 0 0 6px rgba(194,162,76,.55)}
+.lx__k{font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-white)}
+.lx__d{font-size:clamp(40px,11vw,76px);line-height:1;letter-spacing:.005em;color:var(--ink)}
+.lx__rule{margin:10px 0 6px}
+.lx__p{font:italic 400 clamp(17px,1.5vw,20px)/1.4 var(--serif);font-synthesis:none;color:var(--fg-2)}
+html.glide .lx__card{animation:lx-in 1.4s .15s var(--arrive) backwards}
+@keyframes lx-in{from{opacity:0;transform:translate3d(0,-18px,0) scale(.98)}}
 
-/* ───────── 1. what it is ───────── */
+/* ───────── 1. what it is: the cinematic opening ───────── */
 .op{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;color:var(--on-green)}
 .op__vid{--veil-a:.78;--veil-b:.62}
 @media (min-width:900px){.op__vid{--veil-a:.74;--veil-b:.56}}
-.op__in{position:relative;flex:1;display:flex;flex-direction:column;padding-top:calc(var(--hdr-h) + clamp(30px,5vh,80px))}
+.op__in{position:relative;flex:1;display:flex;flex-direction:column;padding-top:clamp(36px,6vh,80px)}
 .op__sig{display:inline-flex;align-items:center;gap:14px;margin:0;color:var(--gold-text-on-green)}
 .op__sig .seal{--seal:50px;--seal-c:var(--gold-pin)}
 .op__sig .wordmark{font-size:12px;letter-spacing:.42em;margin-right:-.42em}
 .op__h{margin-top:clamp(24px,3.4vh,40px);font-size:var(--t-display);line-height:.92;letter-spacing:-.004em;color:var(--on-green)}
-.op__h>span{display:block}
 .op__p{margin-top:clamp(18px,2vw,26px);max-width:20em;font:400 clamp(19px,1.6vw,24px)/1.4 var(--display);color:var(--on-green-2)}
 .op__key{margin-top:clamp(28px,3.8vh,44px)}
-/* the one line that leads to the import: a quiet link under the key, its arrow pointing down the page */
 .op__more{margin-top:clamp(10px,1.6vh,16px)}
 .op__more .link{font:500 16.5px/1.3 var(--display);color:var(--on-green-2)}
 .op__more .arrow{transform:rotate(90deg)}
-@media (hover:hover){.op__more .link:hover .arrow{transform:rotate(90deg) translateX(3px)}}
-.op__dev{margin-top:auto;padding-top:clamp(36px,6vh,56px);align-self:center}
-/* on a phone the app stands at the foot of the first screen, its top half showing, as if it were coming up */
+.op__dev{margin-top:auto;padding-top:clamp(36px,6vh,56px);align-self:center;perspective:1600px}
 .op__phone{--phone-w:min(66vw,290px);margin-bottom:calc(var(--phone-w) * -1.02)}
-html.glide .op__dev{animation:op-in 1.25s .35s cubic-bezier(.16,.84,.24,1) backwards}
-@keyframes op-in{from{opacity:0;translate:0 56px}}
 @media (min-width:900px){
-  .op__in{display:grid;padding-block:calc(var(--hdr-h) + 40px) 48px}
+  .op__in{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);align-items:center;padding-block:40px 48px}
   .op__copy{grid-column:1 / span 7}
   .op__dev{grid-column:8 / -1;justify-self:center;margin-top:0;padding-top:0}
   .op__phone{--phone-w:clamp(270px,22vw,336px);margin-bottom:0}
 }
+/* the entrance, from the first paint: the lake settles out of a slow zoom, the seal and the lines rise one by one,
+   the key and the line under it follow, and the app rises and turns square to the reader */
+html.glide .op__vid{animation:op-zoom 3.2s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes op-zoom{from{transform:scale(1.16)}}
+html.glide .op__sig{animation:rise 1.1s .25s var(--arrive) backwards}
+html.glide .op__h .ln>span{animation:line 1.3s calc(.4s + var(--li,0) * .14s) var(--arrive) backwards}
+html.glide .op__p{animation:rise 1.1s .75s var(--arrive) backwards}
+html.glide .op__key{animation:rise 1.1s .9s var(--arrive) backwards}
+html.glide .op__more{animation:rise 1.1s 1.02s var(--arrive) backwards}
+html.glide .op__phone{animation:op-phone 1.9s .55s var(--arrive) backwards}
+@keyframes op-phone{from{opacity:0;transform:perspective(1600px) translate3d(0,160px,0) rotateX(28deg) rotateY(-14deg) scale(.9)}40%{opacity:1}}
 
-/* ───────── 2. what a coach brings with them: a WhatsApp chat, in as lessons ─────────
-   The words and the import's own screens (the review, a day, the feed it will make) side by side on the grid, then
-   how the chat is kept safe, set as a programme sets its notes: a label in small capitals over each, a hairline
-   above, three across on a desk. */
+/* ───────── 2. what a coach brings with them ───────── */
 .im{padding-block:var(--sec)}
 .im__top{display:grid;row-gap:clamp(36px,6vw,72px);align-items:center}
-.im__h{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0;text-wrap:balance;font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
-.im__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
 .im__devs{display:grid;justify-items:center;gap:16px;margin:0}
-/* three phones, the review in front, a day and the feed behind it either side */
-.im__fan{display:flex;justify-content:center;align-items:flex-start;padding-bottom:2%}
+.im__fan{display:flex;justify-content:center;align-items:flex-start;padding-bottom:2%;perspective:1800px}
 .im__phone{--phone-w:min(28vw,214px);flex:none}
 .im__phone--c{--phone-w:min(35vw,262px);z-index:2}
 .im__phone--l,.im__phone--r{margin-top:calc(var(--phone-w) * .22)}
 .im__phone--l{z-index:1;margin-right:calc(var(--phone-w) * -.3)}
 .im__phone--r{z-index:1;margin-left:calc(var(--phone-w) * -.3)}
-.im__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
+.im__cap,.fd__cap,.pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
 .im__safe{margin-top:clamp(56px,9vw,128px)}
-.im__sh{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0;font-size:var(--t-h3);line-height:1.02;letter-spacing:0;text-wrap:balance}
+.im__sh{font-size:var(--t-h3);line-height:1.02;letter-spacing:0}
 .im__list{display:grid;margin:clamp(28px,3.4vw,44px) 0 0;column-gap:var(--g)}
-.im__list>div{padding:16px 0 18px;border-top:1px solid var(--line)}
+.im__list>div{padding:14px 0 15px;border-top:1px solid var(--line)}
 .im__list dt{font:600 12px/1.5 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text)}
 .im__list dd{margin:8px 0 0;max-width:30em;font-size:16.5px;line-height:1.5;color:var(--fg);text-wrap:pretty}
 @media (min-width:640px){.im__list{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -110,96 +108,150 @@ html.glide .op__dev{animation:op-in 1.25s .35s cubic-bezier(.16,.84,.24,1) backw
   .im__list dd{font-size:18px}
 }
 
-/* ───────── 3. what the coach does ───────── */
-.pr{padding-block:var(--sec)}
-.piece{display:grid;row-gap:clamp(40px,5vw,72px);align-items:center}
-.piece__devs{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-bottom:6%}
+/* ───────── 3. what the coach does: on the deep green card's ground, under its band ───────── */
+.pr{position:relative;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) + var(--band-h));overflow:hidden;color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
+.pr .piece__p{color:var(--on-green-2)}
+.piece{position:relative;display:grid;row-gap:clamp(40px,5vw,72px);align-items:center}
+.piece__devs{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-bottom:6%;perspective:1800px}
 .piece__phone{--phone-w:min(40vw,272px);z-index:1}
 .piece__phone--back{z-index:0;margin-left:calc(var(--phone-w) * -.16);margin-top:calc(var(--phone-w) * .3)}
-@media (min-width:900px){.piece__phone{--phone-w:clamp(200px,17vw,272px)}}
-
-/* ───────── 3. what the player keeps: the feed in use, on fog ───────── */
-.fd{position:relative;overflow:hidden;color:var(--on-green)}
-.fd__bg{--veil-a:.76;--veil-b:.62}
-@media (min-width:900px){.fd__bg{--veil-a:.7;--veil-b:.54}}
-.fd__in{position:relative;display:grid;row-gap:clamp(40px,5vw,64px);align-items:center;padding-block:var(--sec)}
-.fd__h{color:var(--on-green)}
-.fd__p{color:var(--on-green-2)}
-.fd__dev{justify-self:center}
-.fd__phone{--phone-w:min(58vw,300px)}
-@media (min-width:900px){.fd__phone{--phone-w:clamp(270px,21vw,316px)}}
-
-/* ───────── 4. for which sports: a programme's list, the name in the first five columns, its words from the seventh ───────── */
-.sp{padding-bottom:var(--sec)}
-.sp__band{position:relative;overflow:hidden;color:var(--on-green)}
-.sp__bg{--veil-a:.4;--veil-b:.56;--veil-c:.72}
-@media (min-width:900px){.sp__bg{--veil-dir:180deg;--veil-a:.36;--veil-b:.48;--veil-c:.66}}
-.sp__head{position:relative;padding-block:clamp(88px,16vw,232px) clamp(48px,7vw,100px)}
-.sp__h{color:var(--on-green);max-width:7em}
-.sp__p{color:var(--on-green-2)}
-.sp__list{margin-top:clamp(40px,5vw,72px);border-bottom:1px solid var(--line)}
-.sp__list li{display:grid;gap:8px;padding:18px 0 20px;border-top:1px solid var(--line)}
-.sp__n{display:flex;align-items:center;gap:.36em;font-size:var(--t-name);line-height:1;letter-spacing:0;color:var(--fg)}
-.sp__n .sport-dot{width:8px;height:8px;min-width:8px;min-height:8px;margin-top:.04em}
-.sp__w{font-size:17px;line-height:1.45;color:var(--fg-2)}
-.sp__l{font:600 12px/1.6 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--fg-3)}
-.sp__l>span{white-space:nowrap}
 @media (min-width:900px){
-  .sp__head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .sp__head>*{grid-column:1 / span 7}
-  .sp__list li{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);row-gap:6px;align-items:baseline;padding:30px 0 32px}
-  .sp__n{grid-column:1 / span 5;grid-row:1 / span 2;align-self:center}
-  .sp__w{grid-column:7 / -1;font-size:18px}
-  .sp__l{grid-column:7 / -1}
+  .piece{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
+  .piece__copy{grid-column:1 / span 5}
+  .piece__devs{grid-column:7 / -1}
+  .piece__phone{--phone-w:clamp(200px,17vw,272px)}
 }
 
-/* ───────── 5. who made it, and why ───────── */
-.st{position:relative;overflow:hidden}
-.st__hero{position:relative;overflow:hidden}
-.st__bg.vid--veil::after{background:radial-gradient(ellipse 72% 62% at 50% 52%,rgba(10,37,29,.72) 0%,rgba(10,37,29,.62) 55%,rgba(10,37,29,.46) 100%)}
-.st__name{position:relative;display:grid;justify-items:center;text-align:center;padding-block:clamp(88px,15vw,208px)}
-.st__seal{--seal:clamp(96px,10vw,136px);--seal-c:var(--gold-pin)}
-.st__seal>.weave path{stroke-width:2.2}
-.st__h{max-width:8.4em;margin-top:clamp(30px,3.4vw,44px);font-size:var(--t-h2);line-height:1;letter-spacing:-.003em;color:var(--on-green)}
-.st__h i[lang="ga"]{font-size:1.02em;color:var(--gold-text-on-green)}
-.st__long{margin-top:22px;max-width:28em;font:400 var(--t-lede)/1.55 var(--display);color:var(--on-green-2)}
-/* Made in Ireland: a maker's label, between two gold hairlines that end in a point */
-.st__made{display:flex;align-items:center;gap:16px;margin-top:clamp(26px,3vw,36px);font:600 12px/1 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-green)}
-.st__made::before,.st__made::after{content:"";flex:none;width:44px;height:1.5px;background:var(--gold-pin);clip-path:polygon(0 50%,10px 0,100% 0,100% 100%,10px 100%)}
-.st__made::after{margin-left:-.32em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
-/* the why, on the olive: the business card's second cloth, the one band of it on the page */
-.st__why{display:grid;justify-items:center;text-align:center;padding-block:var(--sec);background:var(--olive);max-width:none}
-.st__q{max-width:18em;font:italic 400 clamp(30px,3.4vw,50px)/1.16 var(--serif);letter-spacing:-.006em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
-.st__qs{margin-top:18px;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
-.st__rule{margin:clamp(34px,3.8vw,50px) auto clamp(24px,2.6vw,32px);width:140px}
-.st__pcs{font-size:var(--t-h3);line-height:1.02;letter-spacing:0;color:var(--on-green)}
-.st__climate{position:relative}
-.st__climate-pic{aspect-ratio:3/2;--veil:.18}
-.st__climate-in{padding-block:clamp(32px,4vw,44px) var(--sec)}
-.st__ch{font-size:var(--t-h3);line-height:1;letter-spacing:0;color:var(--on-green)}
-.st__cp{margin-top:16px;max-width:30em;font:400 var(--t-lede)/1.55 var(--display);color:var(--on-green-2)}
+/* ───────── 4. what the player keeps: the feed, large, on light ───────── */
+.fd{position:relative}
+.fd__in{position:relative;display:grid;row-gap:clamp(36px,5vw,64px);align-items:center;padding-block:var(--sec)}
+.fd__dev{display:grid;justify-items:center;gap:18px;margin:0;perspective:1800px}
+.fd__phone{--phone-w:min(74vw,330px)}
+.fd__cap{max-width:21em}
+/* the one red dot a player's eye knows means "this is playing" */
+.fd__live{display:inline-block;width:8px;height:8px;margin-right:.5em;border-radius:50%;background:var(--danger);vertical-align:.12em}
+html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
+@keyframes live{50%{opacity:.25}}
 @media (min-width:900px){
-  .st__climate-pic{aspect-ratio:21/8;--veil:.5}
-  .st__climate-in{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);padding-block:0 clamp(52px,6vw,92px)}
-  .st__climate-in>*{grid-column:1 / span 7}
-  .st__cp{color:var(--on-green)}
+  .fd__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
+  .fd__copy{grid-column:1 / span 5}
+  .fd__dev{grid-column:6 / -1}
+  .fd__phone{--phone-w:clamp(300px,25vw,372px)}
 }
 
-/* ───────── 6. how to start: the card itself, both designs as printed ───────── */
-.pi{padding-block:var(--sec)}
-.pi__in{display:grid;row-gap:clamp(52px,6vw,80px);align-items:center}
+/* ───────── 5. the six sports, from the air ───────── */
+.sx{position:relative;padding-bottom:var(--sec);color:var(--on-green)}
+.sx__band{position:relative;overflow:hidden}
+.sx__bg{--veil-dir:180deg;--veil-a:.36;--veil-b:.5;--veil-c:.78}
+.sx__head{position:relative;padding-block:clamp(120px,22vw,300px) clamp(48px,7vw,100px)}
+.sx__h{max-width:7em}
+.sx__p{color:var(--on-green-2)}
+.sx__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,22px);margin-top:clamp(8px,1vw,16px)}
+.sx__tile{position:relative;overflow:hidden;aspect-ratio:3/4;border-radius:4px;background:var(--ground-green-deep);isolation:isolate;container-type:inline-size}
+.sx__pic{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0}
+.sx__pic::after,.vid--shade::after,.photo--shade::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,37,29,0) 30%,rgba(10,37,29,.5) 62%,rgba(10,37,29,.9) 100%)}
+.sx__txt{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:clamp(14px,2vw,26px)}
+/* a sport's name keeps to its tile: never larger than a sixth of the tile across (Equestrian, the longest, is whole at 320) */
+.sx__n{display:flex;align-items:center;gap:.36em;font-size:min(var(--t-name),16cqi);line-height:1;color:var(--on-green)}
+.sx__n .sport-dot{width:7px;height:7px;min-width:7px;min-height:7px;box-shadow:0 0 0 1.5px rgba(244,246,243,.7)}
+.sx__w{margin-top:8px;font-size:14.5px;line-height:1.4;color:var(--on-green)}
+.sx__l{margin-top:6px;font:600 12px/1.45 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-text-on-green)}
+.sx__l>span{white-space:nowrap}
+@media (max-width:639px){.sx__w{display:none}.sx__l>span{white-space:normal}.sx__l{letter-spacing:.08em}}
+@media (min-width:900px){
+  .sx__head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
+  .sx__head>*{grid-column:1 / span 7}
+  .sx__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sx__tile{aspect-ratio:4/5}
+  .sx__w{font-size:16px}
+  .sx__l{font-size:12px}
+}
+
+/* ───────── 6. the name, set as the card's back ───────── */
+.nm{padding-block:var(--sec)}
+.nm__in{display:grid;justify-items:center;text-align:center}
+.nm__seal{--seal:clamp(96px,10vw,128px);--seal-c:var(--gold-line)}
+.nm__seal>.weave path{stroke-width:2.2}
+.nm__word{margin-top:18px;font-size:14px;letter-spacing:.42em;margin-right:-.42em;color:var(--gold-text-on-white)}
+.nm__rule{width:min(240px,50%);margin:clamp(22px,2.6vw,30px) auto 0}
+.nm__h{max-width:8.4em;margin-top:clamp(28px,3.2vw,40px);font-size:var(--t-h2);line-height:1;letter-spacing:-.003em;color:var(--ink);text-wrap:balance}
+.nm__h i[lang="ga"]{font-size:1.02em;color:var(--gold-text-on-white)}
+.nm__long{margin-top:22px;max-width:28em;font:400 var(--t-lede)/1.55 var(--display);color:var(--fg-2);text-wrap:pretty}
+.nm__made{display:flex;align-items:center;gap:16px;margin-top:clamp(26px,3vw,36px);font:600 12px/1 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-white)}
+.nm__made::before,.nm__made::after{content:"";flex:none;width:44px;height:1.5px;background:var(--gold-line);clip-path:polygon(0 50%,10px 0,100% 0,100% 100%,10px 100%)}
+.nm__made::after{margin-left:-.32em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
+
+/* ───────── 7. why, on the olive card's front, its two wedges of pinstripes ───────── */
+.why{position:relative;overflow:hidden;padding-block:calc(var(--sec) + 40px)}
+.why__pins{--pins-w:clamp(170px,40vw,520px);--pin-sw:.2}
+.why__in{position:relative;display:grid;justify-items:center;text-align:center}
+.why__q{max-width:18em;font:italic 400 clamp(30px,3.4vw,50px)/1.16 var(--serif);letter-spacing:-.006em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
+.why__qs{margin-top:18px;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
+.why__rule{margin:clamp(34px,3.8vw,50px) auto clamp(24px,2.6vw,32px);width:140px}
+.why__pcs{font-size:var(--t-h3);line-height:1.02;letter-spacing:0;color:var(--on-green);text-wrap:balance}
+
+/* ───────── 8. climate ───────── */
+.cl{position:relative;overflow:hidden;color:var(--on-green)}
+.cl__pic{aspect-ratio:3/2;--veil:.18;overflow:hidden}
+.cl__in{padding-block:clamp(32px,4vw,44px) var(--sec)}
+.cl__h{font-size:var(--t-h3);line-height:1;letter-spacing:0}
+.cl__p{margin-top:16px;max-width:30em;font:400 var(--t-lede)/1.55 var(--display);color:var(--on-green-2)}
+@media (min-width:900px){
+  .cl__pic{aspect-ratio:21/8;--veil:.5}
+  .cl__in{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);padding-block:0 clamp(52px,6vw,92px)}
+  .cl__in>*{grid-column:1 / span 7}
+  .cl__p{color:var(--on-green)}
+}
+
+/* ───────── 9. what it costs ───────── */
+.px{padding-block:var(--sec)}
+.px__plans{display:grid;gap:clamp(12px,1.8vw,24px);margin-top:clamp(28px,4.4vw,60px);align-items:stretch}
+.px__plan{position:relative;overflow:hidden;display:grid;align-content:start;padding:clamp(18px,2.6vw,36px) clamp(20px,2.6vw,36px);border-radius:6px;background:#FFFDF8;
+  box-shadow:inset 0 0 0 1px #E3DCCD,0 26px 50px -36px rgba(40,34,20,.32)}
+.px__name{font-size:clamp(28px,2.6vw,36px);line-height:1;color:var(--ink)}
+.px__price{display:flex;align-items:baseline;gap:10px;margin-top:clamp(12px,2vw,26px)}
+.px__fig{font-size:clamp(46px,6vw,84px);line-height:.9;letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}
+.px__per{font:500 16px/1 var(--display);color:var(--fg-2)}
+.px__year{margin-top:8px;font:italic 400 18px/1.3 var(--serif);font-synthesis:none;color:var(--fg-2)}
+.px__facts{margin-top:clamp(14px,2.2vw,28px);border-top:1px solid #E3DCCD}
+.px__facts li{padding:clamp(7px,.8vw,12px) 0;border-bottom:1px solid #E3DCCD;font-size:clamp(15.5px,1.2vw,16.5px);line-height:1.35;color:var(--fg)}
+/* the clear middle: the deep green card, its gold wedge in the corner */
+.px__plan--pro{background:var(--green);color:var(--on-green);box-shadow:0 0 0 1px rgba(205,176,101,.5),0 34px 60px -34px rgba(10,37,29,.6)}
+.px__plan--pro .px__name,.px__plan--pro .px__fig{color:var(--on-green)}
+.px__plan--pro .px__per,.px__plan--pro .px__year{color:var(--on-green-2)}
+.px__plan--pro .px__facts,.px__plan--pro .px__facts li{border-color:rgba(244,246,243,.18)}
+.px__plan--pro .px__facts li{color:var(--on-green)}
+.px__pins{--pins-w:clamp(120px,46%,200px);--pin-sw:.26}
+.px__plan--pro .px__pins path{stroke:var(--gold-pin)}
+.px__notes{display:grid;gap:12px;margin-top:clamp(30px,3.4vw,44px);max-width:44em}
+.px__sum{font:italic 400 clamp(20px,1.8vw,24px)/1.35 var(--serif);font-synthesis:none;color:var(--fg)}
+.px__how{font-size:16.5px;line-height:1.55;color:var(--fg-2)}
+@media (min-width:900px){
+  .px__head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
+  .px__head>*{grid-column:1 / span 8}
+  .px__plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .px__plan--pro{transform:translateY(-14px)}
+}
+
+/* ───────── 10. how to start: the finale on the deep green, under the band ───────── */
+.pi{position:relative;overflow:hidden;padding-block:calc(var(--sec) + var(--band-h)) var(--sec);color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
+.pi__in{position:relative;display:grid;row-gap:clamp(52px,6vw,80px);align-items:center}
+.pi__p{color:var(--on-green-2)}
 .pi__keys{margin-top:clamp(30px,3.2vw,44px)}
-.pi__contact{margin-top:22px;font-size:17px;color:var(--fg-2)}
+.pi__contact{margin-top:22px;font-size:17px;color:var(--on-green-2)}
 .pi__cards{display:grid;justify-items:center;gap:22px;margin:0}
-/* the deep green in front, the olive behind it with its wedges and its mark in sight (.bcard sets its own --card-w,
-   so the stack hands it --cw) */
 .pi__stack{--cw:min(62vw,380px);position:relative;width:calc(var(--cw)*1.3);height:calc(var(--cw)*1.02)}
 .pi__stack .bcard{position:absolute;--card-w:var(--cw)}
 .pi__olive{left:0;top:0;transform:rotate(-5deg)}
 .pi__green{right:0;bottom:0;transform:rotate(2.5deg)}
-/* the caption, as a programme sets one: the serif's italic, small, centred under the picture */
-.pi__cap{max-width:22em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
-@media (min-width:900px){.pi__stack{--cw:min(28vw,400px)}}
+.pi .bcard__face{box-shadow:inset 0 0 0 1px rgba(244,246,243,.16)}
+.pi__cap{color:var(--on-green-2)}
+@media (min-width:900px){
+  .pi__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
+  .pi__copy{grid-column:1 / span 5}
+  .pi__cards{grid-column:7 / -1}
+  .pi__stack{--cw:min(28vw,400px)}
+}
 
 /* the deep green card's front, drawn from the first print file */
 .bcard__front--band{background:#183D3A}

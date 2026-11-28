@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { joinLink, shareOrCopy, copyText } from "./lib/share";
 import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
+import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
 import { pushSupport, subscribePush, unsubscribePush, currentSubscription } from "./lib/push";
 import { canPromptInstall, onInstallPromptChange, promptInstall, isStandalone, platformOf, browserOf, iosMajor, isIpad } from "./lib/install";
 import { supabase } from "./lib/supabase";
@@ -65,6 +66,11 @@ export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual 
        head's label lines up with every other row */
     .nsc-list > .nsc-flush { padding: 0 !important; overflow: hidden; }
     .nsc-list > .nsc-swipe > div:last-child { background: var(--surface, #fff) !important; padding-left: 16px; padding-right: 16px; }
+    /* …and in a group (the bell's day, 28 November): the sliding surface is
+       the group's white and carries the inset, so the red behind it runs
+       to the group's edge and the rule between rows stays the group's */
+    .nsc-group > .nsc-swipe { padding: 0 !important; overflow: hidden; }
+    .nsc-group > .nsc-swipe > div:last-child { background: var(--surface, #fff) !important; padding-left: 16px; padding-right: 16px; }
 `;
 
 import {
@@ -718,17 +724,20 @@ export const clothLip = (c) => MIX(lightsOf(c)[2], inkOf(c), 0.5);
 export const fillOf = (t, hue) => {
   const c = hueOf(t, hue);
   if (darkPage(t)) return { face: c, fg: onHue(c), lip: LIP(c), ring: "transparent", glyph: onHue(c) };
-  /* ONE DEEP KEY A SCREEN (28 November, the evening — the design study and
-     the audit): the one action is the sport's deep lead; every function key
-     beside it is Duolingo's paper key on its own ledge — the white face, the
-     warm ring, the word in the ink and the glyph in the lead — and what calls
-     off is the brick's on the same paper. For an afternoon each function was
-     its own deep colour: a screen of five deep keys (Register and Message in
-     Log's green beside Log, Tip a mustard face, golf's plus four greens) had
-     no one thing to press first. Three hues a screen: the lead, the brick,
-     the greys. */
+  /* ONE DEEP KEY A SCREEN, AND EVERY OTHER KEY FILLED (28 November, the
+     evening). The one action is the sport's deep lead (Log a lesson, Log);
+     every function key beside it is filled with its function's CLOTH tone,
+     the word and the glyph in the hue's own ink, on a ledge of the same hue
+     (the colour study's rule of 23 November: "I do want fulfilled buttons
+     throughout … I want light colors too that also match the same color
+     family"; and today: "it is good to have a bit of colour … not a
+     rainbow"). For an afternoon each function was its own deep colour —
+     five deep keys a screen — and for an hour a white paper key with an ink
+     word, which went back on the founder's own words. The gold's cloth is a
+     brass with a dark word, never a mustard face; what calls off stays the
+     brick's quiet key on the paper. */
   if (hue === HUE.red) { const k = RED_KEY(t); return { face: k.face, fg: k.fg, lip: k.lip, ring: k.ring, glyph: k.fg }; }
-  return { face: TINT(t), fg: t.ink, lip: TINT_LIP(t), ring: KEY_RING(t), glyph: t.accent };
+  return { face: clothOf(c), fg: onCloth(c), lip: clothLip(c), ring: "transparent", glyph: onCloth(c) };
 };
 /* A ROUND KEY, LARES'S WAY (24 November, the founder's call): the round
    keys — a player's file, a lesson's peek, a group's page, the log's
@@ -742,12 +751,12 @@ export const fillOf = (t, hue) => {
 export const roundOf = (t, hue) => {
   const c = hueOf(t, hue);
   if (darkPage(t)) return { face: c, ring: LIP(c), fg: clothOf(c), lip: LIP(c) };
-  /* the paper disc on its ledge, the glyph in the lead and the word under it
-     in the ink (28 November, the evening: the words under a row of round keys
-     were olive, navy, green, brown and red — a rainbow); the brick's for what
-     calls off */
-  const f = fillOf(t, hue);
-  return { face: f.face, ring: f.ring, fg: f.glyph, lip: f.lip, word: f.fg };
+  /* the founder's round key of 24 November, Lares's practice node: the hue's
+     pale in a fine ring of its cloth tone, the glyph and the word in the hue's
+     own ink, on the cloth's ledge; the brick's quiet key for what calls off */
+  if (hue === HUE.red) { const k = RED_KEY(t); return { face: k.face, ring: k.ring, fg: k.fg, lip: k.lip, word: k.fg }; }
+  const [pale, , cloth] = lightsOf(c);
+  return { face: pale, ring: cloth, fg: inkOf(c), lip: MIX(cloth, inkOf(c), 0.22), word: inkOf(c) };
 };
 /* EVERY KEY FILLED: a quiet key (an option, a second button) is the
    sport's own pale on its ledge and a chosen one its cloth tone, where
@@ -4944,7 +4953,7 @@ const TOUR = {
     { title: "Log it", body: "It lands on their phone", target: "wiz-next", state: { stack: ["log"], prefill: TOUR_PREFILL, wizardView: "main" } },
     { title: "Take the register", body: "", target: "quick-attend", state: { stack: ["today"], sheet: "quick" } },
     { title: "Book a lesson", body: "Tap a free slot", target: "agenda-book", state: { stack: ["calendar"] } },
-    { title: "Add a player", body: "They enter your code", target: "settings-invite", state: { stack: ["today", "you"] } },
+    { title: "Add a player", body: "They enter your code", target: "settings-invite", state: { stack: ["today", "you", "you:coaching"] } },
   ],
   player: [
     { title: "Join your coach", body: "Enter their code", target: "nocoach-code", state: { stack: ["nocoach"] } },
@@ -6506,14 +6515,52 @@ const MEDAL_RING = "radial-gradient(circle closest-side, transparent calc(100% -
 /* the card's pieces, for the front door's pages (the Arrival code's card) */
 export { Pinstripes, wedgePath, deepOf };
 
-function Poster({ item, size = 56, radius = 8, sport }) {
+/* THE FEED'S CARD BEFORE ITS CLIP HAS A FRAME (28 November): the clip's
+   poster — the phone's, or the server's, or the lesson's lead file off the
+   phone while its files are still being asked for — over the sport's
+   ground. It was #0B0F10 with a breathing mark, so a feed opened on a slow
+   network was a column of black cards. */
+function FeedGround({ item = null, lessonId = null, sport, mark }) {
+  const lead = useLeadPoster(item ? null : lessonId);
+  const shown = item || lead;
+  const phone = usePosterUrl(isVisual(shown) ? shown.path : null);
+  const src = phone || (item && item.poster) || (item && item.type === "photo" ? item.url : null) || null;
+  const box = useRef(null);
+  const want = item && isVisual(item) && !phone ? `${item.path}|${item.poster || ""}|${item.url || ""}` : "";
+  useEffect(() => (want ? whenNear(box.current, () => ensurePoster(item, lessonId)) : undefined), [want]);
+  return (
+    <div ref={box} className="absolute inset-0" aria-hidden="true" data-feed-ground={src ? (phone ? "phone" : "net") : "none"}>
+      <SportGround sport={sport} mark={mark} />
+      {src && <img src={src} alt="" decoding="async" className="absolute inset-0 w-full h-full"
+                   style={{ objectFit: "cover", animation: phone ? undefined : "fadeIn 260ms ease-out backwards" }} />}
+    </div>
+  );
+}
+
+function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pending = false }) {
   const t = useT();
+  /* THE PICTURE IS THERE AT ONCE (28 November, posters.js): a clip's or a
+     photo's poster is the small JPEG beside it, kept on the phone after its
+     first view — so a second open draws it on its first paint — and a row
+     whose files have not been asked for yet reads its lesson's lead file
+     off the phone. Until a poster arrives the box is the sport's pale with
+     its glyph, never the black of a clip that has not decoded: the <video>
+     a row used to load for its first frame read as a wall of black boxes
+     on a coach's archive, and on an iPhone often stayed one. */
+  const lead = useLeadPoster(given ? null : lessonId);
+  /* a lesson with files not yet asked for is the pale too, never the
+     white box that means nothing was filmed */
+  const item = given || (lead ? { type: lead.type, path: lead.path } : pending ? { type: "pending" } : null);
+  const phone = usePosterUrl(isVisual(item) ? item.path : null);
+  const src = phone || (item && item.poster) || (item && item.type === "photo" ? item.url : null) || null;
   /* the picture arrives rather than pops: it fades in once it has
      loaded — and after a moment regardless, so a browser that never
-     says so still shows it */
-  const [ready, setReady] = useState(false);
-  const url = item && item.url;
-  useEffect(() => { setReady(false); if (!url) return undefined; const tm = setTimeout(() => setReady(true), 900); return () => clearTimeout(tm); }, [url]);
+     says so still shows it; one already on the phone is simply there */
+  const [ready, setReady] = useState(() => !!phone);
+  useEffect(() => { if (!src) { setReady(false); return undefined; } const tm = setTimeout(() => setReady(true), 900); return () => clearTimeout(tm); }, [src]);
+  const box = useRef(null);
+  const want = given && isVisual(given) && !phone ? `${given.path}|${given.poster || ""}|${given.url || ""}` : "";
+  useEffect(() => (want ? whenNear(box.current, () => ensurePoster(given, lessonId)) : undefined), [want]);
   const fade = { objectFit: "cover", opacity: ready ? 1 : 0, transition: "opacity 260ms ease" };
   if (!item) return (
     /* no clip: the same box, the sport's glyph in it, so every row lines up —
@@ -6532,11 +6579,18 @@ function Poster({ item, size = 56, radius = 8, sport }) {
     : item.type === "photo" ? null
     : <Play size={10} color="#fff" fill="#fff" style={{ marginLeft: 1 }} />;
   return (
-    <span className="relative block shrink-0 overflow-hidden" aria-hidden="true"
-          style={{ width: size, height: size, borderRadius: radius, background: flat ? t.wash : "#191D1B" }}>
-      {item.type === "video" && item.url && <video src={`${item.url}#t=0.001`} muted playsInline preload="metadata" onLoadedData={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
-      {item.type === "photo" && item.url && <img src={item.url} alt="" onLoad={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
-      {glyph && (
+    <span ref={box} className="relative block shrink-0 overflow-hidden" aria-hidden="true" data-poster-src={src ? (phone ? "phone" : "net") : "none"}
+          style={{ width: size, height: size, borderRadius: radius, background: flat ? t.wash : paleOf(t.accent) }}>
+      {!flat && !src && (
+        <span className="absolute inset-0 flex items-center justify-center"><SportGlyph sport={sport} size={Math.round(size * 0.42)} color={t.accent} /></span>
+      )}
+      {!flat && src && <img src={src} alt="" decoding="async" loading="lazy" onLoad={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
+      {/* a copy on the phone with nowhere to keep a poster (the harness's own
+          files, a lesson downloaded before posters): its own first frame,
+          decoded here, over the pale */}
+      {!flat && !src && item.type === "video" && !item.path && /^blob:/.test(item.url || "") &&
+        <video src={`${item.url}#t=0.001`} muted playsInline preload="metadata" onLoadedData={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
+      {glyph && (src || flat) && (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="rounded-full flex items-center justify-center" style={{ width: 22, height: 22, background: flat ? t.ink : "rgba(0,0,0,0.45)" }}>{glyph}</span>
         </span>
@@ -6670,6 +6724,7 @@ function DownloadSheetBody({ lesson, onOpen, onUpdate, onShare, onRemove, onCanc
 
 function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first, index = 0, sport, facts, dot = false }) {
   const t = useT();
+  const live = useLive();
   const star = useContext(StarCtx); const isStar = star.has(l.id);
   const asked = useRef(false);
   /* a real account asks for the lesson's files once, when the row
@@ -6707,7 +6762,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
             poster by a ring of the card it sits on, in the gap before the
             words, so nothing of the poster or the words is covered */}
         <span className="relative shrink-0 flex">
-          <Poster item={poster} sport={sport} />
+          <Poster item={poster} sport={sport} lessonId={l.id} pending={live && files > 0} />
           {isStar && (
             <span role="img" aria-label={tr("Starred")} data-star-badge="" className="absolute flex items-center justify-center rounded-full"
                   style={{ top: -6, right: -7, width: 22, height: 22, background: "#FFFFFF", boxShadow: "0 0 0 2px var(--card, #FFFFFF)" }}>
@@ -6793,7 +6848,7 @@ const hushOthers = (el) => {
 };
 const clock = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, "0")}`;
 
-function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAutoMuted, bind, clear = 0 }) {
+function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAutoMuted, bind, clear = 0, sport = "golf", lessonId = null }) {
   const vid = useRef(null), aud = useRef(null);
   const [tk, setTk] = useState(0);
   const [ready, setReady] = useState(false);
@@ -6906,13 +6961,9 @@ function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAuto
   if (item.type === "video") {
     return (
       <>
-        {/* behind, so it can never hide the clip */}
-        <div className="absolute inset-0 flex items-center justify-center"
-             style={{ background: "#0B0F10", zIndex: 0,
-                      opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }}>
-          <span style={{ opacity: 0.45, animation: "markBreathe 3s ease-in-out infinite" }}>
-            <Mark size={24} color={mark} />
-          </span>
+        {/* behind, so it can never hide the clip: its poster, never black */}
+        <div className="absolute inset-0" style={{ zIndex: 0, opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }}>
+          <FeedGround item={item} lessonId={lessonId} sport={sport} mark={mark} />
         </div>
         {/* no autoPlay: the card decides, through `live` */}
         <video ref={vid} data-feed-video="" src={item.url} muted loop playsInline preload="auto"
@@ -6974,8 +7025,9 @@ function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAuto
   if (item.type === "photo") {
     return (
       <>
-        <div className="absolute inset-0" style={{ background: "#0B0F10", zIndex: 0,
-               opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }} />
+        <div className="absolute inset-0" style={{ zIndex: 0, opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }}>
+          <FeedGround item={item} lessonId={lessonId} sport={sport} mark={mark} />
+        </div>
         <img src={item.url} alt="" onLoad={() => setReady(true)} onError={() => setFailed(true)}
              className="absolute inset-0 w-full h-full"
              style={{ objectFit: "cover", zIndex: 1 }} />
@@ -7152,10 +7204,8 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
     <div data-feed-card={index} className="relative"
          style={{ height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always", overflow: "hidden" }}>
 
-      {media === null ? (
-        <div className="absolute inset-0 flex items-center justify-center" style={{ background: "#0B0F10" }} aria-hidden="true">
-          <span style={{ opacity: 0.4, animation: "markBreathe 3s ease-in-out infinite" }}><Mark size={22} color={t.mark} /></span>
-        </div>
+      {media === null || (media === undefined && live && (lesson.media ?? lesson.videos ?? 0) > 0) ? (
+        <FeedGround lessonId={live ? lesson.id : null} sport={sportKeyOf(cfg)} mark={t.mark} />
       ) : items.length === 0 ? (
         /* Nothing was attached. The harness draws its field; a real
            lesson gets a plain ground — CLAUDE.md: no drawn placeholder
@@ -7174,8 +7224,9 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                  style={{ width: "100%", height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always" }}>
               {near || i === 0
                 ? <Evidence item={it} live={active && i === frame} mark={t.mark} muted={!sound} rate={rate} onAutoMuted={() => onSound && onSound(false)}
-                            onProgress={i === frame ? setProg : undefined} bind={i === frame ? api : undefined} clear={clear} />
-                : <div className="absolute inset-0" style={{ background: "#0B0F10" }} aria-hidden="true" />}
+                            onProgress={i === frame ? setProg : undefined} bind={i === frame ? api : undefined} clear={clear}
+                            sport={sportKeyOf(cfg)} lessonId={i === 0 ? lesson.id : null} />
+                : <FeedGround item={it} sport={sportKeyOf(cfg)} mark={t.mark} />}
             </div>
           ))}
         </div>
@@ -12165,14 +12216,18 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
    URLs and caches them for the session. `null` while loading, `[]`
    when nothing is attached. The drawn stand-ins further down are the
    design harness's — a real account never sees them. */
-function useLessonMedia(lessonId, loader, count) {
-  const [items, setItems] = useState(null);
+function useLessonMedia(lessonId, loader, count, known = null) {
+  /* what the lists already hold for it — the phone's copy of a downloaded
+     lesson, or a set signed a moment ago — is on the page at its first
+     paint, never a skeleton while the same thing is asked for again */
+  const seedOf = () => (known && lessonId != null && Array.isArray(known[lessonId]) && known[lessonId].length ? known[lessonId] : null);
+  const [items, setItems] = useState(seedOf);
   const has = !!loader && !!lessonId;
   useEffect(() => {
     if (!has) { setItems(null); return; }
     if (!count) { setItems([]); return; }
     let alive = true;
-    setItems(null);
+    setItems(seedOf());
     loader(lessonId, count).then((m) => { if (alive) setItems(m || []); })
                     .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
@@ -12418,6 +12473,11 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const url = item && item.url;
+  /* the clip's poster stands on the stage at its own shape the moment the
+     page opens — read off the poster's own size — where the stage was a
+     shimmer until the clip's header had come down (posters.js) */
+  const phonePoster = usePosterUrl(item && item.type === "video" ? item.path : null);
+  const stagePoster = phonePoster || (item && item.type === "video" && item.poster) || null;
   useEffect(() => { setPlaying(false); setRatio(null); setFailed(false); }, [url]);
   if (!item) return null;
   if (item.type === "video") {
@@ -12436,7 +12496,9 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
       <>
       <div className="relative flex justify-center" style={{ minHeight: ratio ? 0 : 200 }}>
         {!ratio && <div className="absolute inset-0"><Bone h={200} r={16} /></div>}
-        <video ref={ref} key={`${item.url}#${tries}`} src={item.url} playsInline preload="metadata" controls={playing}
+        {!ratio && stagePoster && <img src={stagePoster} alt="" decoding="async" aria-hidden="true" style={{ display: "none" }}
+                                       onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRatio((r) => r || i.naturalWidth / i.naturalHeight); }} />}
+        <video ref={ref} key={`${item.url}#${tries}`} src={item.url} poster={stagePoster || undefined} data-stage-poster={stagePoster ? (phonePoster ? "phone" : "net") : "none"} playsInline preload="metadata" controls={playing}
                onLoadedMetadata={(e) => { const v = e.currentTarget; setRatio((v.videoWidth || 1) / (v.videoHeight || 1)); }}
                onError={() => setFailed(true)}
                onPlay={() => setPlaying(true)} onEnded={() => setPlaying(false)}
@@ -12763,7 +12825,7 @@ function PlayerLesson({ cfg, conn, lessons, go, push, pop, fresh, saved, toggleS
         videos: (fresh.videos || []).length, note: fresh.note, tip: fresh.nextTip, drills: fresh.nextDrills }
     : base;
   const count = l && !fresh ? (l.media ?? l.videos ?? 0) : 0;
-  const media = useLessonMedia(live && !fresh && l ? l.id : null, mediaFor, count);
+  const media = useLessonMedia(live && !fresh && l ? l.id : null, mediaFor, count, knownMedia);
   /* a real account plays what was attached; the harness draws its clips */
   const items = live ? (media || []) : (l ? cfg.angles.slice(0, typeof l.videos === "number" ? l.videos : (l.videos || []).length || 0).map((angle) => ({ type: "sim", angle })) : []);
   const t = useT();
@@ -14173,7 +14235,7 @@ const compareable = (lesson, items, lessons, known) => {
 
 function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live, mediaFor, onDuplicate, onDownload, drills, tips, attendance, onEdit, onDelete, onRemoveMedia, banner, compareLessons, knownMedia, replies, onReply }) {
   const count = lesson.media ?? lesson.videos ?? 0;
-  const media = useLessonMedia(live ? lesson.id : null, mediaFor, count);
+  const media = useLessonMedia(live ? lesson.id : null, mediaFor, count, knownMedia);
   const items = live ? (media || []) : cfg.angles.slice(0, lesson.videos || 1).map((angle) => ({ type: "sim", angle }));
   const canCompare = live && compareable(lesson, items, compareLessons, knownMedia);
   return (
@@ -14805,7 +14867,7 @@ function RecentCard({ l, sport, wide, poster, need, onOpen }) {
       {/* the poster is the row's, drawn at the card's width */}
       <span className="block relative w-full [&>span]:!w-full [&>span]:!h-full [&>span]:!rounded-none [&>span]:!shadow-none [&>span[data-poster-blank]]:!bg-transparent"
             style={{ aspectRatio: wide ? "16 / 9" : "4 / 3", background: "#F3EEE3" }}>
-        <Poster item={poster} sport={sport} size={wide ? 96 : 72} radius={0} />
+        <Poster item={poster} sport={sport} size={wide ? 96 : 72} radius={0} lessonId={l.id} pending={(l.media ?? l.videos ?? 0) > 0} />
       </span>
       <span className="block" style={{ padding: "10px 12px 12px" }}>
         <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{l.focus || tr("Lesson")}</span>
@@ -19381,7 +19443,7 @@ function ClipCard({ lessonId, live, mine }) {
             className="mt-2 flex items-center gap-2.5 active:opacity-60"
             style={{ minHeight: pill ? 34 : 48, padding: pill ? "0 12px 0 10px" : "4px 12px 4px 4px", borderRadius: pill ? R.pill : 10,
                      background: mine ? "rgba(255,255,255,0.14)" : t.wash, ...TYPE.caption, fontWeight: 600, color: mine ? "#fff" : t.ink }}>
-      {pill ? <VideoIcon size={14} color={mine ? "#fff" : t.ink} strokeWidth={2} /> : <Poster item={poster} size={40} radius={7} sport={live.sport} />}
+      {pill ? <VideoIcon size={14} color={mine ? "#fff" : t.ink} strokeWidth={2} /> : <Poster item={poster} size={40} radius={7} sport={live.sport} lessonId={lessonId} pending />}
       {tr("Open the clip")}<ChevronRight size={13} color={mine ? "#fff" : t.ink} />
     </button>
   );
@@ -19826,126 +19888,138 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
   );
 }
 
-/* EVERY SETTING, AS ROWS — the one list Settings draws and the header's
-   search finds (its Go to group reads it through goToRows), so a row is
-   written once and a row Settings does not offer this person (Add to
-   Home Screen once installed, Away for anyone but a coach) is offered by
-   neither. A row is { label, sub, value, onTap, right, pick, tour, keys,
-   danger } — `keys` are words someone might type for it that are not in
-   its label; `pick` is a setting with a few named values ({ id, value,
-   options, onPick }), which SettingRow draws as the second shape. No row
-   carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, L = STRINGS.en }) {
+/* EVERY SETTING, AS ROWS, FILED UNDER A FEW PAGES (28 November) — the one
+   list Settings draws and the header's search finds (its Go to group
+   reads it through goToRows), so a row is written once and a row
+   Settings does not offer this person (Add to Home Screen once
+   installed, Away for anyone but a coach) is offered by neither. The
+   founder, 28 November: "simplify the settings a bit and use more common
+   settings jargon … take reference from the Apple iOS settings where
+   everything is like filtered … so that you don't just have everything
+   thrown at you at once". So each group is a CATEGORY in the words a
+   phone's own settings use — the person's own (Coaching, or Lessons),
+   General, Notifications, Storage, Account & Privacy, Help & About — a
+   row on Settings' first page that opens a page of its own
+   (`you:<id>`), its rows in `sections`, a box each with no heading, as
+   iOS splits a page; `rows` is them all, for the search. A category with
+   nothing in it for this person is not there. Notifications opens the
+   Notifications screen itself (`opens`), which draws its other rows (the
+   drills' Reminder) under its own. The group with no title is Sign out,
+   at the foot of the first page. A row is { label, sub, value, onTap,
+   right, pick, tour, keys, danger } — `keys` are words someone might
+   type for it that are not in its label; `pick` is a setting with a few
+   named values ({ id, value, options, onPick }), which SettingRow draws
+   as the second shape. No row carries a glyph. */
+function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
+  const coach = role === "coach";
+  const calendarRow = live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] };
   return [
-    role === "coach" ? { title: tr("Coaching"), tour: "settings-coaching", rows: [
-      { label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
-        pick: { id: "defaultView", value: defaultView || "list", options: [{ id: "list", label: tr("List") }, { id: "feed", label: tr("Feed") }], onPick: (v) => onDefaultView && onDefaultView(v) } },
-      reminderOn && { label: tr("Reminder"), tour: "settings-reminder", keys: ["remind", "drills", "time", "morning", "alarm", "notification", "daily", "hour"],
-        pick: { id: "reminder", value: reminderTime || "08:00", options: reminderOpts, onPick: (v) => onReminderTime && onReminderTime(v) } },
-      { label: tr("Reviews"), tour: "settings-reviews", onTap: () => push("reviews"), keys: ["rating", "stars"] },
-      !live && { label: tr("Paperwork"), tour: "settings-credentials", onTap: () => push("credentials") },
-      !live && { label: tr("Requests"), tour: "settings-requests", onTap: () => push("requests") },
-      demo && { label: tr("Subscription"), sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
-      { label: tr("Hours"), tour: "settings-availability", onTap: () => push("availability"), keys: ["availability", "times", "slots", "week", "when"] },
-      role === "coach" && { label: tr("Away"), sub: awaySub || "", tour: "settings-away", onTap: () => push("away"), keys: ["holiday", "holidays", "vacation", "off", "closed", "break", "leave", "days away", "tournament"] },
-      !live && { label: tr("Roster & groups"), tour: "settings-roster", onTap: () => push("roster") },
-      live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "hours", "availability", "times", "drills", "tips"] },
-      live && (hasCoach
-        ? { label: tr("Lessons you've taken"), sub: coachOfMine || "", onTap: () => push("myLessons") }
-        : { label: tr("Lessons as a player"), onTap: () => push("takeLessons") }),
-      { label: tr("Shortcuts"), tour: "settings-shortcuts", onTap: () => push("layout"), keys: ["home", "board", "plus", "customise", "edit", "layout", "tiles"] },
+    /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
+    coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
+      [{ label: tr("Hours"), tour: "settings-availability", onTap: () => push("availability"), keys: ["availability", "times", "slots", "week", "when"] },
+       { label: tr("Away"), sub: awaySub || "", tour: "settings-away", onTap: () => push("away"), keys: ["holiday", "holidays", "vacation", "off", "closed", "break", "leave", "days away", "tournament"] },
+       calendarRow],
       /* the library's count is its value, as a player's Drills row carries
          theirs — and in the search it tells the library from the plus's
          Drills, which sets drills for a player */
-      { label: tr("Drills"), sub: many(libraryCount, tr("drill"), tr("drills")), tour: "settings-library", onTap: () => push("library"), keys: ["library"] },
-      /* the coach's tips beside their drills, the same kind of library — they
-         could be changed only on Setup's third screen (24 November) */
-      live && { label: tr("Tips"), sub: many(tipCount, tr("tip"), tr("tips")), tour: "settings-tips", onTap: () => push("tipLibrary"), keys: ["tip", "prompts", "say", "advice", "lines", "library"] },
-      { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: ["export", "pdf", "file", "save"] },
-      /* the import (docs/import/SPEC.md): there only once it can be used */
-      importRow,
-      live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
-      live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] },
-      !live && { label: tr("Branding"), tour: "settings-branding", onTap: () => push("branding") },
-      { label: tr("Invite code"), value: inviteCode || "——————", tour: "settings-invite", onTap: () => sheet("invite"), keys: ["code", "share", "link"] },
-      prefs && { label: tr("Register"), keys: ["register", "attendance", "roll"],
-        pick: { id: "attendance", value: prefs.attendance || "all", options: [{ id: "all", label: tr("Every lesson") }, { id: "private", label: tr("Private") }, { id: "group", label: tr("Group") }, { id: "off", label: tr("Never") }], onPick: (v) => setPref("attendance", v) } },
-      prefs && { label: tr("Review prompt"), right: T(prefs.askForReview !== false, (v) => setPref("askForReview", v)), keys: ["rating", "stars", "review"] },
-    ] } : { title: tr("Playing"), tour: "settings-playing", rows: [
-      { label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
-        pick: { id: "defaultView", value: defaultView || "feed", options: [{ id: "list", label: tr("List") }, { id: "feed", label: tr("Feed") }], onPick: (v) => onDefaultView && onDefaultView(v) } },
-      reminderOn && { label: tr("Reminder"), tour: "settings-reminder", keys: ["remind", "drills", "time", "morning", "alarm", "notification", "daily", "hour"],
-        pick: { id: "reminder", value: reminderTime || "08:00", options: reminderOpts, onPick: (v) => onReminderTime && onReminderTime(v) } },
-      { label: tr("Drills"), sub: many(drillCount, tr("drill"), tr("drills")), tour: "settings-drills", onTap: () => push("drillsAll"), keys: ["library", "practice", "past", "history", "all", "set"] },
-      (!live || hasDependants) && { label: tr("This month"), tour: "settings-digest", onTap: () => push("digest"), keys: ["progress", "summary"] },
-      { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
-        onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
+      [{ label: tr("Drills"), sub: many(libraryCount, tr("drill"), tr("drills")), tour: "settings-library", onTap: () => push("library"), keys: ["library"] },
+       /* the coach's tips beside their drills, the same kind of library — they
+          could be changed only on Setup's third screen (24 November) */
+       live && { label: tr("Tips"), sub: many(tipCount, tr("tip"), tr("tips")), tour: "settings-tips", onTap: () => push("tipLibrary"), keys: ["tip", "prompts", "say", "advice", "lines", "library"] }],
+      [{ label: tr("Invite code"), value: inviteCode || "——————", tour: "settings-invite", onTap: () => sheet("invite"), keys: ["code", "share", "link"] },
+       prefs && { label: tr("Register"), tour: "settings-register", keys: ["register", "attendance", "roll"],
+         pick: { id: "attendance", value: prefs.attendance || "all", options: [{ id: "all", label: tr("Every lesson") }, { id: "private", label: tr("Private") }, { id: "group", label: tr("Group") }, { id: "off", label: tr("Never") }], onPick: (v) => setPref("attendance", v) } },
+       /* the log's own word for what this switches (28 November): it offers
+          Ask for a rating on a player's first lesson — "Review prompt" was
+          the app's word for it, not anybody's */
+       prefs && { label: tr("Ask for a rating"), tour: "settings-review-prompt", right: T(prefs.askForReview !== false, (v) => setPref("askForReview", v)), keys: ["rating", "stars", "review", "review prompt", "first lesson"] },
+       { label: tr("Reviews"), tour: "settings-reviews", onTap: () => push("reviews"), keys: ["rating", "stars"] }],
+      [!live && { label: tr("Roster & groups"), tour: "settings-roster", onTap: () => push("roster") },
+       !live && { label: tr("Requests"), tour: "settings-requests", onTap: () => push("requests") },
+       !live && { label: tr("Paperwork"), tour: "settings-credentials", onTap: () => push("credentials") },
+       !live && { label: tr("Branding"), tour: "settings-branding", onTap: () => push("branding") }],
+      [live && (hasCoach
+        ? { label: tr("Lessons you've taken"), tour: "settings-lessons-you-ve-taken", sub: coachOfMine || "", onTap: () => push("myLessons") }
+        : { label: tr("Lessons as a player"), tour: "settings-lessons-as-a-player", onTap: () => push("takeLessons") })],
+      [live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "set up again", "hours", "availability", "times", "drills", "tips"] },
+       /* the import (docs/import/SPEC.md): there only once it can be used */
+       importRow],
+    ] } : { id: "lessons", title: tr("Lessons"), tour: "settings-lessons", sections: [
       /* the coach's profile is where a review is left, so the search finds it by "review" too */
-      live ? { label: tr("Your coach"), sub: hasCoach ? (conn?.coach || "") : null, tour: "settings-family", onTap: () => hasCoach ? push("coachProfile") : sheet("family"),
-               keys: hasCoach ? ["join", "code", "review", "rating", "rate", "stars", "profile"] : ["join", "code"] }
-           : { label: tr("Coaches & profiles"), tour: "settings-family", onTap: () => sheet("family") },
-      { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: ["export", "file", "save"] },
-      importRow,
-      live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
-      live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] },
-      !live && { label: tr("Subscription"), sub: tr("Free — your coach's plan covers you") },
+      [live ? { label: tr("Your coach"), sub: hasCoach ? (conn?.coach || "") : null, tour: "settings-family", onTap: () => hasCoach ? push("coachProfile") : sheet("family"),
+                keys: hasCoach ? ["join", "code", "review", "rating", "rate", "stars", "profile"] : ["join", "code"] }
+            : { label: tr("Coaches & profiles"), tour: "settings-family", onTap: () => sheet("family") },
+       { label: tr("Drills"), sub: many(drillCount, tr("drill"), tr("drills")), tour: "settings-drills", onTap: () => push("drillsAll"), keys: ["library", "practice", "past", "history", "all", "set"] },
+       (!live || hasDependants) && { label: tr("This month"), tour: "settings-digest", onTap: () => push("digest"), keys: ["progress", "summary"] },
+       { label: tr("Attendance"), tour: "settings-attendance", onTap: () => push("attendance"), keys: ["record", "register"] }],
+      [calendarRow, importRow],
     ] },
-    { title: tr("App"), tour: "settings-appearance", rows: [
-      live && (startOptions || []).length > 1 && { label: tr("Opens on"), keys: ["start", "home", "first screen"],
-        /* SETTINGS ROWS CARRY NO GLYPH. Two of forty did — a tick on
-           Take attendance and a house on Opens on — which is the sort
-           of thing you only notice as a wobble in a straight line.
-           (Every row carried one on a coloured tile from 21 to 23
-           November; the founder found it tacky and they are gone.) */
-        pick: { id: "startOn", value: startOn || "auto", options: startOptions, onPick: setStartOn } },
-      { label: L.sound, right: T(soundState, setSoundState, (v) => { setSoundOn(v); if (v) chime(); }), keys: ["tones", "audio", "mute"] },
-      { label: L.haptics, right: T(hapticsOn, setHapticsOn, setHapticsEnabled), keys: ["vibrate", "vibration", "feedback", "tap"] },
-      { label: tr("Reduce motion"), right: T(reduceMotion, setReduceMotion), keys: ["animation", "animations"] },
-      live && { label: tr("Notifications"), tour: "settings-notifications", onTap: () => push("notifications"), keys: ["push", "alerts", "quiet", "phone"] },
-      live && { label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] },
-    ] },
-    live ? null : { title: tr("Account"), tour: "settings-account", rows: [
-      { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto() },
-      multiSport && { label: tr("Main sport"), sub: mainLabel, onTap: () => onMainSport && onMainSport() },
-      { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details") },
-      { label: tr("Notifications"), tour: "settings-notifications", onTap: () => push("notifications") },
-      role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
-      { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") },
-      { label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data") },
-    ] },
-    { title: tr("Support"), tour: "settings-support", rows: [
-      /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
-      { label: tr("About Nosca"), tour: "settings-about", onTap: openAbout, keys: ["about", "website", "site", "story", "company", "who", "partners", "name", "nosca"] },
-      { label: tr("Walkthrough"), tour: "settings-tour", onTap: () => onTour && onTour(), keys: ["tour", "guide", "how", "screens"] },
+    { id: "general", title: tr("General"), tour: "settings-general", sections: [
+      [{ label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
+         pick: { id: "defaultView", value: defaultView || (coach ? "list" : "feed"), options: [{ id: "list", label: tr("List") }, { id: "feed", label: tr("Feed") }], onPick: (v) => onDefaultView && onDefaultView(v) } },
+       live && (startOptions || []).length > 1 && { label: tr("Opens on"), tour: "settings-opens-on", keys: ["start", "home", "first screen"],
+         pick: { id: "startOn", value: startOn || "auto", options: startOptions, onPick: setStartOn } },
+       coach && { label: tr("Shortcuts"), tour: "settings-shortcuts", onTap: () => push("layout"), keys: ["home", "board", "plus", "customise", "edit", "layout", "tiles"] }],
+      [{ label: L.sound, tour: "settings-sound", right: T(soundState, setSoundState, (v) => { setSoundOn(v); if (v) chime(); }), keys: ["tones", "audio", "mute"] },
+       { label: L.haptics, tour: "settings-haptics", right: T(hapticsOn, setHapticsOn, setHapticsEnabled), keys: ["vibrate", "vibration", "feedback", "tap"] },
+       { label: tr("Reduce motion"), tour: "settings-reduce-motion", right: T(reduceMotion, setReduceMotion), keys: ["animation", "animations", "accessibility"] }],
       /* the way onto the phone for anyone still in a browser tab; the
-         business card's second code opens the same guide at /install */
-      !isStandalone() && { label: tr("Add to Home Screen"), tour: "settings-install", onTap: () => push("install"), keys: ["install", "home screen", "homescreen", "phone", "app", "icon", "add", "download", "dock"] },
-      role !== "coach" && { label: tr("Attendance"), tour: "settings-attendance", onTap: () => push("attendance"), keys: ["record", "register"] },
-      /* one row, straight to the mail app: a screen of two rows that
-         each opened it was three taps for one thing */
-      (!live || SUPPORT_EMAIL) && { label: tr("Contact us"), sub: live ? SUPPORT_EMAIL : null, tour: "settings-contact", keys: ["email", "support", "help", "problem", "faq"],
-        onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${BRAND}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; } },
-      { label: tr("Terms"), tour: "settings-terms", onTap: () => push("legal:terms") },
-      { label: tr("Privacy"), tour: "settings-privacy", onTap: () => push("legal:privacy") },
-      { label: tr("Licences"), tour: "settings-licences", onTap: () => push("legal:licences") },
+         business card's code opens the same guide at /install */
+      [!isStandalone() && { label: tr("Add to Home Screen"), tour: "settings-install", onTap: () => push("install"), keys: ["install", "home screen", "homescreen", "phone", "app", "icon", "add", "download", "dock"] }],
+    ] },
+    { id: "notifications", title: tr("Notifications"), tour: "settings-notifications", opens: () => push("notifications"), sections: [
+      [{ label: tr("Notifications"), tour: "settings-notifications", onTap: () => push("notifications"), keys: ["push", "alerts", "quiet", "phone"] },
+       reminderOn && { label: tr("Reminder"), tour: "settings-reminder", keys: ["remind", "drills", "time", "morning", "alarm", "notification", "daily", "hour"],
+         pick: { id: "reminder", value: reminderTime || "08:00", options: reminderOpts, onPick: (v) => onReminderTime && onReminderTime(v) } }],
+    ] },
+    { id: "storage", title: tr("Storage"), tour: "settings-storage", sections: [
+      [live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
+       { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] }],
+    ] },
+    { id: "account", title: tr("Account & Privacy"), tour: "settings-account", sections: [
+      /* the sign-in, as the profile's own card carries it — Settings is where
+         a phone's owner looks for a password */
+      [live && email && { label: tr("Email"), value: email, tour: "settings-email", keys: ["address", "sign in", "login"] },
+       live && onPassword && { label: tr("Change password"), tour: "settings-password", onTap: onPassword, keys: ["password", "security", "sign in", "login"] }],
+      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto() },
+       !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
+       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details") },
+       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
+       !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
+      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
+         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
+       demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
+       !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
+      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
+      [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
+    ] },
+    { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
+      /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
+      [{ label: tr("About Nosca"), tour: "settings-about", onTap: openAbout, keys: ["about", "website", "site", "story", "company", "who", "partners", "name", "nosca"] },
+       { label: tr("Walkthrough"), tour: "settings-tour", onTap: () => onTour && onTour(), keys: ["tour", "guide", "how", "screens"] },
+       /* one row, straight to the mail app: a screen of two rows that
+          each opened it was three taps for one thing */
+       (!live || SUPPORT_EMAIL) && { label: tr("Contact us"), sub: live ? SUPPORT_EMAIL : null, tour: "settings-contact", keys: ["email", "support", "help", "problem", "faq"],
+         onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${BRAND}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; } }],
       /* which build this phone is running: a home-screen app can carry
-         yesterday's bundle until it is fully relaunched */
-      BUILT_AT && { label: tr("Version"), tour: "settings-version", value: buildLabel(),
-        keys: ["build", "update", "release", "deploy"] },
-      /* and the way to the newest one by hand: the same check the app
-         runs on every return to the front, forced, and it says when
-         there is nothing newer — a phone that was not sure whether a
-         fix had landed had no way to ask */
-      BUILT_AT && onSync && { label: tr("Sync"), tour: "settings-sync", onTap: () => onSync(), keys: ["update", "refresh", "latest", "reload", "newest", "version", "build"] },
+         yesterday's bundle until it is fully relaunched — and the way to
+         the newest one by hand: the same check the app runs on every
+         return to the front, forced, and it says when there is nothing
+         newer */
+      [BUILT_AT && { label: tr("Version"), tour: "settings-version", value: buildLabel(), keys: ["build", "update", "release", "deploy"] },
+       BUILT_AT && onSync && { label: tr("Sync"), tour: "settings-sync", onTap: () => onSync(), keys: ["update", "refresh", "latest", "reload", "newest", "version", "build", "check for updates"] }],
+      [{ label: tr("Terms"), tour: "settings-terms", onTap: () => push("legal:terms"), keys: ["legal", "conditions"] },
+       { label: tr("Privacy"), tour: "settings-privacy", onTap: () => push("legal:privacy"), keys: ["legal", "policy"] },
+       { label: tr("Licences"), tour: "settings-licences", onTap: () => push("legal:licences"), keys: ["legal", "licenses", "open source"] }],
     ] },
-    { title: null, rows: [
+    { id: "end", title: null, sections: [[
       { label: tr("Sign out"), tour: "settings-signout", onTap: restart, keys: ["log out", "logout"] },
-      !live && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => sheet("delete") },
-    ] },
-  ].filter(Boolean).map((g) => ({ ...g, rows: g.rows.filter(Boolean) }));
+    ]] },
+  ].map((g) => { const sections = g.sections.map((s) => s.filter(Boolean)).filter((s) => s.length); return { ...g, sections, rows: sections.flat() }; })
+   .filter((g) => g.rows.length);
 }
 /* FIND IT, WHATEVER THE ACCENTS. The one matcher Settings' own search and
    the header's search share: the whole term anywhere in a row's label,
@@ -20026,22 +20100,53 @@ function SettingRow({ r, last, tour, attrs, open, setOpen }) {
 }
 
 function Settings(props) {
-  const { role, cfg, conn, myName, live, avatar, pop, push } = props;
+  const { role, cfg, conn, myName, live, avatar, pop, push, page = null } = props;
   const t = useT(); const L = useL();
   const [q, setQ] = useKept("q", "");
   /* the one pick unfolded (SettingRow's second shape) */
   const [openPick, setOpenPick] = useKept("pick", null);
   const sub = role === "coach" ? (props.brandName ? `${cfg.label} coach · ${props.brandName}` : `${cfg.label} coach`) : (conn?.coach ? `${cfg.label} · ${conn.coach}` : cfg.label);
 
-  /* Every setting is a row in a group (settingsGroups), so the list can
-     be searched, the header's search finds the same rows, and nothing
-     here is drawn twice. */
+  /* Every setting is a row in a category (settingsGroups), so the whole
+     of it can be searched from the first page, the header's search finds
+     the same rows, and nothing here is drawn twice. */
   const groups = settingsGroups({ ...props, L });
+  /* a section of rows is one box, as Settings' groups have always been */
+  const box = (rows, key) => (
+    <div key={key} className="px-6 mb-7"><div className="nsc-group" data-group="">
+      {rows.map((r, i) => (
+        <SettingRow key={r.label} r={r} last={i === rows.length - 1} open={openPick} setOpen={setOpenPick} />
+      ))}
+    </div></div>
+  );
 
-  /* find it rather than scroll for it: label, value and the row's own
-     keywords all match (settingFinds, the search's matcher too) */
+  /* A CATEGORY'S OWN PAGE (`you:<id>`, 28 November): its name, then its
+     rows a box a section, with no heading over them — iOS's General, not
+     a form. Back is Settings' first page, scrolled and unfolded as it was
+     (useKept, SCREEN_MEMORY). */
+  if (page) {
+    const cat = groups.find((g) => g.id === page && g.title);
+    return (
+      <SwipeBack onBack={pop}>
+        <Screen title={cat ? cat.title : tr("Settings")} onBack={pop}>
+          <div data-settings-page={page}>
+            {cat ? cat.sections.map((s, si) => box(s, `${cat.id}-${si}`)) : <EmptyLine className="px-6">{tr("Nothing here")}</EmptyLine>}
+          </div>
+          <div style={{ height: 24 }} />
+        </Screen>
+      </SwipeBack>
+    );
+  }
+
+  /* find it rather than look for it: label, value and the row's own
+     keywords all match (settingFinds, the search's matcher too), on every
+     page at once, and a hit is the row itself — a tap opens it, flips it
+     or unfolds it there */
   const needle = q.trim();
-  const shown = groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
+  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
+  /* the first page: a row a category, then Sign out on its own */
+  const cats = groups.filter((g) => g.title);
+  const end = groups.find((g) => !g.title);
 
   return (
     <SwipeBack onBack={pop}>
@@ -20078,19 +20183,29 @@ function Settings(props) {
           <EmptyLine className="px-6">{tr("Nothing called")} “{q}”</EmptyLine>
         )}
 
-        {shown.map((g, gi) => (
-          <React.Fragment key={g.title || "end"}>
-            {/* a group's name is a heading in the titles' serif (28 November):
-                Coaching, Account, Support read as the page's sections, where
-                they were the small grey label a field carries */}
+        {needle ? shown.map((g) => (
+          <React.Fragment key={g.id}>
+            {/* a hit sits under its category's name, a heading in the titles'
+                serif (28 November), so "Reminder" reads as Notifications' */}
             {g.title && <h2 className="px-6 mb-2.5" data-group-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink }}>{g.title}</h2>}
-            <div className="px-6 mb-7" data-tour={g.tour}><div className="nsc-group" data-group="">
-              {g.rows.map((r, i) => (
-                <SettingRow key={r.label} r={r} last={i === g.rows.length - 1} open={openPick} setOpen={setOpenPick} />
+            {box(g.rows, g.id)}
+          </React.Fragment>
+        )) : (
+          <>
+            {/* THE CATEGORIES, A ROW EACH (28 November): the founder found
+                every setting on one page "everything thrown at you at once".
+                A row is its category's word and a chevron, as iOS's are;
+                `data-holds` names the rows on its page, so a suite opens the
+                page a row lives on without knowing the filing */}
+            <div className="px-6 mb-7"><div className="nsc-group" data-group="">
+              {cats.map((g, i) => (
+                <SettingRow key={g.id} r={{ label: g.title, tour: g.tour, onTap: () => (g.opens ? g.opens() : push(`you:${g.id}`)) }}
+                            attrs={{ "data-category": g.id, "data-holds": g.rows.map((r) => r.tour).filter(Boolean).join(" ") }} last={i === cats.length - 1} />
               ))}
             </div></div>
-          </React.Fragment>
-        ))}
+            {end && box(end.rows, "end")}
+          </>
+        )}
 
         {/* the version, at the very foot, and not under a search result */}
         {/* the build lives on the Version row above — one place */}
@@ -20148,8 +20263,19 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
     </SwipeBack>
   );
 }
-function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, userId, say }) {
-  const t = useT(); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
+function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, userId, say, more = [] }) {
+  const t = useT();
+  /* the category's other rows, as Settings draws them (the Reminder unfolds
+     in place) — under Drills, the reminder being the drills' due today */
+  const [openPick, setOpenPick] = useKept("pick", null);
+  const moreBox = more.length > 0 && (
+    <>
+      <Eyebrow>{tr("Drills")}</Eyebrow>
+      <div className="px-6 mb-6"><div className="nsc-group" data-group="">
+        {more.map((r, i) => <SettingRow key={r.label} r={r} last={i === more.length - 1} open={openPick} setOpen={setOpenPick} />)}
+      </div></div>
+    </>
+  ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
   /* A real account: the in-app list always works; the switch here is
      for the phone hearing about things while Nosca is closed. What the
      switch can say depends on the browser, and it says exactly that. */
@@ -20209,6 +20335,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         <p className="px-8 mb-6" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.6, color: t.faint }}>
           {tr("Alerts inside Nosca always show everything.")}
         </p>
+        {moreBox}
       </Screen>
     </SwipeBack>
   );
@@ -20245,6 +20372,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         <Eyebrow>{tr("Quiet hours")}</Eyebrow>
         <div className="px-6 pb-2"><Card><Row label={tr("Hold alerts overnight")} sub="10:00 pm to 7:00 am" last right={<Toggle on={quiet} onChange={setQuiet} />} /></Card>
 </div>
+        {moreBox && <div className="mt-6">{moreBox}</div>}
       </Screen>
     </SwipeBack>
   );
@@ -21062,7 +21190,8 @@ function PushPrompt({ userId, say }) {
     else { say && say((r && r.reason) || tr("Couldn't turn that on")); }
   };
   return (
-    <div className="nsc-list mb-5"><div className="flex items-center gap-3" data-tour="push-prompt"
+    /* on Settings' white group, as the bell's days are (it was a pale card of its own) */
+    <div className="nsc-group" data-group="" style={{ marginBottom: SPACE.block }}><div className="flex items-center gap-3" data-tour="push-prompt"
          style={{ minHeight: 56 }}>
       <span className="flex-1 min-w-0" style={{ ...TYPE.small, color: t.ink }}>
         {state === "ios" ? tr("Add to Home Screen for notifications") : tr("Phone notifications")}
@@ -21084,15 +21213,36 @@ function PushPrompt({ userId, say }) {
    happened. The first is a short section of rows carrying their own
    Accept and Decline, because a notification you have to navigate away
    from in order to answer is a to-do list wearing an inbox's clothes.
-   The second is the notifications table: Today, then Earlier, newest
-   first, a tap opens the thing and a swipe clears it.
+   The second is the notifications table, newest first: a tap opens the
+   thing it is about and a swipe clears it.
 
    There were two complete implementations in here — one for a real
    account and a second, drawn differently, for the harness, with
    coloured discs and count pills of the kind that were taken out of
    every other screen. A screen that looks like two screens depending on
    who is looking at it cannot be designed, so the harness now hands in
-   the same shape the database does and there is one list. */
+   the same shape the database does and there is one list.
+
+   A LIST THAT CAN RUN TO HUNDREDS (28 November). The founder, of the
+   bell: "the notifications place is still very messy and things don't
+   all fit on one line", and then, of the card a notice had become, "a
+   little bit over the top … imagine someone has hundreds of
+   notifications, they don't want it this format". Every notice was a
+   pale card of its own on a ledge, the title wrapping round a time
+   column on its right, and a request's "Tue 1 Dec" sat over its "9:00
+   am" beside Accept · Decline. Now a day is ONE white card (Settings'
+   own group) under its day — Today, Yesterday, then the date — and a
+   notice is a compact row on the card's rule: the face with the kind on
+   its corner, the title whole across the row's full width, and under it
+   the detail, each fact kept whole and broken only at its dot, with the
+   time at the right. Requests stay on top in a card of their own: the
+   name, the day and the time of a lesson asked for on one line, the
+   player's note, and Accept · Decline beside the name only where the
+   name fits whole beside them — a line of their own under the request
+   where it does not. Thirty are drawn, the newest; Show earlier draws
+   thirty more, so three hundred are never laid out at once. The
+   catch-up draws the same rows (CatchUpBody). notifications.cjs (f),
+   person-row.cjs (q). */
 /* WHAT KIND, IN THE SPORT'S CLUB COLOURS: the badge on a face and the
    disc where nobody is named carry the kind's glyph on its role's colour
    — a message or a lesson the lead, a request and its answer the people's
@@ -21103,10 +21253,169 @@ function PushPrompt({ userId, say }) {
 const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, accepted: HUE.teal, declined: HUE.teal, family: HUE.teal,
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
                     drill: HUE.purple, practice: HUE.purple, clip: HUE.blue };
+/* the face of a row of the bell, and how many rows are drawn at a time */
+const BELL_FACE = 40, BELL_SHOWN = 30;
+/* the day a notice landed, as the bell heads it: Today, Yesterday, then
+   the date (with the year only when it is not this one); a notice with
+   no time on it (the harness's) sits under no head */
+const bellDay = (n, now) => {
+  const d = n && n.createdAt ? new Date(n.createdAt) : null;
+  if (!d || Number.isNaN(d.getTime())) return { key: "-", label: null };
+  const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  return { key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+           label: same(d, now) ? tr("Today") : same(d, y) ? tr("Yesterday") : fmtDayYear(d, now.getFullYear()) };
+};
+/* the time it landed, on the clock: the day is the card's head, so a row
+   under Yesterday reads "6:40 pm", never "Yesterday" again */
+const bellClock = (n) => {
+  const d = n && n.createdAt ? new Date(n.createdAt) : null;
+  return d && !Number.isNaN(d.getTime()) ? fmtTime(d.getHours() * 60 + d.getMinutes()) : (n && n.when) || "";
+};
+/* WHOSE IS IT. Almost everything here happened because of a person, and a
+   face is read before any word beside it; the badge on its corner says
+   which kind of thing it was without the line spelling it out. A bare
+   glyph stands in only where nobody is named — a competition, a weather
+   call-off — and then it is the disc itself, with no badge (that would
+   be the same fact twice). */
+function BellFace({ n, face }) {
+  const t = useT();
+  const K = NOTIF_ICON[n.kind] || Bell;
+  const hue = hueOf(t, KIND_ROLE[n.kind] || HUE.slate);
+  return (
+    <span className="relative shrink-0" style={{ width: BELL_FACE, height: BELL_FACE }}>
+      {face
+        ? <Avatar name={face.name} size={BELL_FACE} src={face.src} />
+        : <span className="flex items-center justify-center"
+                style={{ width: BELL_FACE, height: BELL_FACE, borderRadius: BELL_FACE / 2, background: clothOf(hue) }}>
+            {/* a disc that stands where a face would is a face's: the kind's light colour, its glyph the hue's ink */}
+            <K size={18} color={onCloth(hue)} strokeWidth={2} />
+          </span>}
+      {face && (
+        <span className="absolute flex items-center justify-center"
+              style={{ right: -3, bottom: -3, width: 17, height: 17, borderRadius: 9, background: hue, boxShadow: `0 0 0 2px ${t.surface}` }}>
+          <K size={9.5} color={onHue(hue)} strokeWidth={2.4} />
+        </span>
+      )}
+    </span>
+  );
+}
+/* ONE NOTICE. The title is the fact and reads whole across the row; the
+   detail under it keeps each fact whole (it breaks only at its dot, which
+   rides at the head of the next line), and the time sits at the right of
+   that line, or of a line of its own where the detail fills it. Unread is
+   the bold title and the sport's dot by the time — the one unread signal
+   here, as Chat's is. */
+function BellRow({ n, face, onOpen }) {
+  const t = useT();
+  const unread = !n.readAt;
+  const parts = n.body ? String(n.body).split(" · ").filter(Boolean) : [];
+  return (
+    <button data-bell-row="" data-unread={unread ? "1" : undefined} onClick={() => { haptic(8); soft(); onOpen && onOpen(n); }}
+            className="w-full flex items-start gap-3 text-left active:opacity-50" style={{ paddingTop: 12, paddingBottom: 12 }}>
+      <BellFace n={n} face={face} />
+      <span className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
+        <span data-bell-title="" className="block" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: unread ? 700 : 600, color: t.ink, overflowWrap: "break-word" }}>{n.title}</span>
+        <span className="flex flex-wrap items-baseline" style={{ columnGap: 10, marginTop: 3 }}>
+          {parts.length > 0 && <Facts parts={parts} attrs={{ "data-bell-body": "" }}
+                                      style={{ ...TYPE.small, color: t.sub, flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }} />}
+          <span data-bell-time="" className="shrink-0 ml-auto flex items-center gap-1.5" style={{ ...TYPE.caption, ...FIG, color: t.faint, whiteSpace: "nowrap" }}>
+            {bellClock(n)}
+            {unread && <span data-bell-dot="" className="rounded-full" style={{ width: 8, height: 8, background: t.accent }} />}
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+/* how wide a line of words would be on one line, in an element's own type
+   (a canvas measures it; nothing is laid out twice) */
+const textWidthOf = (() => {
+  let ctx = null;
+  return (text, el) => {
+    try {
+      if (!ctx) ctx = document.createElement("canvas").getContext("2d");
+      const cs = window.getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      return ctx.measureText(String(text || "")).width;
+    } catch (e) { return Infinity; }
+  };
+})();
+/* A QUESTION STILL OPEN, answered here. The name; the day and the time of
+   a lesson asked for as ONE fact on one line (beside Accept · Decline the
+   grey line had a hundred pixels, and "Tue 1 Dec" sat over "9:00 am"),
+   then the player's note, whole; and Accept · Decline beside the name
+   where the whole name fits on its line beside them, a line of their own
+   at the foot of the request, on the right, where it does not. */
+function BellAsk({ w }) {
+  const t = useT();
+  const col = useRef(null), nameEl = useRef(null), acts = useRef(null);
+  const [beside, setBeside] = useState(false);
+  useLayoutEffect(() => {
+    const el = col.current;
+    if (!el) return undefined;
+    const fit = () => {
+      if (!nameEl.current || !acts.current) return;
+      setBeside(textWidthOf(w.who, nameEl.current) + 4 <= el.clientWidth - acts.current.offsetWidth - 12);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(fit); ro.observe(el);
+    return () => ro.disconnect();
+  }, [w.who]);
+  /* 44 to a finger; beside the name they stand in the row's air rather than making the name's line 44 tall */
+  const actions = (
+    <span ref={acts} data-ask-actions="" className="shrink-0 flex items-stretch gap-1"
+          style={{ minHeight: 44, ...(beside ? { marginTop: -11, marginBottom: -12 } : null) }}>
+      <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); soft(); w.onAccept(); }}>{tr("Accept")}</TextBtn>
+      <TextBtn quiet color={t.faint} onClick={() => { haptic(7); w.onDecline(); }}>{tr("Decline")}</TextBtn>
+    </span>
+  );
+  return (
+    <div data-bell-ask="" data-beside={beside ? "1" : "0"} className="w-full flex items-start gap-3" style={{ paddingTop: 12, paddingBottom: beside ? 12 : 6 }}>
+      <Avatar name={w.who} size={BELL_FACE} src={w.avatar} />
+      <span ref={col} className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
+        <span className="flex items-start justify-between" style={{ columnGap: 12 }}>
+          <span ref={nameEl} data-name="" className="min-w-0" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: 600, color: t.ink, overflowWrap: "break-word" }}>{w.who}</span>
+          {beside && actions}
+        </span>
+        {w.facts && w.facts.length > 0 && <Facts parts={w.facts} attrs={{ "data-ask-facts": "" }} style={{ ...TYPE.small, color: t.sub, marginTop: 3 }} />}
+        {!beside && <span className="flex justify-end" style={{ marginTop: 2 }}>{actions}</span>}
+      </span>
+    </div>
+  );
+}
+/* A DAY IS ONE CARD: its head, then its notices on the card's rule */
+function BellDays({ items, row, head }) {
+  const t = useT();
+  const now = new Date();
+  const days = [];
+  const at = {};
+  items.forEach((n) => {
+    const d = bellDay(n, now);
+    if (at[d.key] == null) { at[d.key] = days.length; days.push({ ...d, items: [] }); }
+    days[at[d.key]].items.push(n);
+  });
+  return days.map((d) => (
+    <section key={d.key} data-bell-day={d.label || ""} style={{ marginBottom: SPACE.block }}>
+      {d.label && <h2 className="px-1" data-bell-head="" style={head || { ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{d.label}</h2>}
+      <div className="nsc-group" data-group="" data-bell-card="">{d.items.map(row)}</div>
+    </section>
+  ));
+}
+/* Show earlier: thirty more, a quiet line at the foot */
+function BellEarlier({ onTap, tour }) {
+  const t = useT();
+  return (
+    <button data-tour={tour} onClick={() => { haptic(6); onTap(); }} className="w-full flex items-center justify-center active:opacity-50"
+            style={{ minHeight: 48, ...TYPE.subhead, color: t.sub }}>
+      {tr("Show earlier")}
+    </button>
+  );
+}
 function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAll,
                        onMarkAllRead, userId, say, faceFor }) {
   const t = useT();
-  const hair = RULE.hair(t.ink);
   const unread = items.filter((n) => !n.readAt).length;
 
   /* opening the bell is reading it: the dots stay while you look, and
@@ -21135,70 +21444,10 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
   const kinds = [...new Set(list.map((n) => BUCKET[n.kind]).filter(Boolean))];
   const canFilter = list.length > 8 && kinds.length > 1;
   const shownList = canFilter && only !== tr("Everything") ? list.filter((n) => BUCKET[n.kind] === only) : list;
-
-  const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
-  const startOfYesterday = new Date(startOfToday); startOfYesterday.setDate(startOfYesterday.getDate() - 1);
-  const at = (n) => (n.createdAt ? new Date(n.createdAt) : startOfToday);
-  const today = shownList.filter((n) => at(n) >= startOfToday);
-  const yesterday = shownList.filter((n) => at(n) < startOfToday && at(n) >= startOfYesterday);
-  const earlier = shownList.filter((n) => at(n) < startOfYesterday);
-
-  const Eyeb = ({ children }) => (
-    /* the bell's Requests · Today · Yesterday · Earlier are the page's
-       sections, in the titles' serif as Settings' groups are (28 November) */
-    <h2 className="px-1" data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{children}</h2>
-  );
-
-  /* WHOSE IS IT. Almost everything here happened because of a person,
-     and a face is read before any word of the line beside it. A bare
-     glyph stands in only where nobody is named — a competition, a
-     weather call-off. */
-  const Line = ({ n }) => {
-    const face = faceFor ? faceFor(n) : null;
-    const K = NOTIF_ICON[n.kind] || Bell;
-    const hue = hueOf(t, KIND_ROLE[n.kind] || HUE.slate), on = onHue(hue);
-    return (
-      <SwipeRow deleteLabel={tr("Clear")} onDelete={() => onClear && onClear(n.id)}>
-        <PersonRow className="py-3" nameLines={0} onTap={() => { haptic(8); soft(); onOpen && onOpen(n); }}
-                   name={n.title} bold={!n.readAt} sub={n.body || undefined}
-                   meta={<span className="flex items-center gap-2">
-                     <span style={{ ...TYPE.caption, color: t.faint }}>{n.when}</span>
-                     {/* one unread signal a surface: the dot here, the number in the bar —
-                         the sport's 10px dot, as Chat's is */}
-                     {!n.readAt && <span className="rounded-full" style={{ width: 10, height: 10, background: t.accent }} />}
-                   </span>}
-                   face={<span className="relative shrink-0" style={{ width: PERSON_FACE, height: PERSON_FACE }}>
-            {face
-              ? <Avatar name={face.name} size={PERSON_FACE} src={face.src} />
-              : <span className="flex items-center justify-center"
-                      style={{ width: PERSON_FACE, height: PERSON_FACE, borderRadius: PERSON_FACE / 2, background: clothOf(hue) }}>
-                  {/* a disc that stands where a face would is a face's: the kind's light colour, its glyph the hue's ink */}
-                  <K size={20} color={onCloth(hue)} strokeWidth={2} />
-                </span>}
-            {/* WHO, THEN WHAT. The face is read before any word beside it;
-                the badge says which kind of thing it was without the line
-                having to spell it out. No badge where the disc is already
-                the glyph — that would be the same fact twice. */}
-            {face && (
-              <span className="absolute flex items-center justify-center"
-                    style={{ right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9,
-                             background: hue, boxShadow: `0 0 0 2px ${t.page}` }}>
-                <K size={10} color={on} strokeWidth={2.4} />
-              </span>
-            )}
-          </span>} />
-      </SwipeRow>
-    );
-  };
-
-  /* still a question, so it is answered here rather than somewhere else */
-  const Ask = ({ w }) => (
-    <PersonRow className="pr-1" name={w.who} src={w.avatar} sub={w.what} textMin={w.note ? 180 : undefined} subLines={w.note ? 0 : undefined}
-               actions={<>
-                 <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); soft(); w.onAccept(); }}>{tr("Accept")}</TextBtn>
-                 <TextBtn quiet color={t.faint} onClick={() => { haptic(7); w.onDecline(); }}>{tr("Decline")}</TextBtn>
-               </>} />
-  );
+  /* thirty at a time, the newest first; Back keeps how far down it was */
+  const [limit, setLimit] = useKept("limit", BELL_SHOWN);
+  const drawn = shownList.slice(0, limit);
+  const more = shownList.length - drawn.length;
 
   const nothing = list.length === 0 && waiting.length === 0;
   return (
@@ -21216,28 +21465,28 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
             </div>
           ) : (<>
             {waiting.length > 0 && (
-              <div style={{ marginBottom: SPACE.block }}>
-                <Eyeb>{tr("Requests")}</Eyeb>
-                <div className="nsc-list" style={cardOf(t, HUE.blue)}>{waiting.map((w) => <Ask key={w.id} w={w} />)}</div>
-              </div>
+              <section data-bell-day="requests" style={{ marginBottom: SPACE.block }}>
+                {/* the bell's Requests and its days are the page's sections, in
+                    the titles' serif as Settings' groups are (28 November) */}
+                <h2 className="px-1" data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{tr("Requests")}</h2>
+                <div className="nsc-group" data-group="" data-bell-card="requests">{waiting.map((w) => <BellAsk key={w.id} w={w} />)}</div>
+              </section>
             )}
             {canFilter && (
               <div style={{ marginBottom: SPACE.block }}>
-                <FilterBox label={tr("Show")} value={only} onChange={setOnly}
+                <FilterBox label={tr("Show")} value={only} onChange={(v) => { setOnly(v); setLimit(BELL_SHOWN); }}
                            options={[tr("Everything"), ...kinds]} />
               </div>
             )}
             {shownList.length === 0 && waiting.length === 0 && (
               <EmptyLine>{tr("Nothing here")}</EmptyLine>
             )}
-            {[[tr("Today"), today], [tr("Earlier"), [...yesterday, ...earlier]]].map(([label, group]) =>
-              group.length === 0 ? null : (
-                <div key={label} style={{ marginBottom: SPACE.block }}>
-                  {/* the split is worth a head only when both halves exist */}
-                  {today.length > 0 && yesterday.length + earlier.length > 0 && <Eyeb>{label}</Eyeb>}
-                  <div className="nsc-list">{group.map((n) => <Line key={n.id} n={n} />)}</div>
-                </div>
-              ))}
+            <BellDays items={drawn} row={(n) => (
+              <SwipeRow key={n.id} deleteLabel={tr("Clear")} onDelete={() => onClear && onClear(n.id)}>
+                <BellRow n={n} face={faceFor ? faceFor(n) : null} onOpen={onOpen} />
+              </SwipeRow>
+            )} />
+            {more > 0 && <BellEarlier tour="alerts-earlier" onTap={() => setLimit((x) => x + BELL_SHOWN)} />}
           </>)}
         </div>
       </Screen>
@@ -21855,12 +22104,13 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                 <div className="nsc-list">
                   {r.files.map((x) => (
                     /* a tap opens the file from the zip; its tick is its own key */
-                    <div key={x.name} data-tour="import-day-file" data-file={x.name} data-on={x.ticked ? "1" : "0"} className="flex items-center gap-2" style={{ minHeight: 56 }}>
+                    <div key={x.name} data-tour="import-day-file" data-file={x.name} data-src={x.src} data-on={x.ticked ? "1" : "0"} className="flex items-center gap-2" style={{ minHeight: 56 }}>
                       <button onClick={() => { haptic(6); openSheet(<ImportFileBody lib={lib} file={x} />); }} className="flex-1 min-w-0 text-left active:opacity-60" style={{ paddingTop: 6, paddingBottom: 6 }}>
                         <span className="block" style={{ ...TYPE.body, color: t.ink }}>{x.kind === "video" ? tr("Video") : x.kind === "photo" ? tr("Photo") : tr("Voice note")}</span>
-                        <Facts parts={[x.time, firstOfName(x.who), x.reason]} style={{ ...TYPE.small, color: x.reason ? CAUTION : t.sub }} />
+                        {/* a recap day's file names the day it was sent, on the lesson it joins */}
+                        <Facts parts={[x.day, x.time, firstOfName(x.who), x.reason]} style={{ ...TYPE.small, color: x.reason ? CAUTION : t.sub }} />
                       </button>
-                      <button data-tour="import-day-file-tick" aria-label={tr("In the import")} onClick={() => { haptic(6); lib.setDayFile(r.iso, x.name, !x.ticked); }}
+                      <button data-tour="import-day-file-tick" aria-label={tr("In the import")} onClick={() => { haptic(6); lib.setDayFile(x.into || r.iso, x.name, !x.ticked); }}
                               className="shrink-0 flex items-center justify-center" style={{ width: 44, height: 44 }}><TickBox on={x.ticked} /></button>
                     </div>
                   ))}
@@ -22094,55 +22344,37 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
   );
 }
 
-/* SINCE YOU WERE AWAY
-
-   What landed while the app was closed, shown once on opening, over
-   everything: a lesson logged, a request answered, a booking
-   confirmed. Tap one to go there, or clear the lot. */
-function CatchUp({ items, onOpen, onDone }) {
+/* SINCE YOU WERE AWAY (28 November). What landed while the app was
+   closed, shown once on opening. It was a dark takeover over everything —
+   six rows cut to a line each, "and 4 more under the bell", a Dismiss pill
+   — and the founder found it "not very simplified … it doesn't contain the
+   full notification, it's only a shortened version. And then when you
+   click on it, it just brings you into the main app." It is the app's one
+   sheet now, in the app's own light: the title in the serif, the count,
+   and the bell's own rows on their days' white cards, every notice whole —
+   the title and the detail wrap, nothing is cut — and a tap opens what the
+   notice is about (openNotification) and marks that one read. Done is the
+   one key: it marks every one read, as Dismiss did, and closes the sheet;
+   the scrim and a pull on the handle do the same. Thirty are drawn, Show
+   earlier the next thirty. notifications.cjs (a), (b), (f). */
+function CatchUpBody({ items, faceFor, onOpen, onDone }) {
   const t = useT();
-  const tone = (k) => k === "weather" || k === "declined" ? DANGER : k === "accepted" || k === "lesson" ? STEADY : k === "request" || k === "booking" ? CAUTION : t.accent;
-  const shown = items.slice(0, 6);
+  const [limit, setLimit] = useState(BELL_SHOWN);
+  const drawn = items.slice(0, limit), more = items.length - drawn.length;
   return (
-    <div className="absolute inset-0 flex flex-col" style={{ zIndex: 70, background: t.ink, animation: "fadeIn 320ms ease-out both" }}>
-      <div className="flex-1 min-h-0 flex flex-col justify-center px-7">
-        <span style={{ ...TYPE.eyebrow, color: t.accent,
-                       animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 120ms both" }}>
-          {tr("While you were away")}
-        </span>
-        <h2 className="mt-3" style={{ ...TYPE.screen, color: "#F4F6F3",
-                                       animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 220ms both" }}>
-          {items.length === 1 ? tr("One thing happened") : `${items.length} ${tr("things happened")}`}
-        </h2>
-        <div className="mt-7" data-tour="catchup-list" style={{ borderTop: "0.5px solid rgba(244,246,243,0.18)" }}>
-          {shown.map((n, i) => (
-            <button key={n.id} onClick={() => { haptic(8); soft(); onOpen(n); }}
-                    className="w-full flex items-start gap-3.5 py-3.5 text-left active:opacity-60"
-                    style={{ borderBottom: "0.5px solid rgba(244,246,243,0.18)",
-                             animation: `settle 420ms cubic-bezier(.22,1,.36,1) ${320 + i * 70}ms both` }}>
-              <span className="rounded-full shrink-0" style={{ width: 8, height: 8, marginTop: 7, background: tone(n.kind) }} />
-              <span className="flex-1 min-w-0">
-                <span className="block truncate" style={{ ...TYPE.body, color: "#F4F6F3" }}>{n.title}</span>
-                {n.body && <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: "rgba(244,246,243,0.55)" }}>{n.body}</span>}
-              </span>
-              <span className="shrink-0" style={{ ...TYPE.caption, color: "rgba(244,246,243,0.4)", marginTop: 3 }}>{n.when}</span>
-            </button>
-          ))}
-          {items.length > shown.length && (
-            <p className="pt-3" style={{ ...TYPE.caption, color: "rgba(244,246,243,0.5)" }}>{tr("and")} {items.length - shown.length} {tr("more under the bell")}</p>
-          )}
-        </div>
+    <div data-tour="catchup">
+      <h2 style={{ ...TYPE.head, color: t.ink }}>{tr("While you were away")}</h2>
+      <p className="mt-1" data-tour="catchup-count" style={{ ...TYPE.small, color: t.sub }}>{items.length} {tr("new")}</p>
+      <div className="mt-5" data-tour="catchup-list">
+        <BellDays items={drawn} head={{ ...TYPE.subhead, color: t.sub, marginBottom: 8 }}
+                  row={(n) => <BellRow key={n.id} n={n} face={faceFor ? faceFor(n) : null} onOpen={onOpen} />} />
+        {more > 0 && <BellEarlier tour="catchup-earlier" onTap={() => setLimit((x) => x + BELL_SHOWN)} />}
       </div>
-      <div className="px-7 shrink-0" style={{ paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))", animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 700ms both" }}>
-        {/* Dismiss: the bell is cleared (every one of these is marked
-            read); the badges on Chat, the diary and the rest stay until
-            the thing itself is looked at, because they count the thing,
-            not the notice. */}
-        <button onClick={() => { haptic(10); onDone(); }} className="w-full active:opacity-70"
-                style={{ minHeight: 52, borderRadius: R.pill, background: "transparent", border: "1px solid rgba(244,246,243,0.35)",
-                         fontFamily: ui, fontSize: 15, fontWeight: 600, letterSpacing: "0.01em", color: "#F4F6F3" }}>
-          {tr("Dismiss")}
-        </button>
+      {/* the one key stays in reach while a long list scrolls under it: it
+          stands on the sheet's own foot (its 28 of padding), so nothing of
+          the list shows under the key, and gives the foot back at the end */}
+      <div className="sticky" style={{ bottom: -28, background: t.surface, paddingTop: SPACE.tight, paddingBottom: 28, marginBottom: -28 }}>
+        <Button tour="catchup-done" onClick={onDone}>{tr("Done")}</Button>
       </div>
     </div>
   );
@@ -22505,10 +22737,19 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     downloads.purge((dataRef.current.lessons || []).map((l) => l.id)).catch(() => {});
   }, [loadedAt, downloads.ready]);
   const mediaFor = React.useCallback((id, n) => {
-    if (downloadsRef.current.has(id)) return downloadsRef.current.mediaOf(id);
-    /* offline and never downloaded: there is nothing to wait for */
-    if (!data || data.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) return Promise.resolve([]);
-    return data.lessonMedia(id, n);
+    /* DOWNLOADED MEANS INSTANT (28 November): the phone's list is read
+       before anything is decided, so a lesson the phone holds is never
+       signed and fetched because the question was asked a moment too
+       early — on a cold open the rows mount while the list is still
+       coming off the phone */
+    const go = () => {
+      if (downloadsRef.current.has(id)) return downloadsRef.current.mediaOf(id);
+      /* offline and never downloaded: there is nothing to wait for */
+      if (!data || data.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) return Promise.resolve([]);
+      return data.lessonMedia(id, n);
+    };
+    /* a phone whose storage will not answer holds nothing back for long */
+    return Promise.race([downloadsRef.current.whenReady(), new Promise((r) => setTimeout(r, 1500))]).then(go);
   }, [data, data && data.offline]);
   useEffect(() => {
     if (!data || !account || account.role === "coach" || stack[stack.length - 1] !== "log") return;
@@ -22722,11 +22963,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const [diaryLanding, setDiaryLanding] = useState(null);
   const pendingLanding = useRef(null);
   const screenNow = stack[stack.length - 1];
-  const landOnDay = (at, b) => {
+  /* `kid`: the notice was a child's (an adult's "Saoirse's Saturday clinic
+     called off"), so a group's lesson opens on the child it named, never
+     on the adult's own diary where the clinic is not */
+  const landOnDay = (at, b, kid) => {
     pendingLanding.current = null;
     /* the Diary's kept scroll would put it back where it was */
     SCREEN_MEMORY.delete("1:calendar|scroll");
-    if (role !== "coach") setBookFor(((data && data.dependants) || []).find((k) => b && k.id === b.playerId) || null);
+    if (role !== "coach") setBookFor(((data && data.dependants) || []).find((k) => b && (k.id === b.playerId || (kid && !b.playerId && (b.forIds || []).includes(k.id)))) || null);
     setDiaryLanding(at);
   };
   /* the booking a notice named arrives with a load: land on it then, if
@@ -22739,7 +22983,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const at = b ? landingDay(b.date) : null;
     if (!at) return;
     pendingLanding.current = null;
-    if (screenNow === "calendar") landOnDay(at, b);
+    if (screenNow === "calendar") landOnDay(at, b, p.kid);
   }, [data && data.bookings]);
   useEffect(() => { if (screenNow !== "calendar" && bookFor) setBookFor(null); }, [screenNow]);
   /* a booking still on its way lands only on the Diary it was asked from */
@@ -22760,10 +23004,29 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const caughtUp = useRef(false);
   useEffect(() => {
     if (!data || sc || caughtUp.current) return;
+    /* the kept copy put up while a slow first load is still out is last
+       time's list: what landed while the app was closed is told once the
+       server has answered, or once the phone is offline on its copy */
+    if (!data.loadedAt && !data.offline) return;
     caughtUp.current = true;
     const unread = (data.notifications || []).filter((n) => !n.readAt);
     if (unread.length) setCatchUp(unread);
-  }, [!!data]);
+  }, [!!data, data && data.loadedAt, data && data.offline]);
+  /* the catch-up is the app's one sheet: it rises once the splash has
+     gone and nothing else holds the screen (the walkthrough, a coach's
+     setup, the join screen, another sheet) */
+  const catchUpShown = useRef(false);
+  useEffect(() => {
+    if (!catchUp) { catchUpShown.current = false; return; }
+    if (sheet === "catchUp") { catchUpShown.current = true; return; }
+    /* shown once: whatever closed it, it does not come back */
+    if (catchUpShown.current) { setCatchUp(null); return; }
+    if (catchUp.length && !tour && !splash && !setup && !joined && !announce && !sheet) setSheet("catchUp");
+  }, [catchUp, tour, splash, setup, joined, announce, sheet]);
+  /* Done, the scrim or the handle: everything in it is read, as Dismiss
+     made it; the badges on Chat, the diary and the rest stay until the
+     thing itself is looked at, because they count the thing, not the notice */
+  const closeCatchUp = () => { if (data) data.markNotificationsRead(); setCatchUp(null); setSheet(null); };
   const openNotificationRef = useRef(null);
   const seenClips = useRef(new Set());                 // sent clips this sitting has opened
   /* a clip on its way to the coach: whose thread it goes to, then the file */
@@ -23819,6 +24082,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     return () => { on = false; };
   }, [downloads.list]);
   const downloadMediaMap = useMemo(() => Object.fromEntries(Object.entries(downloadMedia).map(([k, v]) => [k, v.items])), [downloadMedia]);
+  /* every list, card and page reads one map: the phone's copies over the
+     signed ones, so a downloaded lesson is drawn and played from the phone
+     wherever it is met, never only in Saved */
+  const mediaMap = useMemo(() => (Object.keys(downloadMediaMap).length ? { ...liveMedia, ...downloadMediaMap } : liveMedia), [liveMedia, downloadMediaMap]);
   const extrasFor = (l) => {
     /* read at the moment of the tap, not at the moment the tap was memoised */
     const d0 = dataRef.current;
@@ -24759,18 +25026,103 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return; }
     hapticSuccess(); done(tr("Asked"), `${kid.name.split(" ")[0]} · ${tr("the coach will confirm")}`);
   };
+  /* A notification names the person it is about first — "Cian Murphy
+     asked for…", "Niamh Byrne logged your lesson" — so the face can be
+     found from the title without the database carrying one. The bell
+     and the catch-up read it alike. */
+  const notifFaceFor = (n) => {
+    if (!data || !n) return null;
+    const faces = [
+      ...(data.roster || []).map((r) => ({ name: r.name, path: r.avatarPath })),
+      /* somebody asking to join is not on the roster yet, and theirs is
+         the one line on this screen that is about a stranger */
+      ...(openRequests || []).map((r) => ({ name: r.name, path: r.avatarPath })),
+      /* everyone else the person can read: their coach, their family,
+         their children's coaches */
+      ...(data.people || []).map((r) => ({ name: r.name, path: r.avatarPath })),
+      ...(myCoachName ? [{ name: myCoachName, path: (data.coach && data.coach.avatarPath) || null }] : []),
+    ].filter((p) => p.name);
+    const title = String(n.title || "");
+    /* the whole name, or the first name a trigger opens with ("Cian sent a clip") when only one person carries it */
+    const hit = faces.find((p) => title.startsWith(p.name))
+      || (() => { const f = faces.filter((p) => title.startsWith(`${p.name.split(" ")[0]} `)); return new Set(f.map((p) => p.name)).size === 1 ? f[0] : null; })();
+    if (hit) return { name: hit.name, src: avatarUrl(hit.path) };
+    /* And where the title names nobody, the kind does. A tip, a lesson,
+       a drill and a rating reach a player from one person — their coach
+       — so "Trust the shallow" wears their coach's face rather than a
+       bulb in a grey disc. A coach's own list keeps the glyph: theirs
+       come from everywhere. */
+    if (!data.isCoach && myCoachName && ["tip", "lesson", "drill", "rating"].includes(n.kind)) {
+      return { name: myCoachName, src: avatarUrl((data.coach && data.coach.avatarPath) || null) };
+    }
+    return null;
+  };
+  /* EVERY NOTICE OPENS WHAT IT IS ABOUT (28 November). The founder, of
+     the catch-up: "when you click on it, it just brings you into the main
+     app". A notice carries a screen and an id, written by its trigger in
+     nosca.sql; this reads both, and only a notice about nothing in
+     particular lands on a tab:
+       a lesson, a clip, a practice, a reply on a clip — its page;
+       a join request — Requests; a message — its thread;
+       a booking (confirmed, cancelled, moved, called off, a reminder, a
+         group's) — the Diary on its day, the Calendar view, its block;
+       a coach's "asked for a lesson" or "asked to move" — that request in
+         its hour (Decline · Accept on its block), and Today's request
+         row once the Diary no longer holds it;
+       an adult's notice about a child — the child's lesson, the child's
+         day in the Diary (For the child), the child's own screen for a
+         drill, a tip or an import taken away, else Family;
+       "accepted you" — the coach's profile; "can't take you on" — Add
+         your coach, where the next ask is made;
+       a junior's "messaged your family" — Family, where their adults are;
+       an import's — its newest lesson, or for the coach the player's file.
+     A push opened cold carries the screen, the id and the day (sw.js's
+     open, oid, oday) and lands the same way. notifications.cjs (g). */
   const openNotification = (n) => {
     if (!data) return;
     if (n && n.id && !n.readAt) data.markNotificationsRead([n.id]);
     const d = (n && n.data) || {};
     const scr = d.screen;
+    const kind = n && n.kind;
     const home = role === "coach" ? "today" : (account && account.accountType === "parent") ? "family" : "home";
     setCatchUp(null);
+    /* the catch-up is the app's one sheet: a tap on one of its notices
+       closes it; any other sheet open under a push tapped from the phone
+       keeps what was typed in it, as before */
+    if (sheet === "catchUp") setSheet(null);
     /* the newest notice wins over one still waiting for its booking */
     pendingLanding.current = null;
     /* a screen a notification lands on starts at its top; the root under
        it keeps its place */
     const land = (st) => { dropDeeperMemory(1); setStack(st); };
+    const hasTab = (id) => tabs.some((tb) => tb.id === id);
+    /* A BOOKING'S NOTICE OPENS ON ITS DAY. "Lesson confirmed · Thu 24
+       Sep" opened the Diary wherever it had last been — today, or the
+       month last looked at — and the lesson it named was a hunt away.
+       It lands on that day's Calendar view, where the lesson's own
+       block is; the coach's "3 lessons tomorrow" on tomorrow. A booking
+       made a moment ago may not be in the diary yet (the phone was
+       asleep when it was written): the Diary opens, a fresh load is
+       asked for, and it lands the moment the row arrives. A booking the
+       diary never holds opens the Diary as it was. */
+    const toDay = (id, kid, wait = true) => {
+      if (!hasTab("calendar")) return false;
+      const b = id ? (liveBookingRows || []).find((x) => x && x.id === id) : null;
+      const at = b ? landingDay(b.date) : !kid && d.remind_day ? landingDay(d.remind_day) : null;
+      if (at) { landOnDay(at, b, kid); go("calendar"); return true; }
+      if (!id || !wait) return false;
+      go("calendar"); pendingLanding.current = { id, until: Date.now() + 15000, kid }; if (data.reload) data.reload();
+      return true;
+    };
+    /* the child an adult's notice is about, by the first name its title
+       opens with ("Saoirse has a new drill") when one child carries it —
+       a notice written before the trigger carried the child's id */
+    const kids = data.dependants || [];
+    const kidNamed = () => {
+      const title = String((n && n.title) || "");
+      const named = kids.filter((k) => { const f = String(k.name || "").split(" ")[0]; return !!f && (title.startsWith(`${f} `) || title.startsWith(`${f}'s `)); });
+      return named.length === 1 ? named[0] : null;
+    };
     if (scr === "lesson" && d.id) { land([home, role === "coach" ? `clesson:${d.id}` : `lesson:${d.id}`]); return; }
     if (scr === "requests") { land(["roster", "requests"]); return; }
     /* the thread route takes the player's id — the same key for a coach,
@@ -24780,25 +25132,35 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     /* an import's notices: the coach on the player's file, the importer on Import */
     if (scr === "player" && d.id && role === "coach") { land(["roster", `player:${d.id}`]); return; }
     if (scr === "chatImport") { land([home, "chatImport"]); return; }
-    /* A BOOKING'S NOTICE OPENS ON ITS DAY. "Lesson confirmed · Thu 24
-       Sep" opened the Diary wherever it had last been — today, or the
-       month last looked at — and the lesson it named was a hunt away.
-       It lands on that day's Calendar view, where the lesson's own
-       block is; the coach's "3 lessons tomorrow" on tomorrow. A booking
-       the diary no longer holds (past its window) falls through to the
-       Diary as it was. */
-    if (scr === "calendar" && tabs.some((tb) => tb.id === "calendar")) {
-      const b = d.id ? (liveBookingRows || []).find((x) => x && x.id === d.id) : null;
-      const at = b ? landingDay(b.date) : d.remind_day ? landingDay(d.remind_day) : null;
-      if (at) { landOnDay(at, b); go("calendar"); return; }
-      /* a booking made a moment ago may not be in the diary yet (the
-         phone was asleep when it was written): open the Diary, ask for
-         a fresh load, and land the moment the row arrives */
-      if (d.id) { pendingLanding.current = { id: d.id, until: Date.now() + 15000 }; if (data.reload) data.reload(); }
+    if (scr === "calendar" && toDay(d.id, false)) return;
+    /* the coach's "asked for a lesson", "asked to move a lesson": the
+       request in its hour; answered and gone from the diary, Today */
+    if (scr === "today" && d.id && role === "coach" && toDay(d.id, false, false)) return;
+    if (scr === "family" && role !== "coach") {
+      /* an adult's notice about a child: the child's lesson, the child's day, the child */
+      if (d.id && (data.lessons || []).some((l) => l && l.id === d.id)) { land([home, `lesson:${d.id}`]); return; }
+      if (d.id && (liveBookingRows || []).some((x) => x && x.id === d.id) && toDay(d.id, true)) return;
+      const k = (d.id && kids.find((x) => x.id === d.id)) || null;
+      if (k && hasTab("family")) { land(["family", `familyKid:${k.id}`]); return; }
+      /* one the rows do not hold yet: a booking waits for the load that brings it, a lesson opens on its id */
+      if (d.id && (kind === "booking" || kind === "weather") && toDay(d.id, true)) return;
+      if (d.id && kind === "lesson") { land([home, `lesson:${d.id}`]); return; }
+      const named = kidNamed();
+      if (named && hasTab("family")) { land(["family", `familyKid:${named.id}`]); return; }
     }
+    /* a request answered: "accepted you" is the coach now theirs; "can't
+       take you on" is the next ask — a player with no coach opens on Add
+       your coach, the code boxes ready; a parent's is Add a coach in the
+       switcher over the family */
+    if (scr === "home" && d.id && role !== "coach") {
+      if (kind !== "declined" && data.hasCoach) { land([home, "coachProfile"]); return; }
+      if (kind !== "accepted" && !data.hasCoach) { go(home); if (home === "family") setSheet("family"); return; }
+    }
+    /* a junior told that their coach messaged the family: the family, where their adults are */
+    if (scr === "home" && kind === "message" && juvenile && hasTab("family")) { go("family"); return; }
     if (scr === "family" || scr === "home" || scr === "today" || scr === "calendar" || scr === "practice" || scr === "messages") {
       const target = scr === "home" ? home : scr;
-      if (tabs.some((tb) => tb.id === target) || target === "family") { go(target); return; }
+      if (hasTab(target) || target === "family") { go(target); return; }
     }
     if (scr === "alerts" || !scr) { push("alerts"); return; }
     go(home);
@@ -24938,6 +25300,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
+    /* the sign-in, as the profile carries it: Account & Privacy's first rows */
+    email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,
     mainLabel: (SPORTS[mainSport[activeProfileId] || (conns.find((c) => c.profileId === activeProfileId) || {}).sport] || {}).label || "",
@@ -25065,8 +25429,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       /* the clip's poster for a line that carries one, from the same map
          the lesson rows read; the card asks for it once as it mounts */
       sport: role === "coach" ? coachSport : sport,
-      posterFor: (lid) => { const m = liveMedia[lid]; return m && m.length ? m[0] : null; },
-      needFor: (lid) => { const l = (data.lessons || []).find((x) => String(x.id) === String(lid)); if (l && !(l.id in liveMedia)) needMedia(l); },
+      posterFor: (lid) => { const m = mediaMap[lid]; return m && m.length ? m[0] : null; },
+      needFor: (lid) => { const l = (data.lessons || []).find((x) => String(x.id) === String(lid)); if (l && !(l.id in mediaMap)) needMedia(l); },
       onDetails: role === "coach" ? () => push("player:" + (open.playerId || open.who))
                : open.playerId === account.id ? () => push("coachProfile") : null,
     } : {
@@ -25100,7 +25464,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                         stage={pl && lastFor && lastFor[pl.id] ? lastFor[pl.id].stage : null}
                         onOpenLesson={(l) => push(`clesson:${l.id}:${pname}`)} onAllLessons={() => push("archive:" + (pl ? pl.id : pname))} seriesFor={data ? (mySeries.find((x) => pl && x.playerId === pl.id) || mySeries.find((x) => x.who === pname)) : series.find((x) => x.who === pname && x.sport === coachSport)} onRecurring={(n) => { setRecurId(null); setRecurFor(personOf(n)); setSheet("recurring"); }}
                         pop={pop} push={push} say={say} assignDrills={openAssignDrills} assignTip={openAssignTip}
-                        cfg={cfg} sport={coachSport} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                        cfg={cfg} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                         onLog={(who) => { setPrefill({ who: who.name || pname, playerId: who.id || (pl ? pl.id : null), kind: "Private" }); go("log"); }} />;
   /* A coach searches their own drill library; anyone else searches the
      drills set for them — myLibrary is a coach's, and is empty for a
@@ -25122,7 +25486,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     bare = true;
   } else if (screen === "myLessons" && data) {
     body = <LessonLogs role="player" lessons={mineOnly(data.lessons)} pop={pop} sport={sport}
-                       liveMedia={liveMedia} onNeedMedia={needMedia} onOpen={(l) => push(`lesson:${l.id}`)}
+                       liveMedia={mediaMap} onNeedMedia={needMedia} onOpen={(l) => push(`lesson:${l.id}`)}
                        onDownload={downloadLesson} />;
   } else if (screen === "search") {
     /* where to go, for this person: Settings' own rows, the plus's actions,
@@ -25152,7 +25516,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = <SearchScreen role={role} cfg={cfg} library={role === "coach" ? myLibrary : (myPractice || [])} tips={myTips} lessons={data ? (role === "coach" ? taught(data.lessons) : playerLessons) : null} people={data ? data.roster : null} threads={liveThreads} pop={pop} go={go} push={push} goto={goto} />;
   } else if (screen === "lessonLogs") {
     body = <LessonLogs role={role} lessons={data ? (role === "coach" ? taught(data.lessons) : playerLessons) : playerLessons} pop={pop}
-                       sport={role === "coach" ? coachSport : sport} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                       sport={role === "coach" ? coachSport : sport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                        onOpen={(l) => push(role === "coach" ? `clesson:${l.id}:${l.who}` : `lesson:${l.id}`)}
                        onDownload={downloadLesson} />;
   } else if (screen === "alerts" && data) {
@@ -25165,44 +25529,15 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
        same two buttons here saves the trip to two other screens. */
     const alertWaiting = role !== "coach" ? [] : [
       ...(openRequests || []).map((r) => ({ id: `join-${r.id || r.name}`, who: r.name,
-            avatar: avatarUrl(r.avatarPath), what: tr("wants to join"),
+            avatar: avatarUrl(r.avatarPath), facts: [tr("wants to join")],
             onAccept: () => acceptRequest(r), onDecline: () => declineRequest(r) })),
+      /* the day and the time of the lesson asked for are one fact, on one line; the note after it, whole */
       ...(liveAsks || []).map((r) => ({ id: `ask-${r.id}`, who: r.who,
             avatar: avatarUrl(((roster || []).find((x) => x.id === r.playerId) || {}).avatarPath),
-            what: `${askDay(r, calendar)} · ${r.time}${r.note ? ` · ${r.note}` : ""}`, note: r.note || "",
+            facts: [<span key="when" data-ask-when="" style={{ whiteSpace: "nowrap" }}>{`${askDay(r, calendar)} · ${r.time}`}</span>, r.note || null],
             onAccept: () => acceptAsk(r), onDecline: () => { setDeclining(r); setDeclineWhy(null); setDeclineNote(""); setSheet("decline"); } })),
     ];
-    /* A notification names the person it is about first — "Cian Murphy
-       asked for…", "Niamh Byrne logged your lesson" — so the face can be
-       found from the title without the database carrying one. */
-    const faces = [
-      ...(data.roster || []).map((r) => ({ name: r.name, path: r.avatarPath })),
-      /* somebody asking to join is not on the roster yet, and theirs is
-         the one line on this screen that is about a stranger */
-      ...(openRequests || []).map((r) => ({ name: r.name, path: r.avatarPath })),
-      /* everyone else the person can read: their coach, their family,
-         their children's coaches */
-      ...(data.people || []).map((r) => ({ name: r.name, path: r.avatarPath })),
-      ...(myCoachName ? [{ name: myCoachName, path: (data.coach && data.coach.avatarPath) || null }] : []),
-    ].filter((p) => p.name);
-    /* And where the title names nobody, the kind does. A tip, a lesson,
-       a drill and a rating reach a player from one person — their coach
-       — so "Trust the shallow" wears their coach's face rather than a
-       bulb in a grey disc. A coach's own list keeps the glyph: theirs
-       come from everywhere. */
-    const FROM_COACH = ["tip", "lesson", "drill", "rating"];
-    const faceFor = (n) => {
-      const title = String(n.title || "");
-      /* the whole name, or the first name a trigger opens with ("Cian sent a clip") when only one person carries it */
-      const hit = faces.find((p) => title.startsWith(p.name))
-        || (() => { const f = faces.filter((p) => title.startsWith(`${p.name.split(" ")[0]} `)); return new Set(f.map((p) => p.name)).size === 1 ? f[0] : null; })();
-      if (hit) return { name: hit.name, src: avatarUrl(hit.path) };
-      if (!data.isCoach && myCoachName && FROM_COACH.includes(n.kind)) {
-        return { name: myCoachName, src: avatarUrl((data.coach && data.coach.avatarPath) || null) };
-      }
-      return null;
-    };
-    body = <NotifCentre items={data.notifications || []} waiting={alertWaiting} pop={pop} faceFor={faceFor}
+    body = <NotifCentre items={data.notifications || []} waiting={alertWaiting} pop={pop} faceFor={notifFaceFor}
                         userId={account ? account.id : null} say={say}
                         onOpen={openNotification} onClear={(id) => data.clearNotification(id)}
                         onMarkAllRead={() => data.markNotificationsRead()}
@@ -25222,7 +25557,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const seedAlerts = [
       ...jobs.map((j) => ({ id: j.id, kind: j.kind, title: `${j.count} ${j.what}`, body: null, when: tr("Today"), readAt: null, go: j.go })),
       ...(freshAccount || role === "coach" ? [] : (NOTIFS[role] || []).map((n, i) => ({
-        id: "m" + i, kind: n.kind, title: n.what || n.title, body: n.who || null, when: n.when, readAt: i > 1 ? true : null }))),
+        id: "m" + i, kind: n.kind || n.k, title: n.what || n.title || n.t, body: n.who || n.s || null, when: n.when, readAt: i > 1 ? true : null }))),
       ...(!isParent || freshAccount ? [] : (BREATHNACH.alerts || []).map((n, i) => ({
         id: "f" + i, kind: n.kind, title: n.what, body: n.who || null, when: n.when, readAt: true }))),
     ];
@@ -25369,7 +25704,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = les
       ? <CoachLessonView name={cname || les.who || ""} lesson={les} cfg={cfg} pop={pop} push={push} say={say} assignDrills={openAssignDrills}
                          live={!!data} mediaFor={data ? mediaFor : null} drills={data ? data.drills : null} tips={data ? data.tips : null}
-                         compareLessons={data ? taught(data.lessons) : null} knownMedia={data ? liveMedia : null}
+                         compareLessons={data ? taught(data.lessons) : null} knownMedia={data ? mediaMap : null}
                          replies={clipReplies(les.id)} onReply={data ? (l) => { setReplyFor(l); setSheet("clipReply"); } : null}
                          attendance={data ? markFor(les, les.playerId, data.registersByDay, registers) : (() => { const k = Object.keys(registers || {}).find((x) => x.startsWith(`${les.d} ${les.m}`)); if (!k) return null; return registers[k][seedId(cname)] || null; })()}
                          onDuplicate={(l) => { setPrefill({ who: l.who, playerId: l.playerId || null, kind: l.type === "Group" ? "Group" : "Private" }); go("log"); }}
@@ -25473,7 +25808,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const onlyKey = screen.startsWith("archive:") ? screen.slice(8) : null;
     const op = onlyKey && data ? byKey(onlyKey) : null;
     body = <CoachArchive onDownload={downloadLesson} cfg={cfg} lessons={archive} nouns={cfg.nouns} forPlayer={op ? op.name : onlyKey}
-                         forPlayerId={op ? op.id : null} sport={coachSport} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                         forPlayerId={op ? op.id : null} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                          onClearPlayer={onlyKey ? () => { pop(); push("archive"); } : null}
                          pop={pop} push={push} say={say} />;
   } else if (screen === "saved" || screen.startsWith("saved:") || screen === "starred" || screen === "downloads") {
@@ -25505,7 +25840,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                          metaText={kind === "downloads" ? (nSaved ? `${nSaved} ${nSaved === 1 ? tr("download") : tr("downloads")} · ${fmtBytes(downloads.totals.bytes)}` : "") : (starredList.length ? `${starredList.length} ${tr("starred")}` : "")}
                          empty={kind === "downloads" ? tr("Nothing downloaded") : tr("Nothing starred")}
                          lessons={kind === "downloads" ? dlLessons : starredList} onDownload={downloadLesson} cfg={cfg} nouns={cfg.nouns}
-                         sport={role === "coach" ? coachSport : sport} liveMedia={data ? { ...liveMedia, ...downloadMediaMap } : null} onNeedMedia={data ? needMedia : null}
+                         sport={role === "coach" ? coachSport : sport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                          onOpen={role === "coach" ? (x) => push(`clesson:${x.id}:${x.who}`) : (x) => push(`lesson:${x.id}`)}
                          showWho={role === "coach" || isParent}
                          factsFor={kind === "downloads" ? facts : null}
@@ -25543,7 +25878,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                              onEdit={() => { setEditGroup(g); setSheet("groupEdit"); }}
                              sessions={data ? (data.lessons || []).filter((l) => l.type === "Group" && l.who === gname) : null}
                              registers={registers} registersByDay={data ? data.registersByDay : null} sport={coachSport} onDownload={downloadLesson}
-                             liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                             liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                              onLesson={data ? (l) => push(`clesson:${l.id}:${gname}`) : null} /> : <div />;
   } else if (screen.startsWith("annotate:")) {
     const ang = screen.slice("annotate:".length);
@@ -25555,7 +25890,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = <LayoutEditor layout={layout} onSave={saveLayout} pop={pop} say={say} />;
   } else if (screen === "clips") {
     body = <ClipsToReview lessons={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []} pop={pop} sport={coachSport}
-                          liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                          liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                           onOpen={(l) => push(`clesson:${l.id}:${l.who || ""}`)} />;
   } else if (screen === "unlogged") {
     body = <UnloggedLessons items={openUnlogged} onLog={(u) => { setPrefill(u); go("log"); }}
@@ -25579,7 +25914,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   } else if (screen === "details") { body = <Details role={role} pop={pop} say={say} me={account ? { name: account.name, email: account.email, phone: account.phone, club: account.club } : null}
                                                    onSave={data ? async (v) => { const res = await data.updateProfile(v); if (!(res && res.error) && onProfileChanged) await onProfileChanged(); return res; } : null}
                                                    onChangePassword={data ? () => setSheet("password") : null} />;
-  } else if (screen === "notifications") { body = <Notifications role={role} pop={pop} pushOn={pushOn} setPushOn={setPushOn} live={!!data} notify={prefs.notify} setNotify={(v) => setPrefs((p) => ({ ...p, notify: v }))} userId={account ? account.id : null} say={say} />;
+  } else if (screen === "notifications") {
+    /* Settings' Notifications opens this screen, and the category's other
+       rows (the drills' Reminder) sit on it under its own */
+    const more = ((settingsGroups({ ...settingsProps(), L }).find((g) => g.id === "notifications") || {}).rows || []).filter((r) => r.tour !== "settings-notifications");
+    body = <Notifications role={role} pop={pop} pushOn={pushOn} setPushOn={setPushOn} live={!!data} notify={prefs.notify} setNotify={(v) => setPrefs((p) => ({ ...p, notify: v }))} userId={account ? account.id : null} say={say} more={more} />;
   } else if (screen === "support") { body = <Support pop={pop} say={say} live={!!data} />;
   } else if (screen === "subscription") { body = <Subscription pop={pop} say={say} plan={plan} />;
   } else if ((screen === "family" || screen.startsWith("familyKid")) && (data || sc)) {
@@ -25615,6 +25954,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                             activeProfileId={activeProfileId} onSwitch={switchProfile} go={go} push={push} right={navRight} photos={avatars} say={say} />;
   } else if (screen === "tips") { body = <TipsHistory cfg={cfg} tips={myTips} pop={pop} />;
   } else if (screen === "you") { body = <Settings {...settingsProps()} />;
+  } else if (screen.startsWith("you:")) { body = <Settings {...settingsProps()} page={screen.slice(4)} />;
   } else if (screen === "calendar") { body = <CalendarScreen role={role} lessonsFor={data ? (n) => (((roster || []).find((r) => r.name === n) || {}).lessons ?? 0) : null} conn={bookFor ? { coach: bookFor.coachName || tr("their coach"), sport: bookFor.sport } : conn} juvenile={juvenile} avail={bookFor ? ((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).days || {}) : myAvail} now={todayMD}
                                                             blocked={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).blocked, calendar) : myBlocked}
                                                             extra={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).extra, calendar) : myExtra} parent={parentAccount && !bookFor}
@@ -25714,11 +26054,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
        a real account reaches it through the gate above. */
     if (sc && screen === "nocoach") { body = <NoCoach juvenile={juvenile} onJoin={async () => ({})} />; bare = true; }
     else body = {
-      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
-      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
+      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
+      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
       lesson: <PlayerLesson {...shared} pop={pop} push={push} toggleSave={toggleSave} minimise={(clip, lid) => { setMini({ label: clip, id: lid }); go("log"); say("Playing in the corner"); }}
                             lessonId={screen.startsWith("lesson:") ? screen.slice(7) : null}
-                            mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? liveMedia : null}
+                            mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? mediaMap : null}
                             replies={data && screen.startsWith("lesson:") ? clipReplies(screen.slice(7)) : []}
                             drills={data ? data.drills : null} tips={data ? data.tips : null}
                             /* what the coach marked that day, for the person the lesson belongs to */
@@ -25728,7 +26068,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                             onBook={data ? ((l) => { const kid = (data.dependants || []).find((k) => k.id === l.playerId); if (kid) { setBookFor(kid); go("calendar"); } else if (!parentAccount) go("calendar"); }) : () => go("calendar")}
                             onDownload={(l) => downloadLesson(l)}
                             onRate={data && !data.myReview ? () => push("coachProfile") : null} />,
-    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />;
+    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />;
   }
 
   return (
@@ -25929,10 +26269,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
           {loader && <Loader onTap={() => { haptic(8); setLoader(false); }} />}
           {announce && <Announcement {...announce} onDismiss={() => setAnnounce(null)} />}
           {joined && <JoinedCoach coachName={joined.coachName} sport={joined.sport} onDone={() => setJoined(null)} />}
-          {catchUp && !tour && !splash && (
-            <CatchUp items={catchUp} onOpen={openNotification}
-                     onDone={() => { data && data.markNotificationsRead(); setCatchUp(null); }} />
-          )}
           {setup && !tour && data && (
             <div className="absolute inset-0" style={{ zIndex: 66, background: theme.page }}>
               <CoachSetup live cfg={cfg} sport={coachSport} slots={slots}
@@ -25990,8 +26326,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             </div>
           )}
 
-          <Sheet open={!!sheet && sheet !== "capture"} onClose={() => setSheet(null)}>
-            {sheet === "pickWho" ? <PickPerson roster={roster}
+          <Sheet open={!!sheet && sheet !== "capture"} onClose={() => { if (sheet === "catchUp") { closeCatchUp(); return; } setSheet(null); }}>
+            {sheet === "catchUp" ? (catchUp ? <CatchUpBody items={catchUp} faceFor={notifFaceFor} onOpen={openNotification} onDone={closeCatchUp} /> : null)
+            : sheet === "pickWho" ? <PickPerson roster={roster}
                                             title={pickFor === "tip" ? tr("Set a tip") : pickFor === "progress" ? tr("Progress") : tr("Set drills")}
                                             onPick={(r) => {
                                               setSheet(null);

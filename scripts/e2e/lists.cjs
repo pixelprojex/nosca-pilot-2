@@ -224,7 +224,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
 
       /* (s) the hours' days */
-      await openSettings(page);
+      await openSettings(page); await M.toSetting(page, "settings-availability");
       await tap(page, '[data-tour="settings-availability"]', 1000);
       /* the days stay one Card — the edge, the surface's corner — with the
          days as rows inside on the 1px hairline; Slots and lesson length
@@ -244,7 +244,8 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(s3) Hours' Add a time is the app's tiles — the control's corner, never a pill — three across, as its Start times, so no time wraps at 320", addR.length > 6 && addR.every((r) => r > 0 && r < 20) && addCols === 3, JSON.stringify({ r: addR.slice(0, 4), cols: addCols }));
       await M.back(page);
 
-      /* (w) the profile's remove-sport rows */
+      /* (w) the profile's remove-sport rows — the card on Settings' first page, a Back above Coaching's */
+      if (await page.locator("[data-settings-page]").count()) await M.back(page);
       await tap(page, '[data-tour="settings-profile"]', 1100);
       const rem = await rowsOf(page, SCREEN, `return [...root.querySelectorAll("button")].filter((b) => /^Remove Tennis/.test(b.textContent.trim()));`);
       await shot("w-profile-remove-sport");
@@ -257,7 +258,8 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(w2) it draws no box of its own: no side edge, no list around it, one edged card around it, no rule over the rows", !!nest && parseFloat(nest.ownLeft) === 0 && !nest.inList && nest.edged === 1 && parseFloat(nest.wrapTop) === 0, JSON.stringify(nest));
       await M.back(page);
 
-      /* (z) the setup's lists — Drills, then Tips */
+      /* (z) the setup's lists — Drills, then Tips (Setup is Coaching's row) */
+      await M.toSetting(page, "settings-setup");
       await page.locator(`${SCREEN} button`, { hasText: /^Setup$/ }).first().click(); await page.waitForTimeout(1000);
       await page.locator("button", { hasText: /^Continue$/ }).first().click(); await page.waitForTimeout(800);
       const sd = await rowsOf(page, "body", `return [...root.querySelectorAll("button[aria-pressed]")].filter((b) => /drill|putting|chipping/i.test(b.textContent));`);
@@ -311,7 +313,9 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       const pushRow = await rowsOf(page, SCREEN, `const r = root.querySelector('[data-tour="push-prompt"]'); return r ? [r.parentElement.classList.contains("nsc-list") ? r : r] : [];`);
       const pushA = await audit(page, SCREEN, EDGE.golf);
       await shot("y-push-prompt");
-      if (process.env.VAPID) check("(y) the push prompt is a boxed row on the card's edge, like the alert rows under it, no rule inside", boxedRows(pushRow, EDGE.golf) && pushRow.length === 1 && fine(pushA), `${rowSaid(pushRow)} · ${said(pushA)}`);
+      /* a row of Settings' white group since 28 November, as the bell's days under it are (it was a pale card of its own) */
+      const pushIn = await page.evaluate(() => { const r = document.querySelector('[data-tour="push-prompt"]'); return r ? { group: r.parentElement.classList.contains("nsc-group") } : null; });
+      if (process.env.VAPID) check("(y) the push prompt is a row of the white group, as the bell's days under it are, no rule inside", !!pushIn && pushIn.group && pushRow.length === 1 && fine(pushA), `${JSON.stringify(pushIn)} · ${rowSaid(pushRow)} · ${said(pushA)}`);
       await M.back(page);
 
       /* (v) the Compare picker */
@@ -372,7 +376,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(r) the Calendar view's free hours (TimeList) are rows on one white card, as the List view's day", boxedRows(fr, EDGE.golf) && fr.length >= 2 && fr.every((r) => r.inDay && r.radius === "0px") && !!frD && frD.white && frD.radius === "20px", `${rowSaid(fr)} · ${JSON.stringify(frD)}`);
 
       /* (u) the attendance record */
-      await openSettings(page, '[aria-label="Home"]');
+      await openSettings(page, '[aria-label="Home"]'); await M.toSetting(page, "settings-attendance");
       await tap(page, '[data-tour="settings-attendance"]', 1000);
       const at = await rowsOf(page, SCREEN, `return [...root.querySelectorAll("span")].filter((s) => /^\\d{2} [A-Z][a-z]{2}$|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d/.test(s.textContent.trim()) && s.parentElement.querySelector("svg")).map((s) => s.parentElement);`);
       const atDays = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] span')].map((s) => s.textContent.trim()).filter((x) => /^\d{2} [A-Z][a-z]{2}$|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/.test(x)));

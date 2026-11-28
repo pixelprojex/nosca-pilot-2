@@ -169,7 +169,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
     /* ---------- (d) Hours' and EditDay's tiles ---------- */
     for (const width of [320, 390]) {
       const { ctx, page, shot } = await boot({ width });
-      await openSettings(page); await tap(page, '[data-tour="settings-availability"]', 900);
+      await openSettings(page); await M.toSetting(page, "settings-availability"); await tap(page, '[data-tour="settings-availability"]', 900);
       if (!(await page.locator('[data-tour="avail-times"]').count())) { await page.locator("button", { hasText: "Slots and lesson length" }).first().click().catch(() => {}); await page.waitForTimeout(600); }
       const tiles = await page.locator('[data-tour="avail-times"] button').evaluateAll((els) => els.map((e) => ({ t: (e.textContent || "").trim(), h: e.getBoundingClientRect().height, over: Math.max(...Array.from(e.querySelectorAll("span")).map((s) => s.scrollWidth - s.clientWidth), 0) })));
       const times = tiles.filter((x) => x.t !== "Add a time");
@@ -230,7 +230,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
     /* ---------- (g) the second batch: "45 min", the outlined red, one outlined size, the log's title, Drifting's day ---------- */
     {
       const { ctx, page, shot } = await boot({ width: 320 });
-      await openSettings(page); await tap(page, '[data-tour="settings-availability"]', 900);
+      await openSettings(page); await M.toSetting(page, "settings-availability"); await tap(page, '[data-tour="settings-availability"]', 900);
       if (!(await page.locator('[data-tour="avail-times"]').count())) { await page.locator("button", { hasText: "Slots and lesson length" }).first().click().catch(() => {}); await page.waitForTimeout(600); }
       const lengths = await page.locator('button[aria-pressed]').filter({ hasText: /^\d+ ?m(in)?$/ }).allInnerTexts();
       check("(g) Hours' length tiles read \"45 min\", never \"45m\"", lengths.length >= 3 && lengths.every((x) => / min$/.test(x)), lengths.join(", "));
@@ -358,7 +358,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check("(i) …and opens the session's write-up", /Splash, not dig/.test(M.norm(await M.rootText(page))), (await M.rootText(page)).slice(0, 200));
       /* Set drills from the library: Who, person rows, Show more in ink, the verb asleep */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      await tap(page, '[aria-label="Your profile"]', 900); await tap(page, '[data-tour="settings-library"]', 900);
+      await tap(page, '[aria-label="Your profile"]', 900); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 900);
       await page.locator('[data-scroll="screen"] .nsc-list button[aria-expanded]').first().click(); await page.waitForTimeout(500);
       await page.locator('[data-scroll="screen"] button', { hasText: /^Set drills$/ }).first().click(); await page.waitForTimeout(900);
       const h2 = await sheet(page).locator("h2").first().innerText().catch(() => "");
@@ -542,7 +542,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       /* C22: the library's Area row sits as the archive's Filter row does — on its rule until 28 November, when the
          archive's filters became one white group card (C1) and a filter on its own a group of one (FilterBox) */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      await openSettings(page); await tap(page, '[data-tour="settings-library"]', 1000);
+      await openSettings(page); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
       const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") } : null; });
       await shot("l-library");
       check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on its warm line", !!area && area.group && area.white, JSON.stringify(area));
@@ -592,7 +592,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
     {
       const FAM2 = "fa000000-0000-4000-8000-00000000fa02";
       const { ctx, page, shot } = await boot({ as: IDS.adult, mod: (db) => { M.addFamily(db, { id: FAM2, code: "CIA7N2", name: "The Murphys", createdBy: IDS.adult }); db.profiles[IDS.adult].family_id = FAM2; } });
-      await openSettings(page); await tap(page, '[data-tour="settings-dashboard"]', 1200);
+      await openSettings(page); await M.toSetting(page, "settings-dashboard"); await tap(page, '[data-tour="settings-dashboard"]', 1200);
       const kids = await page.evaluate(() => { const p = document.querySelector('[data-tour="family-no-children"]'); if (!p) return null; const cs = getComputedStyle(p); return { size: cs.fontSize, align: cs.textAlign, left: Math.round(p.getBoundingClientRect().left), mb: cs.marginBottom }; });
       await shot("m-family-empty");
       check("(m) a family with no children says so on the left where the rows would sit, in the small size", !!kids && kids.align !== "center" && kids.size === "14px" && kids.left === 24 && kids.mb === "30px", JSON.stringify(kids));

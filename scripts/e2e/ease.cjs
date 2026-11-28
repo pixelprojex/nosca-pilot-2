@@ -100,6 +100,7 @@ const actionsOf = (page) => page.evaluate(() => {
    closed", cut at 390; it is named Push, the sentence the caption under it as every row of the screen carries one.
    No label and no caption on the screen is cut (Only urgent's read "Cancellations, bookings, requests and messa…") */
 const notifications = async (page, who, shotName, shot) => {
+  await M.toSetting(page, "settings-notifications");
   await M.tap(page, '[data-tour="settings-notifications"]', 900);
   const nf = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-row]')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => {
     const lab = r.querySelector("[data-row-label]"), sub = r.querySelector("[data-row-sub]");
@@ -117,11 +118,27 @@ const notifications = async (page, who, shotName, shot) => {
    are none), pointed to a messaging privacy note nobody can open, and said a coach must ask before recording injury
    or fitness details (the coach's own notes ask nobody, and nobody else reads them) */
 const dataPage = async (page, who) => {
+  await M.toSetting(page, "settings-data");
   await M.tap(page, '[data-tour="settings-data"]', 900);
   const dp = await M.rootText(page);
   check(`(l3) ${who}: Data & permissions says only what is true — no payments, no separate messaging privacy note, no "must ask before recording injury"`,
     /Data & permissions/.test(dp) && /Notes on a player/.test(dp) && /Messaging/.test(dp) && !/payment/i.test(dp) && !/separate messaging privacy note/i.test(dp) && !/must ask before recording injury/i.test(dp), dp.slice(0, 300));
   await M.back(page);
+};
+/* SETTINGS IS A FIRST PAGE OF CATEGORIES (28 November): every row, page by page — the first page's (a row a
+   category, and Sign out), then each category's own; Notifications is its own screen, read by (l1) */
+const settingsRows = async (page) => {
+  const read = async () => { const n = await page.locator('[data-scroll="screen"] .nsc-group > *').count(), rs = [];
+    for (let i = 0; i < n; i++) rs.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-group > *', i)); return rs; };
+  const all = await read();
+  const cats = await page.locator("[data-category]").evaluateAll((els) => els.map((e) => e.getAttribute("data-category")));
+  for (const id of cats) {
+    if (id === "notifications") continue;
+    await page.locator(`[data-category="${id}"]`).first().dispatchEvent("click"); await page.waitForTimeout(700);
+    all.push(...(await read()));
+    await M.back(page);
+  }
+  return all;
 };
 const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
   const from = document.querySelector(fromSel); if (!from) return null;
@@ -197,7 +214,9 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
          function's light colour — Add player the olive's cloth, #B9C3A3 — with no rim at all */
       /* 28 November: deepened and finished — Add player the olive itself, #4F5B29 — and that evening, one deep key a
          screen (the design study, the audit): the eight are Duolingo's paper key in its warm ring, Log a lesson the deep one */
-      check("(b) the home has no board of actions — they live on the plus, whose eight are the paper key in its warm ring beside the one deep Log a lesson", board === 0 && !!add && add.bg === "rgb(255, 255, 255)" && /226, 218, 203/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
+      /* and that evening, one deep key a screen: Log a lesson the deep one, the eight their functions' cloth tones again —
+         Add player the olive's cloth, #B9C3A3, no rim */
+      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' light colours beside the one deep Log a lesson, no rim", board === 0 && !!add && add.bg === "rgb(185, 195, 163)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
@@ -272,20 +291,20 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
                  own: kids.filter((k) => getComputedStyle(k).backgroundColor !== "rgba(0, 0, 0, 0)").length,
                  rules: kids.slice(0, -1).filter((k) => getComputedStyle(k).borderBottomWidth === "1px").length, lastRule: kids.length ? getComputedStyle(kids[kids.length - 1]).borderBottomWidth : null }; }));
       check("(f) Settings' rows sit in groups: each a white box at 20px, iOS's grouped list, the rows inside on a fine rule, the last with none",
-        groups.length >= 3 && groups.reduce((n, g) => n + g.n, 0) >= 8 && groups.every((g) => g.bg === CARD && g.radius === "20px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
+        groups.length >= 2 && groups.reduce((n, g) => n + g.n, 0) >= 7 && groups.every((g) => g.bg === CARD && g.radius === "20px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
       /* 23 November: "I don't want you to have the icons in the settings, as it makes it look very tacky." A Settings row
          is label · value · chevron and nothing leading it: the label on the group's 16 inset with nothing before it, 56
          tall, the only glyph a chevron (none beside a switch or a value that opens nothing); what a row holds is its
          value, whole, in the sub grey on the label's line at the right — never a small line under the label on some rows
          and a value on the right on others */
-      const nRows = await page.locator('[data-scroll="screen"] .nsc-group > *').count(), srows = [];
-      for (let i = 0; i < nRows; i++) srows.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-group > *', i));
+      const srows = await settingsRows(page);
       const badLead = srows.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.h !== 56 || r.glyphs.some((g) => g !== "chevron-right") || r.glyphs.length > 1 || r.size !== "16px");
       check("(f2) no Settings row leads with a glyph: every row is its label on the group's 16 inset, 56 tall, and its only glyph a chevron",
         srows.length >= 8 && badLead.length === 0 && srows.filter((r) => r.glyphs.length === 1).length >= 6, `${srows.length} rows · ` + JSON.stringify(badLead.slice(0, 3)));
       const valued = srows.filter((r) => r && r.value), subs = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-group [data-row] span')].filter((s) => s.children.length === 0 && s.textContent.trim() && getComputedStyle(s).fontSize === "13px").map((s) => s.textContent.trim()));
       check("(f3) a Settings row's value sits on the label's line at the right, whole, in the sub grey — Default view, the invite code, the build — and no row carries a small line under its label",
         valued.length >= 3 && valued.every((r) => r.valueLine === "beside" && !r.valueCut && r.valueColor === "rgb(93, 89, 80)") && valued.some((r) => r.label === "Invite code" && r.value === "QW7X2M") && subs.length === 0, JSON.stringify({ valued: valued.map((r) => `${r.label}: ${r.value} ${r.valueLine} ${r.valueColor}`), subs }));
+      await M.toSetting(page, "settings-view");
       const view = page.locator('[data-tour="settings-view"]');
       if (await view.count()) {
         await view.first().click(); await page.waitForTimeout(600);
@@ -302,6 +321,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       /* the profile behind Settings' head: its Sign-in rows are the words alone (an envelope, a padlock and a red bin
          led them) — Email with the address as its value, Change password and its chevron, Delete account told by its
          red word, with no bin and no tick box */
+      if (await page.locator("[data-settings-page]").count()) await M.back(page);
       if (await page.locator('[data-tour="settings-profile"]').count()) {
         await tap(page, '[data-tour="settings-profile"]', 1000);
         const acct = [];
@@ -355,8 +375,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const { ctx, page, shot } = await boot(db, role, width);
       await tap(page, '[data-tour="profile-pill"]', 900);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
-      const n = await page.locator('[data-scroll="screen"] .nsc-group > *').count(), rs = [];
-      for (let i = 0; i < n; i++) rs.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-group > *', i));
+      const rs = await settingsRows(page);
       const bad = rs.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.glyphs.length > 1 || r.glyphs.some((g) => g !== "chevron-right") || r.labelCut || r.valueCut
         || (r.value && r.valueColor !== "rgb(93, 89, 80)") || (r.value ? (r.valueLine === "beside" ? r.h !== 56 : r.valueLine !== "under") : r.h !== 56));
       if (width === 320) await shot(`09-settings-${role}-320`);
@@ -376,6 +395,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const { ctx, page, shot } = await boot(db, "coach", width);
       await tap(page, '[data-tour="profile-pill"]', 900);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
+      await M.toSetting(page, "settings-lessons-as-a-player");
       const row = page.locator('[data-scroll="screen"] .nsc-group [data-row]', { hasText: /^Lessons as a player$/ });
       const onSettings = async () => (await row.count()) === 1 && (await M.codeBoxes(page).count()) === 0;
       await row.first().dispatchEvent("click"); await page.waitForTimeout(900);
