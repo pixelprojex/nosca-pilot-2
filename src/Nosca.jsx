@@ -3173,6 +3173,19 @@ const PlusKey = ({ on = false }) => {
   );
 };
 
+/* THE DIARY'S HEADS ARE QUIETER THAN A PAGE'S SECTIONS (28 November, the
+   final hour). "The calendar page is so messy, the text has just gotten so
+   big": a day's name, the month on its card and the Calendar view's Free are
+   the Diary's repeated heads — seven of them down the List, two beside a
+   count in the Calendar view — and each was the section head's serif at its
+   full size and weight, heavier than the page's own title, and "November
+   2026" broke over two lines beside the arrows at 320. They are the same
+   serif at the title's size and weight, never larger than the section head
+   itself, so the Diary reads as one calm column under its title. */
+const DIARY_HEAD = TYPE.head.fontSize > TYPE.title.fontSize
+  ? { ...TYPE.head, fontSize: TYPE.title.fontSize, lineHeight: TYPE.title.lineHeight, fontWeight: TYPE.title.fontWeight }
+  : TYPE.head;
+
 /* The whole diary as one scroll. A coach thinks in days, not in a
    grid — so every day gets its own block with the lessons and the gaps
    between them, running as far forward as they want to look. */
@@ -3294,8 +3307,13 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
           with lessons — the isolated day the sport's colour on its own deep
           ledge, today the sport's pale. It was plain figures over a disc,
           Apple Calendar's week, and the Diary read as it always had. */}
-      <div className="flex overflow-x-auto px-6 pt-1 pb-6" style={{ scrollbarWidth: "none", gap: 4 }}>
-        {days.slice(0, 10).map((day) => {
+      {/* SEVEN DAYS, EVERY ONE WHOLE (28 November, the final hour): the strip was ten 50px keys
+          in a row that scrolled, and at 390 its seventh ran under the screen's right edge, cut, on
+          every Diary — the coach's, a player's, a parent's. It is the week's seven days across the
+          gutters as the home's This week lays them, each key a seventh of the line; the days after
+          are the list's own scroll. */}
+      <div className="grid px-6 pt-1 pb-6" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4 }}>
+        {days.slice(0, 7).map((day) => {
           const on = focus && focus.m === day.m && focus.d === day.d;
           const isToday = day.m === T.m && day.d === T.d;
           const any = isCoach ? day.booked.length > 0 : day.mine.length > 0;
@@ -3308,11 +3326,12 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
           return (
             <button key={key(day.m, day.d)} aria-pressed={!!on} data-today={isToday ? "1" : undefined}
                     onClick={() => { haptic(7); soft(); setFocus(on ? null : { m: day.m, d: day.d }); }}
-                    className={`shrink-0 flex flex-col items-center justify-center ${keyed ? "n-key" : "active:opacity-60"}`}
-                    style={{ width: 50, height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
+                    className={`min-w-0 flex flex-col items-center justify-center ${keyed ? "n-key" : "active:opacity-60"}`}
+                    style={{ height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
                              border: `${on ? EDGE_W : 2}px solid ${on ? SEL(t).ring : isToday ? FOIL : "transparent"}` }}>
               <span style={{ ...TYPE.caption, fontWeight: 600, color: on ? SEL(t).fg : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
-              <span style={{ ...TYPE.figureSm, fontSize: 19, fontWeight: 700, lineHeight: 1.15, color: on ? SEL(t).fg : t.ink }}>{day.d}</span>
+              {/* the figure's own 18/620, as the home's week reads its days (it was 19/700, the heaviest figure on the page) */}
+              <span style={{ ...TYPE.figureSm, lineHeight: 1.15, color: on ? SEL(t).fg : t.ink }}>{day.d}</span>
               <span className="rounded-full" style={{ width: 5, height: 5, marginTop: 3, background: any ? t.accent : "transparent" }} />
             </button>
           );
@@ -3361,7 +3380,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                 finger (it was a 14px grey glyph) */}
             {/* on the page's one left edge, where the day's card under it starts */}
             <div className="flex items-center gap-2.5 mb-3" style={{ minHeight: 34 }}>
-              <span style={{ ...TYPE.head, color: t.ink }}>
+              <span style={{ ...DIARY_HEAD, color: t.ink }}>
                 {isToday ? tr("Today") : (day.m === tomorrow.m && day.d === tomorrow.d) ? tr("Tomorrow") : `${DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)} ${day.d} ${day.mo.name.split(" ")[0].slice(0, 3)}`}
               </span>
               <span className="flex-1" />
@@ -3601,11 +3620,11 @@ function MoveLessonBody({ ask, who, when, days, openFor, foot, onMove, close }) 
       <p className="mb-5" style={{ ...TYPE.small, color: t.faint }}>{when}</p>
       <p className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Which day")}</p>
       {days.length
-        ? <div className="mb-5"><TileGrid cols={3}>{days.map((d) => <ActTile key={d.iso} label={d.label} on={day === d.iso} tour="move-day" aria={d.label} h={56} onTap={() => { haptic(6); setDay(d.iso); setTime(null); }} />)}</TileGrid></div>
+        ? <div className="mb-5"><TileGrid cols={evenCols(days.length)}>{days.map((d) => <ActTile key={d.iso} label={d.label} on={day === d.iso} tour="move-day" aria={d.label} h={56} onTap={() => { haptic(6); setDay(d.iso); setTime(null); }} />)}</TileGrid></div>
         : <p className="mb-5" style={{ ...TYPE.small, color: t.faint }}>{tr("Nothing open in the next two weeks")}</p>}
       {day && (<>
         <p className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Which time")}</p>
-        <div className="mb-6"><TimeGrid tour="move-time" cols={3} times={times} picked={time} onToggle={(sl) => { haptic(6); setTime(time === sl ? null : sl); }} /></div>
+        <div className="mb-6"><TimeGrid tour="move-time" cols={evenCols(times.length)} times={times} picked={time} onToggle={(sl) => { haptic(6); setTime(time === sl ? null : sl); }} /></div>
       </>)}
       {err && <p className="mb-3" data-tour="move-error" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
       <Button tour="move-go" onClick={go} disabled={!day || !time || busy}>{busy ? tr("Moving…") : ask ? tr("Ask to move") : tr("Move")}</Button>
@@ -3653,7 +3672,7 @@ function CancelLesson({ role, lesson, slots, duration, onDone, close, verify, re
           its first content (it sat 4px over the tiles) */}
       <h2 className="mb-5" style={{ ...TYPE.head, color: t.ink }}>{tr("Offer another time")}</h2>
       <div className="mb-6">
-        <TimeGrid cols={3} times={slots} picked={offer} onToggle={(sl) => setOffer(offer === sl ? null : sl)} />
+        <TimeGrid cols={evenCols(slots.length)} times={slots} picked={offer} onToggle={(sl) => setOffer(offer === sl ? null : sl)} />
       </div>
       {/* red is the word on the white key until the step that takes it:
           the password's own red key carries the same words */}
@@ -4686,7 +4705,8 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
       <div className="flex items-center" style={{ marginTop: SPACE.block, marginBottom: SPACE.tight }}>
         <span className="flex-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Times")}</span>
         {(free.length > 0 || editing) && (
-          <button data-tour="editday-edit" onClick={() => { haptic(6); setEditing(!editing); setAdding(false); }} aria-pressed={editing} className="px-2 active:opacity-60"
+          <button data-tour="editday-edit" onClick={() => { haptic(6); setEditing(!editing); setAdding(false); }} aria-pressed={editing} className="px-2 -mr-2 active:opacity-60"
+                  /* the word ends where the tiles under it end; its 8px of reach stand past that edge */
                   style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>{editing ? tr("Done") : tr("Edit")}</button>
         )}
       </div>
@@ -4719,7 +4739,12 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
             </button>
           );
           return (
-            <div key={h} data-time={h} data-booked={bk ? "1" : undefined} data-requested={bk && bk.status === "requested" ? "1" : undefined} className="flex flex-col items-center justify-center text-center" style={{ ...face, ...(bk && bk.status === "requested" ? { paddingTop: 6, paddingBottom: 6 } : null) }}>{inner}</div>
+            <div key={h} data-time={h} data-booked={bk ? "1" : undefined} data-requested={bk && bk.status === "requested" ? "1" : undefined} className="flex flex-col items-center justify-center text-center"
+                 /* a booked tile holds its time and who in even air: with a two-line name it grew to its
+                    words, the time 2px under the tile's top line (28 November, the final hour). The air is
+                    above and below only — the whole name on two lines three across at 390 (edit-day (t2))
+                    needs the tile's full width */
+                 style={{ ...face, ...(bk ? { paddingTop: 8, paddingBottom: 8 } : null) }}>{inner}</div>
           );
         })}
         {!editing && addable.length > 0 && (
@@ -4843,7 +4868,10 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
               right={<HeaderAdd tour="recur-add" label={tr("Add")} onTap={() => { hapticCommit(); soft(); onNew(); }} />}>
         <div className="px-6 pb-2">
           {live.length === 0 && (
-            <EmptyState tour="recur-empty" action={tr("Set up a recurring lesson")} onAction={() => { hapticCommit(); soft(); onNew(); }}>{tr("No recurring lessons yet")}</EmptyState>
+            /* one deep key a screen (28 November, the final hour): the header's plus is the
+               manager's one action, as Chat's is, and the empty state says only that there is none
+               — a second accent key under it, "Set up a recurring lesson", did what the plus does */
+            <EmptyState tour="recur-empty">{tr("No recurring lessons yet")}</EmptyState>
           )}
 
           {live.map((x, i) => (
@@ -9034,9 +9062,12 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
           <span className="flex-1 min-w-0">
             <span data-name="" style={{ ...TYPE.heading, color: t.ink, ...upTo(3) }}>{item.who}</span>
             {/* two facts, each kept whole: where the line must wrap at 320 it breaks
-                before the dot, which rides with the kind — a line never ends on it */}
-            <span className="block mt-1" style={{ ...TYPE.small, color: t.faint }}>
-              <span data-block-time className="whitespace-nowrap">{span(item.time, len)}</span> <span data-block-kind className="whitespace-nowrap">· {item.kind}</span>
+                before the dot, which rides with the kind — a line never ends on it —
+                and the dot hangs off the left of the second line, clipped, as a person
+                row's grey line does (SEP_HANG): the line reads "Private", never "· Private" */}
+            <span className="block mt-1" style={{ ...TYPE.small, color: t.faint, marginLeft: `-${SEP_HANG}`, textIndent: SEP_HANG, clipPath: `inset(0 0 0 ${SEP_HANG})` }}>
+              <span data-block-time className="whitespace-nowrap">{span(item.time, len)}</span>{" "}
+              <span data-block-kind className="whitespace-nowrap"><span style={{ display: "inline-block", width: SEP_HANG, whiteSpace: "pre", textIndent: 0 }}>{"· "}</span>{item.kind}</span>
             </span>
             {/* who said they will not be there, a line of its own: two facts
                 on the grey line, and the count never broken across two */}
@@ -15139,7 +15170,10 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
                 band of the colour inside the day's list (and, for an afternoon,
                 a stock picture) */}
             {marked && (() => {
-              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
+              /* on its own solid ledge and nothing under it (28 November, the final hour): a soft
+                 shadow 36px across hung a grey cloud under the day's one coloured card, the blur
+                 every other card gave up for Duolingo's crisp ledge the same evening */
+              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS);
               return (
                 <div data-tour="today-next" data-next-card={marked === liveNow ? "now" : "next"} {...card.handlers}
                      style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, boxShadow: card.rest,
@@ -15247,6 +15281,7 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             )}
             <Ruled style={{ marginBottom: SPACE.block }}>
               {showAsks && asks.slice(0, 3).map((r, i) => (
+                /* the row's air round its keys is PersonRow's own since the system's round (28 November) */
                 <PersonRow key={r.id} tour={i === 0 ? "today-asks" : undefined} className="pr-1" style={{ borderBottom: RULE.hair(t.ink), ...cardOf(t, HUE.blue) }}
                            name={r.who} src={avatarUrl(((roster || []).find((x) => x.id === r.playerId) || {}).avatarPath)}
                            /* the player's words need the row's width: Accept · Decline drop under the name, the row's own way */
@@ -17163,7 +17198,7 @@ function RecurringSetup({ name, existing, slots, duration, onSave, onEnd, close,
 
       <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Time")}</div>
       <div className="mb-5">
-        <TimeGrid cols={3} times={slots.map((sl) => span(sl, duration))} picked={time ? span(time, duration) : null}
+        <TimeGrid cols={evenCols(slots.length)} times={slots.map((sl) => span(sl, duration))} picked={time ? span(time, duration) : null}
                   onToggle={(lbl) => setTime(slots.find((sl) => span(sl, duration) === lbl))} />
       </div>
 
@@ -18621,8 +18656,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
       <Screen title={tr("Hours")} onBack={pop} meta={total ? `${total} ${tr("slots a week")}` : ""} right={<TextBtn color={t.accent} onClick={() => { setAvail(draft); say("Hours saved"); pop(); }}>{tr("Save")}</TextBtn>}>
         <div className="px-6 mb-5">
           <button onClick={() => { haptic(6); setEditSlots(!editSlots); }} className="w-full flex items-center gap-3.5 px-5 n-key" style={{ minHeight: 58, borderRadius: 18, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}>
-            <span className="flex-1 text-left"><span className="block" style={{ fontFamily: ui, fontSize: 14.5, fontWeight: 600, color: t.ink }}>{tr("Slots and lesson length")}</span>
-              <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{slots.length} times · {duration} min</span></span>
+            <span className="flex-1 text-left"><span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{tr("Slots and lesson length")}</span>
+              <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{slots.length} times · {duration} min</span></span>
             <ChevronDown size={16} color={t.trace || t.faint} style={{ transform: editSlots ? "rotate(180deg)" : "none", transition: "transform 200ms" }} />
           </button>
           {editSlots && (
@@ -18678,14 +18713,15 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
           <div key={name} style={{ borderBottom: day === 6 ? "none" : `1px solid ${t.hair}` }}>
             <div className="flex items-center gap-3 px-5" style={{ minHeight: 62 }}>
               <button onClick={() => { haptic(6); setOpenDay(expanded ? -1 : day); }} className="flex-1 text-left active:opacity-50">
-                <span className="block" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span>
-                <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{on ? `${times[0]}${times.length > 1 ? ` + ${times.length - 1} more` : ""}` : "Not coaching"}</span>
+                <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{name}</span>
+                <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{on ? `${times[0]}${times.length > 1 ? ` + ${times.length - 1} more` : ""}` : "Not coaching"}</span>
               </button>
               <Toggle on={on} onChange={(v) => { togDay(day, v); setOpenDay(v ? day : -1); }} />
             </div>
             {expanded && on && (<div className="px-5 pb-4 pt-3" style={{ background: "rgba(255, 255, 255, 0.55)" }}>
               <TimeGrid cols={3} times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
-              {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, fontFamily: ui, fontSize: 13, fontWeight: 600, color: t.ink }}>{tr("Copy to all weekdays")}</button>)}
+              {/* a text action that acts is the sport's colour, at the size and weight of the day sheet's Edit (it was 13/600 in the ink) */}
+              {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.accent }}>{tr("Copy to all weekdays")}</button>)}
             </div>)}
           </div>
         ); })}</Card></div>
@@ -19105,7 +19141,9 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
       <div className="px-6 mb-8">
         <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
-          <span style={{ ...TYPE.head, color: t.ink }}>{mo.name}</span>
+          {/* the month labels its grid, a step under the day's head below it: at the
+              section's size "November 2026" stands whole beside the arrows at 320, with air */}
+          <span style={{ ...DIARY_HEAD, fontSize: Math.min(DIARY_HEAD.fontSize, TYPE.section.fontSize), lineHeight: TYPE.section.lineHeight, color: t.ink, whiteSpace: "nowrap" }}>{mo.name}</span>
           <span className="flex items-center gap-2.5">
             {[[-1, mi === 0, tr("Previous month"), ChevronLeft], [1, mi >= months.length - 1, tr("Next month"), ChevronRight]].map(([dir, off, label, Ico]) => (
               <button key={dir} onClick={() => move(dir)} disabled={off} aria-label={label}
@@ -19174,7 +19212,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
       {/* ---- the selected day, as a readable column ---- */}
       <div className="px-6" data-cal-day>
         <div className="flex items-baseline justify-between mb-4">
-          <span style={{ ...TYPE.head, color: t.ink }}>{dayHead}</span>
+          <span style={{ ...DIARY_HEAD, color: t.ink }}>{dayHead}</span>
           <span style={{ ...TYPE.caption, color: t.faint }}>
             {/* a count that is nought is not a fact worth a line: the day
                 reads what it has, and nothing when it has nothing */}
@@ -19279,7 +19317,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
             )}
 
             {open.length > 0 && prefs.showFree && (<>
-              <div className="mt-6"><RowHead>{tr("Free")}</RowHead></div>
+              <div className="mt-6"><h2 style={{ ...DIARY_HEAD, color: t.ink, marginBottom: SPACE.tight }}>{tr("Free")}</h2></div>
               <TimeList times={open.map((x) => span(x, duration))} picked={pick ? span(pick, duration) : null}
                         onPick={(label) => { const time = open.find((x) => span(x, duration) === label); setPick(pick === time ? null : time); }} />
             </>)}
@@ -26842,14 +26880,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                         <VoiceArea value={declineNote} onChange={setDeclineNote} rows={2} ph={tr("Reason")} max={120} />
                       </div>
                     )}
-                    <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: theme.faint }}>{tr("Offer another time")}</div>
+                    <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: theme.sub }}>{tr("Offer another time")}</div>
                     {!dayOpenTimes(declining).length && <p className="mb-6" data-offer-none style={{ ...TYPE.small, color: theme.sub }}>{tr("Nothing open that day")}</p>}
                     {/* that day's open times on the app's one time grid, as the
                         cancel sheet's Offer another time — it was a rail of pills
                         over the first six of the whole pool */}
                     {dayOpenTimes(declining).length > 0 && (
                     <div className="mb-6">
-                      <TimeGrid tour="decline-offer" cols={3} times={dayOpenTimes(declining)} picked={[]} onToggle={async (sl) => { hapticSuccess();
+                      <TimeGrid tour="decline-offer" cols={evenCols(dayOpenTimes(declining).length)} times={dayOpenTimes(declining)} picked={[]} onToggle={async (sl) => { hapticSuccess();
                                   if (data) {
                                     /* one write: the request's own row moved to the offered time and
                                        confirmed, at its own length, so the player is told once */
