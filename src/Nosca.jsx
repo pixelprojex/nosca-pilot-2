@@ -5693,27 +5693,32 @@ function SwipeRow({ children, onDelete, label, deleteLabel }) {
    edit screen lists, so a coach can take off what they never use.
    `keys` are the words the header's search finds it by that are not in
    its name (goToRows), as a Settings row's are. */
+/* THREE HUES, NOT SEVEN (28 November, the final hour; the founder: "Don't do too much with the
+   colours … not … a rainbow … it is good to have a bit of colour"). The eight keys of the plus
+   were seven hues — the app's one rainbow. They are three now, by what the key is about: the
+   lesson in the lead (Register, Capture), what a player takes away in the gold (Tip, Drills,
+   Competition), people in the teal (Add player, New group); Call off stays the red word. */
 const COACH_ACTIONS = {
   log:     { Ico: Plus,          label: "Log",        hue: HUE.green,
              keys: ["log", "lesson", "new lesson", "write up", "notes", "record"] },
   attend:  { Ico: Check,         label: "Register",   hue: HUE.green,
              keys: ["attendance", "roll", "present", "absent", "take the register"] },
-  capture: { Ico: Camera,        label: "Capture",    hue: HUE.blue,
+  capture: { Ico: Camera,        label: "Capture",    hue: HUE.green,
              keys: ["camera", "video", "photo", "film", "clip", "picture", "voice note"] },
   tip:     { Ico: Lightbulb,     label: "Tip",        hue: HUE.gold,
              keys: ["set a tip", "advice", "send"] },
-  drills:  { Ico: ListChecks,    label: "Drills",     hue: HUE.purple,
+  drills:  { Ico: ListChecks,    label: "Drills",     hue: HUE.gold,
              keys: ["set drills", "assign", "practice", "homework", "exercises"] },
   player:  { Ico: UserPlus,      label: "Add player", hue: HUE.teal,
              keys: ["invite", "code", "new player", "join", "sign up"] },
-  group:   { Ico: Users,         label: "New group",  hue: HUE.brand,
+  group:   { Ico: Users,         label: "New group",  hue: HUE.teal,
              keys: ["groups", "clinic", "squad", "class", "team"] },
   /* Message was here; a coach opens Chat for that. Calling lessons off
      is the one thing they need in a hurry, so it took the slot: a
      calendar with an X, in red, one of the eight under Log a lesson. */
   weather: { Ico: CalendarX,     label: "Call off",   hue: HUE.red,
              keys: ["weather", "rain", "cancel", "rained off", "called off", "closed", "storm"] },
-  comp:    { Ico: Trophy,        label: "Competition", hue: HUE.orange,
+  comp:    { Ico: Trophy,        label: "Competition", hue: HUE.gold,
              keys: ["competitions", "tournament", "event", "match", "fixture", "ahead", "championship"] },
 };
 const QUICK_ORDER = ["attend", "capture", "tip", "drills", "player", "group", "weather", "comp"];
@@ -6435,7 +6440,9 @@ function LiveCapture({ lessons, chosen, onChoose, items, onAdd, onDrop, close, s
         <div className="flex items-center justify-between px-2" style={{ marginTop: 14 }}>
           <button onClick={() => { if (list.length) { haptic(6); setRoll(true); } }} aria-label={`${tr("Captured")} · ${list.length}`} disabled={!list.length}
                   className="relative flex items-center justify-center n-key"
-                  style={{ width: 46, height: 46, borderRadius: 10, background: t.wash, border: `${EDGE_W}px solid ${KEY_RING(t)}`, opacity: list.length ? 1 : 0.4 }}>
+                  /* with nothing captured the slot is kept, so the shutter stays in the middle, and draws
+                     nothing: at 40% it was a blank key on a ledge beside the shutter */
+                  style={{ width: 46, height: 46, borderRadius: 10, background: t.wash, border: `${EDGE_W}px solid ${KEY_RING(t)}`, opacity: list.length ? 1 : 0, transition: "opacity 200ms" }}>
             <span className="absolute inset-0 overflow-hidden" style={{ borderRadius: 8 }}>
               {thumb && thumb.url && thumb.type === "video" ? <video src={thumb.url} muted playsInline preload="metadata" className="w-full h-full" style={{ objectFit: "cover" }} />
                 : thumb && thumb.url ? <img src={thumb.url} alt="" className="w-full h-full" style={{ objectFit: "cover" }} /> : null}
@@ -6700,12 +6707,19 @@ function DownloadDisc({ lesson, onTap, size = 38, dark = false }) {
      nothing read as a hole in the row), and the key presses as every key
      does: a three-point ledge sinking two, the grey one under the white
      key and the sport's own made deeper once it is on the phone */
+  /* ON THE PHONE IS A STATE, NOT THE ACTION (28 November, the final hour): a downloaded lesson's
+     disc was the deep lead on its deep ledge, so Saved's Downloads was a column of deep keys and
+     an archive with three downloads had three — "at most one deep key a screen". It is the chosen
+     answer's own look (SEL): the paper face in a ring of the lead, on a ledge of the lead, the
+     tick in the lead. The feed card's dark branch is as it was */
+  const sel = SEL(t);
   const face = dark
     ? (status === "saved" ? "#fff" : "rgba(255,255,255,0.14)")
-    : status === "saved" ? t.accent : TINT(t);
-  const ring = status === "saved" || status === "saving" ? "none"
-    : `${dark ? 0.5 : EDGE_W}px solid ${dark ? (status === "failed" ? DANGER : "rgba(255,255,255,0.18)") : KEY_RING(t)}`;
-  const press = dark ? null : press3d(status === "saved" ? LIP(t.accent) : TINT_LIP(t), 3, 2);
+    : status === "saved" ? sel.face : TINT(t);
+  const ring = dark ? (status === "saved" || status === "saving" ? "none" : `0.5px solid ${status === "failed" ? DANGER : "rgba(255,255,255,0.18)"}`)
+    : status === "saving" ? "none"
+    : `${EDGE_W}px solid ${status === "saved" ? sel.ring : KEY_RING(t)}`;
+  const press = dark ? null : press3d(status === "saved" ? sel.lip : TINT_LIP(t), 3, 2);
   return (
     <button onClick={() => { haptic(8); onTap && onTap(lesson); }} aria-label={label} data-download={status || "none"} title={st && st.error ? st.error : undefined}
             {...(press ? press.handlers : {})}
@@ -6724,7 +6738,7 @@ function DownloadDisc({ lesson, onTap, size = 38, dark = false }) {
         </svg>
       )}
       {status === "saved"
-        ? <Check size={Math.round(size * 0.42)} color={dark ? "#111" : "#fff"} strokeWidth={2.6} />
+        ? <Check size={Math.round(size * 0.42)} color={dark ? "#111" : sel.fg} strokeWidth={2.6} />
         : <Download size={Math.round(size * 0.4)} color={status === "failed" ? DANGER : fg} strokeWidth={2} style={{ opacity: status === "saving" ? 0.45 : 1, transition: "opacity 200ms" }} />}
     </button>
   );
@@ -12771,7 +12785,11 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
           are there, so no label is cut. */}
       {item.id && (onAnnotate || onCompare || onStudy) && (() => {
         const three = !!(onAnnotate && onCompare && onStudy);
-        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px" };
+        /* THREE WORDS OF THREE LENGTHS (28 November): in equal thirds "Mark it up" had 71 of the 82 it
+           needs at 320 and read "Mark it…". Each key is as wide as its word asks and they share what is
+           left, so all three are whole at 320; two keys stay equal halves */
+        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px",
+                      ...(three ? { flex: "1 1 auto" } : null) };
         return (
         <div className="flex gap-2 mt-3" data-tour="lesson-ways">
           {onAnnotate && (
@@ -12899,7 +12917,15 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 ? `${role === "coach" ? tr("Sent by") : tr("Sent to")} ${withWhom} · ${when}`
                 : <>{when}{withWhom ? ` · ${withWhom}` : ""}{groupLesson ? ` · ${tr("Group")}` : ""}</>}
             </span>
-            <h1 className="mt-2" style={{ ...TYPE.screen, color: t.ink }}>{lesson.focus}</h1>
+            {/* the dot rides with the first word of the area after it, so a line of the title never ends
+                on it ("Short game ·" over "Putting" at 320); the words read as they always did */}
+            <h1 className="mt-2" style={{ ...TYPE.screen, color: t.ink }}>
+              {String(lesson.focus || "").split(" · ").map((area, i) => {
+                if (!i) return area;
+                const [head, ...rest] = area.split(" ");
+                return <React.Fragment key={i}>{" "}<span style={{ whiteSpace: "nowrap" }}>{`· ${head}`}</span>{rest.length ? ` ${rest.join(" ")}` : ""}</React.Fragment>;
+              })}
+            </h1>
             <LessonTags lesson={lesson} cfg={cfg} className="mt-2.5" />
             {/* an imported lesson says so, and who brought it in */}
             {importLine && (
@@ -12920,7 +12946,9 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             <div className="mb-6" data-tour="lesson-clip" style={{ animation: "fadeUp 420ms cubic-bezier(.22,1,.36,1) 60ms both" }}>
               <LessonStage item={current} onAnnotate={onAnnotate} onCompare={onCompare} onStudy={onStudy} />
               {list.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto mt-3 pb-1" style={{ scrollbarWidth: "none" }}>
+                /* the strip scrolls, so it clips: 3 of room all round for the chosen one's 2px ring,
+                   taken back in the margin so the first thumbnail stays on the page's left edge */
+                <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none", padding: "3px 3px 5px", margin: "9px -3px 0" }}>
                   {list.map((it, i) => <MediaThumb key={it.id || i} item={it} index={i} on={i === a} onPick={setA} />)}
                 </div>
               )}
@@ -12942,8 +12970,10 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
               say where one thing ends. */}
           {lesson.note && (
             <div className="py-5" data-tour="lesson-notes">
-              {/* 20 regular, iOS's Title 3: the title size grew to 22 on 21 November, which read as a heading over a paragraph */}
-              <p style={{ ...TYPE.section, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{lesson.note}</p>
+              {/* A PARAGRAPH, NOT A HEADING (28 November, the founder: "the text has just gotten so big"):
+                  17 regular at a reading line, a point over the body — it was 19 to 20, which three
+                  lines of a coach's note made the heaviest thing on the page under the title */}
+              <p style={{ ...TYPE.heading, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{lesson.note}</p>
             </div>
           )}
 
@@ -12956,7 +12986,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
               {replies.map((r, i) => (
                 <div key={r.id || i} className={i ? "mt-4" : ""}>
                   <Label>{[role === "coach" ? tr("Replied") : (first(coachName) || tr("Coach")), r.iso ? fmtWeekDay(new Date(r.iso)) : null].filter(Boolean).join(" · ")}</Label>
-                  <p style={{ ...TYPE.section, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{r.text}</p>
+                  <p style={{ ...TYPE.heading, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{r.text}</p>
                 </div>
               ))}
             </div>
@@ -12967,7 +12997,8 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
               <Label>{tr("Tip")}</Label>
               {/* the tip is a card of the gold's family (28 November), as Lares's Verse is */}
               <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
-                <p style={{ ...TYPE.title, color: t.ink }}>{tipHere.title}</p>
+                {/* the tip in a name's weight (17/600): at the title's 21 it outweighed the note it follows */}
+                <p style={{ ...TYPE.heading, color: t.ink }}>{tipHere.title}</p>
                 {tipHere.body && <p className="mt-1.5" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>{tipHere.body}</p>}
               </div>
             </div>
@@ -13142,7 +13173,7 @@ const secsLabel = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).pad
    every progress fill is; the speed a word key, the chosen answer once it
    is not full speed (SEL, never the ink); the time in the sub grey. The
    selectors and the words each tool's suites read are kept (`tours`). */
-function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span, step = 0.05, onScrub, off = false, scrubOff = false, speed }) {
+function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span, step = 0.05, onScrub, off = false, scrubOff = false, speed, paper = false }) {
   const t = useT();
   /* a reach is laid from inside the key's ring (an absolute child's box is the
      padding box, and the ring is drawn 1 or 1.5 by the screen's density):
@@ -13154,10 +13185,12 @@ function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span
     <div className="flex items-center" style={{ gap: 8 }} data-tour={tour}>
       <button onClick={onToggle} disabled={off} data-tour={tours.play} aria-label={playing ? tr("Pause") : tr("Play")}
               className="relative flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30"
-              style={{ width: 44, height: 44, background: t.accent, "--key-lip": LIP(t.accent) }}>
+              /* `paper`: where the screen already has its one deep key (Mark it up's Save), play is the paper key */
+              style={paper ? { width: 44, height: 44, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t) }
+                           : { width: 44, height: 44, background: t.accent, "--key-lip": LIP(t.accent) }}>
         {/* the round key's square: a finger at its corners lands on it too */}
         <span aria-hidden="true" className="absolute" style={{ inset: 0 }} />
-        {playing ? <Pause size={17} color={t.onAccent} fill={t.onAccent} /> : <Play size={17} color={t.onAccent} fill={t.onAccent} style={{ marginLeft: 2 }} />}
+        {playing ? <Pause size={17} color={paper ? t.accent : t.onAccent} fill={paper ? t.accent : t.onAccent} /> : <Play size={17} color={paper ? t.accent : t.onAccent} fill={paper ? t.accent : t.onAccent} style={{ marginLeft: 2 }} />}
       </button>
       {[[-1, ChevronLeft, tr("Back a frame"), tours.back], [1, ChevronRight, tr("On a frame"), tours.fwd]].map(([d, Ico, label, hook]) => (
         <button key={d} onClick={() => onStep(d)} disabled={off} data-tour={hook} aria-label={label}
@@ -13797,7 +13830,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
             <div className="shrink-0 px-4" style={{ paddingTop: 10, paddingBottom: "calc(10px + env(safe-area-inset-bottom, 0px))", background: t.page }}>
               {!busy && (<>
                 {/* play, pause, scrub — while talking over it too: that is the point */}
-                <ClipTransport tour="markup-transport" playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={dur}
+                <ClipTransport tour="markup-transport" paper playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={dur}
                                onScrub={seek} off={frozen} scrubOff={!dur || rendering}
                                speed={{ label: "½×", on: slow, onTap: toggleSlow, off: rendering, aria: tr("Half speed") }} />
 
@@ -13849,7 +13882,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
                 {phase === "draw" && (
                   <div className="flex gap-2">
                     <button onClick={talk} disabled={!dims || broken} className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key"
-                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink }}>
+                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink }}>
                       <Mic size={16} strokeWidth={2} />{tr("Talk over it")}
                     </button>
                     <div style={{ flex: 1.3 }}><Button onClick={saveNow} disabled={!dims || broken}>{tr("Save")}</Button></div>
@@ -15659,8 +15692,12 @@ function FaceTile({ person, group, caption, on, onTap, tour }) {
   return (
     <button data-tour={tour} data-lip="" aria-label={person.name} aria-pressed={on} onClick={() => { hapticCommit(); soft(); onTap(); }}
             {...p.handlers}
-            className="relative w-full flex flex-col items-center justify-center gap-2"
-            style={{ minHeight: 104, borderRadius: R.surface, background: on ? sel.face : TINT(t), border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
+            className="relative w-full flex flex-col items-center justify-center"
+            /* THE FACE SITS INSIDE ITS TILE (28 November): at a fixed 104 with 8 between its
+               three lines the content was 98 tall, so the face stood 3 from the tile's top
+               edge and a group's two-line name pushed it onto the edge. 12 above, 10 under
+               (the ledge stands below), 6 between, and the tile as tall as that asks */
+            style={{ minHeight: 112, padding: "12px 0 10px", gap: 6, borderRadius: R.surface, background: on ? sel.face : TINT(t), border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
                      boxShadow: p.rest,
                      transition: `background ${MOTION.settle}ms, box-shadow 240ms cubic-bezier(.2,.7,.3,1), transform 240ms cubic-bezier(.2,.7,.3,1)` }}>
       <Avatar name={person.name} size={40} group={group} src={person.avatarPath ? avatarUrl(person.avatarPath) : undefined}
@@ -16034,13 +16071,17 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       half-width keys outweighed the faces under them. A chip is
                       the quiet key at 36 to the eye and 44 to a finger; the row
                       scrolls across rather than wrapping */}
-                  <div className="flex gap-2 overflow-x-auto" style={{ margin: "0 -24px", padding: "2px 24px 6px", scrollbarWidth: "none" }}>
+                  {/* THE CHIPS WRAP (28 November, the final hour): the one row scrolled across, so at 320
+                      "Saturday clinic" ran off the right edge of the screen — "why is nothing fitting". They
+                      take a second line where the first is full, and a name longer than the page is cut inside
+                      its own chip */}
+                  <div className="flex flex-wrap" style={{ columnGap: 8, rowGap: 10, paddingBottom: 2 }}>
                     {whoFilters.map((f) => {
                       const on = filterOn === f.key; const sel = SEL(t);
                       return (
-                        <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
-                                style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
-                                         background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? "transparent" : KEY_RING(t)}`,
+                        <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="relative active:opacity-70"
+                                style={{ minHeight: 44, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", padding: "0 14px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
+                                         background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
                                          boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
                       );
                     })}
@@ -16306,7 +16347,8 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
               <div className="mt-3" style={{ borderTop: hair }}>
                 {items.map((it) => (
                   <SwipeRow key={it.id} deleteLabel={tr("Remove")} onDelete={() => removeItem(it)}>
-                    <div className="flex items-center gap-3 px-1" style={{ minHeight: 54, borderBottom: hair, background: t.page }}>
+                    {/* on the page's one left edge (it stood 4 in), and 60 tall so the key's ledge clears the rule under it */}
+                    <div className="flex items-center gap-3" style={{ minHeight: 60, borderBottom: hair, background: t.page }}>
                       {(() => { const K = it.kind === "video" ? Play : it.kind === "voice" ? Mic : it.kind === "note" ? Edit3 : ImageIcon;
                         return <K size={15} color={t.sub} strokeWidth={1.8} />; })()}
                       <span className="flex-1 min-w-0">
@@ -16334,12 +16376,20 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
           </div>
 
           {/* what they do until next time */}
+          {/* THE TIP IS OPTIONAL (28 November, the founder: "make the tip more
+              of an optional thing"). It was a key the size of Drills and of
+              every area, so the page read as asking for one. It is a quiet
+              text action now, the last and quietest line of the page under
+              Drills, which opens the same field and tick rows in place; once
+              there is a tip the line reads it back. Drills is the one key of
+              the block, across the page. */}
           <div ref={nextBlock} data-tour="wiz-next-block" className="px-6" style={{ marginTop: SPACE.block, scrollMarginBottom: 12 }}>
-            <TileGrid cols={2}>
-              {/* the areas' own height and word (58, 17); no tick here — the corner is the count's and the dot's */}
-              <ActTile tour="wiz-drills" h={58} big label={tr("Drills")} count={nextDrills.length} on={drillsOpen} onTap={() => { setDrillsOpen(!drillsOpen); setTipOpen(false); }} />
-              <ActTile tour="wiz-tip" h={58} big label={tr("Tip")} dot={!!nextTip} on={tipOpen} onTap={() => { setTipOpen(!tipOpen); setDrillsOpen(false); }} />
-            </TileGrid>
+            <div>
+              <TileGrid cols={1}>
+                {/* the areas' own height and word (58, 17); no tick here — the corner is the count's */}
+                <ActTile tour="wiz-drills" h={58} big label={tr("Drills")} count={nextDrills.length} on={drillsOpen} onTap={() => { setDrillsOpen(!drillsOpen); setTipOpen(false); }} />
+              </TileGrid>
+            </div>
             {drillsOpen && (
               <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
                 <DrillPicker drills={drillRows} picked={nextDrills}
@@ -16347,8 +16397,18 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                 <div className="mt-2.5"><InlineField ph={tr("Add a drill")} onCommit={addOwnDrill} onCancel={() => {}} autoFocus={false} /></div>
               </div>
             )}
+            <button data-tour="wiz-tip" data-set={nextTip ? "" : undefined} aria-expanded={tipOpen}
+                    onClick={() => { haptic(6); soft(); setTipOpen(!tipOpen); setDrillsOpen(false); }}
+                    className="flex items-baseline gap-2 text-left active:opacity-50" style={{ minHeight: 44, maxWidth: "100%", marginTop: SPACE.knit, paddingTop: 11, paddingBottom: 11 }}>
+              {nextTip && !tipOpen
+                ? <>
+                    <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("Tip")}</span>
+                    <span className="min-w-0" style={{ ...TYPE.small, fontWeight: 600, color: t.ink, overflowWrap: "anywhere" }}>{nextTip}</span>
+                  </>
+                : <span style={{ ...TYPE.small, fontWeight: 600, color: tipOpen ? t.ink : t.accent }}>{tipOpen && nextTip ? tr("Tip") : tr("Add a tip")}</span>}
+            </button>
             {tipOpen && (
-              <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+              <div style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
                 <VoiceInput value={nextTip} onChange={setNextTip} ph={tr("Tip")} />
                 {prompts.length > 0 && (
                   <div className="mt-2" style={{ borderTop: hair }}>
@@ -17143,6 +17203,12 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
   /* the search and the filters are always there: this is the archive,
      and finding one lesson among hundreds is what it is for */
   const sift = plain ? lessons.length > 8 : lessons.length > 0;
+  /* SAVED'S CHROME IS ONE LINE TOO (28 November): with no search to share its line, List · Feed
+     stood alone on a row of its own under Starred · Downloads — two rows of switches before
+     the first lesson. The halves take the search's place beside it; at 350 and under, where
+     "Downloads" would not fit its half, they keep a row each */
+  const narrowPage = useNarrow();
+  const headInLine = !!head && !sift && lessons.length > 0 && !narrowPage;
   /* a changed filter starts the page over; coming back to the screen does not */
   const firstSift = useRef(true);
   useEffect(() => { if (firstSift.current) { firstSift.current = false; return; } setShownCount(ARCHIVE_PAGE); }, [term, focus, kind, year, month, who, forPlayer]);
@@ -17161,7 +17227,10 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
         <div className="relative h-full">
           <LessonFeed lessons={shown} mediaFor={feedMedia} onNeed={onNeedMedia} showWho={showName} cfg={cfg} onDownload={onDownload}
                       view={view} setView={setView} onOpen={openRow}
-                      right={<button onClick={() => { haptic(6); pop(); }} aria-label={tr("Back")} className="flex items-center justify-center active:opacity-50" style={{ width: 36, height: 36 }}><ChevronLeft size={22} color={t.ink} strokeWidth={2.1} /></button>} />
+                      /* BACK IS THE FEED'S OWN HEADER KEY (28 November): the header's pill went when its controls
+                         became keys of their own, and this one was left a bare ink chevron on the clip. It is the
+                         header's capsule with one stop — the paper face, the ring, the ledge — so it reads on any picture */
+                      right={<HeaderKeys><IconBtn C={ChevronLeft} label={tr("Back")} onOpen={pop} /></HeaderKeys>} />
         </div>
       ) : (
       /* "Cian Murphy" over a screen you reached from "Cian Murphy" told
@@ -17169,7 +17238,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
       <Screen title={title || tr("All lessons")} onBack={pop}
               meta={metaText != null ? metaText : shown.length === lessons.length ? `${lessons.length} ${lessons.length === 1 ? tr("lesson") : tr("lessons")}`
                                                     : `${shown.length} ${tr("of")} ${lessons.length}`}>
-        {head && <div className="px-6 mb-3">{head}</div>}
+        {head && !headInLine && <div className="px-6 mb-3">{head}</div>}
         {/* THE ARCHIVE'S CHROME IS ONE LINE (grammar round, 11): the search,
             its Filter a sliders key in the field's own trailing slot (a dot
             while anything is set), and List · Feed the two-glyph toggle
@@ -17188,7 +17257,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
                     </button>
                   )} />
               </div>
-            ) : <div className="flex-1" />}
+            ) : headInLine ? <div className="flex-1 min-w-0">{head}</div> : <div className="flex-1" />}
             <ViewToggle tour="archive-view" value={view === "feed" ? tr("Feed") : tr("List")}
                         onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
           </div>
@@ -22591,8 +22660,11 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
   const noun = (n) => (n === 1 ? tr("file") : tr("files"));
   return (
     <div className="px-6 pt-2 pb-1" data-tour="upload-status" style={{ animation: "contentRise 320ms cubic-bezier(.22,1,.36,1) both" }}>
+      {/* NOTHING HAIRLINE, NO BLACK KEY (28 November): the failed banner stood on a 0.5px red line with
+          Retry as a black key — the one ink key left in the app — and cut its reason at the box's
+          edge. The card's own line weight, Retry the paper key, the reason whole on two lines */}
       <div className="px-4 py-3" style={{ borderRadius: R.control, background: failed.length ? `${DANGER}10` : t.wash,
-                                        border: `0.5px solid ${failed.length ? `${DANGER}55` : "transparent"}` }}>
+                                        border: `${EDGE_W}px solid ${failed.length ? `${DANGER}55` : "transparent"}` }}>
         <div className="flex items-center gap-3">
           {moving.length > 0
             ? <span className="rounded-full shrink-0" style={{ width: 8, height: 8, background: t.accent, animation: "breathe 1.4s ease-in-out infinite" }} />
@@ -22606,10 +22678,10 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
           </span>
           {failed.length > 0 && !moving.length && (
             <button onClick={async () => { haptic(8); setBusy(true); await onRetry(); setBusy(false); }} disabled={busy}
-                    data-tour="upload-retry" className="relative shrink-0 active:opacity-60 disabled:opacity-40"
+                    data-tour="upload-retry" className="relative shrink-0 n-key disabled:opacity-40"
                     /* the control's corner, not the one pill on the home, and a
                        finger's 44 past its 36 (it answered 30) */
-                    style={{ minHeight: 36, padding: "0 12px", borderRadius: R.control, background: t.ink, ...TYPE.caption, fontWeight: 600, color: "#fff" }}>
+                    style={{ minHeight: 36, padding: "0 14px", borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.caption, fontWeight: 600, color: t.ink }}>
               <span aria-hidden="true" className="absolute" style={{ top: "calc(50% - 22px)", bottom: "calc(50% - 22px)", left: 0, right: 0 }} />
               {busy ? "…" : tr("Retry")}</button>
           )}
@@ -22622,7 +22694,7 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
           )}
         </div>
         {failed.map((it) => (
-          <p key={it.key} className="mt-2 truncate" style={{ ...TYPE.caption, color: DANGER }}>{it.name}: {it.error}</p>
+          <p key={it.key} className="mt-2" style={{ ...TYPE.caption, color: DANGER, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{it.name}: {it.error}</p>
         ))}
       </div>
     </div>
