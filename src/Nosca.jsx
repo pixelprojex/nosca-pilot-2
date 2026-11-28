@@ -16237,8 +16237,11 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                         <span className="min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{label}</span>
                         <span className="shrink-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{count}</span>
                       </div>
+                      {/* the bar is the share of the lessons that worked on it — "1 of
+                          3" reads a third, where scaled to the top area every bar of
+                          a player whose areas are level ran full width, four rules */}
                       <div style={{ height: 5, borderRadius: 3, background: t.wash }}>
-                        <div style={{ height: 5, borderRadius: 3, background: t.accent, width: `${Math.round((count / p.areas[0][1]) * 100)}%` }} />
+                        <div style={{ height: 5, borderRadius: 3, background: t.accent, width: `${Math.round((count / Math.max(n || 0, p.areas[0][1])) * 100)}%` }} />
                       </div>
                     </div>
                   ))}

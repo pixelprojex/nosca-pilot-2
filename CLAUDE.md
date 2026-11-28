@@ -4100,7 +4100,10 @@ seeded data and no account.
   - **One left edge**: the Diary List's day heads and the switcher's labels
     (Your coaches, Main sport) stand where the card under them starts (they
     were 4 and 24 in); the lesson page's level pill carries no dot after it;
-    Progress's areas drop the rule over each bar; the Calendar view's Your
+    Progress's areas drop the rule over each bar, and each bar is the share of
+    the lessons that worked on it (scaled to the top area, a player whose
+    areas were level read four full-width rules); a drill to do is a row's
+    16/600, a done one the body's weight, struck; the Calendar view's Your
     lesson sets its time as the serif's figure (`data-mine-time`, the head's
     24).
   `narrow.cjs` (e), `boxes.cjs` (n), (n3), (n4), `families-requests.cjs` (f).
