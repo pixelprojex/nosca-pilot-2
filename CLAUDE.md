@@ -84,6 +84,16 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **The page is white (28 November, the evening).** The founder, again:
+  "I thought I told you ages ago to make the background much closer to
+  white." The render had brought back an ivory ground (`#F6F2E9`); it is
+  white once more: `PAPER` `#FFFFFF` (every sport's `page` and
+  `NEUTRAL_PAPER`'s), `LOADER_PAPER`, the gate's pages in App.jsx,
+  index.html's body and `theme-color` and the manifest's `theme_color`,
+  which change together; `WASH` is `#F1EEE8`. White cards stand on the
+  white page by their line and their soft shadow. Where a bullet below
+  says the ground is ivory, this supersedes it; the splash, the Arrival
+  code card and the burst keep their own grounds. Never a cream page again.
 - **Bolder, crisper, and the coach's home as the drop-downs were (28
   November, late).** The founder: "don't overcomplicate the coach's
   homepage … with way too many like widgets … what we had before, the
@@ -398,9 +408,12 @@ seeded data and no account.
     icon's); inside one, the sport's lead taken toward black (`deepOf`,
     the next lesson's card and the burst's ground) — a deep fairway, a
     deep claret, never the near-black ink and never a grey, which is what
-    the founder saw. Nothing else is drawn at rest — the pinstripe wedges
-    stood in two corners for an evening and went the same night ("quite
-    simple … not too much going on"); the rings and the
+    the founder saw. The card's pinstripes stand in two opposing corners
+    from the first frame, refined (`SPLASH_STRIPES`: 36% of the width, 190
+    at most, at the card's slope, 10 apart and fine, one hairline of the
+    foil on each wedge's edge, clear of Made in Ireland at 320 — they went
+    for an hour that night as "too much going on", and the founder, seeing
+    both, asked for "a hybrid of the two"); the rings and the
     link are the foil (`nsc-splash-foil`: the stops repeated every 60 of
     the mark's 40 units, so a run that moves them one period carries the
     light across the mark and lays the next highlight where the last one
@@ -417,13 +430,27 @@ seeded data and no account.
     lead a little toward white; for the brand `#2A7560`), so the middle
     glows in its colour where the cloth tone on near-black greyed it; the
     ripples and the orbit are hairlines of the gold. The splash keeps a
-    solid background, which the shell reads to set the status bar. **Bolder
-    (late that night, the founder: "a little bit thicker … make everything a
-    little bit more bold … it is still a sporting app")**: the rings and the
-    link 2.6 of the mark's 40 units (2, then 12.5px on the screen for 9.6;
-    the eye between the rings still 2.6 units open), the word 600 (500),
-    the line under the rule 600, the rule 2 tall (1). `splash.cjs` (c),
-    (e), (j).
+    solid background, which the shell reads to set the status bar. **The
+    gold is one cast piece of real gold (late that night; the founder, of a
+    bevelled mark: "why is it so broken up … two rings … molded into each
+    other … it does not look like real gold")**: the two rings and the link
+    are one group under one filter (`nsc-splash-metal`), so the union is
+    lit once and the rings melt into each other at the crossings — no
+    weave, no gap, no shadow there (the header's and every other mark keep
+    the weave). A warm base across the piece (`nsc-splash-foil`: pale gold
+    to the top left, deep old gold to the bottom right, never black or
+    olive); the union's alpha softened into a rounded surface; one light
+    from the top left (diffuse, the gold at 0.6 and over, so the far edges
+    are a deeper gold) with a broad soft highlight (specular, exponent 7);
+    a faint warm light thrown up from below; a faint lift (a shadow at
+    0.14). The light's own angle moves once as the rings close and once as
+    the word comes in (SMIL on `feDistantLight`), then rests; under Reduce
+    Motion it is still. The travelling glint on the link is light (warm,
+    `screen`), not paint. It is a filter on what is drawn, so it follows the
+    rings as they draw and adds nothing to the sequence. The rings and the
+    link are 2.6 of the mark's 40 units (2 that afternoon), the word 600
+    (500), the line under the rule 600, the rule 2 tall (1). `splash.cjs`
+    (c), (e), (j).
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
     the wedges, a foil rim, one serif line — and the Celebration the same,

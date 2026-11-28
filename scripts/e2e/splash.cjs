@@ -70,7 +70,8 @@ const sequence = (t) => [
 ].sort();
 
 /* the sizes: the mark; the ripples, which are the mark's; the orbit and the pool, which are the column's; the wordmark and its rule */
-/* bolder since 28 November, late: the rings 2.6 of the mark's 40 units (2 that afternoon, 1.6 before), the word 600 (500), the rule 2 tall (1) */
+/* bolder since 28 November, late: the rings 2.6 of the mark's 40 units (2 that afternoon, 1.6 before), struck metal;
+   the word 600 (500), the rule 2 tall (1) */
 const MARK_W = 192, WEIGHT = 2.6, RIPPLE = 246, ORBIT = 272, POOL = 448, POOL_BLUR = 142, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
 const INK_W = (29.2 + WEIGHT) * (MARK_W / 40);   // the rings' ink across: centres 12 apart, two radii of 8.6, and the stroke
 
@@ -208,8 +209,8 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
     /* (j) THE CARD AND ITS GOLD (28 November, the moments): the ground is the brand's own green before a sport and the
        sport's lead taken toward black inside one — never the near-black ink, never a grey; the rings and the link are drawn
        in the foil (a gradient of the card's gold whose light crosses them, and rests under Reduce Motion); the word is ivory;
-       and nothing else is drawn at rest (the pinstripe wedges went late that day: "quite simple"). Only the colours: the
-       sequence above is untouched. */
+       the rings and the link one cast piece, lit once (a filter on their union, its light moving twice, a faint lift); the card's pinstripes,
+       refined, in two opposing corners clear of the foot. Only the colours: the sequence above is untouched. */
     /* the brand's ground is the brand itself; a sport's is its lead taken toward black — read as a colour, not a value, so a
        lead the palette moves still passes: deep (lightness 0.08–0.3) and coloured (saturation 0.25 and over), never the
        near-black ink (saturation under 0.1) */
@@ -225,14 +226,17 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
           const s = window.__splash(), mark = s.querySelector('[data-splash="mark"] svg'), g = mark.querySelector("linearGradient");
           const strokes = [...mark.querySelectorAll("circle"), mark.querySelector("path")].map((e) => e.getAttribute("stroke"));
           const word = s.querySelector('[data-splash="word"]'), foot = [...s.children].pop(), fb = foot.getBoundingClientRect();
+          const metal = [...mark.querySelectorAll("[filter]")].map((e) => e.getAttribute("filter")), lights = mark.querySelectorAll("feDistantLight animate").length;
           const wedges = [...s.querySelectorAll("[data-splash-wedge]")].map((w) => { const b = w.getBoundingClientRect(); return { at: w.getAttribute("data-splash-wedge"), l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; });
+          const bl = wedges.find((w) => w.at === "bottom"), edgeX = bl ? bl.l + (fb.bottom - bl.t) / bl.h * bl.w : 0;
           /* the wedge's inner edge, where it passes the foot's line, against the line's left end */
-          return { bg: getComputedStyle(s).backgroundColor, strokes, grad: g ? g.id : null, light: g ? g.getAttribute("data-splash-foil") : null, runs: g ? g.querySelectorAll("animateTransform").length : 0,
-                   stops: g ? g.querySelectorAll("stop").length : 0, word: getComputedStyle(word).color, wedges: wedges.length, vw: innerWidth };
+          return { bg: getComputedStyle(s).backgroundColor, strokes, grad: g ? g.id : null, light: g ? g.getAttribute("data-splash-foil") : null, runs: lights,
+                   stops: g ? g.querySelectorAll("stop").length : 0, word: getComputedStyle(word).color, wedges: wedges.length, corners: wedges.map((w) => w.at).join(","), clear: fb.left - edgeX, metal, vw: innerWidth };
         });
-        check(`(j) ${v}${reduce ? ", Reduce Motion" : ""}: the ground is ${v === "brand" ? "the brand's green" : "the sport's deep lead"}, the rings and the link the card's foil ${reduce ? "at rest" : "with its light crossing them"}, the word ivory, and no ornament at rest — no pinstripe wedge (late on 28 November: "quite simple")`,
-          (ground ? c.bg === ground : c.bg !== "rgb(18, 60, 48)" && deepColour(c.bg)) && c.strokes.every((x) => x === `url(#${c.grad})`) && c.stops >= 5 && (reduce ? c.light === "still" && c.runs === 0 : c.light === "travels" && c.runs === 2)
-            && c.word === "rgb(243, 236, 219)" && c.wedges === 0, JSON.stringify(c));
+        check(`(j) ${v}${reduce ? ", Reduce Motion" : ""}: the ground is ${v === "brand" ? "the brand's green" : "the sport's deep lead"}, the rings and the link the card's foil ${reduce ? "at rest" : "with its light crossing them"}, the word ivory, the two rings one cast piece of gold lit once, the pinstripes refined in two opposing corners clear of the foot`,
+          (ground ? c.bg === ground : c.bg !== "rgb(18, 60, 48)" && deepColour(c.bg)) && c.strokes.every((x) => x === `url(#${c.grad})`) && c.stops >= 4 && (reduce ? c.light === "still" && c.runs === 0 : c.light === "travels" && c.runs === 4)
+            && c.word === "rgb(243, 236, 219)" && c.wedges === 2 && c.corners === "top,bottom" && c.clear >= 4
+            && c.metal.length === 1 && c.metal[0] === "url(#nsc-splash-metal)", JSON.stringify(c));
         await ctx.close();
       }
     }
