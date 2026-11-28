@@ -14163,22 +14163,35 @@ function ClipStudy({ lesson, mediaId, mediaFor, who, pop }) {
   );
 }
 
+/* COMPARE, EACH CLIP IN ITS OWN HANDS (28 November). The founder: "you
+   should be able to pause and change the timestamp of both separately.
+   And also you should be able to change 'this clip'." It was one
+   transport for the pair, the lining-up behind a pill's ‹ › and a drag
+   nobody could see, and only the second clip could be changed. Now each
+   clip carries its own controls under its own picture — a frame back,
+   play or pause, a frame on, its scrub and its time — so either is put
+   on any moment by itself; Play both runs the two together from where
+   each stands (that is the lining-up: the gap between them is held, B
+   pulled back into step with A) and stops at the first to end; ½× and
+   Swap are the pair's; and each clip's name is a key on its picture
+   that opens the picker for that side, the first clip too. */
+const clockTenths = (s) => { const n = Math.floor((s || 0) * 10 + 1e-6); return `${secsLabel(n / 10)}.${n % 10}`; };
 function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave }) {
   const t = useT();
   const first = (who || "").split(" ")[0];
-  /* the clips: A is the one the person came from, B is picked */
+  /* the clips: A is the one the person came from, B is picked — and either is changed */
   const [a, setA] = useState(null);                          // { lesson, item }
   const [b, setB] = useState(null);
   const [all, setAll] = useState(null);                      // every clip of this player's lessons, newest first; null while loading
   const [missing, setMissing] = useState(false);
-  const [view, setView] = useState("pick");                  // pick · stages
+  const [pickFor, setPickFor] = useState("b");               // the side the picker is open for; null on the stages
   const vA = useRef(null), vB = useRef(null);
   const [ratio, setRatio] = useState({ a: null, b: null });
   const [dur, setDur] = useState({ a: 0, b: 0 });
-  const start = useRef({ a: 0, b: 0 });                     // where each clip is lined up: its own time at T = 0
-  const [, bump] = useState(0);                              // re-render after a nudge
-  const [time, setTime] = useState(0);                       // T, the shared timeline
-  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState({ a: 0, b: 0 });          // each clip's own moment
+  const at = useRef({ a: 0, b: 0 });                         // the same as the clips last had it: where a clip is put back when its element loads again
+  const [on, setOn] = useState({ a: false, b: false });      // which is playing
+  const tied = useRef(null);                                 // while Play both runs: B's time less A's, held
   const [slow, setSlow] = useState(false);
   const [broken, setBroken] = useState({ a: false, b: false });
   const [err, setErr] = useState(null);
@@ -14187,13 +14200,13 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
   /* the lesson's clips first, so A is found; then the rest of the
      player's lessons, newest first, only those with something attached */
   useEffect(() => {
-    let on = true;
+    let live = true;
     const sorted = [...(lessons || [])].sort((x, y) => String(y.iso || "").localeCompare(String(x.iso || "")));
     const withFiles = sorted.filter((l) => String(l.id) === String(lesson.id) || (l.media ?? l.videos ?? 0) > 0).slice(0, COMPARE_MAX_LESSONS);
     if (!withFiles.some((l) => String(l.id) === String(lesson.id))) withFiles.unshift(lesson);
     Promise.all(withFiles.map((l) => Promise.resolve(mediaFor ? mediaFor(l.id, l.media ?? l.videos) : []).then((items) => (items || []).filter((x) => x.type === "video" && x.url).map((item) => ({ lesson: l, item }))).catch(() => [])))
       .then((lists) => {
-        if (!on) return;
+        if (!live) return;
         const all = lists.flat();
         const mine = all.find((x) => String(x.lesson.id) === String(lesson.id) && String(x.item.id) === String(mediaId))
           || all.find((x) => String(x.lesson.id) === String(lesson.id)) || null;
@@ -14201,104 +14214,117 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
         setA(mine);
         setAll(all);
       });
-    return () => { on = false; };
+    return () => { live = false; };
   }, [lesson.id, mediaId]);
 
-  const vids = () => [vA.current, vB.current];
-  /* how long the pair runs together: until the first of them ends */
-  const span = Math.max(0, Math.min(dur.a - start.current.a, dur.b - start.current.b));
-  const seekBoth = (T) => {
-    const x = Math.min(Math.max(0, T), span);
-    const [va, vb] = vids();
-    if (va) va.currentTime = start.current.a + x;
-    if (vb) vb.currentTime = start.current.b + x;
-    setTime(x);
+  const el = (side) => (side === "a" ? vA.current : vB.current);
+  const note = (side, x) => { at.current = { ...at.current, [side]: x }; setTime((m) => (m[side] === x ? m : { ...m, [side]: x })); };
+  const seekOne = (side, x) => { const v = el(side); if (!v) return; const y = Math.min(Math.max(0, x), dur[side] || 0); v.currentTime = y; note(side, y); };
+  const atEnd = (side) => { const v = el(side); return !!v && (v.ended || (dur[side] > 0 && v.currentTime >= dur[side] - 0.03)); };
+  const pauseBoth = () => {
+    tied.current = null;
+    ["a", "b"].forEach((s) => { const v = el(s); if (v) { v.pause(); if (v.readyState >= 1) note(s, v.currentTime); } });
+    setOn({ a: false, b: false });
   };
-  /* T as the clips have it, not as the last render had it */
-  const curT = () => { const va = vA.current; return va ? Math.max(0, va.currentTime - start.current.a) : time; };
-  const pauseBoth = () => { vids().forEach((v) => v && v.pause()); setPlaying(false); setTime(Math.min(curT(), span)); };
+  /* ONE CLIP BY ITSELF: its own play and pause, and the pair is no longer held together */
+  const toggleOne = (side) => {
+    const v = el(side); if (!v) return; haptic(7);
+    tied.current = null;
+    if (v.paused) { if (atEnd(side)) seekOne(side, 0); v.playbackRate = slow ? 0.5 : 1; v.play().catch(() => {}); }
+    else { v.pause(); note(side, v.currentTime); }
+  };
+  /* moving one clip stops the pair where it ran together — the other would
+     run away while this one is lined up — and a clip playing alone plays on */
+  const holdFor = (side) => { if (tied.current != null) pauseBoth(); else { const v = el(side); if (v && !v.paused) v.pause(); } };
+  const scrubOne = (side, x) => { holdFor(side); seekOne(side, x); };
+  const stepOne = (side, d) => { const v = el(side); if (!v) return; haptic(4); holdFor(side); seekOne(side, v.currentTime + d * COMPARE_FRAME); };
+  /* THE PAIR AS IT IS LINED UP: the gap between the two kept, wound back
+     to the first moment both clips have — where Save starts the take, and
+     where Play both starts again once one of them has run out */
+  const lined = () => { const d = at.current.b - at.current.a; return { a: Math.max(0, -d), b: Math.max(0, d) }; };
   const playBoth = () => {
-    const [va, vb] = vids(); if (!va || !vb) return;
-    if (time >= span - 0.02) seekBoth(0);
+    const va = vA.current, vb = vB.current; if (!va || !vb) return;
+    note("a", va.currentTime); note("b", vb.currentTime);
+    if (atEnd("a") || atEnd("b")) { const s = lined(); seekOne("a", s.a); seekOne("b", s.b); }
+    tied.current = at.current.b - at.current.a;
     va.playbackRate = slow ? 0.5 : 1; vb.playbackRate = slow ? 0.5 : 1;
-    Promise.all([va.play(), vb.play()]).then(() => setPlaying(true)).catch(() => { pauseBoth(); });
+    Promise.all([va.play(), vb.play()]).catch(() => pauseBoth());
   };
-  const toggle = () => { haptic(7); if (playing) pauseBoth(); else playBoth(); };
-  const stepFrame = (d) => { haptic(5); const T = curT(); pauseBoth(); seekBoth(T + d * COMPARE_FRAME); };
-  const toggleSlow = () => { haptic(6); const next = !slow; setSlow(next); vids().forEach((v) => { if (v) v.playbackRate = next ? 0.5 : 1; }); };
-  /* lining up: one clip moves, the other stays. The nudged clip's start
-     shifts by a frame and its picture with it; T does not change. */
-  const nudge = (side, frames) => {
-    const v = side === "a" ? vA.current : vB.current; if (!v) return;
-    const T = curT(); pauseBoth();
-    const max = Math.max(0, (dur[side] || 0) - COMPARE_FRAME);
-    const s = Math.min(max, Math.max(0, start.current[side] + frames * COMPARE_FRAME));
-    start.current = { ...start.current, [side]: s };
-    v.currentTime = s + T;
-    bump((n) => n + 1);
-    if (frames === 1 || frames === -1) haptic(4);
-  };
+  const bothOn = on.a && on.b;
+  const toggleBoth = () => { if (bothOn) pauseBoth(); else playBoth(); };
+  const toggleSlow = () => { haptic(6); const next = !slow; setSlow(next); [vA.current, vB.current].forEach((v) => { if (v) v.playbackRate = next ? 0.5 : 1; }); };
 
-  /* A LEADS, B FOLLOWS. While they play, B is pulled back into step
-     whenever it has drifted more than a few frames — two decoders never
-     run at exactly the same rate, and at ½× less so. */
+  /* A LEADS, B FOLLOWS, while the pair runs together: B is pulled back
+     into step whenever it has drifted more than a few frames — two
+     decoders never run at exactly the same rate, and at ½× less so. The
+     same loop keeps each clip's time on the screen. */
   useEffect(() => {
-    if (!playing) return undefined;
+    if (!on.a && !on.b) return undefined;
     let raf = 0, last = 0;
     const tick = () => {
-      const [va, vb] = vids();
-      if (va && vb) {
-        const T = va.currentTime - start.current.a;
-        const want = start.current.b + T;
-        if (Math.abs(vb.currentTime - want) > 0.09 && !vb.seeking) vb.currentTime = want;
-        const now = performance.now();
-        if (now - last > 80) { last = now; setTime(Math.max(0, T)); }
-        if (T >= span - 0.02 || va.ended || vb.ended) { va.pause(); vb.pause(); setPlaying(false); }
+      const va = vA.current, vb = vB.current, gap = tied.current;
+      if (va && vb && gap != null) {
+        const want = va.currentTime + gap;
+        if (Math.abs(vb.currentTime - want) > 0.09 && !vb.seeking && !vb.paused) vb.currentTime = want;
+        /* the first to end ends the pair */
+        if (va.ended || vb.ended || va.currentTime >= dur.a - 0.02 || vb.currentTime >= dur.b - 0.02) { pauseBoth(); return; }
       }
+      const now = performance.now();
+      if (now - last > 80) { last = now; if (va && !va.paused) note("a", va.currentTime); if (vb && !vb.paused) note("b", vb.currentTime); }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, span]);
+  }, [on.a, on.b, dur.a, dur.b]);
 
   const onMeta = (side) => (e) => {
     const v = e.currentTarget;
     setRatio((r) => ({ ...r, [side]: (v.videoWidth || 1) / (v.videoHeight || 1) }));
-    v.currentTime = start.current[side];
-    if (v.duration && Number.isFinite(v.duration)) { setDur((d) => ({ ...d, [side]: v.duration })); return; }
+    /* back on the moment it was left at — the picker and Swap load the element again */
+    const back = () => { try { v.currentTime = Math.min(at.current[side] || 0, v.duration || 0); } catch (x) { /* fine */ } };
+    if (v.duration && Number.isFinite(v.duration)) { back(); setDur((d) => ({ ...d, [side]: v.duration })); return; }
     /* a clip recorded by a browser can carry no length in its header;
        asking for a time past its end makes the browser find the real one */
-    const found = () => { if (v.duration && Number.isFinite(v.duration)) { v.removeEventListener("durationchange", found); setDur((d) => ({ ...d, [side]: v.duration })); v.currentTime = start.current[side]; } };
+    const found = () => { if (v.duration && Number.isFinite(v.duration)) { v.removeEventListener("durationchange", found); setDur((d) => ({ ...d, [side]: v.duration })); back(); } };
     v.addEventListener("durationchange", found);
     try { v.currentTime = 1e101; } catch (x) { /* fine */ }
   };
 
-  /* a drag across a picture scrubs that clip alone, paused */
+  /* an extra, never the only way: a drag across a paused picture moves that clip a frame at a time */
   const dragDown = (side) => (e) => {
-    if (playing) return;
-    drag.current = { side, x: e.clientX, from: start.current[side] };
+    const v = el(side); if (!v || !v.paused || !(dur[side] > 0)) return;
+    drag.current = { side, x: e.clientX, from: v.currentTime };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
   };
   const dragMove = (e) => {
     const d = drag.current; if (!d) return;
-    const frames = Math.round((e.clientX - d.x) / COMPARE_DRAG_PX);
-    const v = d.side === "a" ? vA.current : vB.current; if (!v) return;
-    const max = Math.max(0, (dur[d.side] || 0) - COMPARE_FRAME);
-    const s = Math.min(max, Math.max(0, d.from + frames * COMPARE_FRAME));
-    if (s !== start.current[d.side]) { start.current = { ...start.current, [d.side]: s }; v.currentTime = s + curT(); bump((n) => n + 1); }
+    seekOne(d.side, d.from + Math.round((e.clientX - d.x) / COMPARE_DRAG_PX) * COMPARE_FRAME);
   };
   const dragUp = () => { if (drag.current) { drag.current = null; haptic(5); } };
 
-  const pick = (x) => { haptic(8); soft(); start.current = { a: start.current.a, b: 0 }; setB(x); setRatio((r) => ({ ...r, b: null })); setDur((d) => ({ ...d, b: 0 })); setBroken((k) => ({ ...k, b: false })); setTime(0); setView("stages"); };
-  const change = () => { haptic(7); pauseBoth(); setView("pick"); };
+  /* THE PICKER IS FOR ONE SIDE. The other clip stays, on the moment it was left at. */
+  const side = pickFor || "b";
+  const kept = side === "a" ? b : a, cur = side === "a" ? a : b;
+  const picking = !!pickFor || !b;
+  const openPick = (s) => { haptic(7); pauseBoth(); setDur({ a: 0, b: 0 }); setPickFor(s); };
+  const pick = (x) => {
+    haptic(8); soft();
+    if (x !== cur) {
+      at.current = { ...at.current, [side]: 0 }; setTime((m) => ({ ...m, [side]: 0 }));
+      (side === "a" ? setA : setB)(x);
+      setRatio((r) => ({ ...r, [side]: null })); setBroken((k) => ({ ...k, [side]: false }));
+    }
+    setDur({ a: 0, b: 0 }); setErr(null); setPickFor(null);
+  };
+  /* Back from a picker opened on the stages is the stages again, nothing changed */
+  const back = () => { if (b && pickFor) setPickFor(null); else pop(); };
   const swap = () => {
     haptic(7); pauseBoth();
-    const A = a, B = b;
-    start.current = { a: start.current.b, b: start.current.a };
-    setA(B); setB(A);
-    setRatio((r) => ({ a: r.b, b: r.a })); setDur((d) => ({ a: d.b, b: d.a })); setBroken((k) => ({ a: k.b, b: k.a }));
-    /* React reuses the two <video> elements; their sources swap, so they load afresh */
-    setTime(0);
+    at.current = { a: at.current.b, b: at.current.a };
+    setTime({ a: at.current.a, b: at.current.b });
+    setA(b); setB(a);
+    /* each picture's element takes the other clip, so both load afresh and come back on their moments */
+    setRatio((r) => ({ a: r.b, b: r.a })); setDur({ a: 0, b: 0 }); setBroken((k) => ({ a: k.b, b: k.a }));
   };
 
   /* SAVE. The tap is the end of it: the pair, lined up as the coach
@@ -14309,83 +14335,118 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
      It used to play through on the stage under a Saving pill. */
   const saveNow = () => {
     setErr(null);
-    const [va, vb] = vids();
+    const va = vA.current, vb = vB.current;
     const canRec = typeof HTMLCanvasElement !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function" && typeof MediaRecorder !== "undefined";
     if (!va || !vb || !a || !b || !canRec) { setErr(tr("This browser can't record a comparison")); return; }
-    hapticCommit();
     pauseBoth();
-    onSave({ a: a.item.url, b: b.item.url, startA: start.current.a, startB: start.current.b, sideBySide });
+    const s = lined();
+    if (Math.min(dur.a - s.a, dur.b - s.b) <= 0.05) { setErr(tr("The clips don't overlap")); return; }
+    hapticCommit();
+    onSave({ a: a.item.url, b: b.item.url, startA: s.a, startB: s.b, sideBySide });
     hapticSuccess(); chime(); say(tr("Saved")); pop();
   };
 
   const sideBySide = ratio.a != null && ratio.b != null ? ratio.a < 1 && ratio.b < 1 : true;
   const ready = dur.a > 0 && dur.b > 0 && !broken.a && !broken.b;
-  const pill = (side, x) => {
-    const on = ratio[side] != null;
-    return (
-      <span className="absolute flex items-center" style={{ left: 8, right: 8, bottom: 8, justifyContent: "center", pointerEvents: "none" }}>
-        <span className="flex items-center" onPointerDown={(e) => e.stopPropagation()} style={{ borderRadius: R.pill, background: "rgba(0,0,0,0.55)", pointerEvents: "auto", maxWidth: "100%" }}>
-          <button onClick={() => nudge(side, -1)} disabled={!on || playing} aria-label={`${tr("Back a frame")} · ${lessonDay(x.lesson)}`}
-                  className="flex items-center justify-center active:opacity-60 disabled:opacity-30" style={{ width: 32, height: 30 }}>
-            <ChevronLeft size={14} color="#fff" strokeWidth={2.4} />
-          </button>
-          <span className="truncate" data-compare-label={side} style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff", maxWidth: 150 }}>{clipLabel(x)}</span>
-          <button onClick={() => nudge(side, 1)} disabled={!on || playing} aria-label={`${tr("On a frame")} · ${lessonDay(x.lesson)}`}
-                  className="flex items-center justify-center active:opacity-60 disabled:opacity-30" style={{ width: 32, height: 30 }}>
-            <ChevronRight size={14} color="#fff" strokeWidth={2.4} />
-          </button>
-        </span>
-      </span>
-    );
-  };
-  const pane = (side, x, ref) => (
-    <div key={side} className="relative flex-1 min-w-0 min-h-0" data-compare-pane={side}
-         onPointerDown={dragDown(side)} onPointerMove={dragMove} onPointerUp={dragUp} onPointerCancel={dragUp}
-         style={{ touchAction: "none", cursor: playing ? "default" : "ew-resize" }}>
-      <video ref={ref} key={x.item.url} src={x.item.url} crossOrigin="anonymous" playsInline muted preload="auto" data-compare-video={side}
-             onLoadedMetadata={onMeta(side)} onError={() => setBroken((k) => ({ ...k, [side]: true }))}
-             /* the first to end ends the pair */
-             onEnded={() => pauseBoth()}
-             className="absolute inset-0 w-full h-full" style={{ objectFit: "contain", background: "#0B0F10" }} />
-      {broken[side] && <span className="absolute inset-0 flex items-center justify-center" style={{ ...TYPE.small, color: "rgba(255,255,255,0.7)" }}>{tr("Couldn't load this clip")}</span>}
-      {pill(side, x)}
-    </div>
-  );
-  const rowStyle = { minHeight: 64 };
   /* the day, and which clip of that lesson when it has more than one */
   const clipLabel = (x) => {
     const same = (all || []).filter((y) => y.lesson.id === x.lesson.id);
     return [lessonDay(x.lesson), same.length > 1 ? `${tr("Clip")} ${same.indexOf(x) + 1}` : null].filter(Boolean).join(" · ");
   };
-  const others = all ? all.filter((x) => x !== a) : null;
-  const quiet = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink };
+  /* on the dark stage a key is white, as the feed's View lesson is; the
+     frame keys beside Play are the stage's own glass, white in the glyph */
+  const WHITE_KEY = { background: "rgba(255,255,255,0.96)", "--key-lip": "rgba(255,255,255,0.42)", color: "#111" };
+  const GLASS_KEY = { background: "rgba(255,255,255,0.14)", border: `${EDGE_W}px solid rgba(255,255,255,0.4)`, "--key-lip": "rgba(255,255,255,0.24)", color: "#fff" };
+  const pane = (s, x, ref) => {
+    const live = dur[s] > 0 && !broken[s];
+    const nth = s === "a" ? tr("First clip") : tr("Second clip");
+    const lab = clipLabel(x);
+    const keys = (
+      <span className="flex items-center justify-center shrink-0" style={{ gap: 6 }}>
+        <button onClick={() => stepOne(s, -1)} disabled={!live} data-tour={`compare-${s}-back`} aria-label={`${tr("Back a frame")} · ${nth}`}
+                className="flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30" style={{ width: 44, height: 44, ...GLASS_KEY }}>
+          <ChevronLeft size={19} color="#fff" strokeWidth={2.6} />
+        </button>
+        <button onClick={() => toggleOne(s)} disabled={!live} data-tour={`compare-${s}-play`} data-on={on[s] ? "1" : "0"} aria-label={`${on[s] ? tr("Pause") : tr("Play")} · ${nth}`}
+                className="flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30" style={{ width: 44, height: 44, ...WHITE_KEY }}>
+          {on[s] ? <Pause size={17} color="#111" fill="#111" /> : <Play size={17} color="#111" fill="#111" style={{ marginLeft: 2 }} />}
+        </button>
+        <button onClick={() => stepOne(s, 1)} disabled={!live} data-tour={`compare-${s}-fwd`} aria-label={`${tr("On a frame")} · ${nth}`}
+                className="flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30" style={{ width: 44, height: 44, ...GLASS_KEY }}>
+          <ChevronRight size={19} color="#fff" strokeWidth={2.6} />
+        </button>
+      </span>
+    );
+    const scrub = (
+      <span className="flex items-center flex-1 min-w-0" style={{ gap: 6 }}>
+        <input type="range" min={0} max={Math.max(dur[s] || 0, 0.1)} step={0.01} value={Math.min(time[s], dur[s] || 0)} disabled={!live}
+               data-tour={`compare-${s}-scrub`} aria-label={`${tr("Scrub")} · ${nth}`} onChange={(e) => scrubOne(s, Number(e.target.value))}
+               className="flex-1 min-w-0" style={{ accentColor: "#fff", colorScheme: "dark", height: 44 }} />
+        <span data-compare-time={s} style={{ fontFamily: ui, fontSize: 13, fontWeight: 600, color: "#fff", fontVariantNumeric: "tabular-nums", minWidth: 44, textAlign: "right" }}>{clockTenths(time[s])}</span>
+      </span>
+    );
+    return (
+      <div key={s} role="group" aria-label={`${nth} · ${lab}`} className="relative flex-1 min-w-0 flex flex-col justify-center" data-compare-pane={s}
+           /* a pane never gives up its own controls: under its least height the stage scrolls */
+           style={{ padding: 6, gap: 6, minHeight: sideBySide ? 268 : 218 }}>
+        {/* the clip's name, over its picture: the key that changes this side */}
+        <button onClick={() => openPick(s)} data-tour={`compare-${s}-change`} aria-label={`${tr("Change")} · ${nth} · ${lab}`}
+                className="shrink-0 flex items-center n-key" style={{ alignSelf: "flex-start", maxWidth: "100%", minHeight: 44, padding: "4px 8px 4px 12px", gap: 4, marginBottom: 3, borderRadius: 12, fontFamily: ui, fontSize: 13, fontWeight: 600, lineHeight: 1.25, textAlign: "left", ...WHITE_KEY }}>
+          <span data-compare-label={s} style={{ minWidth: 0 }}>
+            {lab.split(" · ").map((part, i) => <React.Fragment key={i}>{i > 0 && " "}<span style={{ whiteSpace: "nowrap" }}>{i > 0 ? "· " : ""}{part}</span></React.Fragment>)}
+          </span>
+          <ChevronDown size={16} color="#111" strokeWidth={2.6} style={{ flexShrink: 0 }} />
+        </button>
+        {/* the picture at the clip's own shape, giving way in height on a short screen */}
+        <div className="relative" data-compare-picture={s}
+             onPointerDown={dragDown(s)} onPointerMove={dragMove} onPointerUp={dragUp} onPointerCancel={dragUp}
+             /* pan-y: a thumb going up or down scrolls the stage on a short phone, one going across moves the clip */
+             style={{ touchAction: "pan-y", width: "100%", aspectRatio: String(ratio[s] || (sideBySide ? 9 / 16 : 16 / 9)), flex: "0 1 auto", minHeight: 96 }}>
+          <video ref={ref} key={x.item.url} src={x.item.url} crossOrigin="anonymous" playsInline muted preload="auto" data-compare-video={s}
+                 onLoadedMetadata={onMeta(s)} onError={() => setBroken((k) => ({ ...k, [s]: true }))}
+                 onPlay={() => setOn((o) => ({ ...o, [s]: true }))} onPause={() => setOn((o) => ({ ...o, [s]: false }))}
+                 onEnded={(e) => { setOn((o) => ({ ...o, [s]: false })); if (tied.current != null) pauseBoth(); else note(s, e.currentTarget.currentTime); }}
+                 className="absolute inset-0 w-full h-full" style={{ objectFit: "contain", background: "#0B0F10" }} />
+          {broken[s] && <span className="absolute inset-0 flex items-center justify-center" style={{ ...TYPE.small, color: "rgba(255,255,255,0.7)" }}>{tr("Couldn't load this clip")}</span>}
+        </div>
+        {/* this clip's own controls, under its own picture */}
+        {sideBySide
+          ? <><div className="shrink-0 flex items-center">{scrub}</div><div className="shrink-0 flex items-center justify-center" style={{ marginBottom: 3 }}>{keys}</div></>
+          : <div className="shrink-0 flex items-center" style={{ gap: 8, marginBottom: 3 }}>{keys}{scrub}</div>}
+      </div>
+    );
+  };
+  const rowStyle = { minHeight: 64 };
+  const others = all ? all.filter((x) => x !== kept) : null;
+  const quiet = { borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink };
 
   return (
-    <SwipeBack onBack={pop}>
-      <Screen title={[tr("Compare"), first].filter(Boolean).join(" · ")} onBack={pop} large={false} fill={view === "stages"}>
+    <SwipeBack onBack={back}>
+      <Screen title={[tr("Compare"), first].filter(Boolean).join(" · ")} onBack={back} large={false} fill={!picking}>
         {missing ? (
           <EmptyLine className="px-6">{tr("That clip isn't available")}</EmptyLine>
-        ) : view === "pick" || !b ? (
-          /* THE PICKER: this clip, then every other clip of theirs, newest first */
-          <div className="px-6" data-tour="compare-pick">
+        ) : picking ? (
+          /* THE PICKER, for one side: the clip that stays, then every other clip of theirs, newest first */
+          <div className="px-6" data-tour="compare-pick" data-compare-pick={side}>
             <div className="nsc-list">
-            {a && (
-              <div className="flex items-center gap-3.5" style={rowStyle}>
-                <Poster item={a.item} />
+            {kept && (
+              <div className="flex items-center gap-3.5" style={rowStyle} data-compare-kept="">
+                <Poster item={kept.item} />
                 {/* a lesson's clip reads as a lesson row does (28 November): what was
                     worked on at a name's 16/600 and the day under it, each part
                     whole — "Custom fitting · Me…" at 320 */}
                 <span className="flex-1 min-w-0">
-                  <Facts parts={String(a.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
-                  <Facts parts={clipLabel(a).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
+                  <Facts parts={String(kept.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                  <Facts parts={clipLabel(kept).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
                 </span>
-                <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("This clip")}</span>
+                {/* the clip come from at first; once two are up, the one that is not being changed */}
+                <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{b ? tr("Stays") : tr("This clip")}</span>
               </div>
             )}
             {others === null ? [0, 1, 2].map((i) => <div key={i} className="flex items-center gap-3.5" style={rowStyle}><Bone w={56} h={56} r={8} /><span className="flex-1"><Bone w="60%" h={14} /><Bone w="40%" h={12} mb={0} /></span></div>)
               : others.length === 0 ? null
               : others.map((x, i) => (
-                <button key={`${x.lesson.id}:${x.item.id}`} data-compare-row="" onClick={() => pick(x)} aria-pressed={b === x}
+                <button key={`${x.lesson.id}:${x.item.id}`} data-compare-row="" onClick={() => pick(x)} aria-pressed={cur === x}
                         className="w-full flex items-center gap-3.5 text-left active:opacity-50"
                         style={{ ...rowStyle, animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
                   <Poster item={x.item} />
@@ -14393,7 +14454,7 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
                     <Facts parts={String(x.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
                     <Facts parts={clipLabel(x).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
                   </span>
-                  {b === x ? <Check size={16} color={t.accent} strokeWidth={2.4} /> : <ChevronRight size={14} color={t.trace || t.faint} />}
+                  {cur === x ? <Check size={16} color={t.accent} strokeWidth={2.4} /> : <ChevronRight size={14} color={t.trace || t.faint} />}
                 </button>
               ))}
             </div>
@@ -14402,30 +14463,33 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
           </div>
         ) : (
           <div className="flex-1 min-h-0 flex flex-col">
-            {/* the two stages */}
-            <div className={`relative flex-1 min-h-0 flex ${sideBySide ? "flex-row" : "flex-col"}`} data-tour="compare-stage" data-compare-layout={sideBySide ? "side" : "stack"} style={{ background: "#0B0F10" }}>
+            {/* the two stages, each with its own controls */}
+            <div className={`relative flex-1 min-h-0 flex ${sideBySide ? "flex-row" : "flex-col"}`} data-tour="compare-stage" data-compare-layout={sideBySide ? "side" : "stack"} style={{ background: "#0B0F10", overflowY: "auto" }}>
               {pane("a", a, vA)}
               <span aria-hidden="true" className="shrink-0" style={{ [sideBySide ? "width" : "height"]: 2, background: "rgba(255,255,255,0.18)" }} />
               {pane("b", b, vB)}
             </div>
 
-            {/* under the stages: one transport for both, then swap · change · save */}
+            {/* under the stages, the pair's: play both from where each stands · ½× · swap — and the coach's save */}
             <div className="shrink-0 px-4" style={{ paddingTop: 10, paddingBottom: "calc(10px + env(safe-area-inset-bottom, 0px))", background: t.page }}>
-              <ClipTransport tour="compare-transport" playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={span}
-                             onScrub={(x) => { pauseBoth(); seekBoth(x); }} off={!ready} scrubOff={!ready}
-                             speed={{ label: "½×", on: slow, onTap: toggleSlow, aria: tr("Half speed") }} />
-              {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
-              <div className="flex gap-2 mt-3" data-tour="compare-actions">
-                <button onClick={swap} className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key" style={quiet}>
-                  <ArrowLeftRight size={15} color={t.ink} strokeWidth={2} />{tr("Swap")}
+              {err && <p className="mb-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+              <div className="flex items-start gap-2" data-tour="compare-actions">
+                <div className="flex-1 min-w-0">
+                  <Button tour="compare-both" onClick={toggleBoth} disabled={!ready}>
+                    <span className="inline-flex items-center justify-center gap-2" data-on={bothOn ? "1" : "0"} style={{ whiteSpace: "nowrap" }}>
+                      {bothOn ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+                      {bothOn ? tr("Pause both") : tr("Play both")}
+                    </span>
+                  </Button>
+                </div>
+                <button onClick={toggleSlow} data-tour="compare-slow" aria-pressed={slow} aria-label={tr("Half speed")}
+                        /* a point taller than the Button's face, so the three ledges end on one line (its lip is 4, a key's 3) */
+                        className="shrink-0 flex items-center justify-center n-key" style={{ width: 52, height: 49 + LIP_H, borderRadius: R.control, ...keyPick(t, slow), ...TYPE.body, fontWeight: 700 }}>½×</button>
+                <button onClick={swap} data-tour="compare-swap" className="shrink-0 flex items-center justify-center gap-2 n-key" style={{ ...quiet, height: 49 + LIP_H, padding: "0 12px" }}>
+                  <ArrowLeftRight size={16} color={t.ink} strokeWidth={2.2} />{tr("Swap")}
                 </button>
-                <button onClick={change} className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key" style={quiet}>
-                  {tr("Change")}
-                </button>
-                {onSave && (
-                  <div style={{ flex: 1.3 }}><Button onClick={saveNow} disabled={!ready}>{tr("Save")}</Button></div>
-                )}
               </div>
+              {onSave && <div className="mt-2"><Button tour="compare-save" tone="quiet" onClick={saveNow} disabled={!ready}>{tr("Save")}</Button></div>}
             </div>
           </div>
         )}
