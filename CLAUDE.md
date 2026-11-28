@@ -379,15 +379,19 @@ seeded data and no account.
     with its rim in the foil (above), set down and resting (`medalIn`, no
     bounce past rest — it was a stamp that overshot, and the line under it
     a tally that did); one line in the serif, "Cian ·
-    Chipping" (`data-burst-line`; a group's name for a group), where it
-    was the name over the focus in two small lines of the system face;
+    Chipping" (`data-burst-line`; a group's name for a group), stepping
+    down from 24 to fit its width (18 at the least, past which it wraps,
+    balanced), so three facts stay one line at 320 rather than a second
+    line opening on its dot — where it was the name over the focus in two
+    small lines of the system face;
     the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
     so it stays in its corner, its edge 15 clear of Ask for a rating's
     corner at 320 (it ran behind the key, the audit's item 36).
   - **The Celebration is the same moment** (`Celebration`, the few that
     earn a screen — Joined, Request sent, Called off): the sport's deep
-    ground, the burst's two wedges, the mark completing itself with its
-    second ring in the foil and the tick in ivory, gold sparks and a gold
+    ground, the burst's two wedges, the mark completing itself — its first
+    ring in the foil, the second closing over a faint track until the whole
+    mark is gold — and the tick in ivory, gold sparks and a gold
     halo, the words in white and ivory rising to rest — where it was the
     ivory page with the mark in the accent, and a call-off's in red (on the
     deep ground the brick's light tone read salmon; the word says what

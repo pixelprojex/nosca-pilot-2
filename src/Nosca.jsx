@@ -4194,6 +4194,20 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
      Putting", as the card would set it — it was two small lines of the
      system face, the name over the focus */
   const line = [lesson.groupName || first, ...String(lesson.focus || "").split(" · ")].map((a) => String(a || "").trim()).filter(Boolean);
+  /* one line it is: on a narrow phone the line steps down from 24 to fit its
+     width (to 18 at the least), so "Cian · Chipping · Putting" stays one line
+     at 320 rather than wrapping onto a line that opens on its dot; past the
+     floor (five areas) it wraps, balanced, as every line of facts does */
+  const lineRef = useRef(null);
+  const [lineFit, setLineFit] = useState({ size: 24, wrap: false });
+  useLayoutEffect(() => {
+    const el = lineRef.current, room = el && el.parentElement ? el.parentElement.clientWidth : 0;
+    if (!el || !room) return;
+    const natural = el.scrollWidth;   // laid out on one line (nowrap) at 24
+    if (natural <= room) return;
+    const size = Math.floor(24 * room / natural);
+    setLineFit(size >= 18 ? { size, wrap: false } : { size: 18, wrap: true });
+  }, []);
 
   /* THE WHITE PAGE (22 November). It was the one black page in a white
      app — a green disc with a glow and a shockwave on #1C1C1E, off-white
@@ -4231,7 +4245,9 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
             opposing corners, the medal's gold rim, Logged in white — where it
             was the white page */
          data-burst=""
-         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
+         /* one column the width of the page inside its padding: an auto column grew to the serif line's own width
+            at 320, so the line could never be measured against the room it has */
+         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1, gridTemplateRows: "1fr auto 1fr", gridTemplateColumns: "minmax(0, 1fr)", justifyItems: "center", overflowY: "auto",
                   animation: waits ? "fadeIn 320ms ease both" : "celebFade 1900ms ease backwards" }}>
       {/* the card's two wedges: the top one the card's size, the bottom one
          small enough to stay in its corner, clear of Ask for a rating at
@@ -4262,8 +4278,9 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
         {/* what it amounted to, one line in the serif, centred under Logged */}
         {line.length > 0 && (
           <div className="w-full flex flex-col items-center text-center" style={{ marginTop: AIR_ROWS }}>
-            <span data-burst-line=""
-                  style={{ fontFamily: serif, fontSize: 24, lineHeight: 1.25, fontWeight: 600, color: "rgba(255,255,255,0.92)", textWrap: "balance", maxWidth: "100%",
+            <span data-burst-line="" ref={lineRef}
+                  style={{ fontFamily: serif, fontSize: lineFit.size, lineHeight: 1.25, fontWeight: 600, color: "rgba(255,255,255,0.92)", textWrap: "balance",
+                           display: "inline-block", maxWidth: lineFit.wrap ? "100%" : "none", whiteSpace: lineFit.wrap ? "normal" : "nowrap",
                            animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 640ms both" }}>
               {line.map((part, j) => (
                 <React.Fragment key={j}>
@@ -8449,9 +8466,11 @@ function Celebration({ label, sub, onDone }) {
 
       <svg width={128} height={80} viewBox="0 0 40 25" style={{ overflow: "visible",
              animation: "ringPop 620ms cubic-bezier(.22,1,.36,1) both" }}>
-        <path d={RING_L} fill="none" stroke={IVORY} strokeWidth={2.4} strokeLinecap="round" opacity={0.26} />
-        <path d={RING_R} fill="none" stroke={IVORY} strokeWidth={2.4} strokeLinecap="round" opacity={0.26} />
-        {/* the second ring closing is the mark completing itself, in the foil */}
+        {/* the first ring is there, in the foil; the second's faint track, then
+            the second ring closing over it — the mark completing itself, whole
+            in the gold once it has */}
+        <path d={RING_L} fill="none" stroke={foilPaint()} strokeWidth={2.4} strokeLinecap="round" />
+        <path d={RING_R} fill="none" stroke={IVORY} strokeWidth={2.4} strokeLinecap="round" opacity={0.22} />
         <path d={RING_R} fill="none" stroke={foilPaint()} strokeWidth={2.4} strokeLinecap="round"
               style={{ strokeDasharray: RING_LEN, strokeDashoffset: RING_LEN,
                        animation: "tickDraw 520ms cubic-bezier(.35,0,.15,1) 380ms both" }} />
