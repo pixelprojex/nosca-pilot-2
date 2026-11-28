@@ -1260,9 +1260,10 @@ const back = async (page, wait = 700) => { const b = page.locator('[aria-label="
    says whether Settings offers it at all, without moving. */
 const hasSetting = async (page, tour) => (await page.locator(`[data-tour="${tour}"]`).count()) > 0 || (await page.locator(`[data-holds~="${tour}"]`).count()) > 0;
 const toSetting = async (page, tour, wait = 800) => {
-  if (await page.locator(`[data-tour="${tour}"]`).count()) return true;
-  /* on another category's page: Back to the first page, which holds them all */
-  if (!(await page.locator(`[data-holds~="${tour}"]`).count()) && (await page.locator("[data-settings-page]").count())) await back(page);
+  const here = async () => (await page.locator(`[data-tour="${tour}"]`).count()) > 0;
+  if (await here()) return true;
+  /* on another category's page: Back to the first page, which holds them all (and draws Notifications' own row) */
+  if (!(await page.locator(`[data-holds~="${tour}"]`).count()) && (await page.locator("[data-settings-page]").count())) { await back(page); if (await here()) return true; }
   const cat = page.locator(`[data-holds~="${tour}"]`);
   if (!(await cat.count())) return false;
   await cat.first().dispatchEvent("click"); await page.waitForTimeout(wait);

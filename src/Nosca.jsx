@@ -19864,12 +19864,16 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
 }
 function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, userId, say, more = [] }) {
   const t = useT();
-  /* the category's other rows, as Settings draws them (the Reminder unfolds in place) */
+  /* the category's other rows, as Settings draws them (the Reminder unfolds
+     in place) — under Drills, the reminder being the drills' due today */
   const [openPick, setOpenPick] = useKept("pick", null);
   const moreBox = more.length > 0 && (
-    <div className="px-6 mb-6"><div className="nsc-group" data-group="">
-      {more.map((r, i) => <SettingRow key={r.label} r={r} last={i === more.length - 1} open={openPick} setOpen={setOpenPick} />)}
-    </div></div>
+    <>
+      <Eyebrow>{tr("Drills")}</Eyebrow>
+      <div className="px-6 mb-6"><div className="nsc-group" data-group="">
+        {more.map((r, i) => <SettingRow key={r.label} r={r} last={i === more.length - 1} open={openPick} setOpen={setOpenPick} />)}
+      </div></div>
+    </>
   ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
   /* A real account: the in-app list always works; the switch here is
      for the phone hearing about things while Nosca is closed. What the

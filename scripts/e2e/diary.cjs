@@ -385,7 +385,13 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
 
       /* (f) Your profile: name, sport, date of birth, club, photo, password */
       await tap(page, '[aria-label="Your profile"]');
-      const you0 = await leak("coach you"); await shot("29-coach-you");
+      await leak("coach you"); await shot("29-coach-you");
+      /* Settings is a first page of categories (28 November): every page's words, each read for seeds as well */
+      let you0 = M.norm(await M.rootText(page));
+      for (const id of await page.locator("[data-category]").evaluateAll((els) => els.map((e) => e.getAttribute("data-category")))) {
+        await page.locator(`[data-category="${id}"]`).first().dispatchEvent("click"); await page.waitForTimeout(700);
+        you0 += " " + (await leak(`coach you › ${id}`)); await back(page);
+      }
       check("(i) Paperwork, Connections, Subscription, Branding, sporting record are absent for a real coach", !you0.includes("Paperwork") && !you0.includes("Connections") && !you0.includes("Subscription") && !you0.includes("Branding") && !you0.includes("sporting record") && !you0.includes("Personal details"), you0.slice(0, 300));
       check("(i) Contact us is offered, with the configured address, when one is set", you0.includes("Contact us") && you0.includes("help@nosca.ie") && !you0.includes("Help centre"), you0.slice(0, 300));
       check("(f) the top card leads to the profile", (await page.locator('[data-tour="settings-profile"]').count()) === 1, you0.slice(0, 200));

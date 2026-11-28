@@ -243,7 +243,8 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(s3) Hours' Add a time is the app's tiles — the control's corner, never a pill — three across, as its Start times, so no time wraps at 320", addR.length > 6 && addR.every((r) => r > 0 && r < 20) && addCols === 3, JSON.stringify({ r: addR.slice(0, 4), cols: addCols }));
       await M.back(page);
 
-      /* (w) the profile's remove-sport rows */
+      /* (w) the profile's remove-sport rows — the card on Settings' first page, a Back above Coaching's */
+      if (await page.locator("[data-settings-page]").count()) await M.back(page);
       await tap(page, '[data-tour="settings-profile"]', 1100);
       const rem = await rowsOf(page, SCREEN, `return [...root.querySelectorAll("button")].filter((b) => /^Remove Tennis/.test(b.textContent.trim()));`);
       await shot("w-profile-remove-sport");
