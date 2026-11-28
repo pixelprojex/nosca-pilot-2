@@ -349,7 +349,7 @@ const leaks = [];
       await kid.click(); await page.waitForTimeout(900);
       const kidScreen = M.norm(await M.rootText(page));
       /* the last lesson is the first row of the list below, not a row of its own */
-      check("(f) her own screen carries the coach, Next, To practise and the lessons", kidScreen.includes("with Niamh Byrne") && /NEXT .*10:00 am/i.test(kidScreen) && !kidScreen.includes("LAST LESSON") && /28 AUG\s*Grip/i.test(kidScreen) && kidScreen.includes("1 drill"), kidScreen.slice(0, 260));
+      check("(f) her own screen carries the coach, Next, To practise and the lessons", kidScreen.includes("with Niamh Byrne") && /NEXT .*10:00 am/i.test(kidScreen) && !kidScreen.includes("LAST LESSON") && /Grip\s*\w{3} 28 Aug/i.test(kidScreen) /* the app's lesson row: what was worked on over the day (28 November) */ && kidScreen.includes("1 drill"), kidScreen.slice(0, 260));
       check("(f) Book a lesson is live because her coach has hours", await page.getByRole("button", { name: "Book a lesson", exact: true }).isEnabled(), kidScreen.slice(0, 160));
       await page.getByRole("button", { name: "Book a lesson", exact: true }).click(); await page.waitForTimeout(900);
       const t1 = await leak("parent book for"); await shot("22-parent-book-for");

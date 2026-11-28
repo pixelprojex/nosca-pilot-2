@@ -4070,6 +4070,40 @@ seeded data and no account.
   founder asked for Home and Lessons to be one thing. Booking lives in
   the Diary, the tip on the lesson and the player file, the coach in
   the profile pill's switcher.
+- **The player's side is the coach's object (28 November, the render of
+  the player's, the parent's and the junior's side).** The founder: "everything
+  upgraded … luxurious, classy, premium … have me stunned". Judged at 390 and
+  320 against the study (one hero surface a screen, one deep key, one left
+  edge, whitespace between blocks):
+  - **The next lesson is the deep card on every side.** `NextLessonCard` —
+    the business card's deep green (`deepOf`), the pinstripe corner
+    (`CardFoil strong`), "Next · Today" or the day in the light foil over the
+    time in the serif at 36 — stands over a player's and a junior's own
+    Lessons list (`lessons-next`, `myNextLesson`: their own confirmed lesson
+    not yet begun; a parent's is on the child's screen) and heads the child's
+    screen (`kid-next`); a tap lands on that day in the Diary (`landOnDay`),
+    where the lesson's own block and its Cancel · Reschedule are, as a
+    booking's notice does. Who it is with is said elsewhere on the screen, so
+    the card says the time and the day alone.
+  - **The child's screen** (`FamilyKid`): the card, then Book a lesson ·
+    Message coach, then Drills as a value on the card's row, then the lessons
+    as the app's `LessonRow` (`kid-lessons`: the poster or the sport's tile,
+    what was worked on at 16/600 over the day) — they were a two-column table
+    with "Next" a grey caption beside the day, and 14.5 rows under a grey date
+    column, the one list of lessons drawn another way.
+  - **The coach's profile is the membership card.** Titled **Your coach** (the
+    Settings row's word), the coach is Settings' own card dress
+    (`data-coach-card`: the face in a gold ring, "Golf coach" in the light
+    foil, the name in the serif, the club under it) — it was a lone monogram
+    centred under a title set on the left; no rule crosses the page between
+    the coach, the review and the way out; Leave a review is a `RowHead`.
+  - **One left edge**: the Diary List's day heads and the switcher's labels
+    (Your coaches, Main sport) stand where the card under them starts (they
+    were 4 and 24 in); the lesson page's level pill carries no dot after it;
+    Progress's areas drop the rule over each bar; the Calendar view's Your
+    lesson sets its time as the serif's figure (`data-mine-time`, the head's
+    24).
+  `narrow.cjs` (e), `boxes.cjs` (n), (n3), (n4), `families-requests.cjs` (f).
 - **Nothing blurs, except the tab bar's own frosted glass.** `Screen`'s
   header, the thread's header and composer, the sheet's scrim, the
   feed's switch and glass panel, the celebration: none carries a

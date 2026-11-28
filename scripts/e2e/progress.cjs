@@ -130,7 +130,7 @@ const { check, results, summary } = M.checker("progress");
       const t1b = await text();
       check("(g4) …which opens the same Progress the row does", /Cian Murphy/.test(t1b) && /8 lessons/.test(t1b) && /HI 16\.4/.test(t1b) && (await page.locator('[data-progress="level"] svg circle').count()) === 8, t1b.slice(0, 160));
       await tap(page, '[aria-label="Back"]', 900);
-      check("(g5) …and Back lands on the file again, the four keys and the last lessons as they were", (await page.locator('[data-tour="player-level"]').count()) === 1 && (await page.locator('[data-tour="player-actions"] button').count()) === 4 && (await page.locator('[data-tour="player-lessons"] > *').count()) === 5, "");
+      check("(g5) …and Back lands on the file again, the four keys and the last lessons as they were", (await page.locator('[data-tour="player-level"]').count()) === 1 && (await page.locator('[data-tour="player-actions"] button').count()) === 4 && (await page.locator('[data-tour="player-lessons"] > :not([data-tour="player-all-lessons"])').count()) === 5, "");  /* All lessons is the list's last row since the render */
       /* a player with no lesson has no level, so no door */
       await tap(page, '[aria-label="Back"]', 900);
       await page.locator("button", { hasText: "Rory Dunne" }).first().click(); await page.waitForTimeout(900);
