@@ -156,7 +156,9 @@ seeded data and no account.
     alone across — as poster cards (`RecentCard`, `data-recent-card`: the
     row's `Poster` at the card's width, what was worked on, the whole name
     and the day; a practice and a sent clip are the player's, not the
-    coach's log); a tap opens the lesson. **Drifting is off the home**:
+    coach's log; the poster is the archive row's own `Poster`, drawn at the
+    card's width by a `[&>span]` override, so a `Poster` whose outer element
+    changes takes `RecentCard` with it); a tap opens the lesson. **Drifting is off the home**:
     the roster's standing line says it of each player, and the screen is
     the search's ("drifting", "lapsed", "quiet"). Nothing on the home is
     the plus's.
