@@ -245,6 +245,29 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
     }
     await ctx.close();
   }
+  /* ── and in every phone it can be seen: each phone brought into view at 390 and 1440 carries its clock, at full
+     strength, drawn over its screen (hit-tested with the clock's own pointer events on), never 9:41 */
+  for (const w of [390, 1440]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: w >= 1000 ? 900 : 844 }, isMobile: w < 800, hasTouch: w < 800 });
+    const page = await ctx.newPage();
+    for (const pageName of ['index.html', 'features.html']) {
+      await page.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await page.waitForTimeout(700);
+      const n = await page.evaluate(() => document.querySelectorAll('.phone').length); const seen = [];
+      for (let i = 0; i < n; i++) {
+        await page.evaluate((k) => { const el = document.querySelectorAll('.phone')[k]; scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.25); }, i);
+        await page.waitForTimeout(1200);
+        seen.push(await page.evaluate((k) => {
+          const t = document.querySelectorAll('.phone')[k].querySelector('[data-clock]'); if (!t) return 'none';
+          const r = t.getBoundingClientRect(); let o = 1; for (let e = t; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; }
+          const pe = t.style.pointerEvents; t.style.pointerEvents = 'auto'; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); t.style.pointerEvents = pe;
+          return (hit && (hit === t || t.contains(hit))) && o > 0.95 && r.width > 8 ? t.textContent : `hidden ${t.textContent} o${o.toFixed(2)}`;
+        }, i));
+      }
+      const ok = n > 1 && seen.every((x) => x === seen[0]) && /^\d{1,2}:\d\d$/.test(seen[0]) && seen[0] !== '9:41';
+      check(`${pageName} ${w}: the live time can be seen in every phone (${n})`, ok, JSON.stringify([...new Set(seen)]));
+    }
+    await ctx.close();
+  }
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
     const page = await ctx.newPage();

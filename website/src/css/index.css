@@ -7,7 +7,7 @@
 
 :root{
   /* one scale, and nothing between its steps (a phone's; the desk's below) */
-  --t-display:clamp(60px,20.5vw,132px);
+  --t-display:clamp(60px,19.2vw,132px);
   --t-h2:clamp(46px,14.4vw,76px);
   --t-h3:clamp(34px,9.6vw,52px);
   --t-name:clamp(28px,8vw,40px);
@@ -27,7 +27,7 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 .hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
 
 /* the headlines: the title face, large, set close */
-.op__h,.piece__h,.fd__h,.sx__h,.nm__h,.pi__h,.cl__h{font-family:var(--title);font-weight:700;font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0}
+.op__h,.piece__h,.fd__h,.sx__h,.nm__h,.pi__h,.cl__h{font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0}
 .piece__h,.fd__h,.sx__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
 .piece__p,.fd__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
 
@@ -52,7 +52,7 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 .op__when{display:grid;justify-items:start;gap:10px;margin:clamp(40px,7vh,76px) 0 0}
 .op__wk{display:inline-flex;align-items:center;gap:14px;font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .op__wk::before{content:"";flex:none;width:32px;height:1px;background:currentColor;opacity:.75}
-.op__wd{font:700 clamp(30px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
+.op__wd{font:var(--title-wt) clamp(30px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
 @media (max-width:359px){.op__wk{gap:10px;letter-spacing:.2em;margin-right:-.2em}.op__wk::before{width:22px}}
 @media (min-width:900px){
   .op__in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:end;column-gap:var(--g)}
@@ -106,7 +106,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .sx__bg{--veil-dir:180deg;--veil-a:.5;--veil-b:.6;--veil-c:.8}
 .sx__head{position:relative;padding-block:clamp(110px,18vw,240px) var(--sec)}
 .sx__h{max-width:9em;font-size:var(--t-h3);line-height:.95;letter-spacing:0}
-.sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:700 clamp(46px,19vw,220px)/.86 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
+.sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:var(--title-wt) clamp(46px,19vw,220px)/.86 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
 .sx__big .w{display:block}
 @media (max-width:639px){.sx__w{display:none}.sx__l>span{white-space:normal}.sx__l{letter-spacing:.08em}}
 @media (min-width:900px){
@@ -134,7 +134,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .why{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + 40px)}
 .why__pins{--pins-w:clamp(170px,40vw,520px);--pin-sw:.2}
 .why__in{position:relative;display:grid;justify-items:center;text-align:center}
-.why__q{max-width:15em;font:700 clamp(36px,5.2vw,84px)/.94 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.003em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
+.why__q{max-width:15em;font:var(--title-wt) clamp(36px,5.2vw,84px)/.94 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.003em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
 .why__qs{margin-top:18px;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
 .why__pcs{margin-top:clamp(44px,5vw,68px);font:600 12.5px/1.6 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-green);text-wrap:balance}
 
@@ -187,3 +187,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 /* the six names, set once under the headline, as a programme lists its players */
 /* a dot before every name, centred in its own space; the dot that would lead a line stands outside the clip, so a line
    never starts or ends on one */
+
+/* a short gold hairline over each part's headline, the opening's own accent carried down the page */
+.piece__h::before,.fd__h::before,.sx__h::before,.cl__h::before,.pi__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-pin)}
+.fd__h::before,.pi__h::before{background:var(--gold-line)}

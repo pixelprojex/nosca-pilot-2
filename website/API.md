@@ -56,11 +56,11 @@
 >   let go at its stop: nothing may change then), every piece wholly on the screen whole and in its place mid-fling and
 >   at the stop, no shift while the pictures load late, and the clocks. `tools/frames.cjs` is the frame meter.
 > - Also new in the render: the `.g-olive` ground (the olive card's); `{{home}}` ('' on the home page, `index.html` on
->   any other, so a shared partial's `{{home}}#pricing` works from both); `engine: gsap` in a page's front matter loads
+>   any other, so a shared partial's `{{home}}#coach` works from both); `engine: gsap` in a page's front matter loads
 >   the old engine instead (the kit page alone, `html.old-engine`, which also scopes the old engine's waiting states;
 >   a release ships neither `site.js` nor `vendor/`); `features.html` (and `features.css`), the companion page; on the
 >   home page the launch card (`.lx`), the sports from the air (`.sx`), the why on the olive (`.why`), the player's
->   record (`.cl`) and Pricing (`.px`). Everything below about `site.js` and arrivals describes the kit's old engine.
+>   record (`.cl`) and the close (`.pi`). Everything below about `site.js` and arrivals describes the kit's old engine.
 >
 > **Since 28 November the site is one page and has one mode.** `index.html` is the whole site (the opening, the
 > product, the six sports, the story, the pilot); `product.html`, `story.html` and `partners.html` are three-line
@@ -104,7 +104,7 @@
 >
 > The WhatsApp import is on Features alone, one card among the coach's (28 November, the founder): the home page's import
 > part (`#import`, `.im`) and the opening's line to it are gone, and the header reads Coach · Player · Sports · Story ·
-> Pricing · Features. The coach's part and the player's part stand in one `<div id="product">`, so product.html's old
+> Features (pricing is off the site). The coach's part and the player's part stand in one `<div id="product">`, so product.html's old
 > address lands on the first.
 
 Read `BRIEF.md` first (the founder's words and this round's direction). This file says how to build a page on
