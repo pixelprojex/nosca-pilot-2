@@ -21321,20 +21321,38 @@ function BellRow({ n, face, onOpen }) {
   const t = useT();
   const unread = !n.readAt;
   const parts = n.body ? String(n.body).split(" · ").filter(Boolean) : [];
+  const clock = bellClock(n);
   return (
     <button data-bell-row="" data-unread={unread ? "1" : undefined} onClick={() => { haptic(8); soft(); onOpen && onOpen(n); }}
             className="w-full flex items-start gap-3 text-left active:opacity-50" style={{ paddingTop: 12, paddingBottom: 12 }}>
       <BellFace n={n} face={face} />
       <span className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
         <span data-bell-title="" className="block" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: unread ? 700 : 600, color: t.ink, overflowWrap: "break-word" }}>{n.title}</span>
+        {parts.length === 1 ? (
+          /* WORDS (a message, a reason — one part, no dot): the time rides at the end of their LAST line where it fits there, and
+             on a line of its own only where it does not. The words keep room for it with a blank the time's own width at their
+             end; the time stands on that blank. It took a third line under every two-line message, alone at the right
+             (28 November, the final hour) */
+          <span className="block relative" style={{ marginTop: 3 }}>
+            <span data-bell-body="" className="block" style={{ ...TYPE.small, color: t.sub, overflowWrap: "break-word" }}>
+              {parts[0]}
+              <span aria-hidden="true" style={{ display: "inline-block", height: 1, ...TYPE.caption, ...FIG, width: `calc(${String(clock).length}ch + ${unread ? 26 : 12}px)` }} />
+            </span>
+            <span data-bell-time="" className="absolute flex items-center gap-1.5" style={{ right: 0, bottom: 1, ...TYPE.caption, ...FIG, color: t.faint, whiteSpace: "nowrap" }}>
+              {clock}
+              {unread && <span data-bell-dot="" className="rounded-full" style={{ width: 8, height: 8, background: t.accent }} />}
+            </span>
+          </span>
+        ) : (
         <span className="flex flex-wrap items-baseline" style={{ columnGap: 10, marginTop: 3 }}>
           {parts.length > 0 && <Facts parts={parts} attrs={{ "data-bell-body": "" }}
                                       style={{ ...TYPE.small, color: t.sub, flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }} />}
           <span data-bell-time="" className="shrink-0 ml-auto flex items-center gap-1.5" style={{ ...TYPE.caption, ...FIG, color: t.faint, whiteSpace: "nowrap" }}>
-            {bellClock(n)}
+            {clock}
             {unread && <span data-bell-dot="" className="rounded-full" style={{ width: 8, height: 8, background: t.accent }} />}
           </span>
         </span>
+        )}
       </span>
     </button>
   );
@@ -22384,7 +22402,9 @@ function CatchUpBody({ items, faceFor, onOpen, onDone }) {
       {/* the one key stays in reach while a long list scrolls under it: it
           stands on the sheet's own foot (its 28 of padding), so nothing of
           the list shows under the key, and gives the foot back at the end */}
-      <div className="sticky" style={{ bottom: -28, background: t.surface, paddingTop: SPACE.tight, paddingBottom: 28, marginBottom: -28 }}>
+      {/* …and a little wider than the list: a card's line and ledge stand 1.5 outside its box, and under a foot the list's own
+          width they ran on down both sides of the key (28 November, the final hour — seen at 320, where the list scrolls) */}
+      <div className="sticky" style={{ bottom: -28, background: t.surface, paddingTop: SPACE.tight, paddingBottom: 28, marginBottom: -28, marginLeft: -6, marginRight: -6, paddingLeft: 6, paddingRight: 6 }}>
         <Button tour="catchup-done" onClick={onDone}>{tr("Done")}</Button>
       </div>
     </div>
