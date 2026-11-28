@@ -313,8 +313,6 @@ function build() {
     const world = meta.world === 'green' ? 'green' : 'olive';
     const vars = {
       ...config,
-      /* where the pilot's feedback goes: the site's own address, else the one the app's Contact us is built with */
-      feedbackEmail: esc(config.contactEmail || process.env.VITE_SUPPORT_EMAIL || ''),
       title: 'Nosca · Coaching, linked.',
       description: 'One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland.',
       header: 'paper',

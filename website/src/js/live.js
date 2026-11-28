@@ -69,16 +69,35 @@
     if (W.matchMedia) { const mq = W.matchMedia('(min-width:1100px)'); const shut = () => { if (mq.matches) d.open = false; }; if (mq.addEventListener) mq.addEventListener('change', shut); }
   }
 
-  /* ───────── the pilot's feedback: Send opens the visitor's own mail, the words as the body, and the line thanks them */
-  document.querySelectorAll('[data-fb-form]').forEach((f) => f.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const box = f.querySelector('textarea'), words = box.value.trim();
-    if (!words) { box.focus(); return; }
-    const to = f.getAttribute('action').replace(/^mailto:/, '');
-    location.href = `mailto:${to}?subject=${encodeURIComponent('Nosca pilot feedback')}&body=${encodeURIComponent(words)}`;
-    const d = f.closest('details'); d.open = false; d.classList.add('is-sent');
-    d.querySelector('[data-fb-q]').textContent = 'Thank you';
-  }));
+  /* ───────── the pilot's feedback: Send, awake once there are words, posts them to the app's own database (the address
+     and the public key the app's build writes beside it, /public-config.json); a 201 thanks the visitor, anything else
+     says so and keeps the words */
+  document.querySelectorAll('[data-fb-form]').forEach((f) => {
+    const box = f.querySelector('textarea'), send = f.querySelector('button'), msg = f.querySelector('[data-fb-msg]');
+    const sync = () => { send.disabled = !box.value.trim() || f.classList.contains('is-busy'); };
+    box.addEventListener('input', () => { msg.textContent = ''; sync(); }); sync();
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const words = box.value.trim(); if (!words || f.classList.contains('is-busy')) return;
+      f.classList.add('is-busy'); sync(); msg.textContent = '';
+      let ok = false;
+      try {
+        const cfg = await (await fetch('../public-config.json', { cache: 'no-store' })).json();
+        const r = await fetch(`${String(cfg.url).replace(/\/+$/, '')}/rest/v1/pilot_feedback`, {
+          method: 'POST',
+          headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ body: words.slice(0, 2000) })
+        });
+        ok = r.status === 201;
+      } catch (err) { ok = false; }
+      f.classList.remove('is-busy');
+      if (ok) {
+        const d = f.closest('details'); d.open = false; d.classList.add('is-sent');
+        d.querySelector('[data-fb-q]').textContent = 'Thank you'; box.value = '';
+      } else msg.textContent = 'Couldn\u2019t send. Try again';
+      sync();
+    });
+  });
 
   /* ───────── keys sink under the finger ───────── */
   function keys() {

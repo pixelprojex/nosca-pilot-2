@@ -120,14 +120,13 @@ preloadImage: assets/photo/loop-sport-mix-1-poster.webp
         <a class="key key--lg" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
         <a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a>
       </div>
-      <!-- @if feedbackEmail --><details class="pi__fb" data-fb>
+      <details class="pi__fb" data-fb>
         <summary class="pi__fbq"><span class="link" data-fb-q>Tested the pilot? Tell us how it went</span></summary>
-        <form class="pi__fbf" action="mailto:{{feedbackEmail}}" method="get" enctype="text/plain" data-fb-form>
-          <input type="hidden" name="subject" value="Nosca pilot feedback">
-          <textarea name="body" rows="4" placeholder="Your feedback" aria-label="Your feedback" required></textarea>
-          <button class="key" type="submit">Send</button>
+        <form class="pi__fbf" data-fb-form>
+          <textarea name="body" rows="4" maxlength="2000" placeholder="Your feedback" aria-label="Your feedback"></textarea>
+          <div class="pi__fbrow"><button class="key" type="submit" disabled>Send</button><p class="pi__fbmsg" data-fb-msg role="status" aria-live="polite"></p></div>
         </form>
-      </details><!-- @endif -->
+      </details>
       <!-- @if contactEmail --><p class="pi__contact">To reach us: <a href="mailto:{{contactEmail}}">{{contactEmail}}</a></p><!-- @endif -->
     </div>
     <figure class="pi__cards" data-arrive>
