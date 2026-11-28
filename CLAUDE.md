@@ -3210,28 +3210,33 @@ seeded data and no account.
   App.jsx) — no reload, no white page; Back returns to the guide. Opened
   from a Home Screen at /install (iOS can keep the address an app was
   added from) the app goes straight to "/" (`installAtStart`).
-  **The hero is the card, and three choices (28 November).** The founder:
-  "it's really still not there yet … Visuals is a huge importance", then
-  "very easy to spot all of them so that people don't miss it" — and, of
-  a photograph that led the page for an afternoon, "I don't really like
-  that photo at the top … maybe we actually don't need a photo up there".
-  So nothing is fetched: the two cards rest on the card's own deep green
-  (`install-ground`, lit from the top left), its gold pinstripe wedges in
-  two opposing corners and a hairline of foil where it meets the warm
-  paper (`#F8F5EE`); they fan in as a sheen crosses their foil. Cards on
-  the paper alone were rendered beside it and read calmer but flat, the
-  "anticlimactic" of 23 November. Then one sentence ("One coaching app
-  for lessons, video and drills.") and three finished keys, never quiet
-  lines (`install-three`): **Add to your phone** (`install-add`, the one
-  deep key, bottle green with a foil hairline: the guide comes up to the
-  top of the screen and its numerals answer once), **Continue in the
-  browser** or **Open Nosca** (`install-open`) and **About Nosca**
-  (`install-about`, /about/ beside the page) — whole on the first screen
-  at 320 by 568, step one too at 390 by 844. The steps' numerals are the
-  title's serif in a deeper gold. From 720 wide the green ground is the
-  whole left half, fixed, with the cards on it, and the page the right.
-  Everything that moves is transform and opacity, over in 1.6 s.
-  `install.cjs` (o).
+  **The cards on the paper, the light on the foil, three choices (28
+  November).** The founder, after a photograph and then a green field had
+  each led the page: "Continue to simplify it … have the same kind of
+  color background as all the rest of it, so that the business cards are
+  just sitting on the background … when you're scrolling, the shine kind
+  of changes on them, so that the gold is like reflecting the light". So
+  nothing is fetched and nothing stands under the cards: they lie on the
+  warm paper (`#F8F5EE`) with a contact shadow, as on a desk, and a light
+  crosses their foil with the scroll (`FoilShine`: a bright copy of the
+  stripes, and of the mark and the word, seen through a band; the band's
+  layer and the copy inside it move opposite ways by as much, so only the
+  light travels; CSS scroll-driven animation over the first 260px, the
+  mark's layer and the olive card a little behind, inside `@supports`;
+  one slow pass on arrival where scroll timelines are missing; none under
+  Reduce Motion; never a script on the scroll — iOS holds scripts back
+  through a momentum scroll). The first screen is the two cards, one
+  sentence ("One coaching app for lessons, video and drills.") and three
+  finished keys (`install-three`): **Add to your phone** (`install-add`,
+  the one deep key — the guide opens in place under it, its chevron
+  turning, and on a phone the key comes up to the top with the steps
+  under it; tapped again it folds away), **Continue in the browser** or
+  **Open Nosca** (`install-open`, the way out — there is no X) and
+  **About Nosca** (`install-about`). Whole on the first screen at 320 by
+  568 and 390 by 844; the paper goes on under them to the woven mark in
+  gold, so there is a scroll for the light. From 720 wide the cards stand
+  in the middle of the left half and the page is the right half, hung
+  level with them. `install.cjs` (a), (m), (o), (j).
 - **Two Netlify sites, one repository; the first address is a signpost
   (23 November).** The business cards are printed, and the code on them
   opens `nosca-pilot-2.netlify.app/install` for good — so that site is

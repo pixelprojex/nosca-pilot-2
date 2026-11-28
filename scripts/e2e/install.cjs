@@ -38,6 +38,11 @@
    resting on the card's own deep green with its gold pinstripe wedges, no
    photograph and nothing fetched for it; the paper is warm; from 720 wide
    the green ground is the whole left half with the cards on it.
+   THE CARDS ON THE PAPER (28 November, the evening): no green field — the
+   cards lie on the page's own paper with a contact shadow, a light moving
+   over their foil as the page scrolls; the first screen is the cards, the
+   sentence and the three choices, and the guide opens in place under Add
+   to your phone (guide() opens it for the reads of the steps).
    And it leads with three choices (o): Add to your phone, Continue in the
    browser and About Nosca, whole on the first screen at 320 and 390, each
    going where it says.
@@ -120,7 +125,13 @@ const openSettings = async (page) => {
     return { ctx, page, text: () => M.rootText(page), shot: (n) => page.screenshot({ path: path.join(outDir, `${n}.png`) }) };
   };
   /* the arrival (the card turning over, the steps rising in their turn) is over well inside two seconds */
-  const guide = async (page) => { await page.goto(`${BASE}/install`, { waitUntil: "networkidle" }); await page.waitForTimeout(2300); };
+  /* the page as it lands: the cards, the sentence and the three choices — the guide out of sight (28 November, the evening) */
+  const land = async (page) => { await page.goto(`${BASE}/install`, { waitUntil: "networkidle" }); await page.waitForTimeout(2300); };
+  /* the page with its guide open, as Add to your phone opens it, for the suite's reads of the steps */
+  const guide = async (page) => {
+    await land(page);
+    if (!(await page.locator('[data-tour="install-steps"]').count()) && (await page.locator('[data-tour="install-add"]').count())) await M.tap(page, '[data-tour="install-add"]', 1100);
+  };
 
   try {
     /* ---------- (a) a stranger on a computer ---------- */
@@ -202,6 +213,8 @@ const openSettings = async (page) => {
       check("(a) nothing on the page under 12px — bar the wordmark and the words drawn on the picture of the card, which is one image with its own label", small.length === 0 && !!drawn && drawn.role === "img", small.join(", "));
       /* THE TWO CARDS (24 November): the founder hands out the deep green and the olive, so both lie on the page — the
          deep green in front, the olive behind it — each its own ground, each with its mark where a finger can see it */
+      /* the cards as they lie at the top of the page (the open guide brought the steps up) */
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
       const pair = await page.evaluate(() => {
         const one = (id) => { const c = document.querySelector(`[data-card="${id}"]`); if (!c) return null;
           const rect = c.querySelector("svg rect"), mark = c.querySelector("svg g[transform] path"), r = c.getBoundingClientRect(), m = mark ? mark.getBoundingClientRect() : null;
@@ -240,17 +253,18 @@ const openSettings = async (page) => {
       check("(a) contrast, computed: the gold numerals and the gold Done 4.5:1 and over on the warm paper, the line of what Nosca is and the key's word too",
         gold.page === "rgb(248, 245, 238)" && gold.num === "rgb(122, 93, 28)" && rNum >= 4.5 && rAct >= 4.5 && rKey >= 4.5 && rWhat >= 4.5, `numeral ${rNum.toFixed(2)} · action ${rAct.toFixed(2)} · key ${rKey.toFixed(2)} · line ${rWhat.toFixed(2)} · ${JSON.stringify(gold)}`);
       /* the new controls answer a finger 44 tall */
-      const hits = await page.evaluate(() => ["install-device", "install-close", "install-about", "install-open", "install-add"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 }; return [n, Math.round(r.width), Math.round(r.height)]; }));
-      check("(a) Change, the X and the three choices are each 44 to a finger", hits.every(([, w, h]) => w >= 44 && h >= 44), JSON.stringify(hits));
+      const hits = await page.evaluate(() => ["install-device", "install-about", "install-open", "install-add"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 }; return [n, Math.round(r.width), Math.round(r.height)]; }));
+      check("(a) Change and the three choices are each 44 to a finger", hits.every(([, w, h]) => w >= 44 && h >= 44), JSON.stringify(hits));
       /* the foot's way out is the quiet key and says what it does: the steps are the page's one action */
       const out = await page.evaluate(() => { const k = document.querySelector('[data-tour="install-open"]'); const p = document.querySelector('[data-tour="install-page"]'); return { word: k ? k.innerText.trim() : "", bg: k ? getComputedStyle(k).backgroundColor : "", page: p ? getComputedStyle(p).backgroundColor : "" }; });
       const three = await page.evaluate(() => ["install-add", "install-open", "install-about"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); return el ? { n, word: el.innerText.trim(), bg: getComputedStyle(el).backgroundColor, tag: el.tagName } : { n }; }));
       check("(a) THE THREE CHOICES (28 November, the founder): the page leads with three finished keys — Add to your computer the one deep key in the brand's bottle green, Continue in the browser and About Nosca the paper's white key", out.word === "Continue in the browser" && three[0].word === "Add to your computer" && three[0].bg === "rgb(18, 60, 48)" && three[1].bg === "rgb(255, 255, 255)" && three[2].word === "About Nosca" && three[2].bg === "rgb(255, 255, 255)" && three.every((k) => k.tag === "BUTTON"), JSON.stringify(three));
-      /* THE HERO IS THE CARD (28 November, the evening): no photograph — the cards rest on the card's own green ground, nothing is fetched for it */
-      const hero = await page.evaluate(() => { const g = document.querySelector('[data-tour="install-ground"]'), bg = g && g.querySelector(".ins-ground");
-        return { ground: !!g, imgs: g ? g.querySelectorAll("img").length : -1, paint: bg ? getComputedStyle(bg).backgroundImage : "", wedges: g ? g.querySelectorAll(".ins-wedge").length : 0, cards: g ? g.querySelectorAll("[data-card]").length : 0,
-                 fetched: performance.getEntriesByType("resource").filter((e) => /\/about\/assets\//.test(e.name)).length }; });
-      check("(a) the hero is the card itself: the two cards resting on the card's own deep green with its gold pinstripe wedges in two corners — no photograph, nothing fetched from the website for it", hero.ground && hero.imgs === 0 && /rgb\(16, 43, 35\)/.test(hero.paint) && hero.wedges === 2 && hero.cards === 2 && hero.fetched === 0, JSON.stringify(hero));
+      /* THE CARDS ON THE PAPER (28 November, the evening: "the business cards are just sitting on the background"): no field
+         under them, no wedges, no photograph, nothing fetched — a contact shadow under each, and a light on each card's foil */
+      const hero = await page.evaluate(() => { const g = document.querySelector('[data-tour="install-hero"]'), pg = document.querySelector('[data-tour="install-page"]'), face = document.querySelector("[data-card] .ins-face");
+        return { hero: !!g, bg: g ? getComputedStyle(g).backgroundColor : "", page: pg ? getComputedStyle(pg).backgroundColor : "", imgs: g ? g.querySelectorAll("img").length : -1, wedges: document.querySelectorAll(".ins-wedge, .ins-ground").length,
+                 shadow: face ? getComputedStyle(face).boxShadow : "", shines: document.querySelectorAll("[data-card] .ins-shine").length, fetched: performance.getEntriesByType("resource").filter((e) => /\/about\/assets\//.test(e.name)).length }; });
+      check("(a) the cards lie on the page's own warm paper — no field, no wedges, no photograph, nothing fetched — each with a contact shadow under it and a light on its foil, the stripes and the mark each their own", hero.hero && hero.bg === "rgba(0, 0, 0, 0)" && hero.page === "rgb(248, 245, 238)" && hero.imgs === 0 && hero.wedges === 0 && /rgba\(30, 24, 10/.test(hero.shadow) && hero.shines === 4 && hero.fetched === 0, JSON.stringify(hero));
       await shot("a-install-computer");
       /* the website, for somebody who has only the card */
       await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });
@@ -326,8 +340,8 @@ const openSettings = async (page) => {
       await guide(page);
       const w = await words(page), p26b = await pictures(page);
       check("(b2) an iOS 26 iPhone opens on iOS 26, whose first step names and draws the three dots — and no three lines anywhere in it", /^iPhone · iOS 26/.test(await device(page)) && w[0] === "Tap the three dots, then Share" && p26b[0].glyphs.join(",") === "dots" && !p26b[0].glyphs.includes("lines") && w.length === 4, `${w.join(" | ")} · ${JSON.stringify(p26b[0])}`);
-      await M.tap(page, '[data-tour="install-close"]', 300); await page.waitForLoadState("networkidle"); await page.waitForTimeout(900);
-      check("(k) the X leaves the guide for the app in the page: sign-up's first question for a stranger", new URL(page.url()).pathname === "/" && /Join as/.test(await M.rootText(page)), page.url());
+      await M.tap(page, '[data-tour="install-open"]', 300); await page.waitForLoadState("networkidle"); await page.waitForTimeout(900);
+      check("(k) Continue in the browser leaves the guide for the app in the page — the X it had is gone (28 November: the first screen is the cards, the sentence and the three choices): sign-up's first question for a stranger", new URL(page.url()).pathname === "/" && /Join as/.test(await M.rootText(page)), page.url());
       await ctx.close();
     }
 
@@ -425,26 +439,32 @@ const openSettings = async (page) => {
       const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IOS27 });
       const page = await ctx.newPage(); await M.attach(page, db);
       page.on("pageerror", (e) => errors.push(String(e.message || e)));
-      await guide(page);
+      await land(page);
       const first = await page.evaluate(() => {
         const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width) }; };
-        const st = document.querySelector("[data-ins-step]");
-        return { vh: window.innerHeight, vw: window.innerWidth, y: window.scrollY, card: box(document.querySelector('[data-tour="install-card"]')), what: box(document.querySelector('[data-tour="install-what"]')), h1: box(document.querySelector("h1")),
-                 num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")), x: box(document.querySelector('[data-tour="install-close"]')),
-                 ground: box(document.querySelector('[data-tour="install-ground"]')), add: box(document.querySelector('[data-tour="install-add"]')), open: box(document.querySelector('[data-tour="install-open"]')), about: box(document.querySelector('[data-tour="install-about"]')) };
+        return { vh: window.innerHeight, vw: window.innerWidth, y: window.scrollY, card: box(document.querySelector('[data-tour="install-card"]')), what: box(document.querySelector('[data-tour="install-what"]')),
+                 add: box(document.querySelector('[data-tour="install-add"]')), open: box(document.querySelector('[data-tour="install-open"]')), about: box(document.querySelector('[data-tour="install-about"]')),
+                 steps: document.querySelectorAll('[data-tour="install-steps"]').length, h1: document.querySelectorAll("h1").length, exp: document.querySelector('[data-tour="install-add"]').getAttribute("aria-expanded") };
       });
-      check("(m) on a 375 × 667 phone, with nothing scrolled, the card, the line and the three choices are whole on the first screen, in that order (28 November: the choices lead)",
-        first.y === 0 && first.card.top >= 0 && first.card.bottom <= first.what.top + 12 && first.what.bottom <= first.add.top && first.add.bottom <= first.open.top && first.open.bottom <= first.about.top && first.about.bottom <= first.vh && first.about.bottom <= first.h1.top, JSON.stringify(first));
-      check("(m) …and the cards rest whole on their green ground across the top of the screen, inside the screen and clear of the X (28 November, the hero is the card)", first.ground.top <= 0 && first.ground.left <= 0 && first.ground.right >= first.vw && first.card.top >= first.ground.top && first.card.bottom <= first.ground.bottom && first.card.left >= 0 && first.card.right <= first.vw && (first.card.right <= first.x.left + 12 || first.card.top >= first.x.bottom - 12), JSON.stringify({ card: first.card, ground: first.ground, x: first.x }));
+      check("(m) on a 375 × 667 phone, with nothing scrolled, the first screen is the two cards, the one sentence and the three choices, whole, inside the screen and in that order — and no guide until it is asked for (28 November, the evening)",
+        first.y === 0 && first.card.top >= 0 && first.card.left >= 0 && first.card.right <= first.vw && first.card.bottom <= first.what.top + 12 && first.what.bottom <= first.add.top && first.add.bottom <= first.open.top && first.open.bottom <= first.about.top && first.about.bottom <= first.vh
+        && first.steps === 0 && first.h1 === 0 && first.exp === "false", JSON.stringify(first));
       await page.screenshot({ path: path.join(outDir, "m-first-screen-375x667.png") });
-      await M.tap(page, '[data-tour="install-add"]', 1200);
+      await M.tap(page, '[data-tour="install-add"]', 1300);
       const down = await page.evaluate(() => {
         const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; };
-        const st = document.querySelector("[data-ins-step]");
-        return { vh: window.innerHeight, y: window.scrollY, h1: box(document.querySelector("h1")), num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")) };
+        const st = document.querySelector("[data-ins-step]"), add = document.querySelector('[data-tour="install-add"]');
+        return { vh: window.innerHeight, y: window.scrollY, add: box(add), exp: add.getAttribute("aria-expanded"), turned: !!add.querySelector("[data-turned]"), h1: box(document.querySelector("h1")),
+                 num: box(st.querySelector("[data-ins-num]")), text: box(st.querySelector("[data-ins-text]")), pic: box(st.querySelector("[data-ins-pic]")), key: box(st.querySelector("[data-ins-tap]")) };
       });
-      check("(m) …and Add to your phone brings the guide up: the title, then step one whole — its numeral, its words and its picture with the ringed key — on the screen",
-        down.y > 0 && down.h1.top >= 0 && down.h1.bottom <= down.num.top && down.num.top > 0 && down.text.bottom <= down.pic.top && down.pic.bottom <= down.vh && down.key.bottom <= down.pic.bottom, JSON.stringify(down));
+      check("(m) …and Add to your phone opens the guide in place under it, its chevron turned, and brings it up: the key at the top, then the title and step one whole — its numeral, its words and its picture with the ringed key — on the screen",
+        down.exp === "true" && down.turned && down.y > 0 && down.add.top >= 0 && down.add.top <= 40 && down.add.bottom <= down.h1.top && down.h1.bottom <= down.num.top && down.num.top > 0 && down.text.bottom <= down.pic.top && down.pic.bottom <= down.vh && down.key.bottom <= down.pic.bottom, JSON.stringify(down));
+      await page.screenshot({ path: path.join(outDir, "m-guide-open-375x667.png") });
+      await M.tap(page, '[data-tour="install-add"]', 900);
+      const shut = await page.evaluate(() => ({ steps: document.querySelectorAll('[data-tour="install-steps"]').length, exp: document.querySelector('[data-tour="install-add"]').getAttribute("aria-expanded") }));
+      await M.tap(page, '[data-tour="install-add"]', 900);
+      const back = await page.evaluate(() => ({ steps: document.querySelectorAll('[data-tour="install-steps"]').length, exp: document.querySelector('[data-tour="install-add"]').getAttribute("aria-expanded") }));
+      check("(m) …tapped again the guide folds away, and the key is the way back to it", shut.steps === 0 && shut.exp === "false" && back.steps === 1 && back.exp === "true", JSON.stringify({ shut, back }));
       await ctx.close();
     }
 
@@ -454,7 +474,7 @@ const openSettings = async (page) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IOS27 });
       const page = await ctx.newPage(); await M.attach(page, db);
       page.on("pageerror", (e) => errors.push(String(e.message || e)));
-      await guide(page);
+      await land(page);
       const seen = await page.evaluate(() => ["install-add", "install-open", "install-about"].map((n) => {
         const el = document.querySelector(`[data-tour="${n}"]`); if (!el) return { n };
         const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -463,9 +483,11 @@ const openSettings = async (page) => {
       check(`(o) at ${w}: the three choices — Add to your phone, Continue in the browser, About Nosca — are whole on the first screen, each a key a finger reaches with nothing over it and nothing cut`,
         seen.length === 3 && seen[0].word === "Add to your phone" && seen[1].word === "Continue in the browser" && seen[2].word === "About Nosca"
         && seen.every((k) => k.top >= 0 && k.bottom <= k.vh && k.left >= 0 && k.right <= k.vw && k.h >= 44 && k.hit), JSON.stringify(seen));
-      await M.tap(page, '[data-tour="install-add"]', 1200);
-      const down = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(); return { y: window.scrollY, h1: Math.round(r(document.querySelector("h1")).top), step: Math.round(r(document.querySelector("[data-ins-step]")).top), vh: window.innerHeight }; });
-      check(`(o) at ${w}: Add to your phone goes to the guide — its title comes up to the top of the screen, step one under it`, down.y > 0 && down.h1 >= 0 && down.h1 <= 40 && down.step > down.h1 && down.step < down.vh, JSON.stringify(down));
+      check(`(o) at ${w}: the first screen holds no guide until it is asked for`, (await page.locator('[data-tour="install-steps"]').count()) === 0 && (await page.locator("h1").count()) === 0);
+      await M.tap(page, '[data-tour="install-add"]', 1300);
+      const down = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(), add = document.querySelector('[data-tour="install-add"]');
+        return { y: window.scrollY, add: Math.round(r(add).top), exp: add.getAttribute("aria-expanded"), h1: Math.round(r(document.querySelector("h1")).top), step: Math.round(r(document.querySelector("[data-ins-step]")).top), steps: document.querySelectorAll("[data-ins-step]").length, vh: window.innerHeight }; });
+      check(`(o) at ${w}: Add to your phone opens the guide in place under it and brings it up — the key at the top of the screen, the title and step one under it`, down.exp === "true" && down.steps === 4 && down.y > 0 && down.add >= 0 && down.add <= 40 && down.h1 > down.add && down.step > down.h1 && down.step < down.vh, JSON.stringify(down));
       await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
       await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });
       await M.tap(page, '[data-tour="install-about"]', 400);
@@ -483,21 +505,24 @@ const openSettings = async (page) => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, userAgent: DESKTOP });
       const page = await ctx.newPage(); await M.attach(page, db);
       page.on("pageerror", (e) => errors.push(String(e.message || e)));
-      await guide(page);
+      await land(page);
+      const firstN = await page.evaluate(() => ["install-add", "install-open", "install-about"].map((n) => { const r = document.querySelector(`[data-tour="${n}"]`).getBoundingClientRect(); return { n, top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left) }; }).concat([{ vh: window.innerHeight, vw: window.innerWidth }]));
+      const vN = firstN.pop();
+      check("(n) on a computer the three choices are whole on the first screen, in the right half, before the guide is opened", firstN.every((k) => k.top >= 0 && k.bottom <= vN.vh && k.left >= vN.vw / 2), JSON.stringify(firstN));
+      await M.tap(page, '[data-tour="install-add"]', 1100);
       const lay = await page.evaluate(() => {
         const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), w: Math.round(r.width) }; };
         return { vw: window.innerWidth, vh: window.innerHeight, over: document.documentElement.scrollWidth - document.documentElement.clientWidth, tall: document.documentElement.scrollHeight,
-                 card: box('[data-tour="install-card"]'), what: box('[data-tour="install-what"]'), open: box('[data-tour="install-open"]'), about: box('[data-tour="install-about"]'), h1: box("h1"), steps: box('[data-tour="install-steps"]'), dev: box('[data-tour="install-device"]'), x: box('[data-tour="install-close"]'),
-                 ground: box('[data-tour="install-ground"]'), add: box('[data-tour="install-add"]') };
+                 card: box('[data-tour="install-card"]'), what: box('[data-tour="install-what"]'), open: box('[data-tour="install-open"]'), about: box('[data-tour="install-about"]'), h1: box("h1"), steps: box('[data-tour="install-steps"]'), dev: box('[data-tour="install-device"]'),
+                 hero: box('[data-tour="install-hero"]'), add: box('[data-tour="install-add"]') };
       });
       const mid = lay.vw / 2, right = lay.vw * 0.75;
-      check("(n) on a computer the page is two halves: the card's green ground the whole left half with the two cards resting in its middle; on the right, centred in it, the line, the three choices whole on the first screen, then the title, the device and the steps — and no scroll across",
-        lay.over <= 0 && lay.ground.left === 0 && lay.ground.top === 0 && Math.abs(lay.ground.right - mid) <= 1 && lay.ground.bottom === lay.vh
+      check("(n) on a computer the page is two halves of the one paper: the two cards standing in the middle of the left half; on the right, centred in it, the line, Add to your computer with its guide open under it — the title, the device, the steps — then Continue in the browser and About Nosca; no scroll across",
+        lay.over <= 0 && lay.hero.left === 0 && lay.hero.top === 0 && Math.abs(lay.hero.right - mid) <= 1 && lay.hero.bottom === lay.vh
         && lay.card.right <= mid && Math.abs((lay.card.left + lay.card.right) / 2 - lay.vw / 4) <= 4 && lay.what.left >= mid && lay.h1.left >= mid
-        && lay.what.bottom <= lay.add.top && lay.add.bottom <= lay.open.top && lay.open.bottom <= lay.about.top && lay.about.bottom <= lay.vh && lay.about.bottom <= lay.h1.top
-        && lay.h1.bottom <= lay.dev.top && lay.dev.bottom <= lay.steps.top + 4
-        && Math.abs((lay.open.left + lay.open.right) / 2 - right) <= 4 && lay.x.right <= lay.vw && lay.x.top >= 0, JSON.stringify(lay));
-      check("(n) …with its controls a pointer's size and over: the X, Change and the three choices 44 tall", [lay.x, lay.dev, lay.add, lay.open, lay.about].every((b) => b.bottom - b.top >= 44), JSON.stringify([lay.x, lay.dev, lay.add, lay.open, lay.about]));
+        && lay.what.bottom <= lay.add.top && lay.add.bottom <= lay.h1.top && lay.h1.bottom <= lay.dev.top && lay.dev.bottom <= lay.steps.top + 4 && lay.steps.bottom <= lay.open.top && lay.open.bottom <= lay.about.top
+        && Math.abs((lay.open.left + lay.open.right) / 2 - right) <= 4, JSON.stringify(lay));
+      check("(n) …with its controls a pointer's size and over: Change and the three choices 44 tall", [lay.dev, lay.add, lay.open, lay.about].every((b) => b.bottom - b.top >= 44), JSON.stringify([lay.dev, lay.add, lay.open, lay.about]));
       /* hung from a fixed top: opening Change pushes only what is under it — centred on its own height, the row just clicked jumped from under the pointer */
       const before = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().top; return { dev: r('[data-tour="install-device"]'), card: r('[data-tour="install-card"]') }; });
       await M.tap(page, '[data-tour="install-device"]', 500);
@@ -505,8 +530,8 @@ const openSettings = async (page) => {
       const after = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect().top; return { dev: r('[data-tour="install-device"]'), card: r('[data-tour="install-card"]') }; });
       check("(n) …opening Change and choosing the iPhone's four steps moves neither the row just clicked nor the card", Math.abs(after.dev - before.dev) <= 1 && Math.abs(after.card - before.card) <= 1, JSON.stringify({ before, after }));
       await page.evaluate(() => window.scrollTo(0, 500)); await page.waitForTimeout(400);
-      const held = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.left + r.right) / 2) }; }; return { steps: b('[data-tour="install-steps"]'), open: b('[data-tour="install-open"]'), ground: b('[data-tour="install-ground"]'), vw: window.innerWidth, vh: window.innerHeight, y: window.scrollY }; });
-      check("(n) …and with the iPhone's steps chosen the choices still stand over them, centred in the right half, while the green ground stands still beside the page as it scrolls", held.open.bottom <= held.steps.top && Math.abs(held.open.mid - held.vw * 0.75) <= 4 && held.ground.top === 0 && held.ground.bottom === held.vh, JSON.stringify(held));
+      const held = await page.evaluate(() => { const b = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), mid: Math.round((r.left + r.right) / 2) }; }; return { steps: b('[data-tour="install-steps"]'), open: b('[data-tour="install-open"]'), hero: b('[data-tour="install-hero"]'), vw: window.innerWidth, vh: window.innerHeight, y: window.scrollY }; });
+      check("(n) …and with the iPhone's steps chosen the way into the app still stands under them, centred in the right half, while the cards stand still beside the page as it scrolls", held.open.top >= held.steps.bottom && Math.abs(held.open.mid - held.vw * 0.75) <= 4 && held.hero.top === 0 && held.hero.bottom === held.vh, JSON.stringify(held));
       await page.screenshot({ path: path.join(outDir, "n-desktop-1280-iphone-scrolled.png") });
       await page.screenshot({ path: path.join(outDir, "n-desktop-1280.png") });
       await ctx.close();
@@ -638,6 +663,7 @@ const openSettings = async (page) => {
     {
       const still = async (page) => {
         await page.goto(`${BASE}/install`, { waitUntil: "domcontentloaded" });
+        await page.waitForSelector('[data-tour="install-add"]'); await page.locator('[data-tour="install-add"]').dispatchEvent("click");
         await page.waitForSelector('[data-tour="install-steps"]'); await page.waitForTimeout(150);
         return page.evaluate(() => {
           const op = (el) => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity); return o; };
@@ -647,22 +673,32 @@ const openSettings = async (page) => {
           const stripes = Array.from(card.querySelectorAll("svg path")).map((el) => parseFloat(getComputedStyle(el).strokeDashoffset) || 0);
           const turns = flips.map((f) => getComputedStyle(f).transform), still = turns.every((x) => x === "none" || /matrix\(1, 0, 0, 1, 0, 0\)/.test(x));
           return { running: document.getAnimations().filter((a) => a.playState === "running" || a.pending).length, faint: stepsEls.filter((el) => op(el) < 0.999).length, steps: stepsEls.length,
-                   turn: still ? "none" : turns.join(" | "), undrawn: stripes.filter((v) => v > 0.001).length, h1: op(document.querySelector("h1")), word: op(card.querySelector('[data-tour="wordmark"]')) };
+                   turn: still ? "none" : turns.join(" | "), undrawn: stripes.filter((v) => v > 0.001).length, h1: op(document.querySelector("h1")), word: op(card.querySelector('[data-tour="wordmark"]')),
+                   shines: Array.from(document.querySelectorAll(".ins-shine")).filter((el) => getComputedStyle(el).display !== "none").length };
         });
       };
       const a = await boot({ ua: IOS27, reduce: true });
       const sys = await still(a.page); await a.shot("j-reduce-motion"); await a.ctx.close();
-      check("(j) under the phone's Reduce Motion the page is whole 150ms in: nothing running, the card on its green side with every stripe drawn, every step there", sys.running === 0 && sys.faint === 0 && sys.steps === 4 && (sys.turn === "none" || /matrix\(1, 0, 0, 1, 0, 0\)/.test(sys.turn)) && sys.undrawn === 0 && sys.h1 === 1 && sys.word === 1, JSON.stringify(sys));
+      check("(j) under the phone's Reduce Motion the page is whole 150ms in: nothing running, no light on the foil, the card on its green side with every stripe drawn, every step there", sys.running === 0 && sys.shines === 0 && sys.faint === 0 && sys.steps === 4 && (sys.turn === "none" || /matrix\(1, 0, 0, 1, 0, 0\)/.test(sys.turn)) && sys.undrawn === 0 && sys.h1 === 1 && sys.word === 1, JSON.stringify(sys));
       const b = await boot({ ua: IOS27, init: () => { try { localStorage.setItem("nosca.ui.reduceMotion", "true"); } catch (e) { /* private mode */ } } });
       const own = await still(b.page); await b.ctx.close();
-      check("(j) …and under the app's own Reduce motion switch (.calm) the same", own.running === 0 && own.faint === 0 && own.steps === 4 && (own.turn === "none" || /matrix\(1, 0, 0, 1, 0, 0\)/.test(own.turn)) && own.undrawn === 0 && own.h1 === 1, JSON.stringify(own));
+      check("(j) …and under the app's own Reduce motion switch (.calm) the same", own.running === 0 && own.shines === 0 && own.faint === 0 && own.steps === 4 && (own.turn === "none" || /matrix\(1, 0, 0, 1, 0, 0\)/.test(own.turn)) && own.undrawn === 0 && own.h1 === 1, JSON.stringify(own));
       /* and with motion: the arrival is brief, and what it leaves is each element's own style (fill-mode backwards, never both) */
       const c = await boot({ ua: IOS27 });
       await c.page.goto(`${BASE}/install`, { waitUntil: "domcontentloaded" });
+      await c.page.waitForSelector('[data-tour="install-add"]'); await c.page.locator('[data-tour="install-add"]').dispatchEvent("click");
       await c.page.waitForSelector('[data-tour="install-steps"]');
-      const moving = await c.page.evaluate(() => { const an = document.getAnimations(); return { n: an.length, fills: Array.from(new Set(an.map((x) => x.effect.getComputedTiming().fill))), longest: Math.max(...an.map((x) => { const tm = x.effect.getComputedTiming(); return tm.delay + tm.duration; })) }; });
+      /* the light on the foil runs on the scroll, not the clock: it is not part of the arrival */
+      const moving = await c.page.evaluate(() => { const an = document.getAnimations().filter((a) => !(a.timeline && /Scroll|View/.test(a.timeline.constructor.name))); return { n: an.length, fills: Array.from(new Set(an.map((x) => x.effect.getComputedTiming().fill))), longest: Math.max(...an.map((x) => { const tm = x.effect.getComputedTiming(); return tm.delay + tm.duration; })) }; });
       await c.page.waitForTimeout(2600);
-      const after = await c.page.evaluate(() => ({ running: document.getAnimations().filter((x) => x.playState === "running").length, faint: Array.from(document.querySelectorAll("[data-ins-step]")).filter((el) => parseFloat(getComputedStyle(el).opacity) < 1).length }));
+      const after = await c.page.evaluate(() => ({ running: document.getAnimations().filter((x) => x.playState === "running" && !(x.timeline && /Scroll|View/.test(x.timeline.constructor.name))).length, faint: Array.from(document.querySelectorAll("[data-ins-step]")).filter((el) => parseFloat(getComputedStyle(el).opacity) < 1).length }));
+      /* THE LIGHT ON THE FOIL (28 November, the founder: "when you're scrolling, the shine kind of changes on them"): driven by the
+         scroll itself, never a script — a scroll-driven animation — and it moves as the page moves */
+      const shineAt = (y) => c.page.evaluate(async (y) => { window.scrollTo(0, y); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const el = document.querySelector(".ins-shine-green.ins-shine-stripes"), an = el ? el.getAnimations() : [];
+        return { t: el ? getComputedStyle(el).transform : "", scroll: an.length > 0 && an.every((a) => a.timeline && /Scroll/.test(a.timeline.constructor.name)), shown: el ? getComputedStyle(el).display !== "none" : false }; }, y);
+      const lit0 = await shineAt(0), lit1 = await shineAt(160);
+      check("(j) the light on the foil follows the scroll: a scroll-driven animation (no script listens to the scroll), moving as the page moves", lit0.shown && lit0.scroll && lit0.t !== lit1.t, JSON.stringify({ lit0, lit1 }));
       await c.ctx.close();
       check("(j) with motion the arrival is brief and calm — the cards rise once and lie still, the steps rise in their turn, all over inside 1.6s — and every animation fills backwards", moving.n >= 6 && moving.fills.length === 1 && moving.fills[0] === "backwards" && moving.longest <= 1600 && after.running === 0 && after.faint === 0, JSON.stringify({ moving, after }));
     }
