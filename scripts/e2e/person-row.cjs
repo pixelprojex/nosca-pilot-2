@@ -155,8 +155,11 @@ const { check, results, summary } = M.checker("person-row");
           if (await page.locator('[data-tour="quick-tip"]').count()) { await tap(page, '[data-tour="quick-tip"]', 900); await grab("pickwho", true); }
           await page.locator("[data-sheet-scrim]").first().click({ position: { x: 20, y: 20 }, timeout: 3000 }).catch(() => {}); await page.waitForTimeout(500);
         }
-        /* the Actions row, not the filter tile of the same word above it */
-        const dr = page.locator('button:not([aria-label="Drifting"])', { hasText: /^Drifting/ }); if (await dr.count()) { await dr.last().dispatchEvent("click"); await page.waitForTimeout(900); await grab("drifting", true); await tap(page, '[aria-label="Back"]', 700); }
+        /* Drifting is off the home since 28 November (the founder's word): the search reaches it */
+        await tap(page, '[aria-label="Search"]', 900);
+        await page.locator('input[placeholder="Search"]').fill("drifting"); await page.waitForTimeout(450);
+        await page.evaluate(() => { const r = document.querySelector('[data-tour="search-goto-row"][data-goto="atrisk"]'); const b = r && (r.matches("button") ? r : r.querySelector("button[data-row], button")); if (b) b.click(); });
+        await page.waitForTimeout(900); await grab("drifting", true); await tap(page, '[aria-label="Today"]', 800);
         await tap(page, '[aria-label="Alerts"]', 1000); await grab("alerts", true);
         await ctx.close();
       }
