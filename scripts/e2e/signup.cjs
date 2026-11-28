@@ -443,10 +443,12 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       await signIn(page, "coach@example.ie", "secret123");
       await page.waitForTimeout(1200); await waitSplash(page); await dismissTour(page);
       await page.getByRole("button", { name: "Your profile" }).click(); await page.waitForTimeout(600);
+      /* Settings is a first page of categories (28 November): the code is Coaching's */
+      await M.toSetting(page, "settings-invite");
       let t = await rootText(page);
       if (!/Invite code ABC234/.test(t)) note("FAIL settings row does not show the real code: " + (t.match(/Invite code \S+/) || [""])[0]);
       else note("settings row shows the real code");
-      if (/Delete account/.test(t)) note("FAIL Delete account should live on the profile screen, not You, for a real account");
+      if (/Delete account/.test(t)) note("FAIL Delete account is Account & Privacy's and the profile's, never Coaching's");
       await page.getByRole("button", { name: /Invite code/ }).click(); await page.waitForTimeout(700);
       await shot("invite-sheet");
       t = await rootText(page);
