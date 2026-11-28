@@ -7,6 +7,8 @@
      change when they are let go (a piece that waited on a script would jump into the frame then: what the founder saw
      on his phone, 28 Nov); every piece of content wholly on the screen, mid-fling and at the stop, is fully opaque and
      exactly where it stands on the same page with motion off; and nothing shifts while the pictures load late;
+   - A STATEMENT THAT LIGHTS AS IT PASSES (data-light): every word on the screen reads 3:1 or more on its ground,
+     dim or lit, mid-fling and at the stop, and stands in its place;
    - THE PHONES' CLOCKS: every phone's status bar reads the visitor's own time, the same in each, in the iPhone's form
      for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script.
    Usage: node website/tools/glide-check.cjs <base> <outDir>   (WIDTHS=320,390,1440; the default is 390 and 1440)
@@ -63,7 +65,7 @@ const HOLD = () => {
 /* every piece that can be seen, keyed once, with its box and the opacity it is drawn at */
 const SAMPLE = () => {
   const H = innerHeight, out = {};
-  const SEL = 'main h1, main h2, main h3, main h4, main p, main li, main dt, main dd, main blockquote, main figcaption, main img, main video, main .phone, main .key, main .bcard, main .ln>span, main .seal, main [class*="__fig"], main [class*="__name"], footer a, footer p';
+  const SEL = 'main h1, main h2, main h3, main h4, main p:not([data-light]), main [data-light] .w, main li, main dt, main dd, main blockquote, main figcaption, main img, main video, main .phone, main .key, main .bcard, main .ln>span, main .seal, main [class*="__fig"], main [class*="__name"], footer a, footer p';
   let n = window.__n || 0;
   for (const el of document.querySelectorAll(SEL)) {
     if (el.__k === undefined) el.__k = n++;
@@ -71,10 +73,22 @@ const SAMPLE = () => {
     if (r.bottom < -40 || r.top > H + 40) continue;
     let o = 1, p = el; while (p && p.nodeType === 1) { const cs = getComputedStyle(p); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; p = p.parentElement; }
     const forever = el.getAnimations ? el.getAnimations().some((a) => a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity) : false;
-    const drift = !!(el.closest('.bgv') || el.matches('.plx img, .plx picture img, .sx__pic video, .plx video'));
+    /* what moves with the scroll by design, all the way across the screen or as its own picture turns: a loop or a
+       photograph behind a part, a phone (it rises as it passes), a printed card (it turns over as it comes up) */
+    const drift = !!(el.closest('.bgv') || el.closest('.phone') || el.closest('.bcard') || el.matches('.plx img, .plx picture img, .sx__pic video, .plx video'));
+    /* a word that lights as it passes (data-light): its contrast on its ground, its own colour at the opacity it is drawn at */
+    let lit = null;
+    if (el.closest('[data-light]')) {
+      const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+      const rgb = (str) => (str.match(/[\d.]+/g) || []).map(Number);
+      const Lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      let g = el.parentElement, bg = null; while (g && g !== document.documentElement) { const c = rgb(getComputedStyle(g).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0.5)) { bg = c; break; } g = g.parentElement; }
+      const fg = rgb(getComputedStyle(el).color);
+      if (bg) { let op = 1, q = el; while (q && q.nodeType === 1) { op *= +getComputedStyle(q).opacity; q = q.parentElement; } const mix = fg.slice(0, 3).map((v, i) => op * v + (1 - op) * bg[i]); const a = Lum(mix), b2 = Lum(bg); lit = (Math.max(a, b2) + 0.05) / (Math.min(a, b2) + 0.05); }
+    }
     const deco = !!el.closest('[aria-hidden="true"]');
     out[el.__k] = { t: Math.round(r.top * 10) / 10, l: Math.round(r.left * 10) / 10, w: Math.round(r.width), h: Math.round(r.height), o: Math.round(o * 1000) / 1000,
-      forever, drift, deco, name: (el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').split(' ')[0] + ' "' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 24) + '"') };
+      forever, drift, deco, lit: lit === null ? null : Math.round(lit * 100) / 100, name: (el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').split(' ')[0] + ' "' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 24) + '"') };
   }
   window.__n = n; return { H, y: scrollY, s: out };
 };
@@ -82,7 +96,7 @@ const SAMPLE = () => {
 const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
   const cs = getComputedStyle(el); if (!/^(fixed|sticky)$/.test(cs.position) || cs.display === 'none' || cs.visibility === 'hidden') return false;
   const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
-  return !el.matches('.hdr');
+  return !el.closest('.hdr');   /* the header, and the menu it opens (a <details>, opened by a tap) */
 }).map((el) => el.tagName + '.' + el.className + ' ' + getComputedStyle(el).position))()`;
 (async () => {
   const b = await chromium.launch();
@@ -125,12 +139,21 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(1800);
     const footBad = await page.evaluate(WAITING);
     check(`${tag}: a jump to the foot lands on a finished screen`, !footBad.length, footBad.slice(0, 3).join(', '));
-    for (const id of ['pricing', 'story', 'import']) {
-      /* the header's Pricing and Story, and the opening's line to the WhatsApp import */
-      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(400);
-      await page.click(id === 'import' ? '.op__more a[href="#import"]' : `.hdr__nav a[href="#${id}"]`); await page.waitForTimeout(1600);
-      const r = await page.evaluate((i) => { const el = document.getElementById(i); const hd = document.querySelector('.hdr').offsetHeight; return { top: Math.round(el.getBoundingClientRect().top), hd, cur: document.querySelector('.hdr__nav a[aria-current="true"]')?.getAttribute('href') }; }, id);
-      check(`${tag}: ${id === 'import' ? "the opening's line to the import lands it under the header" : `the header's ${id} lands its part under the header`}`, Math.abs(r.top - r.hd) <= 3, JSON.stringify(r));
+    /* Open Nosca stands in the header at every width */
+    const key = await page.evaluate(() => { const k = document.querySelector('.hdr__key'); if (!k) return null; const r = k.getBoundingClientRect(), cs = getComputedStyle(k); return { w: Math.round(r.width), vis: cs.display !== 'none' && cs.visibility !== 'hidden' && r.right <= innerWidth + 1 && r.left >= -1 }; });
+    check(`${tag}: Open Nosca stands in the header`, !!(key && key.vis && key.w > 40), JSON.stringify(key));
+    /* every part of the page from the header, straight there: the header's words on a desk, its menu under 1100 (and the
+       menu closes behind the link); and the opening's line to the WhatsApp import */
+    for (const id of ['import', 'coach', 'feed', 'sports', 'story', 'pricing', 'op-import']) {
+      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(350);
+      const part = id === 'op-import' ? 'import' : id;
+      const words = await page.evaluate(() => getComputedStyle(document.querySelector('.hdr__nav')).display !== 'none');
+      if (id === 'op-import') await page.click('.op__more a[href="#import"]');
+      else if (words) await page.click(`.hdr__nav a[href="#${part}"]`);
+      else { await page.click('.hdr__menu'); await page.waitForTimeout(500); await page.click(`.menu a[href="#${part}"]`); }
+      await page.waitForTimeout(1700);
+      const r = await page.evaluate((i) => { const el = document.getElementById(i); const hd = document.querySelector('.hdr').offsetHeight; const d = document.querySelector('.hdr__more'); return { top: Math.round(el.getBoundingClientRect().top), hd, menuOpen: !!(d && d.open) }; }, part);
+      check(`${tag}: ${id === 'op-import' ? "the opening's line to the import lands it under the header" : `the header's ${part} (${words ? 'a word in the header' : 'the menu'}) lands its part under the header`}`, Math.abs(r.top - r.hd) <= 3 && !r.menuOpen, JSON.stringify(r));
     }
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${tag}: console clean, no sideways scroll`, !errs.length && wide <= 1, errs.slice(0, 3).join(" | ") + " · wide " + wide);
@@ -184,7 +207,8 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
         for (const k of Object.keys(smp.s)) {
           const a = smp.s[k]; if (a.forever || a.drift || a.deco) continue;
           if (a.t < 0 || a.t + a.h > smp.H) continue;
-          if (a.o < 0.99) B.push(`${label} y${smp.y}: ${a.name} at opacity ${a.o} @${a.t}`);
+          if (a.lit !== null) { if (a.lit < 3) B.push(`${label} y${smp.y}: ${a.name} lit word at ${a.lit}:1, under 3:1 @${a.t}`); }
+          else if (a.o < 0.99) B.push(`${label} y${smp.y}: ${a.name} at opacity ${a.o} @${a.t}`);
           if (label === 'stop') { const f = fin.s[k]; if (f && (Math.abs(f.t - a.t) > 1 || Math.abs(f.l - a.l) > 1)) B.push(`stop y${smp.y}: ${a.name} ${Math.round(a.t - f.t)}px off its place @${a.t}`); }
         }
       }

@@ -219,7 +219,7 @@ html.motion [data-draw]:not(.is-in):not(.is-set) path,html.old-engine.glide [dat
 .ringsbg .mark path{stroke-width:.5}
 
 /* the card's pinstripes: two opposing wedges, each closed by a fine gold edge. .pins--tr / .pins--bl show one. */
-.pins{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.pins{position:absolute;inset:0;overflow:hidden;overflow:clip;pointer-events:none;border-radius:inherit}
 .pins__w{position:absolute;width:var(--pins-w,52.56%);aspect-ratio:44.15/30.52;height:auto;max-width:none;overflow:visible}
 .pins__tr{top:0;right:0}
 .pins__bl{bottom:0;left:0}
@@ -250,6 +250,8 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .key--lg{min-height:58px;padding:0 32px;border-radius:18px;font-size:18px}
 .key .arrow{transition:transform .35s var(--ease)}
 @media (hover:hover){.key:hover .arrow{transform:translateX(3px)}}
+/* on a desk, a key rises a little toward the pointer, its ledge with it, and sinks when pressed */
+@media (hover:hover) and (pointer:fine){.key:hover:not(.is-down):not(:active){--my:-2px;box-shadow:inset var(--key-ring),0 calc(var(--lip) + 2px) 0 var(--key-lip)}}
 .keys{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-start}
 .center>.keys,.keys--center{justify-content:center}
 
@@ -293,27 +295,42 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .hdr:focus-within{transform:none!important}
 @media (hover:hover){.hdr__home:hover .mark__l{animation:mark-draw 1s var(--ease) both}.hdr__home:hover .mark__r{animation:mark-draw 1s .16s var(--ease) both}}
 @keyframes mark-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
-/* one page: the header's three anchors stand on every phone; under 520 the key gives way to them (the opening and
-   the pilot carry Open Nosca) */
-@media (max-width:519px){.hdr__key{display:none}.hdr__nav{margin-right:-10px}}
-@media (max-width:359px){.hdr__nav a{padding:0 7px}}
+/* EVERY PART, STRAIGHT THERE, AND OPEN NOSCA ALWAYS IN REACH. From 1100 wide the header carries every part of the
+   home page and Features as words, and the key; under it, the mark, the key and the menu, which is a <details> (it
+   opens and closes with no script) over the deep green: the same list, large, then the key again. */
+.hdr__more{display:none;flex:none}
+.hdr__more>summary{list-style:none}
+.hdr__more>summary::-webkit-details-marker{display:none}
+.hdr__menu{display:block}
+.hdr__more[open] .hdr__menu i:first-child{transform:rotate(45deg)} .hdr__more[open] .hdr__menu i:last-child{transform:rotate(-45deg)}
+@media (max-width:1099px){
+  .hdr__nav{display:none}
+  .hdr__key{margin-left:auto}
+  .hdr__more{display:block;margin-left:6px}
+}
+@media (min-width:1100px){.hdr__nav{gap:0;margin-right:14px}.hdr__nav a{padding:0 11px;font-size:12px;letter-spacing:.15em}}
+.hdr__in{position:relative;z-index:2}
+.hdr__home,.hdr__key,.hdr__menu{position:relative;z-index:2}
+/* the header takes the deep green while the menu is open */
+.hdr:has(.hdr__more[open]){color:var(--on-green);background:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr:has(.hdr__more[open]) .hdr__mark{color:var(--gold-pin)}
+.hdr:has(.hdr__more[open]) .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 
-.menu{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:space-between;padding:calc(var(--hdr-h) + 28px) 0 max(28px,env(safe-area-inset-bottom));overflow:hidden;visibility:hidden;opacity:0;transition:opacity .45s var(--ease),visibility 0s .45s}
-.menu[hidden]{display:none}
-.menu.is-open{visibility:visible;opacity:1;transition:opacity .45s var(--ease)}
-/* the wedge stands top right, under the header and clear of every word (bottom left it ran behind the keys) */
-.menu .pins{--pins-w:clamp(160px,56vw,340px);--pin-sw:.2;top:var(--hdr-h)}
-.menu .pins__bl{display:none}
+.menu{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:calc(var(--hdr-h) + 20px) 0 max(28px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:var(--ground-green);color:var(--on-green)}
+.hdr__more[open] .menu{animation:menu-in .45s var(--ease) backwards}
+@keyframes menu-in{from{opacity:0}to{opacity:1}}
+.menu__pins{--pins-w:clamp(150px,50vw,320px);--pin-sw:.2;top:var(--hdr-h)}
+.menu__pins .pins__bl{display:none}
 .menu__nav{position:relative;display:flex;flex-direction:column}
-.menu__link{display:block;padding:10px 0;font:600 clamp(40px,12.5vw,64px)/1.04 var(--display);letter-spacing:-.035em;text-decoration:none;color:var(--on-green);overflow:hidden}
-.menu__link>span{display:block;transform:translate3d(0,110%,0);transition:transform .9s var(--ease)}
-.menu.is-open .menu__link>span{transform:none}
-.menu.is-open .menu__link:nth-child(2)>span{transition-delay:.06s}.menu.is-open .menu__link:nth-child(3)>span{transition-delay:.12s}.menu.is-open .menu__link:nth-child(4)>span{transition-delay:.18s}
+.menu__link{display:block;padding:6px 0;font:700 clamp(34px,10.2vw,58px)/1.06 var(--title);font-synthesis:none;letter-spacing:-.003em;text-decoration:none;color:var(--on-green);overflow:hidden}
+.menu__link>span{display:block}
+.hdr__more[open] .menu__link>span{animation:line .8s var(--arrive) backwards}
+.hdr__more[open] .menu__link:nth-child(2)>span{animation-delay:.04s}.hdr__more[open] .menu__link:nth-child(3)>span{animation-delay:.08s}.hdr__more[open] .menu__link:nth-child(4)>span{animation-delay:.12s}
+.hdr__more[open] .menu__link:nth-child(5)>span{animation-delay:.16s}.hdr__more[open] .menu__link:nth-child(6)>span{animation-delay:.2s}.hdr__more[open] .menu__link:nth-child(7)>span{animation-delay:.24s}
 .menu__link[aria-current="page"]{color:var(--gold-text-on-green)}
-.menu__foot{position:relative;display:flex;flex-wrap:wrap;gap:12px;align-items:center;opacity:0;transform:translate3d(0,16px,0);transition:opacity .7s .25s var(--ease),transform .9s .25s var(--ease)}
-.menu.is-open .menu__foot{opacity:1;transform:none}
-.menu__line{flex:1 0 100%;margin-top:14px;font:500 15px/1.3 var(--display);color:var(--on-green-2)}
-@media (min-width:720px){.menu{display:none!important}}
+.menu__foot{position:relative;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.menu__line{flex:1 0 100%;margin-top:6px;font:500 15px/1.3 var(--display);color:var(--on-green-2)}
+@media (max-height:620px){.menu__link{font-size:30px;padding:3px 0}}
 
 /* ───────────── 9. footer ─────────────
    Quiet, as the back of the card is: the mark in its seal, one row of the ways in, one line of small print. */
@@ -404,13 +421,13 @@ html.motion .rail__track>*{flex:none}
 .phone__screen>.seq.screen{aspect-ratio:auto}
 
 /* a video scrubbed by the scroll, or played while in view. Always muted and inline; never plays off screen. */
-.vid{position:relative;display:block;margin:0;overflow:hidden;background:var(--lqip,none) var(--focus,50% 50%)/cover no-repeat,var(--tone,var(--ground-rest));aspect-ratio:var(--ar,16/9)}
+.vid{position:relative;display:block;margin:0;overflow:hidden;overflow:clip;background:var(--lqip,none) var(--focus,50% 50%)/cover no-repeat,var(--tone,var(--ground-rest));aspect-ratio:var(--ar,16/9)}
 .vid>video,.vid>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus,50% 50%);display:block}
 .vid--bleed{width:100%;aspect-ratio:auto;height:100vh;height:100svh;min-height:420px}
 
 /* a photograph that settles: the frame opens and the picture comes to rest as the scroll brings it in. Never a pop.
    Set --ar (its shape) and --focus (object-position); width and height on the <img> still, so nothing shifts. */
-.photo{position:relative;display:block;margin:0;overflow:hidden;aspect-ratio:var(--ar,3/2);background:var(--lqip,none) var(--focus,50% 50%)/cover no-repeat,var(--tone,var(--photo-bg,var(--ground-rest)));border-radius:var(--photo-r,0)}
+.photo{position:relative;display:block;margin:0;overflow:hidden;overflow:clip;aspect-ratio:var(--ar,3/2);background:var(--lqip,none) var(--focus,50% 50%)/cover no-repeat,var(--tone,var(--photo-bg,var(--ground-rest)));border-radius:var(--photo-r,0)}
 .photo>picture{position:absolute;inset:0;display:block}
 .g-green .photo,.g-world .photo{--photo-bg:var(--ground-green-deep)}
 .photo>img,.photo>picture,.photo>picture>img,.photo>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus,50% 50%);display:block}
@@ -608,28 +625,34 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
    nothing is left to play when the scroll stops, and where the browser cannot tie an animation to the scroll nothing
    moves at all. Transform only, on keyframes that name every value (never `none`), eased by cubic-bezier (never
    linear(), which takes WebKit off its compositor). The opening alone has an entrance of its own as the page loads
-   (index.css: rise, line). */
+   (index.css: rise, line). A box that clips a part or a picture clips with overflow: clip, never hidden: a box with
+   overflow: hidden is a scroll container, and every view timeline inside it would follow that box, which never
+   scrolls, instead of the page (so nothing inside it would move). */
 :root{--arrive:cubic-bezier(.16,1,.3,1);--sd-ease:cubic-bezier(.25,.6,.3,1)}
 @keyframes rise{from{opacity:0;transform:translate3d(0,56px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes line{from{transform:translate3d(0,118%,0)}to{transform:translate3d(0,0,0)}}
 .ln{display:block;overflow:hidden;padding:.1em .04em .18em;margin:-.1em -.04em -.18em}
+[data-light] .w{display:inline-block}
 .ln>span{display:block}
 /* the deep green card's band: a still window (.band__top, .band__foot) over a moving one (.band__win) over the stripes
    (.band__lay), which move against it, so the gold is laid across the part in place */
 .band{position:absolute;inset:0;pointer-events:none}
 .band__top,.band__foot{position:absolute;left:0;width:100%;height:var(--band-h)}
 .band__top{top:0}.band__foot{bottom:0}
-.band__win,.band__lay,.band__lay>svg{display:block;width:100%;height:100%}
-.band__win{overflow:hidden}
+.band__win,.band__lay,.band__drift,.band__drift>svg{display:block;width:100%;height:100%}
+.band__drift{width:112%;margin-left:-6%}
+.band__win{overflow:hidden;overflow:clip}
 .band path{fill:none;stroke:var(--gold-pin);stroke-opacity:.85;stroke-width:1;vector-effect:non-scaling-stroke}
 @supports (animation-timeline:view()){
   /* a headline's lines rise out of their own line as it comes up the screen */
   html.glide [data-lines] .ln{view-timeline:--ln block}
   html.glide [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
   @keyframes sd-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
-  /* a phone comes up tilted back and stands square to the reader */
-  html.glide .phone:not([data-arrive="none"]){view-timeline:--phone block}
-  html.glide .phone:not([data-arrive="none"])>.phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
+  /* a phone comes up tilted back and stands square to the reader, and rises a little as it passes */
+  html.glide .phone{view-timeline:--phone block}
+  html.glide .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
+  html.glide .phone__lift{animation:sd-lift both linear;animation-timeline:--phone;animation-range:cover 0% cover 100%}
+  @keyframes sd-lift{from{transform:translate3d(0,4%,0)}to{transform:translate3d(0,-4%,0)}}
   @keyframes sd-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
   /* a photograph settles in its frame (the frame stands still) */
   html.glide figure.photo:not(.plx){view-timeline:--pic block}
@@ -639,6 +662,9 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
   html.glide .band__top,html.glide .band__foot{view-timeline:--band block}
   html.glide .band__top .band__win,html.glide .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
   html.glide .band__top .band__lay,html.glide .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  /* and once laid, its stripes drift along the band as it crosses the screen */
+  html.glide .band__drift{animation:sd-drift both linear;animation-timeline:--band;animation-range:cover 0% cover 100%}
+  @keyframes sd-drift{from{transform:translate3d(-4%,0,0)}to{transform:translate3d(4%,0,0)}}
   @keyframes sd-from-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
   @keyframes sd-from-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
   /* the printed cards turn over once as they come up the screen, the second a little after the first */
@@ -646,9 +672,17 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
   html.glide .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
   html.glide .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
   @keyframes sd-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
+  /* THE HIGHLIGHT (data-light, build.mjs wraps the words): each word lights from dim to full as the page scrolls
+     through its statement, on the statement's own timeline, a step after the word before. Dim is never under 3:1 on
+     its ground: .52 of the ink on ivory (3.2:1), .56 of the light words on the olive and the deep green (3.3:1). */
+  html.glide [data-light]{view-timeline:--lit block}
+  html.glide [data-light] .w{animation:sd-lit both linear;animation-timeline:--lit;animation-range:cover var(--a) cover var(--b)}
+  html.glide .g-olive [data-light] .w,html.glide .g-green [data-light] .w{animation-name:sd-lit-light}
+  @keyframes sd-lit{from{opacity:.52}to{opacity:1}}
+  @keyframes sd-lit-light{from{opacity:.56}to{opacity:1}}
   /* the pictures behind the parts drift a little slower than the page, all the way across the screen */
   html.glide .bgv>video,html.glide .plx>img,html.glide .plx>picture>img,html.glide .sx__pic>video{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
-  @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.14)}to{transform:translate3d(0,6%,0) scale(1.14)}}
+  @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.2)}to{transform:translate3d(0,6%,0) scale(1.13)}}
 }
 
 /* ───────────── 16. pages glide into each other ───────────── */
