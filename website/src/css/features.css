@@ -20,7 +20,7 @@
 @media (hover:hover){.fx-jump a:not(:hover)::after{transform:scaleX(.3)}}
 
 /* a chapter opens on a card's ground */
-.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) * .8 + var(--band-h));color:var(--on-green);--band-h:clamp(40px,6vw,84px)}
+.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:var(--sec) calc(var(--sec) * .8);color:var(--on-green)}
 .fx-pins{--pins-w:clamp(160px,38vw,480px);--pin-sw:.2}
 .fx-open__in{position:relative}
 .fx-open__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
