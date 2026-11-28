@@ -4083,9 +4083,16 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
   return (
     <div className="absolute inset-0 grid px-9" aria-live="polite"
          onClick={() => { if (waits) { haptic(6); onDone && onDone(); } }}
-         style={{ zIndex: 70, background: t.page, opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
+         /* THE LOGGED MOMENT IS THE CARD (28 November, the visual render): the
+            sport's deep ground with the business card's gold pinstripes in two
+            opposing corners, the medal's gold rim, Logged in white — where it
+            was the white page */
+         data-burst=""
+         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
                   animation: waits ? "fadeIn 320ms ease both" : "celebFade 1900ms ease backwards" }}>
-      <div className="w-full flex flex-col items-center" style={{ gridRow: 2 }}>
+      <Pinstripes w={150} h={102} d={GROUND_STRIPES} at="top" opacity={0.5} />
+      <Pinstripes w={150} h={102} d={GROUND_STRIPES} at="bottom" opacity={0.36} />
+      <div className="w-full flex flex-col items-center relative" style={{ gridRow: 2 }}>
         <span className="rounded-full flex items-center justify-center shrink-0"
               /* a fine ring of the card's foil set in from the disc's edge, as
                  a medal's rim — the gold's one moment in the log (FOIL) */
@@ -4097,14 +4104,14 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
         </span>
 
         <div className="text-center" style={{ marginTop: AIR, animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 460ms both" }}>
-          <div style={{ ...TYPE.screen, color: t.ink }}>{tr("Logged")}</div>
+          <div style={{ ...TYPE.screen, color: "#FFFFFF" }}>{tr("Logged")}</div>
         </div>
 
         {/* what it amounted to, counting in, centred under Logged */}
         <div className="w-full flex flex-col items-center text-center gap-1.5" style={{ marginTop: AIR_ROWS }}>
           {rows.map((parts, i) => (
             <span key={i} data-burst-row={i ? "focus" : "who"}
-                  style={{ ...TYPE.body, color: t.sub, textWrap: "balance", maxWidth: "100%",
+                  style={{ ...TYPE.body, color: "rgba(255,255,255,0.86)", textWrap: "balance", maxWidth: "100%",
                            animation: `tally 420ms cubic-bezier(.34,1.56,.64,1) ${700 + i * 110}ms both` }}>
               {parts.map((part, j) => (
                 <React.Fragment key={j}>
@@ -4124,24 +4131,24 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
         {onLogNext && (
           <div className="w-full" onClick={(e) => e.stopPropagation()}
                style={{ marginTop: AIR, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1150ms both" }}>
-            <Button onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
+            <Button tone="quiet" onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
           </div>
         )}
       </div>
 
       {/* the foot: the running count for the day, and the rating key under it */}
-      <div className="w-full flex flex-col items-center" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
+      <div className="w-full flex flex-col items-center relative" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
              paddingBottom: onAskRating ? FOOT : `calc(${ASK_H}px + ${FOOT})` }}>
         <div className="flex items-baseline gap-2" style={{ animation: "streakUp 560ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-          <span style={{ fontFamily: display, fontSize: 38, letterSpacing: "-0.04em", color: t.accent }}>{tally}</span>
-          <span style={{ ...TYPE.caption, color: t.sub }}>
+          <span style={{ fontFamily: serif, fontSize: 44, fontWeight: 700, ...FIG, color: FOIL_LIGHT }}>{tally}</span>
+          <span style={{ ...TYPE.caption, color: "rgba(255,255,255,0.84)" }}>
             {tr("logged today")}
           </span>
         </div>
 
         {onAskRating && (
           <div className="w-full flex flex-col items-stretch gap-2" style={{ marginTop: ASK_GAP, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-            {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: DANGER, textAlign: "center" }}>{askErr}</span>}
+            {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: "#FFB9AE", textAlign: "center" }}>{askErr}</span>}
             {/* the white key on its grey ledge; once asked, the chosen answer with its tick */}
             <button key={askOff ? "off" : "on"} onClick={askNow} disabled={askOff} data-ask={ask}
                     {...(askOff ? {} : askP.handlers)}
@@ -6302,17 +6309,24 @@ const sportKeyOf = (cfg) => Object.keys(SPORTS).find((k) => SPORTS[k] === cfg)
    sport's own dark tone with its glyph high on the card, above the
    glass, so the card says "no clip" and nothing looks broken. Not a
    drawn field — a real lesson never gets a picture it did not take. */
+/* Since 28 November it wears the business card's front: the sport's deep
+   ground, the gold pinstripes in two opposing corners, and the glyph in the
+   gold foil — the card in the hand, never a picture the lesson did not take */
 function SportGround({ sport, mark }) {
   return (
-    <div className="absolute inset-0 flex justify-center" aria-hidden="true"
-         style={{ paddingTop: "24%",
+    <div className="absolute inset-0 flex justify-center" aria-hidden="true" data-sport-ground=""
+         style={{ paddingTop: "26%",
                   background: `linear-gradient(172deg, rgba(11,15,16,0) 0%, rgba(11,15,16,0.55) 58%, #0B0F10 100%), ${mark}` }}>
-      <span style={{ opacity: 0.22, animation: "fadeIn 600ms ease-out both" }}>
-        <SportGlyph sport={sport} size={124} color="#FFFFFF" />
+      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: 0, right: 0 }}>
+        <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
+      </svg>
+      <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
+        <SportGlyph sport={sport} size={96} color={FOIL} />
       </span>
     </div>
   );
 }
+const GROUND_STRIPES = wedgePath(150, 102);
 
 function Poster({ item, size = 56, radius = 8, sport }) {
   const t = useT();
@@ -8196,9 +8210,10 @@ function Tile({ children, onPress, accent, className = "", style = {}, delay = 0
           /* No outline unless it is carrying meaning. Whitespace and a
              hairline do the grouping; a border is reserved for emphasis. */
           /* the Lares card (28 November): the card's tokens where nothing is accented */
-          style={{ background: accent ? `${accent}0E` : "var(--card, #fff)", borderRadius: 18,
+          /* the white card of 28 November: the warm line as a ring of its shadow, the long soft shadow under it */
+          style={{ background: accent ? `${accent}0E` : "#FFFFFF", borderRadius: 20,
                    position: "relative", overflow: "hidden", zIndex: 1,
-                   border: accent ? `${EDGE_W}px solid ${accent}2E` : "2px solid var(--card-ring, #E6E2D9)", boxShadow: accent ? p.rest : "0 4px 0 var(--card-ledge, #DAD5C9)",
+                   border: accent ? `${EDGE_W}px solid ${accent}2E` : "none", boxShadow: accent ? p.rest : `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out",
                    /* backwards, never both: a held end frame beats the press's own transform */
                    animation: `liftIn 420ms cubic-bezier(.22,1,.36,1) ${delay}ms backwards`, ...style }}>
@@ -12400,7 +12415,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             <div className="py-5" data-tour="lesson-tip">
               <Label>{tr("Tip")}</Label>
               {/* the tip is a card of the gold's family (28 November), as Lares's Verse is */}
-              <div data-card="" style={{ background: "var(--card)", border: "2px solid var(--card-ring)", borderRadius: 18, boxShadow: "0 4px 0 var(--card-ledge)", padding: "16px 18px", ...cardOf(t, HUE.gold) }}>
+              <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
                 <p style={{ ...TYPE.title, color: t.ink }}>{tipHere.title}</p>
                 {tipHere.body && <p className="mt-1.5" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>{tipHere.body}</p>}
               </div>
@@ -15915,7 +15930,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
      its subject's family — the level the sport's own, what was worked on
      sky, the months pale gold, attendance the people's teal, practice sand,
      drills heather — where every block was the white card on the grey line */
-  const boxOf = (hue) => { const c = cardOf(t, hue); return { background: c["--card"], border: `2px solid ${c["--card-ring"]}`, borderRadius: 18, boxShadow: `0 4px 0 ${c["--card-ledge"]}`, padding: "16px 18px" }; };
+  const boxOf = () => ({ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" });
   const box = boxOf(HUE.green);
   const firstPoint = p.points[0], lastPoint = p.points[p.points.length - 1];
   return (
@@ -18532,14 +18547,14 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
           deep ledge, today the sport's pale, a day with lessons dotted in
           the sport's colour. It was Apple Calendar's bare grid of figures. */}
       <div className="px-6 mb-8">
-        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "var(--card)", border: "2px solid var(--card-ring)", borderRadius: 20, boxShadow: "0 4px 0 var(--card-ledge)" }}>
+        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
           <span style={{ ...TYPE.head, color: t.ink }}>{mo.name}</span>
           <span className="flex items-center gap-2.5">
             {[[-1, mi === 0, tr("Previous month"), ChevronLeft], [1, mi >= months.length - 1, tr("Next month"), ChevronRight]].map(([dir, off, label, Ico]) => (
               <button key={dir} onClick={() => move(dir)} disabled={off} aria-label={label}
                       className="relative flex items-center justify-center rounded-full n-key disabled:opacity-30"
-                      style={{ width: 36, height: 36, background: "#FFFFFF", border: `${EDGE_W}px solid var(--card-ring)`, "--key-lip": "var(--card-ledge)" }}>
+                      style={{ width: 36, height: 36, background: "#FFFFFF", border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t) }}>
                 <span aria-hidden="true" className="absolute" style={{ inset: -6 }} />
                 <Ico size={18} color={t.accent} strokeWidth={2.4} />
               </button>

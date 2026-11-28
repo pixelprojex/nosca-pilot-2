@@ -37,6 +37,10 @@ const HAIRLINE = { golf: "rgb(236, 233, 226)" };
 /* a Lares card's ring in golf's own family (fairway's pale ledge, #C1DAC6): a box's edge since 28 November, and the
    rule between the rows inside a card */
 const CARD_RING = { golf: "rgb(193, 218, 198)" };
+/* the white card of 28 November (the visual render): its 1px warm line, drawn as a ring of its shadow, and the warm
+   rule between its rows */
+const CARD_LINE = "rgb(230, 223, 209)", ROW_RULE = "rgb(238, 232, 220)";
+const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1px`);
 
 function freshDb() {
   const db = M.emptyDb();
@@ -97,12 +101,15 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
     [...list.children].forEach((box) => {
       if (!vis(box)) return; out.boxes++;
       const cs = getComputedStyle(box);
-      /* a list row is a Lares card (28 November): filled, one 2px ring on every side, 18px corners, a 4px ledge
-         under it — it was Duolingo's white card on the one light grey line at 14px from 21 November, the sport's
-         wash with no edge from 14 November */
-      const ring = cs.borderTopColor, lip = /\b0px (\d+(?:\.\d+)?)px 0px\b/.exec(cs.boxShadow);
-      const sides = cs.backgroundColor !== "rgba(0, 0, 0, 0)" && ["Top", "Right", "Bottom", "Left"].every((s) => cs[`border${s}Color`] === ring && parseFloat(cs[`border${s}Width`]) >= 2);
-      if (!sides || cs.borderTopLeftRadius !== "18px" || !lip || parseFloat(lip[1]) < 3) out.bad.push(`${label(box)} · ${cs.borderTopWidth} ${cs.borderTopColor} (want a filled card on one 2px ring, 18px, a ledge) bg ${cs.backgroundColor} r${cs.borderTopLeftRadius} ${cs.boxShadow}`);
+      /* 28 November, the visual render: a list is ONE white card — a fine warm line (#E6DFD1) as a 1px ring and a
+         soft, long shadow, 20px corners — and a row sits on it with no box of its own: no ring, no corners, no ledge,
+         a 1px warm rule (#EEE8DC) under every row but the last. It was a Lares card per row that morning, Duolingo's
+         white card per row from 21 November, the sport's wash with no edge from 14 November */
+      const lcs = getComputedStyle(list), last = box === list.lastElementChild;
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1px/.test(lcs.boxShadow) && /0px 16px 34px -18px/.test(lcs.boxShadow);
+      const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
+      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(238, 232, 220)");
+      if (!card || !flat || !foot) out.bad.push(`${label(box)} · (want a row on the list's one white card: no ring, no corners, no ledge, a warm rule under all but the last) card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} ${lcs.boxShadow} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
       const bw = box.getBoundingClientRect().width;
       [box, ...box.querySelectorAll("*")].forEach((el) => {
         const day = el.closest(".nsc-day"); if (day && box.contains(day) && day !== el) return;
@@ -155,7 +162,9 @@ const metaOf = (page, title) => page.evaluate((title) => {
        A key is told by its word, 4.5:1 and over on the face, and by its ledge. */
     /* EVERY KEY FILLED (23 November): the quiet key is the sport's own pale, ringed in the pale's ledge at 1.5px,
        on a ledge a step deeper — golf's sage, the yard's plaster — where it was the white key in every sport */
-    const KEYS = { golf: { face: "rgb(219, 238, 223)", ring: "rgb(193, 218, 198)", lip: "rgb(175, 203, 181)" }, equestrian: { face: "rgb(247, 226, 228)", ring: "rgb(233, 201, 204)", lip: "rgb(218, 182, 186)" } };
+    /* PAPER KEYS (28 November, the visual render): the quiet key is the card's white on a warm ring (#E2DACB) and a
+       warm ledge (#DED5C4), the same in every sport */
+    const KEYS = { paper: { face: "rgb(255, 255, 255)", ring: "rgb(226, 218, 203)", lip: "rgb(222, 213, 196)" } };
     const keysIn = (page, scope, re) => page.evaluate(([scope, src]) => {
       const root = scope ? document.querySelector(scope) : document; if (!root) return []; const r = new RegExp(src);
       return [...root.querySelectorAll("button")].filter((b) => { const x = b.getBoundingClientRect(); return x.width > 0 && x.height > 0 && r.test((b.getAttribute("aria-label") || b.textContent).replace(/\s+/g, " ").trim()); })
@@ -225,9 +234,9 @@ const metaOf = (page, title) => page.evaluate((title) => {
         return { next: next ? Math.round(box(next.querySelector("span")).left - box(next).left) : null, nextEnd: next ? ends(next) : null, rows };
       });
       check("(a5) the coach's day starts its times where the next day's row starts its word — the box pads them, the row adds nothing",
-            inset.next != null && inset.rows.length === 3 && inset.rows.every((r) => Math.abs(r.at - inset.next) <= 1), JSON.stringify(inset));
+            inset.next != null && inset.rows.length === 2 && inset.rows.every((r) => Math.abs(r.at - inset.next) <= 1), JSON.stringify(inset));
       check("(a6) …and ends each row where the next day's row ends, at the box's own padding",
-            inset.nextEnd != null && inset.rows.length === 3 && inset.rows.every((r) => Math.abs(r.end - inset.nextEnd) <= 1), JSON.stringify(inset));
+            inset.nextEnd != null && inset.rows.length === 2 && inset.rows.every((r) => Math.abs(r.end - inset.nextEnd) <= 1), JSON.stringify(inset));
       /* the same mid-session, when the day holds all three kinds of row:
          9:00 finished and to log (a swipe row carrying Log), 10:30 on now
          (its own Register), 4:00 pm still ahead (a chevron) */
@@ -244,7 +253,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
           return { next: next ? Math.round(box(next.querySelector("span")).left - box(next).left) : null, nextEnd: nextTail ? Math.round(box(next).right - box(nextTail).right) : null, rows };
         });
         await mid.shot("01b-day-mid-session");
-        const all3 = ["log", "now", "ahead"].every((k) => kinds.rows.some((r) => r.kind === k));
+        /* since 28 November the one on now is the photographed card over the list (keys.cjs (c0)), so the list holds a row to log and one ahead */
+        const all3 = ["log", "ahead"].every((k) => kinds.rows.some((r) => r.kind === k)) && (await mid.page.locator('[data-next-card="now"]').count()) === 1;
         check("(a7) mid-session, a row to log, the one on now and one ahead all start their times where the next day's word starts",
               all3 && kinds.next != null && kinds.rows.every((r) => Math.abs(r.at - kinds.next) <= 1), JSON.stringify(kinds));
         check("(a8) …and Log, Register and the chevron all end at the box's own padding, where the next day's chevron does",
@@ -263,13 +273,14 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const cs = getComputedStyle(day);
         const names = rows.map((r) => [...r.querySelectorAll("span")].find((x) => /\s/.test(x.textContent) && !x.querySelector("*"))).filter(Boolean);
         return { day: true, n: rows.length, edgeW: cs.borderTopWidth, edge: cs.borderTopColor, radius: cs.borderTopLeftRadius,
+                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
                  inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`),
                  last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null,
                  cut: names.filter((x) => x.scrollWidth > x.clientWidth + 1 || /…/.test(x.textContent)).map((x) => x.textContent),
                  names: names.map((x) => x.textContent) };
       });
       await shot("02-register-375");
-      check("(b) the group's register is one box on golf's edge with its members as rows inside it — the clinic's three, not the roster's four — a 1px hairline between and none under the last", !!reg && reg.day && reg.n === 3 && !reg.names.includes("Aoife Doyle") && parseFloat(reg.edgeW) >= 2 && reg.edge === CARD_RING.golf && reg.radius === "20px" && reg.inner.length === reg.n - 1 && reg.inner.every((x) => x === `1px ${CARD_RING.golf}`) && reg.last === "none", JSON.stringify(reg));
+      check("(b) the group's register is one box on golf's edge with its members as rows inside it — the clinic's three, not the roster's four — a 1px hairline between and none under the last", !!reg && reg.day && reg.n === 3 && !reg.names.includes("Aoife Doyle") && reg.white && reg.radius === "20px" && reg.inner.length === reg.n - 1 && reg.inner.every((x) => x === `1px ${ROW_RULE}`) && reg.last === "none", JSON.stringify(reg));
       check("(b2) at 375 every name is whole — Eoin Breathnach and Saoirse Kelly are not cut", !!reg && reg.names.includes("Eoin Breathnach") && reg.names.includes("Saoirse Kelly") && reg.cut.length === 0, JSON.stringify(reg && { names: reg.names, cut: reg.cut }));
       await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
       /* the day's lessons, then the walk-ins */
@@ -308,7 +319,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
          chevron, 60 tall, and no glyph (it was drawn here by hand at 56, the count a step fainter) */
       const rosAll = await M.rowLead(page, '[data-tour="roster-archive"]');
       check("(f1) the roster's All lessons is the home's own door: the word, the count in the sub grey, the chevron, 60 tall, no glyph before the word",
-        M.plainRow(rosAll) && rosAll.h === 60 && rosAll.inset === 15 && rosAll.label === "All lessons" && /All lessons\s*\d+$/.test(M.norm(await page.locator('[data-tour="roster-archive"]').innerText())), JSON.stringify(rosAll));
+        M.plainRow(rosAll) && rosAll.h === 60 && rosAll.inset === 16 && rosAll.label === "All lessons" && /All lessons\s*\d+$/.test(M.norm(await page.locator('[data-tour="roster-archive"]').innerText())), JSON.stringify(rosAll));
       await page.locator('[data-scroll="screen"] button', { hasText: /^Groups$/ }).first().click(); await page.waitForTimeout(700);
       const grp = await audit(page, '[data-scroll="screen"]', EDGE.golf);
       const gr = await holder(page, '[data-tour="roster-group"]');
@@ -339,7 +350,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const doors = [];
       for (const sel of ['[data-tour="player-all-lessons"]', '[data-tour="player-progress"]', '[data-tour="player-notes"]', '[data-tour="player-recurring"]']) doors.push(await M.rowLead(page, sel));
       check("(g1) the player file's doors lead with their word: All lessons · Progress · Notes · Recurring lessons, no glyph before any, the chevron after, 60 tall on one left edge",
-        doors.every((d) => M.plainRow(d) && d.h === 60 && d.inset === 15 && d.boxed) && doors.map((d) => d.label).join(" · ") === "All lessons · Progress · Notes · Recurring lessons", JSON.stringify(doors.map((d) => d && `${d.label} lead ${d.lead} before ${d.before} [${d.glyphs}] h${d.h}`)));
+        doors.every((d) => M.plainRow(d) && d.h === 60 && d.inset === 16 && d.boxed) && doors.map((d) => d.label).join(" · ") === "All lessons · Progress · Notes · Recurring lessons", JSON.stringify(doors.map((d) => d && `${d.label} lead ${d.lead} before ${d.before} [${d.glyphs}] h${d.h}`)));
       check("(g2) the tip's label and its words sit on one centre line, in the middle of the box", !!tip && Math.abs(tip.label - tip.value) <= 2 && Math.abs(tip.label - tip.box) <= 2, JSON.stringify(tip));
       await M.back(page);
       /* a player with no lessons: the empty line is a line, not a box */
@@ -383,10 +394,10 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await page.locator("[data-sheet] button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const pr = await page.evaluate(() => {
         const s = document.querySelector("[data-sheet]"); const day = s && s.querySelector(".nsc-day"); if (!day) return null;
-        const rows = [...day.children]; return { n: rows.length, edge: getComputedStyle(day).borderTopColor, inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
+        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
       });
       await shot("09-tip-prompts");
-      check("(k3) the tip sheet's prompts are one card of golf's family with the prompts as rows inside it", !!pr && pr.n >= 2 && pr.edge === CARD_RING.golf && pr.inner && pr.last === "none", JSON.stringify(pr));
+      check("(k3) the tip sheet's prompts are one white card with the prompts as rows inside it", !!pr && pr.n >= 2 && pr.white && pr.inner && pr.last === "none", JSON.stringify(pr));
       await closeSheet(page);
       /* past midnight on data loaded the day before: the competition still reads its own day, never a count from now */
       await page.clock.setFixedTime(new Date(`${M.ymd(dayFrom(1))}T08:00:00`));
@@ -469,7 +480,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const door = await M.rowLead(page, '[data-scroll="screen"] [data-tour="kid-progress"]');
       const doorKey = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="kid-progress"]'); return b ? b.classList.contains("n-key") : null; });
       check("(n5) the child's Progress is a door — a row in a box of its own, the word on the box's inset and the chevron, no glyph before it, 60 tall, never a key",
-        !!door && door.boxed && doorKey === false && door.h === 60 && M.plainRow(door) && door.inset === 15 && door.label === "Progress" && door.color === "rgb(29, 27, 23)", JSON.stringify(door));
+        !!door && door.boxed && doorKey === false && door.h === 60 && M.plainRow(door) && door.inset === 16 && door.label === "Progress" && door.color === "rgb(29, 27, 23)", JSON.stringify(door));
       check("(n3) the child's lessons read the app's one day form", days.length === 2 && days.every((d) => DAY_FORM.test(d)) && days[0] === nice(dayFrom(-9)), JSON.stringify(days));
       /* Next, Drills and the lessons under them: one value column down the page */
       const vcol = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-list > :not([data-tour]) > span:first-child')]
@@ -659,10 +670,12 @@ const metaOf = (page, title) => page.evaluate((title) => {
           return { ink: h ? getComputedStyle(h).color : null, days: pick(/^(Mo|Tu|We|Th|Fr|Sa|Su)$/), freq: pick(/^(Weekly|Fortnightly|Monthly)$/) }; });
         await shot("13-recurring-sheet");
         await closeSheet(page);
-        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry TYPE.title's 22px (19 until 21 November; they were 24 and 25 beside the twenty-two at 19)", [sNew, sInv, sMsg, sRec].every((x) => x === "22px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
+        /* the serif heading at 25 since 28 November, the visual render (22 before) */
+        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 25px", [sNew, sInv, sMsg, sRec].every((x) => x === "25px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
         /* since 18 November the cadence is the manager's Segmented (B20): one chosen, its thumb, never the accent */
         /* the chosen day is Duolingo's chosen answer since 21 November (the ink before): golf's colour faint, the six others white keys */
-        check("(s13) the recurring sheet's chosen day is filled with golf's light colour, as a chosen tile is, the six others the quiet key, and the cadence is the Segmented with one chosen — never the accent's fill, which is Save's", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.bg === "rgb(164, 201, 172)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(219, 238, 223)").length === 6 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1 && ![...recDays.days, ...recDays.freq].some((d) => d.bg === "rgb(40, 89, 55)"), JSON.stringify(recDays).slice(0, 300));
+        /* 28 November, the visual render: the chosen answer is the sport's deep lead with its white word, the six others paper keys */
+        check("(s13) the recurring sheet's chosen day is the chosen answer — golf's deep lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.bg === "rgb(40, 89, 55)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 6 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
         await ctx.close();
       }
       /* the To log screen: person rows in one boxed list, Log as the row's action */
