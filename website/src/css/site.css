@@ -304,6 +304,10 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
    opens and closes with no script) over the deep green: the same list, large, then the key again. */
 .hdr__more{display:none;flex:none}
 .hdr__more>summary{list-style:none}
+/* while the menu is open the page under it stays still, and Open Nosca is said once, in the menu */
+html:has(.hdr__more[open]){overflow:hidden}
+.menu{overscroll-behavior:contain}
+.hdr:has(.hdr__more[open]) .hdr__key{visibility:hidden}
 .hdr__more>summary::-webkit-details-marker{display:none}
 .hdr__menu{display:block}
 .hdr__more[open] .hdr__menu i:first-child{transform:rotate(45deg)} .hdr__more[open] .hdr__menu i:last-child{transform:rotate(-45deg)}

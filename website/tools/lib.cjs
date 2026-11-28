@@ -64,7 +64,7 @@ function serve(dist, port) {
   return new Promise((ok, no) => { server.once("error", no); server.listen(port, "127.0.0.1", () => ok(server)); });
 }
 
-const launch = () => chromium.launch();
+const launch = (args = []) => chromium.launch({ args });
 
 /* THE BAR AND THE ISLAND, in the phone's own points (the screen is 390 wide): the island where the website's phone
    draws it (.phone__island: 2.5em down a 94em screen, 27em by 7.6em, centred), and the margin nothing the app offers
