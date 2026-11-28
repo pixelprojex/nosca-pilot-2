@@ -21464,7 +21464,9 @@ function BellAsk({ w }) {
     </span>
   );
   return (
-    <div data-bell-ask="" data-beside={beside ? "1" : "0"} className="w-full flex items-start gap-3" style={{ paddingTop: 12, paddingBottom: beside ? 12 : 6 }}>
+    /* even air (28 November, the final hour): the keys' ledge ends 12 over the rule, as the face starts 12 under the one above —
+       at 6 the ledge stood 9 off it — and the pair sits 8 under the words, as a person row's dropped pair does */
+    <div data-bell-ask="" data-beside={beside ? "1" : "0"} className="w-full flex items-start gap-3" style={{ paddingTop: 12, paddingBottom: beside ? 12 : 9 }}>
       <Avatar name={w.who} size={BELL_FACE} src={w.avatar} />
       <span ref={col} className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
         <span className="flex items-start justify-between" style={{ columnGap: 12 }}>
@@ -21472,7 +21474,7 @@ function BellAsk({ w }) {
           {beside && actions}
         </span>
         {w.facts && w.facts.length > 0 && <Facts parts={w.facts} attrs={{ "data-ask-facts": "" }} style={{ ...TYPE.small, color: t.sub, marginTop: 3 }} />}
-        {!beside && <span className="flex justify-end" style={{ marginTop: 2 }}>{actions}</span>}
+        {!beside && <span className="flex justify-end" style={{ marginTop: 6 }}>{actions}</span>}
       </span>
     </div>
   );
