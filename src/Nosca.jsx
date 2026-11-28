@@ -683,9 +683,9 @@ const FOIL_CSS = `
   /* a short rule or mark shows more of the metal at once — the card's back rule, gold with its light in it */
   .nsc-foil-line { background-size: 140% 100%; }
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
-  /* the splash: the cast fades in over the sketch, the shine sweeps once */
-  @keyframes castIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }
-  @keyframes castShine { from { transform: translateX(-160%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }
+  /* the splash: the pen's drawing fades as the cast lands; the construction marks come up faintly and go */
+  @keyframes penOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes sketchGuide { 0% { opacity: 0; } 18% { opacity: 0.55; } 62% { opacity: 0.55; } 100% { opacity: 0; } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
      crosses once over the whole of a screen's scroll */
@@ -2831,8 +2831,8 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const still = calm || reducedMotion();
   useEffect(() => {
     if (still) return undefined;
-    const a = setTimeout(() => haptic(10), 520);
-    const c = setTimeout(() => hapticSuccess(), 900);
+    const a = setTimeout(() => haptic(8), 1050);
+    const c = setTimeout(() => hapticSuccess(), 1700);
     return () => { clearTimeout(a); clearTimeout(c); };
   }, [replayKey]);
   /* Before sign-up there is no sport, so the opening is the brand alone. */
@@ -2845,7 +2845,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const IVORY = "#F3ECDB";
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = 2400;
+  const HOLD = 2800;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
@@ -2854,8 +2854,18 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
 
   const R = 8.6, CIRC = 2 * Math.PI * R;
   /* the timeline, in ms: when each piece begins and how long it runs */
-  const T = { sketch: 60, sketchFor: 480, cast: 520, castFor: 450, shine: 900, shineFor: 520, word: 800, rule: 900, sub: 950, foot: 1000, rise: 600 };
-  const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.7;
+  /* THE DRAUGHTSMAN'S SKETCH, THEN THE CAST (28 November, the very last):
+     the founder, of the sweep and the rise: "like a PowerPoint presentation
+     … I wanted the splash to be elegantly sketched out and then the molds
+     to be put over it … like that Audi ad where they sketch the Audi rings
+     … very, very elegant". So nothing slides, scales or sweeps: the
+     construction marks (the two centres, a guide through them) come up
+     faintly and go as a fine pen line draws both rings by hand, slowly and
+     evenly; the cast fades in over the drawing as the line fades; the word,
+     the rule and the line under it fade in; at rest by 2.0 s, the lift at
+     2.8 s. Opacity and the pen's own line, nothing else. */
+  const T = { guide: 0, guideFor: 1250, sketch: 150, sketchFor: 950, cast: 1000, castFor: 700, word: 1400, rule: 1450, sub: 1500, foot: 1500, rise: 500 };
+  const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19;
   const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2;
   const run = (name, ms, dur, ease = "cubic-bezier(.22,1,.36,1)") => (still ? "none" : `${name} ${dur}ms ${ease} ${ms}ms both`);
 
@@ -2888,8 +2898,9 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
       </div>
 
       <div data-splash="mark" role="img" aria-label={BRAND} style={{ position: "relative", width: MARK_W, height: MARK_W * 0.625 }}>
-        {/* the sketch: a fine gold line draws both rings, together */}
-        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible" }}>
+        {/* the sketch: the draughtsman's construction marks first, faint, then a fine pen line drawing both rings by
+            hand; the whole drawing fades as the cast lands on it */}
+        <svg data-splash="sketch" width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ ...box, overflow: "visible", animation: run("penOut", T.cast, T.castFor, "ease") }}>
           <defs>
             {/* the gold's base across the piece: pale gold to the top left, deep old gold to the bottom right */}
             <linearGradient id="nsc-splash-foil" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="36" y2="23">
@@ -2899,15 +2910,22 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
               <stop offset="1" stopColor="#9C6C22" />
             </linearGradient>
           </defs>
+          {!still && (
+            <g data-splash="guide" fill="none" stroke="#F3E7C4" strokeWidth="0.1" style={{ opacity: 0, animation: run("sketchGuide", T.guide, T.guideFor, "linear") }}>
+              <path d="M2.5 12.5H37.5" strokeDasharray="0.6 0.5" />
+              <path d="M14 11.3V13.7M12.8 12.5H15.2M26 11.3V13.7M24.8 12.5H27.2" />
+              <path d="M20 3.6A 8.6 8.6 0 0 1 20 21.4" strokeDasharray="0.4 0.5" />
+            </g>
+          )}
           {[14, 26].map((cx) => (
-            <circle key={cx} cx={cx} cy="12.5" r={R} fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={SKETCH} strokeLinecap="round"
+            <circle key={cx} cx={cx} cy="12.5" r={R} fill="none" stroke="#F3E3B5" strokeWidth={SKETCH} strokeLinecap="round"
                     transform={`rotate(-90 ${cx} 12.5)`}
                     style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: still ? 0 : CIRC,
-                             animation: run("draw", T.sketch, T.sketchFor, "cubic-bezier(.45,0,.2,1)") }} />
+                             animation: run("draw", T.sketch, T.sketchFor, "cubic-bezier(.37,0,.63,1)") }} />
           ))}
         </svg>
         {/* the cast: the rings as one piece of gold, lit once (nsc-splash-metal) and never again — a layer that fades in */}
-        <div data-splash="cast" style={{ ...box, opacity: still ? 1 : 0, willChange: still ? "auto" : "opacity, transform", animation: run("castIn", T.cast, T.castFor) }}>
+        <div data-splash="cast" style={{ ...box, opacity: still ? 1 : 0, willChange: still ? "auto" : "opacity", animation: run("fadeIn", T.cast, T.castFor, "ease") }}>
           <svg width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ overflow: "visible", display: "block" }}>
             <defs>
               {/* one cast piece of real gold: the union's alpha softened into a rounded surface, lit from the top left
@@ -2942,36 +2960,25 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
             </g>
           </svg>
         </div>
-        {/* the shine: one band of light, moved by transform alone, seen only through the mark */}
-        {!still && (
-          <div data-splash="shine" aria-hidden="true" style={{ ...box, overflow: "hidden", pointerEvents: "none",
-                 WebkitMaskImage: SPLASH_MASK, maskImage: SPLASH_MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }}>
-            <span style={{ position: "absolute", top: "-30%", bottom: "-30%", left: 0, width: "34%", willChange: "transform", mixBlendMode: "screen",
-                           background: "linear-gradient(90deg, rgba(255,244,214,0) 0%, rgba(255,244,214,0.55) 45%, rgba(255,250,236,0.85) 50%, rgba(255,244,214,0.55) 55%, rgba(255,244,214,0) 100%)",
-                           transform: "translateX(-160%) skewX(-18deg)", animation: run("castShine", T.shine, T.shineFor, "cubic-bezier(.45,0,.25,1)") }} />
-          </div>
-        )}
       </div>
 
       <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: WORD_WEIGHT, color: IVORY, marginTop: 40,
-                    letterSpacing: "0.34em", paddingLeft: "0.34em", opacity: still ? 1 : 0, animation: run("fadeUp", T.word, T.rise) }}>{BRAND}</div>
+                    letterSpacing: "0.34em", paddingLeft: "0.34em", opacity: still ? 1 : 0, animation: run("fadeIn", T.word, T.rise, "ease") }}>{BRAND}</div>
 
       {/* the rule in the foil, its light in the middle, as the card's back carries it */}
       <div data-splash="rule" style={{ position: "relative", width: RULE, height: RULE_H, borderRadius: 1, background: foilCss(FOIL_STOPS, 90), marginTop: 28,
-                    transformOrigin: "center", transform: still ? "none" : "scaleX(0)", animation: run("trackFill", T.rule, T.rise, "cubic-bezier(.35,0,.15,1)") }} />
+                    opacity: still ? 1 : 0, animation: run("fadeIn", T.rule, T.rise, "ease") }} />
 
       <div style={{ position: "relative", marginTop: 24, fontFamily: ui, fontSize: 12, fontWeight: 600, letterSpacing: "0.3em",
-                    textTransform: "uppercase", color: "rgba(243,236,219,0.82)", opacity: still ? 1 : 0, animation: run("fadeUp", T.sub, T.rise) }}>
+                    textTransform: "uppercase", color: "rgba(243,236,219,0.82)", opacity: still ? 1 : 0, animation: run("fadeIn", T.sub, T.rise, "ease") }}>
         {branded ? "Coaching that carries" : `${cfg.label} · ${roleLabel}`}
       </div>
 
       <div className="absolute" style={{ bottom: 46, fontFamily: ui, fontSize: 12, letterSpacing: "0.26em",
-                    textTransform: "uppercase", color: "rgba(243,236,219,0.36)", opacity: still ? 1 : 0, animation: run("fadeUp", T.foot, T.rise, "ease") }}>{tr("Made in Ireland")}</div>
+                    textTransform: "uppercase", color: "rgba(243,236,219,0.36)", opacity: still ? 1 : 0, animation: run("fadeIn", T.foot, T.rise, "ease") }}>{tr("Made in Ireland")}</div>
     </button>
   );
 }
-/* the splash's shine is seen only through the mark: the two rings, 2.6 wide, as a mask */
-const SPLASH_MASK = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 25' width='40' height='25'><g fill='none' stroke='#000' stroke-width='2.6'><circle cx='14' cy='12.5' r='8.6'/><circle cx='26' cy='12.5' r='8.6'/></g></svg>")}")`;
 /* the splash's wedge: the card's stripes in a 160 by 109 corner, 10 apart */
 const SPLASH_STRIPES = wedgePath(160, 109, 10);
 
