@@ -15485,12 +15485,12 @@ function FaceTile({ person, group, caption, on, onTap, tour }) {
           group by its whole name, on two lines before an ellipsis — the
           first word alone read "Saturday" for Saturday clinic (C1) */}
       {group
-        ? <span data-name="" className="px-2 text-center" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, lineHeight: 1.25, color: on ? sel.fg : t.ink,
+        ? <span data-name="" className="px-2 text-center max-w-full" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, lineHeight: 1.25, color: on ? sel.fg : t.ink,
                          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal" }}>{person.name}</span>
-        : <span data-name="" className="truncate px-2" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: on ? sel.fg : t.ink }}>{wizFirst(person.name)}</span>}
+        : <span data-name="" className="truncate px-2 max-w-full" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: on ? sel.fg : t.ink }}>{wizFirst(person.name)}</span>}
       {/* the caption's line is always there, so two tiles in one row share a
           baseline whether or not one of them carries a time */}
-      <span className="truncate px-2" style={{ ...TYPE.caption, minHeight: 16, color: on ? sel.fg : t.faint }}>{caption || ""}</span>
+      <span className="truncate px-2 max-w-full" style={{ ...TYPE.caption, minHeight: 16, color: on ? sel.fg : t.faint }}>{caption || ""}</span>
       {on && <span className="absolute rounded-full flex items-center justify-center" style={{ top: 8, right: 8, width: 18, height: 18, background: "#fff" }}><Check size={11} color={t.ink} strokeWidth={3} /></span>}
     </button>
   );
@@ -15554,6 +15554,10 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
   const [nextTip, setNextTip] = useState("");
   const [drillsOpen, setDrillsOpen] = useState(false);
   const [tipOpen, setTipOpen] = useState(false);
+  /* WHO IS TWO ACROSS ON THE NARROWEST PHONE (28 November, the final hour): three across at 320 a
+     tile is 82 wide, and "Maximiliano" stood edge to edge in it — past its own padding. Two across
+     the tile is 130 and a long first name sits inside it */
+  const whoNarrow = useNarrow();
   /* C9: Drills and Tip open in place, just over the footer, so what
      opened lay out of sight below it — bring the two tiles and their
      panel into view the moment one opens (the whole block where it
@@ -15869,14 +15873,14 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
               )}
               {filterOn !== "all" && faces.length > 0 && <WizLabel head>{filterLabel}</WizLabel>}
               {faces.length > 0 && (
-                <TileGrid>
+                <TileGrid cols={whoNarrow ? 2 : 3}>
                   {faces.map((pl, i) => <FaceTile key={pl.id} person={pl} caption={faceCaption(pl)} on={ticked(pl)} tour={i === 0 ? "wiz-who" : undefined} onTap={() => pickPerson(pl)} />)}
                 </TileGrid>
               )}
               {groupTiles.length > 0 && (
                 <>
                   <WizLabel head>{tr("Groups")}</WizLabel>
-                  <TileGrid>
+                  <TileGrid cols={whoNarrow ? 2 : 3}>
                     {groupTiles.map((g) => <FaceTile key={g.id || g.name} person={g} group caption={`${membersOf(g).length}`} on={pickedGroup === g.name} onTap={() => pickGroup(g)} />)}
                   </TileGrid>
                 </>
@@ -15888,7 +15892,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
               {rest.length > 0 && (
                 <>
                   <WizLabel head>{tr("Everyone")}</WizLabel>
-                  <TileGrid>
+                  <TileGrid cols={whoNarrow ? 2 : 3}>
                     {rest.map((pl) => <FaceTile key={pl.id} person={pl} caption={wizRest(pl.name)} on={ticked(pl)} onTap={() => pickPerson(pl)} />)}
                   </TileGrid>
                 </>
@@ -16040,7 +16044,8 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                 </span>
               </button>
               <button onClick={() => { haptic(6); setAdding(true); setView("who"); }} aria-label={tr("Add someone")}
-                      className="flex items-center justify-center shrink-0 active:opacity-50"
+                      className="flex items-center justify-end shrink-0 active:opacity-50"
+                      /* the plus ends on the page's right edge, over the keys' own (it stood 12 inside it) */
                       style={{ width: 44, height: 44 }}><Plus size={20} color={t.sub} strokeWidth={2} /></button>
             </div>
             <div className="flex items-center gap-2 mt-1.5" style={{ minHeight: 30 }}>
