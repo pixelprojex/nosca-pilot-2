@@ -20,6 +20,24 @@
 >   `.plx` pictures, a tile's loop), which drift across `cover 0% cover 100%`. Where the browser cannot tie an animation
 >   to the scroll, nothing moves. `data-rise`, `data-rule`, `data-pins`, `data-draw` and `data-weave` are kept as
 >   markers and move nothing now.
+> - **A statement that lights as it passes** (`data-light`, or `data-light="16 52"` for the part of its view timeline,
+>   in cover percentages, over which it lights): `build.mjs` wraps each word in `<span class="w">` with its own slice of
+>   that range (`--a`, `--b`), and each word animates its opacity from dim to full on the statement's named timeline
+>   (`--lit`), a step after the word before. Dim is never under 3:1 on its ground (.52 of the ink on ivory, .56 of the
+>   light words on the olive or the deep green: a new ground needs its own figure). Set it on a statement in the ink at
+>   a large size (`p.lit`), never on words over a photograph.
+> - **Every view timeline follows the page only if no box between it and the page scrolls**: a box with
+>   `overflow: hidden` is a scroll container, and a view timeline inside it follows that box, which never scrolls, so
+>   nothing inside it moves. A part or a picture that clips its contents clips with `overflow: clip` (after `hidden`,
+>   for the browsers without it).
+> - **More, on the scroll and nowhere else**: every `.phone` is a timeline (`--phone`) and its `.phone__lift` rises 4%
+>   across the screen; the band's stripes drift 4% along it as it crosses the screen; the pictures behind the parts settle
+>   from 1.2 to 1.13 in scale as they drift (never less than their drift needs to cover their frame). On a desk
+>   (`hover: hover` and `pointer: fine`) a key rises 2px toward the pointer with its ledge, a tile's picture leans in,
+>   a plan and a Features still lift a little.
+> - **The header**: from 1100 wide every part of the home page and Features as words, and Open Nosca; under 1100 the
+>   mark, Open Nosca and the menu, a `<details class="hdr__more">` (it opens and closes with no script; `live.js` closes
+>   it once a link in it is chosen, by Escape, and when the screen grows wide), over the deep green.
 > - **The opening alone has an entrance as the page loads** (index.css: `rise`, `line`, `op-zoom`, `op-phone`, keyed on
 >   `html.glide` with a `backwards` fill), and the launch card its `lx-in`.
 > - **`src/js/live.js`** (no library) only plays the loops (each set playing two screens before it reaches the screen,
