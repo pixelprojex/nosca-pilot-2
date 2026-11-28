@@ -99,10 +99,10 @@ const line = (r) => `${r.name.slice(0, 14)} face ${r.face} ${r.fs}/${r.fw} sub "
       await toRequests(page);
       const t0 = await text(); const R = await rows(page); await shot("01-requests-375");
       /* no subtitle (22 November): "2 waiting" over two rows said the count twice */
-      check("(a) Requests opens from Today's strip with no subtitle counting them, and each request is a person row in one list, a sky Lares card at 18px — no card of its own",
-        /Requests/.test(t0) && !/\d waiting/.test(t0) && R.length === 2 && R.every((r) => r.person && r.inList && r.bg === SKY && r.radius === "18px") && (await page.locator('[data-scroll="screen"] .nsc-list').count()) === 1,
+      check("(a) Requests opens from Today's strip with no subtitle counting them, and each request is a person row in one list — no card of its own",
+        /Requests/.test(t0) && !/\d waiting/.test(t0) && R.length === 2 && R.every((r) => r.person && r.inList)   /* the list is one white card since the render (boxes.cjs reads it) */ && (await page.locator('[data-scroll="screen"] .nsc-list').count()) === 1,
         `${t0.slice(0, 80)} · ${R.map(line).join(" | ")}`);
-      check("(b) the one row: the face 44, the name 58px in at 16px/700, the grey line 14px", R.length === 2 && R.every((r) => r.face === 44 && r.inset === 58 && r.fs === "16px" && r.fw === "700" && r.sub && r.sub.fs === "14px"), R.map(line).join(" | "));
+      check("(b) the one row: the face 44, the name 58px in at a row's 16px/600, the grey line 14px", R.length === 2 && R.every((r) => r.face === 44 && r.inset === 58 && r.fs === "16px" && r.fw === "600" && r.sub && r.sub.fs === "14px"), R.map(line).join(" | "));
       const eoin = R.find((r) => r.name === "Eoin Walsh"), max = R.find((r) => r.name === LONG);
       check("(c) the grey line is the facts, the day in the app's one date form: Eoin's \"Golf · " + nice(dayFrom(-2)) + "\", the junior's \"Golf · Under 18 · " + nice(dayFrom(-1)) + "\" (it read \"8 Nov\")",
         !!eoin && eoin.sub.t === `Golf · ${nice(dayFrom(-2))}` && !!max && max.sub.t === `Golf · Under 18 · ${nice(dayFrom(-1))}`, `${eoin && eoin.sub.t} | ${max && max.sub.t}`);
