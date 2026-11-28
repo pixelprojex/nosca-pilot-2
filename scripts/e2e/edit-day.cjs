@@ -347,8 +347,9 @@ const { check, summary } = M.checker("edit-day");
       const callTxt = await sheetText(page);
       /* a chosen tile is filled with the sport's cloth tone since 23 November (golf's #A4C9AC), every other tile the
          quiet key in the sport's pale — read the fill */
-      /* since the visual render of 28 November the chosen tile is the chosen answer, golf's deep lead #285937 */
-      const picked = await page.locator("[data-sheet] button[aria-label]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).backgroundColor === "rgb(40, 89, 55)").map((e) => e.getAttribute("aria-label")));
+      /* since the evening of 28 November the chosen tile is the chosen answer: the paper face in a ring of golf's lead #285937
+         (for an afternoon the deep lead filled it) — read the ring */
+      const picked = await page.locator("[data-sheet] button[aria-label]").evaluateAll((els) => els.filter((e) => getComputedStyle(e).borderTopColor === "rgb(40, 89, 55)").map((e) => e.getAttribute("aria-label")));
       check("(g5) Call off on a booked day opens the call-off, and its days start on that day",
             /Why/.test(whyTxt) && callTxt.includes(label(NEXT)) && picked.length === 1 && picked[0].startsWith(label(NEXT)), JSON.stringify({ picked, txt: callTxt.slice(0, 160) }));
       await closeSheet(page);

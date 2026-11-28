@@ -102,7 +102,7 @@ const PARENT_ONLY = /^(progress:|settings-digest$)/;
         ["hours", "settings-availability", async () => (await title(page)) === "Hours", "Hours"],
         ["recurring", "recurring", async () => (await title(page)) === "Recurring lessons", "Recurring lessons"],
         ["install", "settings-install", async () => (await title(page)) === "Add to Home Screen", "Add to Home Screen"],
-        ["competition", "quick-comp", async () => (await title(page)) === "Ahead", "the plus's Competition: Ahead"],
+        ["competition", "quick-comp", async () => (await title(page)) === "Competitions", "the plus's Competition: Competitions"],
         ["drifting", "atrisk", async () => (await title(page)) === "Drifting", "Drifting"],
         ["saved", "saved", async () => (await title(page)) === "Saved", "Saved"],
         ["downloads", "settings-downloads", async () => (await title(page)) === "Saved" && /Nothing downloaded/.test(await text()), "Saved on its Downloads half"],

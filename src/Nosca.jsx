@@ -30,29 +30,33 @@ export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual 
        accents and the photographs; a card of content is white. A row comes
        in on a short rise, one after another (rowIn, backwards: it holds the
        first frame through its delay and lets the row go after). */
+    /* THE LINES A STEP HEAVIER (28 November, the evening): the card's ring and
+       the rules between its rows at 1.5, the glyphs at the app's one stroke —
+       the founder found the hairlines faint beside the type's weight */
     .nsc-list { border: none !important; background: var(--surface, #fff); border-radius: 20px; overflow: hidden;
-                box-shadow: 0 0 0 1px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
-    .nsc-list > * { background: transparent; border: 0 !important; border-bottom: 1px solid var(--row-rule, #EDE6DA) !important; border-radius: 0 !important;
+                box-shadow: 0 0 0 1.5px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
+    .nsc-list > * { background: transparent; border: 0 !important; border-bottom: 1.5px solid var(--row-rule, #EDE6DA) !important; border-radius: 0 !important;
                     box-shadow: none !important; margin: 0 !important; padding-left: 16px !important; padding-right: 16px !important;
                     transition: background-color .2s cubic-bezier(.2,.7,.3,1);
-                    animation: rowIn .5s cubic-bezier(.2,.8,.2,1) backwards; }
-    .nsc-list > *:nth-child(2) { animation-delay: 45ms; } .nsc-list > *:nth-child(3) { animation-delay: 90ms; }
-    .nsc-list > *:nth-child(4) { animation-delay: 135ms; } .nsc-list > *:nth-child(5) { animation-delay: 180ms; }
-    .nsc-list > *:nth-child(n+6) { animation-delay: 220ms; }
+                    animation: rowIn .28s cubic-bezier(.2,.8,.2,1) backwards; }
+    [data-seen] .nsc-list > * { animation: none; }
+    .nsc-list > *:nth-child(2) { animation-delay: 30ms; } .nsc-list > *:nth-child(3) { animation-delay: 60ms; }
+    .nsc-list > *:nth-child(4) { animation-delay: 90ms; } .nsc-list > *:nth-child(5) { animation-delay: 120ms; }
+    .nsc-list > *:nth-child(n+6) { animation-delay: 140ms; }
     /* a row that is one button darkens a shade under the finger, as a row of a card does (the one press, data-down) */
     .nsc-list > button[data-down]:not(:disabled) { background-color: rgba(70,54,22,0.055); transition: none; opacity: 1; }
     .nsc-list > *:last-child { border-bottom: 0 !important; }
     /* SETTINGS IN GROUPS: the same white card, the rows on its hairlines */
     .nsc-group { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden;
-                 box-shadow: 0 0 0 1px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
+                 box-shadow: 0 0 0 1.5px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
     .nsc-group > * { background: transparent; padding-left: 16px !important; padding-right: 16px !important;
-                     border-bottom: 1px solid var(--row-rule, #EDE6DA) !important; border-radius: 0; }
+                     border-bottom: 1.5px solid var(--row-rule, #EDE6DA) !important; border-radius: 0; }
     .nsc-group > *:last-child { border-bottom: 0 !important; }
     .nsc-group > .nsc-flush { padding: 0 !important; }
     /* THE MESSENGER'S LIST (21 November): Apple Messages and WhatsApp — no
        card round a row, a fine separator that starts where the words do */
     .nsc-plain > * { position: relative; }
-    .nsc-plain > *::after { content: ""; position: absolute; left: var(--sep-in, 70px); right: 0; bottom: 0; height: 1px; background: var(--row-rule, #EDE6DA); }
+    .nsc-plain > *::after { content: ""; position: absolute; left: var(--sep-in, 70px); right: 0; bottom: 0; height: 1.5px; background: var(--row-rule, #EDE6DA); }
     .nsc-plain > *:last-child::after { display: none; }
     /* a swipeable row pads its sliding surface, not the box, so the
        red action behind it never peeks out at the edges */
@@ -74,8 +78,8 @@ import {
   Calendar, CalendarDays, MessageCircle, Send, Users, User, ArrowRight, QrCode, Share2,
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
-  ListChecks, Download, Palette, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat } from "lucide-react";
+  ListChecks, Download, Palette, PenLine, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -209,8 +213,11 @@ const NavCtx = createContext({ key: "sc", defaultView: "list" });
 const SCREEN_MEMORY = new Map();
 const keep = (key, name, value) => { if (!key || key === "sc") return; SCREEN_MEMORY.set(`${key}|${name}`, value); };
 const kept = (key, name) => (!key || key === "sc" ? undefined : SCREEN_MEMORY.get(`${key}|${name}`));
-const dropMemory = (key) => { for (const k of [...SCREEN_MEMORY.keys()]) if (k.startsWith(`${key}|`)) SCREEN_MEMORY.delete(k); };
-const dropDeeperMemory = (depth) => { for (const k of [...SCREEN_MEMORY.keys()]) if (Number(k.split(":")[0]) > depth) SCREEN_MEMORY.delete(k); };
+/* which screens have already played their rows in: a list rises in on a
+   screen's first mount only, never again on a Back or a tab's return */
+const SCREEN_SEEN = new Set();
+const dropMemory = (key) => { SCREEN_SEEN.delete(key); for (const k of [...SCREEN_MEMORY.keys()]) if (k.startsWith(`${key}|`)) SCREEN_MEMORY.delete(k); };
+const dropDeeperMemory = (depth) => { for (const k of [...SCREEN_SEEN]) if (Number(k.split(":")[0]) > depth) SCREEN_SEEN.delete(k); for (const k of [...SCREEN_MEMORY.keys()]) if (Number(k.split(":")[0]) > depth) SCREEN_MEMORY.delete(k); };
 /* a piece of screen state that is still there when the screen comes back */
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* NOTHING IS CUT AT 320. The narrowest phones (the first SE, the small
@@ -503,7 +510,12 @@ export const LINE_STRONG = "#8B867B";
 export const PAPER = "#F6F2E9", WASH = "#EEE9DD", HAIRLINE = "#E7E0D2";
 export const CARD_LINE = "#E6DFD1", ROW_RULE = "#EEE8DC";
 export const CARD_SHADOW = "0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)";
-export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1px ${"#E6DFD1"}, ${"0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)"}` };
+/* A FIELD IS RECESSED, NEVER RAISED (28 November, the evening — the audit):
+   the paper a step warmer than white, the card's line round it and a faint
+   shadow inside its top edge, as a field pressed into the page is; it stood on
+   a ledge like a key, a beige slab that read as something to press */
+export const FIELD_FACE = { background: "#FBF8F2", boxShadow: `inset 0 0 0 1.5px ${"#E6DFD1"}, inset 0 1px 3px rgba(60,46,20,0.07)` };
+export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${"#E6DFD1"}, ${"0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)"}` };
 /* THE CLUB COLOURS (22 November, the colour study). The founder, three
    times in a day: of ten bright hues, "way too colourful. Not cohesive
    or classy"; of everything in the sport's one green, "I do want
@@ -648,10 +660,18 @@ export const clothLip = (c) => MIX(lightsOf(c)[2], inkOf(c), 0.5);
 /* a function's filled key in this sport: { face, fg, lip } */
 export const fillOf = (t, hue) => {
   const c = hueOf(t, hue);
-  /* DEEPENED AND FINISHED (28 November): the deep colour itself with its
-     light word, on a short ledge a third deeper — bottle, navy, oxblood,
-     ochre, slate — where it was the colour's mid tone with a dark word */
-  return { face: c, fg: onHue(c), lip: LIP(c) };
+  if (darkPage(t)) return { face: c, fg: onHue(c), lip: LIP(c), ring: "transparent", glyph: onHue(c) };
+  /* ONE DEEP KEY A SCREEN (28 November, the evening — the design study and
+     the audit): the one action is the sport's deep lead; every function key
+     beside it is Duolingo's paper key on its own ledge — the white face, the
+     warm ring, the word in the ink and the glyph in the lead — and what calls
+     off is the brick's on the same paper. For an afternoon each function was
+     its own deep colour: a screen of five deep keys (Register and Message in
+     Log's green beside Log, Tip a mustard face, golf's plus four greens) had
+     no one thing to press first. Three hues a screen: the lead, the brick,
+     the greys. */
+  if (hue === HUE.red) { const k = RED_KEY(t); return { face: k.face, fg: k.fg, lip: k.lip, ring: k.ring, glyph: k.fg }; }
+  return { face: TINT(t), fg: t.ink, lip: TINT_LIP(t), ring: KEY_RING(t), glyph: t.accent };
 };
 /* A ROUND KEY, LARES'S WAY (24 November, the founder's call): the round
    keys — a player's file, a lesson's peek, a group's page, the log's
@@ -665,8 +685,12 @@ export const fillOf = (t, hue) => {
 export const roundOf = (t, hue) => {
   const c = hueOf(t, hue);
   if (darkPage(t)) return { face: c, ring: LIP(c), fg: clothOf(c), lip: LIP(c) };
-  /* the deep disc with its light glyph on a short ledge; the word under it in the deep colour (28 November) */
-  return { face: c, ring: c, fg: onHue(c), lip: LIP(c), word: inkOf(c) };
+  /* the paper disc on its ledge, the glyph in the lead and the word under it
+     in the ink (28 November, the evening: the words under a row of round keys
+     were olive, navy, green, brown and red — a rainbow); the brick's for what
+     calls off */
+  const f = fillOf(t, hue);
+  return { face: f.face, ring: f.ring, fg: f.glyph, lip: f.lip, word: f.fg };
 };
 /* EVERY KEY FILLED: a quiet key (an option, a second button) is the
    sport's own pale on its ledge and a chosen one its cloth tone, where
@@ -751,9 +775,13 @@ export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#E2DACB");
    tenth of a deep colour over white was a grey that barely said chosen */
 export const SEL = (t) => {
   const [pale, , cloth] = lightsOf(t.accent);
-  /* the chosen answer is the sport's deep lead with its light word, on its own ledge (28 November) */
   if (darkPage(t)) return { face: cloth, ring: clothLip(t.accent), lip: clothLip(t.accent), fg: onCloth(t.accent) };
-  return { face: t.accent, ring: t.accent, lip: LIP(t.accent), fg: t.onAccent || "#FFFFFF", pale };
+  /* CHOSEN IS NOT THE ACTION (28 November, the evening): Duolingo's chosen
+     answer — the paper face in a ring of the lead, on a ledge of the lead,
+     the word in the lead — where for an afternoon a chosen key was the deep
+     lead itself, so Setup's thirteen chosen days and times and a chosen area
+     beside Log it read as fourteen things to press */
+  return { face: "#FFFFFF", ring: t.accent, lip: t.accent, fg: t.accent, pale };
 };
 /* A RED QUIET KEY (24 November, the class study): what calls off, cancels
    or removes, where it is not the one confirm, is the brick's own pale on
@@ -762,8 +790,10 @@ export const SEL = (t) => {
    `Button`'s dangerQuiet to every red key drawn by hand (`redKey`). */
 export const RED_KEY = (t) => {
   if (darkPage(t)) return { face: TINT(t), ring: KEY_RING(t), lip: TINT_LIP(t), fg: DANGER };
-  const [pale, ledge] = lightsOf(DANGER);
-  return { face: pale, ring: ledge, lip: MIX(ledge, DANGER, 0.12), fg: DANGER };
+  /* a paper key since the visual render of 28 November: white, the brick's word, the brick's pale as its ring and
+     ledge (it was the brick's pale filling the face) */
+  const [, ledge] = lightsOf(DANGER);
+  return { face: "#FFFFFF", ring: ledge, lip: MIX(ledge, DANGER, 0.12), fg: DANGER };
 };
 export const redKey = (t) => { const k = RED_KEY(t); return { background: k.face, border: `${EDGE_W}px solid ${k.ring}`, "--key-lip": k.lip, color: k.fg }; };
 /* a row of a list chosen from (a reason on Cancel, Call off, End or
@@ -1557,28 +1587,28 @@ export const useT = () => useContext(ThemeCtx);
    San Francisco is what every app the founder admires is set in. */
 export const display = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 export const ui = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
-/* THE TITLES' BOLD SERIF (24 November, the founder's calls). The titles
-   are a narrow display serif at 700: a screen's H1 (TYPE.screen) and a
-   heading inside a page or a sheet (TYPE.head). The founder approved
-   Instrument Serif, the business card's face, and then asked for it bold;
-   it has one weight, so the face is Noto Serif Display at its narrowest
-   width, bold — the same tall, narrow, high-contrast letter. Nothing else
-   is the serif — a row, a key, a note, a figure stays the phone's face
-   above. It is the one web font the app loads (src/index.css; preloaded
-   in index.html and kept offline with the shell); the fallback is Times
-   Bold at the serif's own measure, so a face that could not load moves
-   and cuts nothing. */
-export const serif = "'Nosca Serif', 'Nosca Serif Fallback', Georgia, 'Times New Roman', serif";
-/* THE SERIF'S OWN HEIGHT (28 November). Noto Serif Display stands 1.362 of
-   its size from ascent to descent (1.069 above the baseline, 0.293 under:
-   a g's tail reaches 0.236, an accent on a capital 0.931 up), so a title
+/* THE TITLES' SERIF IS FRAUNCES, AS LARES SETS IT (28 November, the
+   evening). The founder: type like Lares — Fraunces with its soft and
+   wonky axes on, at about 650, a hair tight, for every title, section head
+   and big figure; everything else the phone's own face above. It replaces
+   the condensed bold didone of 24 November (Noto Serif Display, after the
+   founder's Instrument Serif asked for bold). It is the one web font the
+   app loads (src/index.css; preloaded in index.html and kept offline with
+   the shell); the fallback is Georgia sized to Fraunces's measure, so a
+   face that could not load moves and cuts nothing. */
+export const serif = "'Fraunces', 'Fraunces Fallback', Georgia, 'Times New Roman', serif";
+/* Fraunces soft, as Lares sets it: the soft axes, optical sizes on, no synthesised weight (28 November) */
+export const SOFT = { fontVariationSettings: '"SOFT" 100, "WONK" 1', fontOpticalSizing: "auto", fontSynthesis: "none" };
+/* THE SERIF'S OWN HEIGHT (28 November). A display serif stands more than
+   its size from ascent to descent (the didone of that afternoon 1.362,
+   Fraunces 1.233), so a title
    held to a tighter line inside a clip — a line clamp, `truncate` — lost
    the tails of its g's and y's on the last line: "Diary" in the compact
    header, the feed's areas, the log's title. SERIF_LINE is the one line
    that holds the whole face; serifRoom(lineHeight) is the room under a
    clamped title's last line for the descent the line does not hold,
    given back by a margin so nothing under it moves. */
-export const SERIF_LINE = 1.362;
+export const SERIF_LINE = 1.26;   // Fraunces stands 1.233 of its size from ascent to descent, its sized fallback 1.258
 export const serifRoom = (lh) => { const r = Math.max(0, (SERIF_LINE - lh) / 2 + 0.01); return r ? { paddingBottom: `${r.toFixed(3)}em`, marginBottom: `-${r.toFixed(3)}em` } : {}; };
 
 /* ------------------------------------------------------------------
@@ -1613,14 +1643,14 @@ export const TYPE = {
      step, the log's who). The bold serif since 24 November, at 32: the
      narrow bold sets "Wednesday 30 September" in 336, on one line at 390
      and on two at 320, never cut (it was the system face at 30/700) */
-  screen:   { fontFamily: serif,   fontSize: 40, lineHeight: 1.06, letterSpacing: "-0.004em", fontWeight: 700 },
+  screen:   { fontFamily: serif,   fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.012em", fontWeight: 650, ...SOFT },
   /* A HEADING INSIDE A PAGE OR A SHEET (24 November): a section of a
      screen (RowHead — Today, Actions, Coming up) and every sheet's title,
      in the bold serif at 22. It was TYPE.section's 20 and TYPE.title's
      22 in the system face at 700; those two stay what they were for what
      borrows their size and is no heading — the lesson's note and the
      coach's reply at 20, the tip's title, a name in a row, a figure */
-  head:     { fontFamily: serif,   fontSize: 25, lineHeight: 1.16, letterSpacing: "0em", fontWeight: 700 },
+  head:     { fontFamily: serif,   fontSize: 24, lineHeight: 1.18, letterSpacing: "-0.006em", fontWeight: 620, ...SOFT },
   title:    { fontFamily: display, fontSize: 22, lineHeight: 1.2, letterSpacing: "-0.015em", fontWeight: 700 },
   section:  { fontFamily: display, fontSize: 20, lineHeight: 1.25, letterSpacing: "-0.012em", fontWeight: 700 },
   /* heading sits 1px above body deliberately: the contrast is family
@@ -1637,11 +1667,14 @@ export const TYPE = {
   /* a section label: a word, set like a word. It was 10px tracked
      uppercase — the single most repeated tell of a generated interface,
      on every section of every screen. Sentence case, the UI face, 500. */
-  /* EYEBROWS IN TRACKED SMALL CAPITALS (28 November, the visual render): the
-     editorial label of a printed card — small capitals spaced wide, warm grey
-     on the paper and gold on a deep ground — where it was sentence case at
-     600. Small capitals, not uppercase: the words stay as written. */
-  eyebrow:  { fontFamily: ui,      fontSize: 14, lineHeight: 1.3, letterSpacing: "0.1em",  fontWeight: 600, fontVariantCaps: "all-small-caps" },
+  /* THE EYEBROW IS A WORD AGAIN (28 November, the evening): sentence case at
+     13/600, a breath of tracking, warm grey on the paper and gold on a deep
+     ground. For an afternoon it was tracked small capitals — the printed
+     card's label — and a phone without a full small-capital table (the
+     container the website's pictures are taken in) drew them half and half,
+     "GOLf", "AbOUT NOSCA"; uppercase would change the words every reader and
+     every suite reads, so the label stays as written. */
+  eyebrow:  { fontFamily: ui,      fontSize: 13, lineHeight: 1.3, letterSpacing: "0.01em", fontWeight: 600 },
 
   /* THE FIGURE LADDER. A number in a document is set large and light.
      figureXL is the one number that owns a block — a player's lesson
@@ -1651,8 +1684,8 @@ export const TYPE = {
      with hierarchy carried by COLOUR (time in t.sub, name in t.ink)
      and never by the time being bigger than the person. */
   figureXL: { fontFamily: display, fontSize: 46, lineHeight: 0.92, letterSpacing: "-0.045em", fontWeight: 300, fontVariantNumeric: "tabular-nums lining" },
-  figure:   { fontFamily: serif, fontSize: 34, lineHeight: 1, letterSpacing: "0em",  fontWeight: 700, fontVariantNumeric: "tabular-nums lining-nums" },
-  figureSm: { fontFamily: serif, fontSize: 18, lineHeight: 1.05, letterSpacing: "0em",   fontWeight: 700, fontVariantNumeric: "tabular-nums lining-nums" },
+  figure:   { fontFamily: serif, fontSize: 34, lineHeight: 1, letterSpacing: "-0.015em",  fontWeight: 600, fontVariantNumeric: "tabular-nums lining-nums", ...SOFT },
+  figureSm: { fontFamily: serif, fontSize: 18, lineHeight: 1.05, letterSpacing: "-0.015em",   fontWeight: 600, fontVariantNumeric: "tabular-nums lining-nums", ...SOFT },
 };
 
 /* Spread onto every number that is not already inside a figure token.
@@ -2356,10 +2389,10 @@ const LEGAL = {
   ]},
   licences: { title: "Licences", updated: "Open-source software used in this app", body: [
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
-    /* the titles' face ships inside the app, so its notice does too (src/fonts/OFL-NotoSerifDisplay.txt) */
-    ["Noto Serif Display", "The titles are set in Noto Serif Display, Copyright 2016 Google Inc., used under the SIL Open Font License, Version 1.1 (openfontlicense.org)."],
+    /* the titles' face ships inside the app, so its notice does too (src/fonts/OFL-Fraunces.txt) */
+    ["Fraunces", "The titles are set in Fraunces, Copyright 2018 The Fraunces Project Authors, used under the SIL Open Font License, Version 1.1 (openfontlicense.org)."],
     /* the sports' photographs (public/sport/CREDITS.md) */
-    ["Photographs", "The photographs of the six sports are from Pexels, used under the Pexels Licence (pexels.com/license), by Aadil Bhat, Carlos Ramón Bonilla Miranda, Alari Tammsalu, Mudassir Ali, Nick Gorniok, Barnabas Davoti, Artem Podrez, Ercan Evcimen, Filipp Romanovski, Rino Adamo and Gantas Vaičiulėnas. Nobody shown is a Nosca coach, player or customer."],
+    ["Photographs", "The photographs on the sign-in page are from Pexels, used under the Pexels Licence (pexels.com/license), by Aadil Bhat, Alari Tammsalu, Nick Gorniok and Rino Adamo. Nobody shown is a Nosca coach, player or customer."],
   ]},
 };
 
@@ -2410,6 +2443,23 @@ function EmptyLine({ children, className = "", tour }) {
   const t = useT();
   return <p className={`py-10 text-center ${className}`.trim()} data-tour={tour} style={{ ...TYPE.body, color: t.faint }}>{children}</p>;
 }
+/* AN EMPTY PUSHED SCREEN (28 November, the grammar round). Recurring
+   lessons, Competitions and a group with no sessions were one grey line in
+   a void: the woven mark in a ring of gold, one line in the serif, and the
+   one next step where there is one — the card's own back, quietly, with no
+   picture. The four root tabs keep EmptyHero. */
+function EmptyState({ children, action, onAction, tour, compact = false }) {
+  const t = useT();
+  return (
+    <div data-tour={tour} data-empty-state="" className="flex flex-col items-center text-center" style={{ paddingTop: compact ? SPACE.row : SPACE.section, paddingBottom: compact ? SPACE.row : SPACE.block }}>
+      <span aria-hidden="true" className="flex items-center justify-center rounded-full" style={{ width: compact ? 52 : 64, height: compact ? 52 : 64, border: `1px solid ${FOIL}`, background: t.wash }}>
+        <Mark size={compact ? 26 : 32} weight={2.4} color={t.mark} />
+      </span>
+      <p style={{ ...TYPE.head, color: t.ink, marginTop: SPACE.row, maxWidth: 280 }}>{children}</p>
+      {action && <div className="w-full" style={{ marginTop: SPACE.block }}><Button tour={tour ? `${tour}-action` : undefined} onClick={onAction}>{action}</Button></div>}
+    </div>
+  );
+}
 /* AN EMPTY ROOT TAB HAS PRESENCE (22 November, art direction). A whole
    tab with nothing on it yet — the coach's day before a player, a
    player's Lessons, Drills and Chat before anything is logged, set or
@@ -2420,47 +2470,25 @@ function EmptyLine({ children, className = "", tour }) {
    the ink, and the one next step where there is one. No picture, no
    sentence of encouragement. These four tabs only: every other empty
    list, and any list a search or a filter emptied, stays an EmptyLine. */
-/* THE SPORT'S PHOTOGRAPH (28 November, the visual render). The founder:
-   "I need a massive elevation … the epitome of luxury"; the art direction:
-   photography leads — aerial and side-on pictures of the sport, large,
-   under a deep gradient for the words. Two a sport, from Pexels under the
-   Pexels Licence (public/sport/CREDITS.md, Settings › Licences): the hero
-   (the home's header, an empty tab, the front door) and the card (the next
-   lesson). Nobody in them faces the camera, and none is a Nosca person. A
-   picture that does not load leaves the sport's deep colour under it. */
-export const SPORT_PHOTOS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"];
-export const sportPhoto = (sport, kind = "hero") => (SPORT_PHOTOS.includes(sport) ? `/sport/${sport}-${kind}.webp` : null);
-export const sportOfTheme = (t) => SPORT_PHOTOS.find((k) => SPORTS[k] && SPORTS[k].theme.mark === t.mark) || null;
-/* the deep ground under a photograph: the sport's lead taken toward black */
+/* THE FRONT DOOR'S PHOTOGRAPHS (28 November). For an afternoon the sports'
+   photographs led the app too (the home's header, the next lesson, an empty
+   tab); the founder, having seen it: "I'm not exactly so sure about having
+   photos, stock images in the app itself … I do like it on the sign up
+   page". So they are the sign-in page's alone: four sports from Pexels under
+   the Pexels Licence (public/sport/CREDITS.md, Settings › Licences), nobody
+   facing the camera, nobody a Nosca person. Inside the app the moments wear
+   the business card instead (the next lesson, an empty tab, the Logged burst). */
+export const DOOR_PHOTOS = ["golf", "tennis", "rowing", "equestrian"];
+export const sportPhoto = (sport) => (DOOR_PHOTOS.includes(sport) ? `/sport/${sport}-hero.webp` : null);
+/* the card's deep ground: the sport's lead taken toward black */
 const deepOf = (c) => MIX(c, "#000000", 0.42);
-/* over a photograph the header's glyphs are white, the mark the card's gold
-   and the pill a dark glass of the picture */
+/* on the deep ground the header's glyphs are white, the mark the card's gold
+   and the pill a darker glass of the ground */
 export const ON_PHOTO = (t) => ({ ...t, ink: "#FFFFFF", sub: "rgba(255,255,255,0.9)", faint: "rgba(255,255,255,0.86)", trace: "rgba(255,255,255,0.6)",
-                                  wash: "rgba(14,18,12,0.34)", mark: FOIL, photo: true });
-/* how far the screen under a photograph has scrolled: the words on the
-   picture fade before they reach the header's glyphs, the way a large title
-   gives way to the bar */
+                                  wash: "rgba(8,12,8,0.30)", mark: FOIL, photo: true });
+/* how far the screen under the hero has scrolled: its words fade before they
+   reach the header's glyphs, the way a large title gives way to the bar */
 const HeroYCtx = createContext(0);
-export function PhotoHero({ sport, kind = "hero", height = 300, tour, children }) {
-  const t = useT();
-  const y = useContext(HeroYCtx) || 0;
-  const fade = Math.max(0, Math.min(1, 1 - (y - 36) / 56));
-  const src = sportPhoto(sport || sportOfTheme(t), kind);
-  const deep = deepOf(t.accent);
-  return (
-    <div data-tour={tour} data-hero="" className="relative overflow-hidden" style={{ height, background: deep }}>
-      {/* the picture drifts a little slower than the page (a scroll-driven
-          animation where the browser has one, nothing where not) */}
-      <span aria-hidden="true" className="absolute inset-0 nsc-par">
-        {src && <img src={src} alt="" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full"
-                     style={{ objectFit: "cover", animation: "heroIn 1400ms cubic-bezier(.2,.8,.2,1) backwards" }} />}
-      </span>
-      <span aria-hidden="true" className="absolute inset-0"
-            style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.52) 0%, rgba(8,10,8,0.06) 30%, rgba(8,10,8,0.12) 50%, ${deep}F2 100%)` }} />
-      <div className="absolute left-0 right-0 bottom-0 px-6" style={{ paddingBottom: 24, opacity: fade, pointerEvents: fade < 0.3 ? "none" : undefined, animation: `setIn 700ms ${MOTION.curve} 120ms backwards` }}>{children}</div>
-    </div>
-  );
-}
 /* THE CARD'S PINSTRIPES as a wedge of any size: 45° lines 8 apart filling
    the triangle above the diagonal of a W by H corner (the top right; a
    half turn makes it the bottom left, the business card's two corners) */
@@ -2472,9 +2500,7 @@ const wedgePath = (W, H, gap = 8) => {
   }
   return out.join("");
 };
-const ABOUT_W = 104, ABOUT_H = 70, ABOUT_STRIPES = wedgePath(ABOUT_W, ABOUT_H);
-/* the home's photograph: the header's 58 over it and the date at its foot */
-const HOME_HERO_H = 300;
+const ABOUT_W = 104, ABOUT_H = 70, ABOUT_STRIPES = wedgePath(ABOUT_W, ABOUT_H), ABOUT_CORNER = wedgePath(56, 38);
 const Pinstripes = ({ w = ABOUT_W, h = ABOUT_H, d = ABOUT_STRIPES, at = "top", opacity = 0.62 }) => (
   <svg aria-hidden="true" data-pinstripe="" width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute"
        style={{ ...(at === "top" ? { top: 0, right: 0 } : { bottom: 0, left: 0, transform: "rotate(180deg)" }), pointerEvents: "none" }}>
@@ -2500,48 +2526,36 @@ export function AboutCard({ tour = "home-about", style }) {
             style={{ borderRadius: 20, background: ground, boxShadow: p.rest, padding: "22px 20px 22px 22px", marginBottom: LIP_H,
                      transition: "transform 140ms ease-out, box-shadow 140ms ease-out", ...style }}>
       <Pinstripes at="top" />
-      <Pinstripes at="bottom" opacity={0.42} />
+      {/* the second corner small, clear of the gold mark (28 November, the evening — gold on gold read as one smudge) */}
+      <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="bottom" opacity={0.42} />
       <span className="relative flex items-center gap-4">
         <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} weight={2.6} color={FOIL} /></span>
         <span className="flex-1 min-w-0">
           <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("About Nosca")}</span>
-          <span className="block" style={{ fontFamily: serif, fontSize: 23, lineHeight: 1.18, fontWeight: 700, color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
+          <span className="block" style={{ fontFamily: serif, ...SOFT, fontSize: 22, lineHeight: 1.2, fontWeight: 620, letterSpacing: "-0.006em", color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
         </span>
         <ArrowRight size={19} color={FOIL_LIGHT} strokeWidth={1.8} className="shrink-0" />
       </span>
     </button>
   );
 }
-/* THE NEXT LESSON'S PHOTOGRAPH: the sport's card picture under a deep
-   gradient that runs from the words on the left to the picture on the right */
-const NextPhoto = ({ sport }) => {
-  const t = useT();
-  const src = sportPhoto(sport || sportOfTheme(t), "card");
-  const deep = deepOf(t.accent);
-  return (<>
-    {src && <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full"
-                 style={{ objectFit: "cover", objectPosition: "70% 50%", zIndex: 0 }} />}
-    <span aria-hidden="true" className="absolute inset-0" style={{ zIndex: 0, background: `linear-gradient(100deg, ${deep} 0%, ${deep}EE 36%, ${t.accent}B8 66%, ${t.accent}55 100%)` }} />
-  </>);
-};
-/* A FIRST-RUN EMPTY ROOT TAB (28 November): the sport's photograph in a
-   card, the tab's glyph in a gold ring on it and the line in the serif
-   over the picture, then the one next step — where it was a glyph on a
-   pale disc over a line, the "empty pastel box" the art direction named.
-   Still the four tabs only; every other empty list stays an EmptyLine. */
+/* A FIRST-RUN EMPTY ROOT TAB (28 November): the business card in the
+   page — the sport's deep ground, the gold pinstripe wedge, the tab's glyph
+   in a gold ring and the line in the serif in white — then the one next
+   step, where it was a glyph on a pale disc over a line (and, for an
+   afternoon, a stock photograph). Still the four tabs only; every other
+   empty list stays an EmptyLine. */
 function EmptyHero({ Icon, sport, children, tour, action, className = "" }) {
   const t = useT();
-  const src = sportPhoto(sport || sportOfTheme(t), "card");
   const deep = deepOf(t.accent);
   return (
     <div data-tour={tour} data-empty-hero="" className={className} style={{ paddingTop: SPACE.tight, paddingBottom: SPACE.row }}>
-      <div className="relative overflow-hidden" style={{ height: 236, borderRadius: 22, background: deep, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
-                                                          animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
-        {src && <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full" style={{ objectFit: "cover" }} />}
-        <span aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.10) 0%, rgba(8,10,8,0.08) 40%, ${deep}F0 100%)` }} />
+      <div className="relative overflow-hidden" style={{ height: 200, borderRadius: 22, background: `linear-gradient(160deg, ${MIX(deep, t.accent, 0.35)} 0%, ${deep} 62%)`,
+                                                          boxShadow: CARD_SHADOW, animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+        <Pinstripes at="top" opacity={0.58} />
         <span aria-hidden="true" data-hero-disc="" className="absolute flex items-center justify-center rounded-full"
-              style={{ top: 18, left: 20, width: 52, height: 52, border: `1px solid ${FOIL}`, background: "rgba(10,14,10,0.30)" }}>
-          {Icon ? <Icon size={22} color={FOIL_LIGHT} strokeWidth={1.9} /> : <SportGlyph sport={sport || sportOfTheme(t)} size={26} color={FOIL_LIGHT} />}
+              style={{ top: 20, left: 20, width: 52, height: 52, border: `1px solid ${FOIL}`, background: "rgba(8,12,8,0.18)" }}>
+          {Icon ? <Icon size={22} color={FOIL_LIGHT} strokeWidth={1.9} /> : <SportGlyph sport={sport} size={26} color={FOIL_LIGHT} />}
         </span>
         <p data-hero-line="" className="absolute" style={{ left: 22, right: 22, bottom: 20, ...TYPE.head, fontSize: 30, lineHeight: 1.1, color: "#FFFFFF" }}>{children}</p>
       </div>
@@ -2566,17 +2580,14 @@ const ShimmerCSS = () => (
        the one action, cards and the sheet; a row of content sits on the
        wash, so a screen reads as paper with a few objects on it). The
        transparent border keeps the old width, so nothing moves. */
-${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
+${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
     /* a row's rule inside a card is the card's own ring, never a grey line on the colour */
     .nsc-day:not(.nsc-chips) > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
     .nsc-day.nsc-rows > * { padding-left: 16px; padding-right: 16px; }
     [data-card] > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
     @keyframes rowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     @keyframes ruleIn{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
-    @keyframes heroIn{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
-    @keyframes heroPar{from{transform:translateY(0)}to{transform:translateY(22%)}}
-    @supports (animation-timeline: scroll()) { .nsc-par { animation: heroPar linear both; animation-timeline: scroll(nearest); animation-range: 0 320px; } }
-    .calm .nsc-par { animation: none !important; }
+
     /* A KEY: an outlined control standing on a lip of its own edge, three
        points deep, that sinks two under the finger — Lares's secondary
        button, for every control that draws its own outline. --key-lip
@@ -3031,7 +3042,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
      time and its plus, the person's next lesson a band of the deep lead —
      where each hour was a pastel chip on a ledge of its own */
   const CHIP = useMemo(() => {
-    const rule = { borderBottom: `1px solid ${ROW_RULE}` };
+    const rule = { borderBottom: `1.5px solid ${ROW_RULE}` };
     return {
       free: rule,
       booked: { ...rule, boxShadow: `inset 3px 0 0 ${t.accent}` },
@@ -3137,17 +3148,18 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
           /* only the isolated day and today are keys; every other day is its
              figures on the paper, so the strip reads as one calm line with the
              day that matters standing out of it */
-          const keyed = on || isToday;
-          const face = on ? t.accent : isToday ? TINT(t) : "transparent";
+          /* the chosen day the chosen answer and today ringed in the card's gold, as the month and the home's week draw them (28 November, the evening) */
+          const keyed = on;
+          const face = on ? SEL(t).face : "transparent";
           return (
             <button key={key(day.m, day.d)} aria-pressed={!!on} data-today={isToday ? "1" : undefined}
                     onClick={() => { haptic(7); soft(); setFocus(on ? null : { m: day.m, d: day.d }); }}
                     className={`shrink-0 flex flex-col items-center justify-center ${keyed ? "n-key" : "active:opacity-60"}`}
-                    style={{ width: 50, height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": on ? LIP(t.accent) : TINT_LIP(t) } : null),
-                             border: `${EDGE_W}px solid ${on ? t.accent : isToday ? KEY_RING(t) : "transparent"}` }}>
-              <span style={{ ...TYPE.caption, fontWeight: 600, color: on ? t.onAccent : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
-              <span style={{ ...TYPE.figureSm, fontSize: 19, fontWeight: 700, lineHeight: 1.15, color: on ? t.onAccent : isToday ? t.accent : t.ink }}>{day.d}</span>
-              <span className="rounded-full" style={{ width: 5, height: 5, marginTop: 3, background: any ? (on ? t.onAccent : t.accent) : "transparent" }} />
+                    style={{ width: 50, height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
+                             border: `${on ? EDGE_W : 2}px solid ${on ? SEL(t).ring : isToday ? FOIL : "transparent"}` }}>
+              <span style={{ ...TYPE.caption, fontWeight: 600, color: on ? SEL(t).fg : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
+              <span style={{ ...TYPE.figureSm, fontSize: 19, fontWeight: 700, lineHeight: 1.15, color: on ? SEL(t).fg : t.ink }}>{day.d}</span>
+              <span className="rounded-full" style={{ width: 5, height: 5, marginTop: 3, background: any ? t.accent : "transparent" }} />
             </button>
           );
         })}
@@ -3326,19 +3338,22 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
 
                 if (isBlocked) return (
                   <div key={h} className="flex items-center gap-3 px-4" style={{ minHeight: 56 }}>
-                    <Rail style={{ width: TIME_LEAD.width }}>{h}</Rail>
+                    <Rail style={TIME_LEAD}>{h}</Rail>
                     <span className="flex-1" style={{ ...TYPE.small, color: t.faint }}>{tr("Blocked")}</span>
                   </div>
                 );
 
                 if (role === "player" && juvenile) return (
                   <div key={h} className="flex items-center gap-3 px-4" style={{ minHeight: 56, ...line }}>
-                    <Rail style={{ width: TIME_LEAD.width }}>{h}</Rail>
+                    <Rail style={TIME_LEAD}>{h}</Rail>
                     <span className="flex-1" />
                   </div>
                 );
 
-                /* A FREE HOUR IS A ROW, IN ITS PLACE IN THE DAY.
+                /* A FREE HOUR IS A ROW, IN ITS PLACE IN THE DAY. Its time is
+                   the booked row's own face and column in the label grey (28
+                   November, the evening): in the serif's quiet figure the
+                   column changed face between a lesson and an hour on offer.
 
                    The free hours used to be pulled out of the day and
                    laid in a three-across grid underneath it: eight beige
@@ -3351,7 +3366,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                           onClick={() => { haptic(7); soft(); onBookInto(day, h); }}
                           className="w-full flex items-center gap-3 px-4 text-left active:opacity-50"
                           style={{ minHeight: 56, ...line }}>
-                    <Rail style={{ width: TIME_LEAD.width }}>{h}</Rail>
+                    <Rail style={TIME_LEAD}>{h}</Rail>
                     {/* an empty row is empty; its plus, the hour on offer, on a
                         small round key of the sport's pale (it was a bare 15px
                         plus); the whole row is still the button */}
@@ -3687,8 +3702,8 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Ahead")} onBack={pop} meta={ahead ? `${ahead} ${tr("coming up")}` : ""}
-              action={<HeaderAdd label={tr("Add")} onTap={() => { haptic(9); soft(); setAdding(!adding); }} />}>
+      <Screen title={tr("Competitions")} onBack={pop} meta={ahead ? `${ahead} ${tr("coming up")}` : ""}
+              right={<HeaderAdd label={adding ? tr("Cancel") : tr("Add")} open={adding} onTap={() => { haptic(9); soft(); setAdding(!adding); }} />}>
         <div className="px-6 pb-2">
           {adding && (
             <div className="mb-6 p-5" style={{ background: t.surface, borderRadius: R.surface, boxShadow: (t.elev || ELEV).rest,
@@ -3741,7 +3756,7 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
           )}
 
           {live && all.length === 0 && !adding && (
-            <p className="py-12 text-center" style={{ fontFamily: ui, fontSize: 14, color: t.faint }}>{tr("Nothing coming up")}</p>
+            <EmptyState tour="ahead-empty" action={tr("Add a competition")} onAction={() => { haptic(9); soft(); setAdding(true); }}>{tr("Nothing coming up")}</EmptyState>
           )}
 
           {all.map((e, i) => (
@@ -3978,7 +3993,7 @@ function MediaRow({ item, cfg, sport, onAnnotate, onTranscribe, onRemove, delay 
         {(isVideo || isVoice) && onAnnotate && (
           <button onClick={onAnnotate} className="rounded-full flex items-center justify-center shrink-0 active:opacity-60"
                   style={{ width: 34, height: 34, background: t.wash }} aria-label={tr("Mark it up")}>
-            <Palette size={15} color={t.sub} />
+            <PenLine size={16} color={t.sub} strokeWidth={2.2} />
           </button>
         )}
         <button onClick={onRemove} className="shrink-0 active:opacity-50 p-1.5" aria-label={tr("Remove")}>
@@ -4531,6 +4546,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
         {tiles.map((h) => {
           const bk = bookedAt(h);
           const face = { minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t),
+                         boxShadow: bk ? "none" : lipOf(TINT_LIP(t), 3),
                          ...TYPE.small, fontWeight: 600, color: bk ? t.faint : t.ink };
           const inner = (<>
             {/* the start time alone: the length is one value for the day and
@@ -4558,7 +4574,8 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
         {!editing && addable.length > 0 && (
           <button data-tour="editday-add" onClick={() => { haptic(6); setAdding(!adding); }} aria-label={tr("Add a time")} aria-pressed={adding}
                   className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
-                  style={{ minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px dashed ${EDGE(t)}`, background: adding ? t.wash : "transparent", ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                  style={{ minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: adding ? SEL(t).face : TINT(t),
+                           boxShadow: lipOf(adding ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: adding ? SEL(t).fg : t.ink }}>
             <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
           </button>
         )}
@@ -4672,10 +4689,10 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
     <SwipeBack onBack={pop}>
       <Screen title={tr("Recurring lessons")} onBack={pop}
               meta={live.length ? `${live.length} ${tr("running")}` : ""}
-              action={<HeaderAdd tour="recur-add" label={tr("Add")} onTap={() => { hapticCommit(); soft(); onNew(); }} />}>
+              right={<HeaderAdd tour="recur-add" label={tr("Add")} onTap={() => { hapticCommit(); soft(); onNew(); }} />}>
         <div className="px-6 pb-2">
           {live.length === 0 && (
-            <EmptyLine>{tr("No recurring lessons yet")}</EmptyLine>
+            <EmptyState tour="recur-empty" action={tr("Set up a recurring lesson")} onAction={() => { hapticCommit(); soft(); onNew(); }}>{tr("No recurring lessons yet")}</EmptyState>
           )}
 
           {live.map((x, i) => (
@@ -6334,7 +6351,8 @@ function SportGround({ sport, mark }) {
     <div className="absolute inset-0 flex justify-center" aria-hidden="true" data-sport-ground=""
          style={{ paddingTop: "26%",
                   background: `linear-gradient(172deg, rgba(11,15,16,0) 0%, rgba(11,15,16,0.55) 58%, #0B0F10 100%), ${mark}` }}>
-      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: 0, right: 0 }}>
+      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it */}
+      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 64, right: 0 }}>
         <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
       </svg>
       <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
@@ -7023,8 +7041,12 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
   const areas = String(lesson.focus || "").split(" · ").map((a) => a.trim()).filter(Boolean);
   const chars = areas.join(" · ").length || 1;
   const panelW = (typeof window !== "undefined" ? window.innerWidth : 390) - 64;   // 16 margin and 16 padding a side
-  const oneLine = panelW / (0.5 * chars);                                            // the size at which it sits on one line
-  const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (0.5 * chars))));
+  /* Fraunces at 650 sets about half its size a character (0.505 measured on "Full swing · Chipping · …"); 0.56 leaves
+     the slack a balanced break and the dots need (28 November, the evening: at the condensed serif's +2 the five areas
+     ran to a third line under the clamp) */
+  const PER = 0.56;
+  const oneLine = panelW / (PER * chars);                                            // the size at which it sits on one line
+  const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (PER * chars))));
 
   return (
     <div data-feed-card={index} className="relative"
@@ -7076,7 +7098,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                                                      /* the titles' bold serif (28 November): the lesson is
                                                         titled as every screen is; the narrow face only ever
                                                         sets the measure the sizing allowed for, never more */
-                                                     fontFamily: serif, fontWeight: 700, fontSize: titleSize + 2, lineHeight: 1.08, letterSpacing: "0em", color: "#fff",
+                                                     fontFamily: serif, ...SOFT, fontWeight: 650, fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
                                                      /* room under the last line for the serif's descent: held to 1.08 inside
                                                         the clamp, "Course management · Mental game" lost the tails of its g's */
                                                      ...serifRoom(1.08) }}>
@@ -7879,7 +7901,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                       was cut at 320, and Start is live with nothing typed, which says the rest */}
                   <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Family name")} maxLength={40}
                          className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-                  <MicBtn onText={(txt) => setName(name ? `${name} ${txt}` : txt)} size={26} />
+                  <MicBtn onText={(txt) => setName(name ? `${name} ${txt}` : txt)} size={32} />
                 </div>
                 {err && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{err}</p>}
                 {/* one accent a screen: once a code below has found a family,
@@ -7924,7 +7946,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             </Card>
           </>)}
 
-          <Eyebrow>{tr("Members")}</Eyebrow>
+          <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
           <Card className="mb-8" tour="family-members">
             {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
             {kids.map((m, i) => member(m, i, i === kids.length - 1))}
@@ -7937,7 +7959,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                   <div className="flex items-center gap-2 mb-3 px-4" style={{ minHeight: 46, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
                     <input autoFocus value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={tr("Family name")} maxLength={40}
                            className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-                    <MicBtn onText={(txt) => setNewName(newName ? `${newName} ${txt}` : txt)} size={26} />
+                    <MicBtn onText={(txt) => setNewName(newName ? `${newName} ${txt}` : txt)} size={32} />
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Cancel")}</button>
@@ -8048,22 +8070,13 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
   };
 
   return (
-    /* the family's home opens on the sport's photograph, the family's name
-       over it in the serif and Manage beside it (28 November) */
-    <Screen bare right={right} heroH={HOME_HERO_H} hero={(
-      <PhotoHero tour="family-hero" height={HOME_HERO_H}>
-        <span className="flex items-end gap-3">
-          <span className="flex-1 min-w-0">
-            <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("Family")}</span>
-            <h1 style={{ ...TYPE.screen, color: "#FFFFFF", marginTop: 2, marginLeft: -1.5 }}>{family.displayName}</h1>
-            <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 12 }} />
-          </span>
-          <span className="shrink-0" style={{ marginBottom: 2 }}><ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} /></span>
-        </span>
-      </PhotoHero>
-    )}>
-      {!ready ? <div className="px-6" style={{ paddingTop: SPACE.section }}><HomeSkeleton /></div> : (
-        <div className="px-6" style={{ paddingTop: SPACE.section }}>
+    <Screen title={family.displayName} right={right}
+            /* the Diary's Manage, the same key: a quiet key beside the title (it
+               was the bare word the Diary's was until 28 November, so the two
+               Manages in the app were drawn two ways) */
+            action={<ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} />}>
+      {!ready ? <HomeSkeleton /> : (
+        <div className="px-6">
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -8272,7 +8285,7 @@ function Tile({ children, onPress, accent, className = "", style = {}, delay = 0
           /* the white card of 28 November: the warm line as a ring of its shadow, the long soft shadow under it */
           style={{ background: accent ? `${accent}0E` : "#FFFFFF", borderRadius: 20,
                    position: "relative", overflow: "hidden", zIndex: 1,
-                   border: accent ? `${EDGE_W}px solid ${accent}2E` : "none", boxShadow: accent ? p.rest : `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
+                   border: accent ? `${EDGE_W}px solid ${accent}2E` : "none", boxShadow: accent ? p.rest : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`,
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out",
                    /* backwards, never both: a held end frame beats the press's own transform */
                    animation: `liftIn 420ms cubic-bezier(.22,1,.36,1) ${delay}ms backwards`, ...style }}>
@@ -8544,18 +8557,17 @@ function EndSeries({ rec, rows, duration, group, reasonTravels = true, verify, o
   if (stage === "which") return (
     <div data-tour="end-series">
       {head(tr("Which lessons"), tr("Untick any that still go ahead"))}
-      <div className="flex flex-col gap-2 mb-6">
+      <div className="nsc-list mb-6">
         {rows.map((b) => {
           const on = !kept.includes(b.id);
           return (
             <button key={b.id} data-tour="end-row" aria-pressed={on}
                     onClick={() => { haptic(7); soft(); setKept(on ? [...kept, b.id] : kept.filter((x) => x !== b.id)); }}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                    style={{ minHeight: 52, borderRadius: R.control, background: on ? `${DANGER}0F` : t.surface,
-                             border: `${EDGE_W}px solid ${on ? DANGER : EDGE(t)}`, transition: "background 180ms" }}>
+                    className="w-full flex items-center gap-3 py-3 text-left"
+                    style={{ minHeight: 52 }}>
               <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{fmtWeekDay(localDate(b.date))}</span>
               <span style={{ ...TYPE.caption, color: t.faint }}>{span(b.time, b.duration || duration)}</span>
-              {on ? <Check size={17} color={DANGER} strokeWidth={2.1} /> : <span style={{ width: 17 }} />}
+              <TickBox on={on} color={DANGER} />
             </button>
           );
         })}
@@ -8643,7 +8655,7 @@ function CallOff({ days, startKeys = [], duration, onConfirm, close, verify }) {
         {chosenDays.map((d) => (
           <div key={d.key}>
             <div className="mb-1.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{d.label}</div>
-            <div className="flex flex-col gap-2">
+            <div className="nsc-list">
               {d.bookings.map((b) => {
                 const on = !kept.includes(idOf(b));
                 /* the one person row: the time under the name as its grey
@@ -8652,14 +8664,12 @@ function CallOff({ days, startKeys = [], duration, onConfirm, close, verify }) {
                    group's booking is the group's glyph, never initials */
                 const isGroup = !!b.groupName || b.kind === "Group" || b.type === "Group";
                 return (
-                  <PersonRow key={idOf(b)} name={b.who} group={isGroup} className="px-4" minHeight={56}
+                  <PersonRow key={idOf(b)} name={b.who} group={isGroup} minHeight={56}
                              sub={`${span(b.time, b.duration || duration)}${b.status === "requested" ? ` · ${tr("asked")}` : ""}`}
                              subTone={b.status === "requested" ? "caution" : "faint"}
-                             trailing={on ? <Check size={17} color={DANGER} strokeWidth={2.1} /> : <span style={{ width: 17 }} />}
+                             trailing={<TickBox on={on} color={DANGER} />}
                              attrs={{ "aria-pressed": on }}
-                             onTap={() => { haptic(7); soft(); setKept(on ? [...kept, idOf(b)] : kept.filter((x) => x !== idOf(b))); }}
-                             style={{ borderRadius: R.control, background: on ? `${DANGER}0F` : t.surface,
-                                      border: `${EDGE_W}px solid ${on ? DANGER : EDGE(t)}`, transition: "background 180ms" }} />
+                             onTap={() => { haptic(7); soft(); setKept(on ? [...kept, idOf(b)] : kept.filter((x) => x !== idOf(b))); }} />
                 );
               })}
             </div>
@@ -9234,6 +9244,12 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
    header starts this far below the safe area; the founder saw the
    header's own controls dimmed by it and asked for them moved down. */
 const TOP_AIR = 12;
+/* A BROWSER TAB'S TOP (28 November, the evening). Safari on an iPhone lays
+   its own soft edge over the top of a page it shows — a blur that took the
+   header's glyphs with it — where a Home Screen app starts under the phone's
+   own bar. In a tab the screen starts a further 18 lower, on the paper, so
+   the header stands clear of it; installed, nothing moves. */
+const TAB_AIR = (() => { try { return !isStandalone() && !isNative() && platformOf() === "iphone" ? 18 : 0; } catch { return 0; } })();
 /* THE MARK IN THE HEADER stands as tall as the icons across from it.
    The search and the bell are 21px line icons whose glyphs run about
    18px tall; the rings are 17.2 of the mark's 25-unit height plus the
@@ -9247,6 +9263,8 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
   const t = useT();
   const nav = useContext(NavCtx);
   const body = useRef(null);
+  const seen = useRef(null);
+  if (seen.current === null) { seen.current = !!nav.key && nav.key !== "sc" && SCREEN_SEEN.has(nav.key); if (nav.key && nav.key !== "sc") SCREEN_SEEN.add(nav.key); }
   const [y, setY] = useState(() => (fill ? 0 : (kept(nav.key, "scroll") || 0)));
   /* back where it was: the kept scroll goes on before the first paint,
      and again over the next moments while the content settles (a
@@ -9312,7 +9330,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
       </ThemeCtx.Provider>
       {/* `fill`: the body is a column the children fill, for a screen that
           is one stage and a bar rather than a scroll */}
-      <div ref={body} data-scroll={fill ? undefined : "screen"} className={fill ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 overflow-y-auto"} onScroll={onScroll}
+      <div ref={body} data-scroll={fill ? undefined : "screen"} data-seen={seen.current ? "" : undefined} className={fill ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 overflow-y-auto"} onScroll={onScroll}
            onTouchStart={onTouch} onWheel={onTouch} onPointerDown={onTouch}>
         {large && !bare && (
           <div className="pb-7" style={{ opacity: y > 24 ? 0 : 1, transition: "opacity 180ms" }}>
@@ -9420,6 +9438,9 @@ function Toast({ msg }) {
 }
 function Segmented({ options, value, onChange, tour, tall = false }) {
   const t = useT();
+  /* three words on a 320 phone (Weekly · Fortnightly · Monthly) stood edge to edge:
+     13.5 under 350 and the least side padding (grammar round, 30) */
+  const narrow = useNarrow();
   const idx = Math.max(0, options.indexOf(value));
   const n = options.length || 1;
   return (
@@ -9443,7 +9464,33 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
           <button key={o} aria-pressed={on} aria-label={o} onClick={() => { haptic(6); onChange(o); }} className="relative flex-1 rounded-lg"
                   /* `tall`: 44 to a finger, where the control is the only way to another answer (the install guide's Change) */
                   style={{ minHeight: tall ? 44 : 38, paddingBottom: 2, background: "transparent", transition: `color ${MOTION.move}ms`,
-                           fontFamily: ui, fontSize: tall ? 14.5 : 14.5, fontWeight: on ? 700 : 600, color: on ? t.ink : t.sub }}>{o}</button>
+                           fontFamily: ui, fontSize: narrow && n >= 3 ? 13.5 : 14.5, paddingLeft: narrow && n >= 3 ? 2 : undefined, paddingRight: narrow && n >= 3 ? 2 : undefined, fontWeight: on ? 700 : 600, color: on ? t.ink : t.sub }}>{o}</button>
+        );
+      })}
+    </div>
+  );
+}
+/* LIST · FEED AS TWO GLYPHS (grammar round, 10): where a screen already has
+   one switch (Saved's Starred · Downloads, Import review's All · To check),
+   the second is not a second bar of words but a small two-glyph toggle on
+   the count line — the same thumb gliding, the same chosen answer. The
+   words stay for a screen reader (and for the suites). */
+function ViewToggle({ value, onChange, tour }) {
+  const t = useT();
+  const opts = [["List", ListIcon], ["Feed", Film]];
+  const idx = Math.max(0, opts.findIndex(([k]) => tr(k) === value));
+  const sel = SEL(t);
+  return (
+    <div data-tour={tour} data-view-toggle="" className="relative flex shrink-0 p-1" style={{ width: 92, borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(98,80,44,0.08)" }}>
+      <span aria-hidden="true" className="absolute" data-thumb="" style={{ top: 4, bottom: 4, left: 4, width: "calc((100% - 8px) / 2)", transform: `translateX(${idx * 100}%)`, borderRadius: 10,
+                     background: sel.face, boxShadow: lipOf(sel.lip, 2), transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
+      {opts.map(([k, G], i) => {
+        const on = i === idx;
+        return (
+          <button key={k} aria-pressed={on} aria-label={tr(k)} onClick={() => { haptic(6); onChange(tr(k)); }} className="relative flex-1 flex items-center justify-center"
+                  style={{ minHeight: 36, color: on ? sel.fg : t.sub, transition: `color ${MOTION.move}ms` }}>
+            <G size={17} strokeWidth={2} /><span className="sr-only">{tr(k)}</span>
+          </button>
         );
       })}
     </div>
@@ -9537,17 +9584,18 @@ function useDictation(onText, onNotice) {
    sheets, the log's Who page, the drill library and Settings all draw
    it; they were one field drawn five ways (a pill at 15px, 16px
    corners at 15px, 10px corners at 14.5px), three of them zooming. */
-function SearchField({ value, onChange, placeholder, tour, onEnter, className = "", mic = true }) {
+function SearchField({ value, onChange, placeholder, tour, onEnter, className = "", mic = true, trailing = null }) {
   const t = useT();
   const ph = placeholder || tr("Search");
   return (
-    <div data-tour={tour} className={`flex items-center gap-2.5 px-4 ${className}`} style={{ minHeight: 46, borderRadius: R.pill, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
-      <Search size={15} color={t.trace || t.faint} />
+    <div data-tour={tour} data-field="" className={`flex items-center gap-2.5 px-4 ${className}`} style={{ minHeight: 46, borderRadius: R.pill, ...(darkPage(t) ? { background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) } : FIELD_FACE) }}>
+      <Search size={16} color={t.sub} strokeWidth={2.2} />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={ph} aria-label={ph} enterKeyHint="search"
              onKeyDown={onEnter ? (e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } } : undefined}
              className="flex-1 outline-none min-w-0" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
       {value ? <button onClick={() => { haptic(6); onChange(""); }} aria-label={tr("Clear")} className="p-1 active:opacity-50"><X size={15} color={t.trace || t.faint} /></button>
-             : mic ? <MicBtn onText={(txt) => onChange(txt)} size={28} /> : null}
+             : mic ? <MicBtn onText={(txt) => onChange(txt)} size={32} /> : null}
+      {trailing}
     </div>
   );
 }
@@ -9564,7 +9612,9 @@ export function MicBtn({ onText, size = 34, tint, onNotice }) {
             className="rounded-full flex items-center justify-center shrink-0 active:opacity-60 relative"
             style={{ width: size, height: size, background: live ? (tint || t.accent) : "transparent",
                      opacity: supported ? 1 : 0.45, transition: "background 180ms" }}>
-      <Mic size={size * 0.46} color={live ? (t.onAccent || "#fff") : t.faint} strokeWidth={1.6} />
+      {/* the glyph at half the disc in the app's one stroke, in the label grey (28 November, the evening): at 0.46 in the faint grey and a
+          1.6 line the microphones read as specks beside Send */}
+      <Mic size={Math.round(size * 0.5)} color={live ? (t.onAccent || "#fff") : t.sub} strokeWidth={2.2} />
       {live && (<span className="absolute rounded-full" style={{ inset: -3, border: `1.5px solid ${tint || t.accent}`, opacity: 0.5, animation: "ping 1.3s ease-out infinite" }} />)}
     </button>
   );
@@ -9576,7 +9626,7 @@ export function MicBtn({ onText, size = 34, tint, onNotice }) {
 function VoiceInput({ value, onChange, ph, style, autoFocus }) {
   const t = useT();
   return (
-    <div className="flex items-center gap-2 rounded-2xl px-4" style={{ minHeight: 54, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2), ...style }}>
+    <div data-field="" className="flex items-center gap-2 rounded-2xl px-4" style={{ minHeight: 54, ...(darkPage(t) ? { background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) } : FIELD_FACE), ...style }}>
       <input value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} placeholder={ph}
              className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
       <MicBtn onText={(txt) => onChange(value ? value + " " + txt : txt)} />
@@ -9594,7 +9644,7 @@ function VoiceArea({ value, onChange, ph, rows = 3, max = 0 }) {
      reach the coach short while the toast said Asked */
   const cap = (s) => (max ? String(s).slice(0, max) : s);
   return (
-    <div className="rounded-2xl pl-4 pr-2 flex items-end gap-2" style={{ background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
+    <div data-field="" className="rounded-2xl pl-4 pr-2 flex items-end gap-2" style={darkPage(t) ? { background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) } : FIELD_FACE}>
       <textarea value={value} onChange={(e) => onChange(cap(e.target.value))} rows={rows} placeholder={ph} maxLength={max || undefined}
                 className="flex-1 min-w-0 outline-none resize-none py-3" style={{ fontFamily: ui, fontSize: 16, lineHeight: 1.55, color: t.ink, background: "transparent" }} />
       <div className="pb-2"><MicBtn onText={(txt) => onChange(cap(value ? value + " " + txt : txt))} /></div>
@@ -9646,7 +9696,7 @@ const PageHead = ({ title, meta, action, tour, pad = true, onTap }) => {
           {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: SPACE.tight, display: "block",
                                animation: `setIn 260ms ${MOTION.curve} 60ms backwards` }}>{meta}</span>}
         </span>
-        {action}
+        {action && <span className="shrink-0">{action}</span>}
       </span>
     </>
   );
@@ -9694,14 +9744,17 @@ const Rail = ({ children, tone, style = {} }) => {
 /* the time that leads a row of a day (the coach's home, the Diary's List):
    a heading's size and weight, tabular, in a column wide enough for
    "10:00 am" at that size; a free hour keeps the quiet figure */
-/* the time in the serif, tabular, a touch larger (28 November) */
-const TIME_LEAD = { fontFamily: serif, fontSize: 20, lineHeight: 1.2, fontWeight: 700, letterSpacing: "0.005em", width: 74, fontVariantNumeric: "tabular-nums lining-nums" };
+/* the time that leads a row: the phone's face at 17/600, tabular — Lares sets a title, a section head and a big
+   figure in Fraunces and everything else in the system face (28 November, the evening) — on the column's left
+   edge, so a column of times starts where it starts (the grammar round: right-aligned in a column narrower than
+   "10:00 am" at the serif's 20, the column jagged); 74 holds "10:00 am" at 17 */
+const TIME_LEAD = { fontFamily: ui, fontSize: 17, lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.015em", width: 74, textAlign: "left", fontVariantNumeric: "tabular-nums lining-nums" };
 
 const Card = ({ children, className = "", style = {}, delay = 0, tour }) => {
   const t = useT();
   /* a Lares card on the list's own tokens: the sport's pale by default, the white card where a list says so */
   return (<div data-tour={tour} data-card="" className={className} style={{ background: "#FFFFFF", borderRadius: 20, border: "none",
-                  boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
+                  boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`,
                   animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${delay}ms backwards`, ...style }}>{children}</div>);
 };
 /* A label over a list of rows. Eyebrow below carries the page's own
@@ -9713,7 +9766,8 @@ const Card = ({ children, className = "", style = {}, delay = 0, tour }) => {
    bold serif since 24 November (TYPE.head, 22), as a sheet's title is. */
 const RowHead = ({ children }) => {
   const t = useT();
-  return <h2 className="px-1" style={{ ...TYPE.head, color: t.ink, marginBottom: SPACE.tight }}>{children}</h2>;
+  /* one left edge (28 November, the evening): the head stands where the card under it starts, as the date over it does */
+  return <h2 style={{ ...TYPE.head, color: t.ink, marginBottom: SPACE.tight }}>{children}</h2>;
 };
 const Eyebrow = ({ children }) => {
   const t = useT();
@@ -9887,7 +9941,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
               className="relative w-full flex items-center justify-center text-center"
               data-fill={fill ? "" : undefined}
               style={{ minHeight: h, padding: "8px 12px", borderRadius: R.surface, background: bg,
-                       boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? "transparent" : quietTile ? quietRing : "transparent"}`, animation: enter,
+                       boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? fill.ring : quietTile ? quietRing : "transparent"}`, animation: enter,
                        transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
         <span className="min-w-0" style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{label}</span>
         {badge}
@@ -9903,9 +9957,9 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
               className={`relative w-full flex text-left ${stacked ? "flex-col items-start justify-between" : "items-center"}`}
               data-fill={fill ? "" : undefined}
               style={{ minHeight: h, gap: stacked ? 10 : 12, padding: stacked ? "14px 14px 13px" : "0 16px", borderRadius: R.surface, background: bg,
-                       boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? "transparent" : quietTile ? quietRing : on && tone !== "accent" && tone !== "danger" ? sel.ring : "transparent"}`, animation: enter,
+                       boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? fill.ring : quietTile ? quietRing : on && tone !== "accent" && tone !== "danger" ? sel.ring : "transparent"}`, animation: enter,
                        transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
-        <Icon size={fill ? 24 : 22} color={fg} strokeWidth={fill ? 2 : quietTile || calm ? 1.8 : 2} className="shrink-0" />
+        <Icon size={fill ? 24 : 22} color={fill ? fill.glyph : fg} strokeWidth={2.2} className="shrink-0" />
         {/* NOTHING IS CUT AT 320: where the glyph and the word share a line
             (the roster's Add player · New group) the word takes a second
             line at its space before an ellipsis — two across at 320 the
@@ -9939,7 +9993,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
                        border: `${EDGE_W}px solid ${rk ? rk.ring : quietTile ? quietRing : on && tone !== "accent" && tone !== "danger" ? sel.ring : "transparent"}`,
                        transition: `background ${MOTION.settle}ms` }}>
           {/* a function's key carries its glyph in the hue's deep colour on its pale */}
-          <Icon size={Math.round(f * 0.4)} color={rk ? rk.fg : fg} strokeWidth={fill ? 2.1 : quietTile || calm ? 1.8 : 2} />
+          <Icon size={Math.round(f * 0.4)} color={rk ? rk.fg : fg} strokeWidth={2.2} />
           {badge}
         </span>
         {/* THE WORD IS WHOLE AT 320 (24 November): four across, a column is
@@ -9970,7 +10024,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
           icon is a decoration that has to be invented, and invented
           glyphs are exactly what makes an app look generated. Pass no
           Icon and the label centres on its own. */}
-      {Icon && <Icon size={block ? 20 : h >= 90 ? 23 : h >= 68 ? 21 : 18} color={fg} strokeWidth={block ? 2.2 : 1.7} />}
+      {Icon && <Icon size={block ? 20 : h >= 90 ? 23 : h >= 68 ? 21 : 18} color={fg} strokeWidth={2.2} />}
       {/* a word key's word is 15 in a grid of one or two (a two-across Who
           filter), as a tile's is; three across keeps 13.5, where 15 would
           wrap a day ("Tue 24 Nov") at 320. THE LOG'S ANSWERS ARE BIG (22
@@ -9985,8 +10039,9 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
           count or a dot: that corner is theirs */}
       {tick && on && !badge && (
         <span aria-hidden="true" data-tick="" className="absolute flex items-center justify-center rounded-full"
-              style={{ right: -6, top: -6, width: 22, height: 22, background: sel.fg, boxShadow: `0 0 0 2px ${t.page}`,
+              style={{ right: -6, top: -6, width: 22, height: 22, background: t.accent, boxShadow: `0 0 0 2px ${t.page}`,
                        animation: "tickIn 320ms cubic-bezier(.22,1,.36,1) backwards" }}>
+          {/* the sport's colour with a white tick: SEL's word was white on the deep chosen face, and the disc drew white on white */}
           <Check size={12} color="#FFFFFF" strokeWidth={3} />
         </span>
       )}
@@ -10044,7 +10099,8 @@ const CountPill = ({ n, hue }) => {
   return (
     <span data-count-pill="" className="shrink-0 inline-flex items-center justify-center"
           style={{ minWidth: 30, height: 26, padding: "0 9px", borderRadius: 13, background: "#FFFFFF", border: `${EDGE_W}px solid var(--card-ring, ${KEY_RING(t)})`,
-                   fontFamily: ui, fontSize: 14, fontWeight: 700, color: inkOf(hueOf(t, hue || HUE.green)), fontVariantNumeric: "tabular-nums" }}>{n}</span>
+                   /* the figure in the ink, whatever the row (28 November, the evening): four rows' counts in four colours were the rainbow the founder turned down */
+                   fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{n}</span>
   );
 };
 const HomeRow = ({ label, value, tone, onPress, tour, boxed = false, danger = false, pill = false, hue }) => {
@@ -10053,7 +10109,8 @@ const HomeRow = ({ label, value, tone, onPress, tour, boxed = false, danger = fa
     <button data-tour={tour} data-row-door="" data-hue={hue ? hue.slice(2) : undefined} onClick={() => { haptic(8); soft(); onPress && onPress(); }}
             className={`w-full flex items-center gap-3.5 text-left ${boxed ? "" : "active:opacity-50"}`}
             style={{ minHeight: 60, borderBottom: boxed ? undefined : RULE.hair(t.ink), ...(hue ? cardOf(t, hue) : danger && boxed ? cardOf(t, HUE.red) : null) }}>
-      <span data-row-label="" className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: pill ? 600 : 400, color: danger ? DANGER : t.ink }}>{label}</span>
+      {/* a door's word at 600, as a name in a row is (28 November, the evening: the founder asked for the labels heavier) */}
+      <span data-row-label="" className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: danger ? DANGER : t.ink }}>{label}</span>
       {pill && value != null && value !== "" ? <CountPill n={value} hue={hue} />
         : <span className="shrink-0 truncate" style={{ ...TYPE.body, color: tone || t.sub, maxWidth: "55%" }}>{value}</span>}
       <ChevronRight size={15} color={t.trace || t.faint} />
@@ -10103,11 +10160,12 @@ const TimeGrid = ({ times, picked, onToggle, cols = 4, tour, cellTour, disabled 
    white, the only thing that says where it is), the sport's colour filled
    with a white tick once ticked; square-cornered, because a round ring is
    a radio's, the one answer of many (24 November) */
-const TickBox = ({ on, radio = false }) => {
+const TickBox = ({ on, radio = false, color }) => {
   const t = useT();
+  const c = color || t.accent;
   return (
     <span data-tick-box={on ? "on" : "off"} className="flex items-center justify-center shrink-0"
-          style={{ width: 22, height: 22, borderRadius: radio ? 11 : 7, border: `1.5px solid ${on ? t.accent : LINE_STRONG}`, background: on ? t.accent : "transparent",
+          style={{ width: 22, height: 22, borderRadius: radio ? 11 : 7, border: `1.5px solid ${on ? c : LINE_STRONG}`, background: on ? c : "transparent",
                    transition: "background 160ms, border-color 160ms" }}>
       {on && <Check size={13} color="#fff" strokeWidth={2.1} />}
     </span>
@@ -10150,7 +10208,7 @@ const DrillPicker = ({ drills, picked, onToggle, tour, boxed = false }) => {
                   className="w-full flex items-center gap-3 text-left active:opacity-60"
                   style={{ minHeight: 50, borderBottom: boxed ? undefined : hair }}>
             <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink, ...upTo(2) }}>{name}</span>
-            {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+            <TickBox on={on} />
           </button>
         );
       })}
@@ -10193,8 +10251,9 @@ const TimeList = ({ times, picked, onPick, tour, muted = false }) => {
         return (
           <button key={x} onClick={() => { haptic(8); soft(); onPick(x); }}
                   className="w-full flex items-center gap-3 px-4 text-left active:opacity-50"
-                  style={{ minHeight: 54, background: on ? SEL(t).face : "transparent", borderBottom: `1px solid ${ROW_RULE}`, transition: "background 180ms" }}>
-            <span className="flex-1 truncate" style={{ ...TIME_LEAD, width: "auto", color: on ? SEL(t).fg : t.ink }}>{x}</span>
+                  style={{ minHeight: 54, background: on ? SEL(t).face : "transparent", borderBottom: `1.5px solid ${ROW_RULE}`, transition: "background 180ms" }}>
+            {/* a free time in the label grey (28 November, the evening — the audit): the booked lessons above it carry the ink, and an hour nobody holds is the quieter thing */}
+            <span className="flex-1 truncate" style={{ ...TIME_LEAD, width: "auto", color: on ? SEL(t).fg : t.sub }}>{x}</span>
             {/* a read-only row (a junior's diary) offers nothing, so it carries no plus —
                 the row stays, a plain line, as the List view draws it */}
             {muted ? null : <PlusKey on={on} />}
@@ -10229,21 +10288,22 @@ export const SportGrid = ({ ids, picked, onPick, cols = 3, tour, add, mainId }) 
              neutral grey and no longer says the sport), the sport's full
              colour once chosen */
           /* the lighter half (23 November): the sport's own pale on its cloth tone */
-          const [pale, , ring] = lightsOf(th.mark);
-          const lc = on ? LIP(th.mark) : ring;
+          /* the paper key with the sport's own dot at rest, the sport's deep colour once chosen (28 November,
+             the visual render: it rested on the sport's pale) */
+          const lc = on ? LIP(th.mark) : TINT_LIP(t);
           const p = press3d(lc, 3, 2);
           return (
             <button key={id} data-lip="" aria-label={add ? `${tr("Add")} ${sp.label}` : sp.label} aria-pressed={on} onClick={() => { haptic(9); soft(); onPick(id); }}
                     {...p.handlers}
                     className="relative w-full flex flex-col items-center justify-center gap-2"
-                    style={{ minHeight: 82, borderRadius: R.surface, background: on ? th.mark : pale, boxShadow: p.rest,
-                             border: `${EDGE_W}px solid ${on ? th.mark : ring}`,
+                    style={{ minHeight: 82, borderRadius: R.surface, background: on ? th.mark : "#FFFFFF", boxShadow: p.rest,
+                             border: `${EDGE_W}px solid ${on ? th.mark : KEY_RING(t)}`,
                              transition: `background ${MOTION.settle}ms, transform 240ms cubic-bezier(.2,.7,.3,1), box-shadow 240ms cubic-bezier(.2,.7,.3,1)` }}>
               {add
                 ? <Plus size={18} color={th.mark} strokeWidth={2.2} />
                 : <span className="rounded-full" style={{ width: 20, height: 20, background: on ? "#fff" : th.mark }} />}
-              <span className="truncate px-2" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: on ? "#fff" : th.ink }}>{sp.label}</span>
-              {isMain && <span style={{ ...TYPE.caption, lineHeight: 1, marginTop: -4, color: on ? "rgba(255,255,255,0.7)" : th.sub }}>· {tr("main")}</span>}
+              <span className="truncate px-2" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: on ? "#fff" : t.ink }}>{sp.label}</span>
+              {isMain && <span style={{ ...TYPE.caption, lineHeight: 1, marginTop: -4, color: on ? "rgba(255,255,255,0.78)" : t.sub }}>· {tr("main")}</span>}
             </button>
           );
         })}
@@ -10258,7 +10318,7 @@ export const SportGrid = ({ ids, picked, onPick, cols = 3, tour, add, mainId }) 
    squares elsewhere, and an ink plus on the accent that read at 2 to
    3.4:1, under the 3:1 a control's glyph needs. White on every sport's
    accent is 5 to 8:1. */
-const HeaderAdd = ({ onTap, label, tour }) => {
+const HeaderAdd = ({ onTap, label, tour, open = false }) => {
   const t = useT();
   /* every + is the accent on its lip (Lares: "every + is olive") */
   const p = press3d(LIP(t.accent), 3, 2);
@@ -10266,7 +10326,7 @@ const HeaderAdd = ({ onTap, label, tour }) => {
     <button data-tour={tour} data-lip="" onClick={onTap} {...p.handlers} className="flex items-center justify-center"
             style={{ width: 40, height: 40, borderRadius: R.control, background: t.accent, boxShadow: p.rest,
                      transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }} aria-label={label}>
-      <Plus size={22} color={t.onAccent} strokeWidth={2.2} />
+      <Plus size={22} color={t.onAccent} strokeWidth={2.2} style={{ transform: open ? "rotate(45deg)" : "none", transition: "transform 200ms cubic-bezier(.2,.7,.3,1)" }} />
     </button>
   );
 };
@@ -10515,7 +10575,12 @@ const faceTone = (t, name) => {
   let h = 0; for (const ch of String(name || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const set = [t.accent, ...FACE_CLUB.map((k) => CLUB[k])];
   const c = set[h % set.length];
-  return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: clothOf(c), ring: null, fg: onCloth(c) };
+  /* a MONOGRAM since the visual render of 28 November: the paper disc, a fine ring of the colour, the initials in
+     the serif in the deep colour itself — where the disc was the colour's cloth tone, a pastel twenty to a page */
+  /* one colour for every monogram (28 November, the evening — three hues a
+     screen): the ivory disc in the card's line, the initials in the serif in
+     the sport's lead, where seven people were seven colours down a list */
+  return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: "#FBF8F2", ring: CARD_LINE, fg: t.accent, mono: true };
 };
 /* NO GLYPH LEADS A ROW OF WORDS (23 November). From 21 November every
    Settings row, every door (All lessons, Progress, All drills), the home's
@@ -10552,9 +10617,11 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
   const mark = tint ? "#fff" : fg || (tone ? tone.fg : "#FFFFFF");
   return (
     <span className="rounded-full flex items-center justify-center shrink-0 overflow-hidden"
-          style={{ width: size, height: size, background: disc, boxShadow: tone && tone.ring && !pic ? `inset 0 0 0 1px ${tone.ring}` : undefined,
-                   fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 600,
-                   letterSpacing: "-0.02em", color: mark }}>
+          style={{ width: size, height: size, background: disc, boxShadow: tone && tone.ring && !pic ? `inset 0 0 0 ${tone.mono && size >= 40 ? 1.5 : 1}px ${tone.ring}` : undefined,
+                   /* a monogram's initials in the serif (28 November); a tint or a picture keeps the face's own */
+                   ...(tone && tone.mono ? { fontFamily: serif, ...SOFT, fontSize: Math.max(12, size * 0.42), fontWeight: 620, letterSpacing: "0em" }
+                     : { fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 600, letterSpacing: "-0.02em" }),
+                   color: mark }}>
       {pic ? <img src={pic} alt="" className="w-full h-full" style={{ objectFit: "cover", display: "block" }} onError={() => setBroken(pic)} />
         : group ? <Users size={size * 0.42} color={mark} /> : initials}
     </span>
@@ -10572,7 +10639,8 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative active:opacity-50 p-0.5">
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
-      <C size={21} color={t.ink} strokeWidth={1.6} />
+      {/* the app's one stroke (28 November, the evening): 2.2 on the 24 grid, as every glyph's — the header's were 1.6, a pencil line beside the type */}
+      <C size={21} color={t.ink} strokeWidth={2.2} />
       {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -6, right: -7, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `1.5px solid ${t.page}`, fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff" }}>{count}</span>)}
     </button>
   );
@@ -10993,7 +11061,7 @@ function CoachSetup({ cfg, sport, slots, onDone, onSkip, live = false, tipPrompt
                         className="w-full flex items-center gap-3 py-3 text-left active:opacity-60"
                         style={{ minHeight: 52 }}>
                   <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink }}>{tp}</span>
-                  {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+                  <TickBox on={on} />
                 </button>
               );
             })}
@@ -11387,11 +11455,13 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
      chevron still say it opens something; the name was the one thing
      in the header row that could give, and the title gave instead */
   return (
-    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-2 rounded-full pl-1 pr-2.5 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : SOFT_LIP(t), minHeight: 34, background: t.wash }}>
+    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-2 rounded-full pl-1 pr-2.5 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), minHeight: 34,
+                    /* the paper key's own face, ring and ledge (28 November, the evening): it was the wash on a soft lip, the one thing in the header that read as a field */
+                    background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <Avatar name={name} size={26} tint={tint} src={src} group={group} />
       {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: t.ink, maxWidth: 96 }}>{word}</span>}
-      <ChevronDown size={13} color={t.sub} />
+      <ChevronDown size={13} color={t.sub} strokeWidth={2.4} />
     </button>
   );
 }
@@ -12296,7 +12366,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
           {onAnnotate && (
             <button data-tour="lesson-markup" onClick={() => { haptic(8); soft(); onAnnotate(item); }}
                     className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
-              {!three && <Palette size={16} color={t.ink} strokeWidth={1.8} />}<span className="truncate">{tr("Mark it up")}</span>
+              {!three && <PenLine size={16} color={t.ink} strokeWidth={2.2} />}<span className="truncate">{tr("Mark it up")}</span>
             </button>
           )}
           {onCompare && (
@@ -12341,7 +12411,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
       {onAnnotate && (
         <button onClick={() => { haptic(8); onAnnotate(item); }} className="w-full flex items-center justify-center gap-2 active:opacity-60"
                 style={{ minHeight: 44, background: "#191D1B", borderTop: "0.5px solid rgba(255,255,255,0.12)" }}>
-          <Palette size={14} color="#fff" /><span style={{ fontFamily: ui, fontSize: 13, fontWeight: 600, color: "#fff" }}>{tr("Mark it up")}</span>
+          <PenLine size={14} color="#fff" strokeWidth={2.2} /><span style={{ fontFamily: ui, fontSize: 13, fontWeight: 600, color: "#fff" }}>{tr("Mark it up")}</span>
         </button>
       )}
     </div>
@@ -12485,7 +12555,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             <div className="py-5" data-tour="lesson-tip">
               <Label>{tr("Tip")}</Label>
               {/* the tip is a card of the gold's family (28 November), as Lares's Verse is */}
-              <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
+              <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
                 <p style={{ ...TYPE.title, color: t.ink }}>{tipHere.title}</p>
                 {tipHere.body && <p className="mt-1.5" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>{tipHere.body}</p>}
               </div>
@@ -12502,10 +12572,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                   <Tag key={d.id} onClick={onGoDrills ? () => { haptic(6); onGoDrills(); } : undefined} className={`w-full flex items-center gap-3 py-3 text-left ${onGoDrills ? "active:opacity-60" : ""}`}
                        style={{ minHeight: 48 }}>
                     {/* the Drills tab's own tick: the sport's colour once done, the strong grey ring while to do */}
-                    <span className="flex items-center justify-center shrink-0"
-                          style={{ width: 24, height: 24, borderRadius: R.control, border: `1.5px solid ${d.done ? t.accent : LINE_STRONG}`, background: d.done ? t.accent : "transparent" }}>
-                      {d.done && <Check size={14} color="#fff" strokeWidth={2.1} />}
-                    </span>
+                    <TickBox on={!!d.done} />
                     <span className="flex-1" style={{ ...TYPE.body, color: d.done ? t.sub : t.ink, textDecoration: d.done ? "line-through" : "none" }}>{d.t}</span>
                     {onGoDrills && <ChevronRight size={14} color={t.trace || t.faint} />}
                   </Tag>
@@ -14259,8 +14326,8 @@ const FOIL_STRIPES = (() => {
 const CardFoil = ({ strong }) => (
   <svg aria-hidden="true" data-foil="" width={FOIL_W} height={FOIL_H} viewBox={`0 0 ${FOIL_W} ${FOIL_H}`} className="absolute"
        style={{ top: 0, right: 0, pointerEvents: "none", zIndex: 0 }}>
-    {/* over a photograph the foil is drawn at its strength, as the card's own is */}
-    <path d={FOIL_STRIPES} stroke={FOIL} strokeOpacity={strong ? "0.8" : "0.34"} strokeWidth="1" fill="none" />
+    {/* on the day's own card the foil is drawn stronger, as the card's own is */}
+    <path d={FOIL_STRIPES} stroke={FOIL} strokeOpacity={strong ? "0.6" : "0.34"} strokeWidth="1" fill="none" />
   </svg>
 );
 /* a face on the colour keeps a white ring, so a green disc on golf's green reads */
@@ -14276,7 +14343,7 @@ function NextCard({ l, live, until, avatar, onPeek, onRegister }) {
   const content = (
     <span className="block min-w-0">
       <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foil }}>{live ? tr("Now") : until || tr("Next")}</span>
-      <span className="block" data-next-time="" style={{ fontFamily: serif, fontSize: 38, lineHeight: 1.08, letterSpacing: "0em", fontWeight: 700, color: fg, ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{l.time}</span>
+      <span className="block" data-next-time="" style={{ fontFamily: serif, ...SOFT, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 600, color: fg, ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{l.time}</span>
       <span className="flex items-center gap-2.5" style={{ marginTop: 10 }}>
         <RingedFace>{grp
           ? <span className="rounded-full flex items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF" }}><Users size={14} color={t.accent} strokeWidth={2.2} /></span>
@@ -14422,8 +14489,11 @@ function ArrangeGrid({ ids, cols, onReorder, onRemove, onNudge, canRemove, accen
         const accent = id === accentId;
         /* The editor's tiles are the plus sheet's tiles: white on the
            sport's edge and its lip, the glyph over the word */
-        const bg = accent ? t.accent : TINT(t);
-        const fg = accent ? t.onAccent : t.ink;
+        /* it previews what it edits: the plus draws these as words on their
+           function's cloth, so the editor does (grammar round, 26) */
+        const fl = accent ? null : fillOf(t, id === "weather" ? HUE.red : A.hue);
+        const bg = accent ? t.accent : fl ? fl.face : TINT(t);
+        const fg = accent ? t.onAccent : fl ? fl.fg : t.ink;
         const E = t.elev || ELEV;
         return (
           <div key={id} data-arrange-id={id}
@@ -14443,13 +14513,12 @@ function ArrangeGrid({ ids, cols, onReorder, onRemove, onNudge, canRemove, accen
                       e.preventDefault(); onNudge && onNudge(id, e.key === "ArrowDown" || e.key === "ArrowUp" ? d * cols : d);
                     }}
                     aria-label={`${tr(A.label)} — ${tr("drag to arrange")}`}
-                    className="relative w-full flex flex-col items-start justify-between text-left"
-                    style={{ minHeight: h, gap: 10, padding: "14px 14px 13px", borderRadius: R.surface, background: bg, touchAction: "none",
-                             border: `${EDGE_W}px solid ${accent ? "transparent" : KEY_RING(t)}`,
-                             boxShadow: lifted ? E.float : lipOf(accent ? LIP(t.accent) : TINT_LIP(t), 4),
+                    className="relative w-full flex items-center justify-center text-center"
+                    style={{ minHeight: h, padding: "8px 12px", borderRadius: R.surface, background: bg, touchAction: "none",
+                             border: `${EDGE_W}px solid transparent`,
+                             boxShadow: lifted ? E.float : lipOf(accent ? LIP(t.accent) : fl ? fl.lip : TINT_LIP(t), 3),
                              opacity: lifted ? 0.96 : 1, cursor: "grab" }}>
-              <A.Ico size={22} color={fg} strokeWidth={1.8} />
-              <span className="truncate max-w-full" style={{ fontFamily: ui, fontSize: 14, fontWeight: 650, color: fg }}>{tr(A.label)}</span>
+              <span style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{tr(A.label)}</span>
             </button>
             {/* taking one off is on the tile, not four rows down a list —
                 iOS's delete control, the red disc and the white minus Hours'
@@ -14498,7 +14567,7 @@ function LayoutEditor({ layout = {}, onSave, pop, say }) {
   };
   const hidden = pool.filter((id) => !ids.includes(id));
   const gridCols = 2;
-  const tileH = 76;
+  const tileH = 60;
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Shortcuts")} onBack={pop}>
@@ -14524,7 +14593,8 @@ function LayoutEditor({ layout = {}, onSave, pop, say }) {
               <TileGrid cols={gridCols}>
                 {hidden.map((id) => {
                   const A = COACH_ACTIONS[id];
-                  return <ActTile key={id} h={tileH} Icon={A.Ico} label={tr(A.label)}
+                  return <ActTile key={id} h={tileH} wrap wordOnly Icon={A.Ico} label={tr(A.label)}
+                                  tone={id === "weather" ? "dangerQuiet" : "quiet"} hue={A.hue}
                                   aria={`${tr("Add")} ${tr(A.label)}`} onTap={() => toggle(id)} />;
                 })}
               </TileGrid>
@@ -14582,8 +14652,70 @@ function ClipsToReview({ lessons, pop, onOpen, liveMedia, onNeedMedia, sport }) 
   );
 }
 
+/* THE WEEK, SEVEN DAYS ON ONE CARD (28 November, the evening): the day's
+   short name, its date in the serif, a dot for each lesson booked (three at
+   most), today ringed in the card's gold. Each day is a key into the Diary on
+   that day. */
+function WeekStrip({ days, onOpen }) {
+  const t = useT();
+  return (
+    <div data-tour="home-week" className="grid" style={{ ...CARD_FACE, borderRadius: 20, gridTemplateColumns: "repeat(7, minmax(0, 1fr))", padding: "6px 4px" }}>
+      {days.map((d, i) => (
+        <button key={d.k} data-week-day={d.k} data-count={d.n} data-today={i === 0 ? "1" : undefined} onClick={() => { haptic(6); soft(); onOpen(i); }}
+                /* the day and how many, as a phone reads a calendar's day ("Sun 29 Nov, 1 lesson") — never the call-off's
+                   own tile name ("Sun 29 Nov · 1 lesson"), which a sheet over the home would then read twice */
+                aria-label={`${d.long}${d.n ? `, ${d.n} ${d.n === 1 ? tr("lesson") : tr("lessons")}` : ""}`}
+                className="flex flex-col items-center active:opacity-60" style={{ minHeight: 82, paddingTop: 8, paddingBottom: 8 }}>
+          <span style={{ ...TYPE.caption, fontWeight: 600, color: i === 0 ? t.ink : t.sub }}>{d.wk}</span>
+          <span data-week-date="" className="flex items-center justify-center rounded-full"
+                style={{ width: 34, height: 34, marginTop: 4, ...TYPE.figureSm, fontSize: 17, color: t.ink,
+                         ...(i === 0 ? { boxShadow: `inset 0 0 0 2px ${FOIL}` } : null) }}>{d.d}</span>
+          <span className="flex items-center justify-center" style={{ gap: 3, height: 6, marginTop: 6 }} aria-hidden="true">
+            {Array.from({ length: Math.min(d.n, 3) }).map((_, j) => <span key={j} className="rounded-full" style={{ width: 5, height: 5, background: t.accent }} />)}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+/* THE LAST LESSONS AS CARDS (28 November, the evening): the poster the
+   archive's row carries at the card's width, what was worked on, who and the
+   day — two across, a grid that fills its rows */
+function RecentCards({ lessons, sport, posterFor, needFor, onOpen }) {
+  const t = useT();
+  const cols = lessons.length === 1 ? 1 : 2;
+  return (
+    <div data-tour="home-recent" className="grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 12 }}>
+      {lessons.map((l) => <RecentCard key={l.id} l={l} sport={sport} wide={cols === 1} poster={posterFor ? posterFor(l) : null} need={needFor ? needFor(l) : null} onOpen={onOpen} />)}
+    </div>
+  );
+}
+function RecentCard({ l, sport, wide, poster, need, onOpen }) {
+  const t = useT();
+  const asked = useRef(false);
+  useEffect(() => { if (need && !asked.current) { asked.current = true; need(); } }, [need]);
+  const when = l.iso ? fmtIsoDay(l.iso) : `${l.d} ${l.m}`;
+  return (
+    <button data-recent-card="" onClick={() => { haptic(8); soft(); onOpen(l); }} className="text-left active:opacity-70 flex flex-col"
+            style={{ ...CARD_FACE, borderRadius: 20, overflow: "hidden", padding: 0 }}>
+      {/* the poster is the row's, drawn at the card's width */}
+      <span className="block relative w-full [&>span]:!w-full [&>span]:!h-full [&>span]:!rounded-none [&>span]:!shadow-none [&>span[data-poster-blank]]:!bg-transparent"
+            style={{ aspectRatio: wide ? "16 / 9" : "4 / 3", background: "#F3EEE3" }}>
+        <Poster item={poster} sport={sport} size={wide ? 96 : 72} radius={0} />
+      </span>
+      <span className="block" style={{ padding: "10px 12px 12px" }}>
+        <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{l.focus || tr("Lesson")}</span>
+        {/* the whole name — two players with one first name are two files — then the day */}
+        <span className="block mt-0.5" style={{ ...TYPE.small, color: t.sub, overflowWrap: "anywhere" }}>{l.who}</span>
+        <span className="block" style={{ ...TYPE.small, color: t.sub, fontVariantNumeric: "tabular-nums" }}>{when}</span>
+      </span>
+    </button>
+  );
+}
+
 function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = [], events = [],
-                      roster, drifting = 0, toWriteUp = [], toReview = [], onReview, upcoming = [], unread = 0,
+                      roster, toWriteUp = [], toReview = [], onReview, upcoming = [], unread = 0,
+                      week = null, onOpenDay, recent = [], posterFor, needFor, onOpenLesson,
                       onLogFor, onNoShow, onPeek, onRegister, onWriteUp, onMessages,
                       onLog, onCapture, onAttend, onAddPlayer, onTip, onDrills, code,
                       onAccept, onDecline, onInvite, push, go,
@@ -14628,19 +14760,18 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
 
 
   return (
-    /* THE HOME OPENS ON THE SPORT (28 November, the visual render): the
-       sport's photograph full across under the header, the date over it in
-       the serif at the screen's size in white, the card's gold rule under
-       it — where it was the date in ink on a white page */
-    <Screen bare right={right} heroH={HOME_HERO_H} hero={(
-      <PhotoHero sport={sport} tour="today-hero" height={HOME_HERO_H}>
-        {SPORTS[sport] && <span className="block" data-hero-eyebrow="" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr(SPORTS[sport].label)}</span>}
-        <h1 style={{ ...TYPE.screen, color: "#FFFFFF", marginTop: 2, marginLeft: -1.5 }}>{dateLine}</h1>
-        <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 12 }} />
-      </PhotoHero>
-    )}>
+    /* THE HOME IS THE DAY ON THE PAPER (28 November). The date is the
+       screen's large serif title over the card's gold rule, on the ivory —
+       no band over it of any kind. For an afternoon it stood on a stock
+       photograph, then on the card's green; the founder: "I think it was good
+       kind of the way it was". */
+    <Screen bare right={right}>
       {banner}
-      <div className="px-6" style={{ paddingTop: SPACE.section }}>
+      <div className="px-6 pt-3">
+
+        <div style={{ marginBottom: SPACE.section }}>
+          <PageHead pad={false} title={dateLine} />
+        </div>
 
         {/* ---- NO BOARD (18 November) ----
              The home carried the six verbs as a board — Log, Register,
@@ -14670,22 +14801,34 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
         {(todayRows.length > 0 || upcoming.length > 0 || !rosterEmpty) && (<>
           <RowHead>{tr("Today")}</RowHead>
           {todayRows.length === 0 ? (
-            /* nothing today: a line, never a box of its own */
-            <p className="flex items-center" style={{ ...TYPE.body, color: t.faint, minHeight: 52, paddingLeft: 4, marginBottom: SPACE.block }}>{tr("Nothing booked")}</p>
+            /* NOTHING TODAY IS A CARD THAT LEADS SOMEWHERE (28 November, the
+               evening): a lone grey line under the heading left the first screen
+               half drawn — the founder asked for the empty day composed. One
+               white card, the fact and where a tap goes (Diary, as a Settings
+               row's value says it), opening the Diary on today, where the free
+               times are; the next day's own row under it says what is next */
+            <button data-tour="today-nothing" onClick={() => { haptic(6); soft(); onOpenDay && onOpenDay(0); }}
+                    className="w-full flex items-center gap-3 text-left active:opacity-60"
+                    style={{ ...CARD_FACE, borderRadius: 20, minHeight: 72, padding: "14px 16px 14px 18px", marginBottom: SPACE.block }}>
+              <span className="flex-1 min-w-0" style={{ ...TYPE.heading, color: t.ink }}>{tr("Nothing booked today")}</span>
+              {/* where the tap goes, as a Settings row's value says it; the next day's row under it says what is next */}
+              <span className="shrink-0" style={{ ...TYPE.body, color: t.sub }}>{tr("Diary")}</span>
+              <ChevronRight size={16} color={t.faint} strokeWidth={2.2} />
+            </button>
           ) : (<>
-            {/* THE NEXT LESSON IS A PHOTOGRAPH (28 November): the day's one
-                coloured card stands on its own over the rest of the day — the
-                sport's picture under a deep gradient, the card's gold
-                pinstripes in its corner, the time in the serif — where it was
-                a band of the colour inside the day's list */}
+            {/* THE NEXT LESSON IS A CARD OF ITS OWN (28 November): the day's one
+                coloured card stands over the rest of the day — the business
+                card's deep green (the sport's lead taken toward black), its gold
+                pinstripes in the corner, the time in the serif — where it was a
+                band of the colour inside the day's list (and, for an afternoon,
+                a stock picture) */}
             {marked && (() => {
-              const card = press3d(LIP(t.accent), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
+              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
               return (
                 <div data-tour="today-next" data-next-card={marked === liveNow ? "now" : "next"} {...card.handlers}
                      style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, boxShadow: card.rest,
                               marginBottom: todayRows.length > 1 ? 14 + LIP_H : SPACE.block, paddingLeft: 18, paddingRight: 16,
                               transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
-                  <NextPhoto sport={sport} />
                   <CardFoil strong />
                   <OnAccent>
                     <NextCard l={marked} live={marked === liveNow} until={marked === liveNow ? null : untilText(marked.hoursUntil ?? 1) || null} avatar={avatarFor(marked)}
@@ -14723,8 +14866,8 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
           <Ruled style={{ marginBottom: SPACE.section, ...cardOf(t, HUE.blue) }}>
             <button onClick={() => { haptic(6); soft(); setNextOpen(!nextOpen); }} aria-expanded={nextOpen} data-tour="today-nextday"
                     className="w-full flex items-center gap-3 text-left active:opacity-60" style={{ minHeight: 60 }}>
-              <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{nextDay}</span>
-              <span className="shrink-0" style={{ ...TYPE.body, color: t.faint }}>{nextRows.length}</span>
+              <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{nextDay}</span>
+              <span className="shrink-0" style={{ ...TYPE.body, color: t.sub, fontVariantNumeric: "tabular-nums" }}>{nextRows.length}</span>
               <ChevronDown size={15} color={t.trace || t.faint} style={{ transform: nextOpen ? "rotate(180deg)" : "none", transition: "transform 200ms" }} />
             </button>
             {nextOpen && nextRows.map((l, i) => (
@@ -14734,6 +14877,19 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
               </div>
             ))}
           </Ruled>
+        )}
+
+        {/* ---- THIS WEEK (28 November, the evening) ----
+             The founder found the home bland once Drifting went: the seven
+             days from today, a dot a lesson, today ringed in the foil, a tap
+             opening the Diary on that day — the week read off the diary,
+             nothing the plus holds and nothing made up */}
+        {week && !rosterEmpty && (
+          /* a new subject stands a section's air under the day, whether or not the next day's row sits between */
+          <div style={{ marginBottom: SPACE.section, marginTop: nextRows.length ? 0 : SPACE.section - SPACE.block }}>
+            <RowHead>{tr("This week")}</RowHead>
+            <WeekStrip days={week} onOpen={(i) => onOpenDay && onOpenDay(i)} />
+          </div>
         )}
 
         {/* ---- WAITING ON YOU ----
@@ -14755,7 +14911,9 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             /* no Messages row (28 November): the Chat tab's badge carries the
                unread count, and a row saying it again was the home repeating
                the bar under it (the class plan's simpler home) */
-            drifting > 0 && { key: "drift", hue: HUE.red, label: tr("Drifting"), n: drifting, go: () => push("atrisk") },
+            /* no Drifting row (28 November, the evening): "everyone is drifting
+               … annoying" — the roster's standing line says it of each player,
+               and the screen is a search away */
             events.length > 0 && { key: "event", hue: HUE.gold, label: tr("Competitions"), n: events.length, go: () => push("events") },
           ].filter(Boolean);
           if (!asks.length && !jobs.length) return null;
@@ -14803,6 +14961,16 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             </Ruled>
           </>);
         })()}
+
+        {/* ---- RECENT (28 November, the evening): the last lessons logged,
+             as poster cards — the clip's first frame or the sport's ground, what
+             was worked on and who — a tap opens the lesson */}
+        {recent.length > 0 && (
+          <div style={{ marginBottom: SPACE.block }}>
+            <RowHead>{tr("Recent")}</RowHead>
+            <RecentCards lessons={recent} sport={sport} posterFor={posterFor} needFor={needFor} onOpen={(l) => onOpenLesson && onOpenLesson(l)} />
+          </div>
+        )}
 
         {/* the archive is not a chore, so it does not sit under Actions:
             its own row, on its own */}
@@ -14897,13 +15065,13 @@ function InlineField({ ph, initial = "", onCommit, onCancel, onEmpty, commitOnBl
   const commit = () => { if (done.current) return; const x = v.trim(); if (x) { done.current = true; onCommit(x); } else if (onEmpty) { done.current = true; onEmpty(); } else onCancel && onCancel(); };
   const keep = (e) => e.preventDefault();   // the mic and the clear button must not blur the field away
   return (
-    <div className="flex items-center gap-2 px-4" style={{ minHeight: height, borderRadius: R.pill, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2), ...style }}>
+    <div data-field="" className="flex items-center gap-2 px-4" style={{ minHeight: height, borderRadius: R.pill, ...(darkPage(t) ? { background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) } : FIELD_FACE), ...style }}>
       <input value={v} autoFocus={autoFocus} placeholder={ph} aria-label={label || ph} enterKeyHint={hint}
              onChange={(e) => setV(e.target.value)}
              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } if (e.key === "Escape") onCancel && onCancel(); }}
              onBlur={() => { if (done.current) return; if (v.trim()) { if (commitOnBlur) commit(); } else onCancel && onCancel(); }}
              className="flex-1 outline-none min-w-0" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-      <span onMouseDown={keep} onPointerDown={keep} className="flex items-center"><MicBtn size={28} onText={(txt) => setV(v ? `${v} ${txt}` : txt)} /></span>
+      <span onMouseDown={keep} onPointerDown={keep} className="flex items-center"><MicBtn size={32} onText={(txt) => setV(v ? `${v} ${txt}` : txt)} /></span>
       {v && <button onMouseDown={keep} onPointerDown={keep} onClick={() => { haptic(6); setV(""); }} aria-label={tr("Clear")}><X size={15} color={t.trace || t.faint} /></button>}
     </div>
   );
@@ -14942,11 +15110,11 @@ const WizHero = ({ children, sub }) => {
     </div>
   );
 };
-const WizLabel = ({ children, right }) => {
+const WizLabel = ({ children, right, head = false }) => {
   const t = useT();
   return (
-    <div className="flex items-center justify-between" style={{ marginTop: 20, marginBottom: 10 }}>
-      <span style={{ ...TYPE.eyebrow, color: t.sub }}>{children}</span>{right}
+    <div className="flex items-center justify-between" style={{ marginTop: 20, marginBottom: head ? SPACE.tight : 10 }}>
+      {head ? <h2 style={{ ...TYPE.head, color: t.ink }}>{children}</h2> : <span style={{ ...TYPE.eyebrow, color: t.sub }}>{children}</span>}{right}
     </div>
   );
 };
@@ -15421,12 +15589,24 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
             <div className="px-6 pb-6">
               {whoFilters.length > 1 && (
                 <div data-tour="wiz-who-filter" style={{ marginBottom: SPACE.block }}>
-                  <TileGrid cols={evenCols(whoFilters.length)}>
-                    {whoFilters.map((f) => <ActTile key={f.key} h={44} label={f.label} on={filterOn === f.key} onTap={() => setWhoFilter(f.key)} />)}
-                  </TileGrid>
+                  {/* ONE ROW OF COMPACT CHIPS (grammar round, 32): two rows of
+                      half-width keys outweighed the faces under them. A chip is
+                      the quiet key at 36 to the eye and 44 to a finger; the row
+                      scrolls across rather than wrapping */}
+                  <div className="flex gap-2 overflow-x-auto" style={{ margin: "0 -24px", padding: "2px 24px 6px", scrollbarWidth: "none" }}>
+                    {whoFilters.map((f) => {
+                      const on = filterOn === f.key; const sel = SEL(t);
+                      return (
+                        <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
+                                style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
+                                         background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? "transparent" : KEY_RING(t)}`,
+                                         boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
-              {filterOn !== "all" && faces.length > 0 && <WizLabel>{filterLabel}</WizLabel>}
+              {filterOn !== "all" && faces.length > 0 && <WizLabel head>{filterLabel}</WizLabel>}
               {faces.length > 0 && (
                 <TileGrid>
                   {faces.map((pl, i) => <FaceTile key={pl.id} person={pl} caption={faceCaption(pl)} on={ticked(pl)} tour={i === 0 ? "wiz-who" : undefined} onTap={() => pickPerson(pl)} />)}
@@ -15434,7 +15614,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
               )}
               {groupTiles.length > 0 && (
                 <>
-                  <WizLabel>{tr("Groups")}</WizLabel>
+                  <WizLabel head>{tr("Groups")}</WizLabel>
                   <TileGrid>
                     {groupTiles.map((g) => <FaceTile key={g.id || g.name} person={g} group caption={`${membersOf(g).length}`} on={pickedGroup === g.name} onTap={() => pickGroup(g)} />)}
                   </TileGrid>
@@ -15446,7 +15626,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                   rides under the first name so two of a name are two tiles. */}
               {rest.length > 0 && (
                 <>
-                  <WizLabel>{tr("Everyone")}</WizLabel>
+                  <WizLabel head>{tr("Everyone")}</WizLabel>
                   <TileGrid>
                     {rest.map((pl) => <FaceTile key={pl.id} person={pl} caption={wizRest(pl.name)} on={ticked(pl)} onTap={() => pickPerson(pl)} />)}
                   </TileGrid>
@@ -15544,7 +15724,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                                   style={{ minHeight: 52, borderBottom: hair }}>
                             <Avatar name={m} size={30} bg={t.wash} fg={t.sub} />
                             <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink }}>{m}</span>
-                            {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+                            <TickBox on={on} radio />
                           </button>
                         );
                       })}
@@ -15736,7 +15916,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                               className="w-full flex items-center gap-3 text-left active:opacity-60"
                               style={{ minHeight: 46, borderBottom: hair }}>
                         <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: nextTip === tp ? 600 : 400, color: t.ink }}>{tp}</span>
-                        {nextTip === tp && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+                        <TickBox on={nextTip === tp} radio />
                       </button>
                     ))}
                   </div>
@@ -15787,7 +15967,7 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
       <div className="px-6" style={{ marginBottom: SPACE.section }}>
         <TileGrid cols={2}>
           <ActTile tour="roster-invite" tone="accent" h={60} Icon={UserPlus} label={tr("Add player")} onTap={() => sheet("import")} />
-          <ActTile h={60} Icon={Users} label={tr("New group")} onTap={() => sheet("newGroup")} />
+          <ActTile tour="roster-newgroup" h={60} Icon={Users} label={tr("New group")} onTap={() => sheet("newGroup")} />
         </TileGrid>
       </div>
       {/* A TAB TO AN EMPTY LIST IS NOT A CHOICE. The Groups half was
@@ -15841,17 +16021,9 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
                    page's list, one number on all three; never a nought */
                 [countOf(membersOnRoster(g, all).length, nouns || "players"), `${(DAY_NAMES[g.day] || String(g.day || "")).slice(0, 3)} ${g.time}`].filter((x) => x.trim()).join(" · ")))}
           </div>
-          {/* the one New group sheet, under the one name: it opened a second
-              sheet of chips headed the same, and read "Create a group" */}
-          {/* NEW GROUP IS A ROUTE, NOT A GROUP (23 November). It sat in the
-              column of groups with a plus in a disc the size of a face, so it
-              read as one more group called New group — All lessons' mistake
-              in the other half. A row of words carries no icon: it is a door
-              in a box of its own under the groups, the word and the chevron,
-              as All lessons is under the players. */}
-          <div className="nsc-list" style={{ marginTop: SPACE.block }}>
-            <HomeRow boxed tour="roster-newgroup" label={tr("New group")} onPress={() => sheet("newGroup")} />
-          </div>
+          {/* NEW GROUP IS THE KEY AT THE TOP, ONCE (grammar round, 25): the Groups
+              half carried a second New group, a door under the groups, while the
+              key stood two inches above it — the same action twice on a screen */}
         </>)}
       </div>
     </Screen>
@@ -15931,8 +16103,8 @@ function LevelLine({ points, tag, color, ink, faint }) {
       <line x1={PX} x2={W - PX} y1={H - PY} y2={H - PY} stroke={faint} strokeWidth="0.5" />
       <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.v)} r={i === points.length - 1 ? 4 : 2.5} fill={i === points.length - 1 ? color : "#FFFFFF"} stroke={color} strokeWidth="1.5" />)}
-      <text x={x(0)} y={y(points[0].v) - 8} textAnchor={points.length > 1 ? "start" : "middle"} style={{ font: `500 12px ${ui}`, fill: ink }}>{points[0].v}</text>
-      {points.length > 1 && <text x={x(points.length - 1)} y={y(last.v) - 9} textAnchor="end" style={{ font: `500 12px ${ui}`, fill: ink }}>{last.v}</text>}
+      <text x={x(0)} y={y(points[0].v) - 8} textAnchor={points.length > 1 ? "start" : "middle"} style={{ font: `600 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 100, "WONK" 1', fontVariantNumeric: "tabular-nums lining-nums" }}>{points[0].v}</text>
+      {points.length > 1 && <text x={x(points.length - 1)} y={y(last.v) - 9} textAnchor="end" style={{ font: `600 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 100, "WONK" 1', fontVariantNumeric: "tabular-nums lining-nums" }}>{last.v}</text>}
     </svg>
   );
 }
@@ -15965,7 +16137,7 @@ function MonthBars({ months, color, ink, sub, faint }) {
           return (
             <g key={`${m.y}-${m.m}`}>
               {m.n > 0 && <rect x={cx - bw / 2} y={BASE - h} width={bw} height={h} rx="3" fill={color} />}
-              {m.n > 0 && <text x={cx} y={BASE - h - 5} textAnchor="middle" style={{ font: `500 12px ${ui}`, fill: ink }}>{m.n}</text>}
+              {m.n > 0 && <text x={cx} y={BASE - h - 5} textAnchor="middle" style={{ font: `600 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 100, "WONK" 1', fontVariantNumeric: "tabular-nums lining-nums" }}>{m.n}</text>}
               {/* the month's initial is read, so it is the sub grey (the trace grey is the rule's) */}
               <text x={cx} y={H - 4} textAnchor="middle" style={{ font: `400 12px ${ui}`, fill: sub }}>{PROGRESS_MONTHS[m.m][0]}</text>
             </g>
@@ -16000,7 +16172,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
      its subject's family — the level the sport's own, what was worked on
      sky, the months pale gold, attendance the people's teal, practice sand,
      drills heather — where every block was the white card on the grey line */
-  const boxOf = () => ({ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" });
+  const boxOf = () => ({ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" });
   const box = boxOf(HUE.green);
   const firstPoint = p.points[0], lastPoint = p.points[p.points.length - 1];
   return (
@@ -16020,7 +16192,8 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                   {/* the level then takes a line of its own under the level now
                       where the two cannot sit apart (at 320 they touched) */}
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5" style={{ marginBottom: 6 }}>
-                    <span style={{ ...TYPE.title, color: t.ink }}>{p.inputStage.tag} {lastPoint.v}</span>
+                    {/* the level now is the block's big figure, in the serif as Lares sets one (28 November, the evening) */}
+                    <span data-level-now="" style={{ ...TYPE.figure, fontSize: 30, color: t.ink }}>{p.inputStage.tag} {lastPoint.v}</span>
                     {p.points.length > 1 && <span style={{ ...TYPE.small, color: t.sub }}>{tr("from")} {p.inputStage.tag} {firstPoint.v} · {fmtDayYear(firstPoint.d)}</span>}
                   </div>
                   {p.points.length > 1
@@ -16271,22 +16444,21 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {live && past.length === 0 && (
             <p data-tour="player-no-lessons" style={{ ...TYPE.small, color: t.faint, marginBottom: SPACE.block }}>{tr("No lessons yet")}</p>
           )}
-          <div className="nsc-list" data-tour="player-lessons" style={{ marginBottom: shown.length ? SPACE.row : 0 }}>
+          <div className="nsc-list" data-tour="player-lessons" style={{ marginBottom: SPACE.block }}>
             {shown.map((l, i) => (
               <LessonRow key={l.id || i} lesson={l} index={i} first={false} poster={posterFor(l)} need={needFor(l)} sport={sport}
                          saved={false} showWho={false} onOpen={openLesson} onDownload={live ? onDownload : null} />
             ))}
+            {/* the door to the rest is the list's last row, as the peek's is (24) */}
+            {past.length > 0 && (
+              <HomeRow boxed tour="player-all-lessons" label={tr("All lessons")} value={String(live ? f.done : past.length)} hue={HUE.gold}
+                       onPress={() => { onAllLessons ? onAllLessons() : push("history:" + (r.id || name)); }} />
+            )}
           </div>
           {/* the whole archive, said in words, under the last few — the
               block at the top says how many; this is the door */}
           {/* the door to the rest is a row in a box of its own, as All
               lessons is on the home and the roster — it was a button */}
-          {past.length > 0 && (
-            <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
-              <HomeRow boxed tour="player-all-lessons" label={tr("All lessons")} value={String(live ? f.done : past.length)} hue={HUE.gold}
-                       onPress={() => { onAllLessons ? onAllLessons() : push("history:" + (r.id || name)); }} />
-            </div>
-          )}
 
 
           {/* what is live right now — three lines, no cards */}
@@ -16547,19 +16719,33 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
       ) : (
       /* "Cian Murphy" over a screen you reached from "Cian Murphy" told
          nobody where they had got to. */
-      <Screen title={title || tr("Lessons")} onBack={pop}
+      <Screen title={title || tr("All lessons")} onBack={pop}
               meta={metaText != null ? metaText : shown.length === lessons.length ? `${lessons.length} ${lessons.length === 1 ? tr("lesson") : tr("lessons")}`
                                                     : `${shown.length} ${tr("of")} ${lessons.length}`}>
         {head && <div className="px-6 mb-3">{head}</div>}
+        {/* THE ARCHIVE'S CHROME IS ONE LINE (grammar round, 11): the search,
+            its Filter a sliders key in the field's own trailing slot (a dot
+            while anything is set), and List · Feed the two-glyph toggle
+            beside it — it was four layers (title, a switch, the search, a
+            Filter card) before the first lesson */}
         {lessons.length > 0 && (
-          <div className="px-6 mb-3">
-            <Segmented tour="archive-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
-                       onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
+          <div className="px-6 mb-3 flex items-center gap-2.5">
+            {sift ? (
+              <div className="flex-1 min-w-0">
+                <SearchField value={q} onChange={setQ}
+                  trailing={(
+                    <button data-tour="archive-filter-key" onClick={() => { haptic(6); setFilters((v) => !v); }} aria-expanded={filters} aria-label={tr("Filter")}
+                            className="relative shrink-0 flex items-center justify-center active:opacity-60" style={{ width: 32, height: 32, borderRadius: 16, background: filters || active.length ? SEL(t).face : "transparent", transition: "background 160ms" }}>
+                      <SlidersHorizontal size={16} color={filters || active.length ? SEL(t).fg : t.sub} strokeWidth={2} />
+                      <span className="sr-only">{tr("Filter")}</span>
+                    </button>
+                  )} />
+              </div>
+            ) : <div className="flex-1" />}
+            <ViewToggle tour="archive-view" value={view === "feed" ? tr("Feed") : tr("List")}
+                        onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
           </div>
         )}
-        {sift && (<div className="px-6 mb-3">
-          <SearchField value={q} onChange={setQ} />
-        </div>)}
 
         {forPlayer && onClearPlayer && (
           <button onClick={() => { haptic(6); onClearPlayer(); }} className="w-full flex items-center gap-3 px-6 text-left active:opacity-50"
@@ -16578,18 +16764,10 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
             ink, the value grey, the chevron turning), each on the group's rule.
             What is set reads on Filter while it is folded, whole — on the line
             under the word where the row cannot hold both. */}
-        {sift && (
+        {sift && filters && (
           <div className="px-6 mb-4">
-            <div className="nsc-group" data-group="" data-tour="archive-filter">
-              <button data-row="" onClick={() => { haptic(6); setFilters((v) => !v); }} aria-expanded={filters}
-                      className="w-full flex items-center gap-3.5 text-left active:opacity-50" style={{ minHeight: 56, paddingTop: 6, paddingBottom: 6 }}>
-                <span className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between" style={{ columnGap: 14 }}>
-                  <span data-row-label="" style={{ ...TYPE.body, color: t.ink }}>{tr("Filter")}</span>
-                  <span data-filter-value="" className="min-w-0" style={{ ...TYPE.body, color: active.length ? t.ink : t.sub, fontWeight: active.length ? 600 : 400, maxWidth: "100%", overflowWrap: "anywhere" }}>{active.length ? active.join(" · ") : tr("All")}</span>
-                </span>
-                <ChevronRight size={17} color={t.trace || t.faint} style={{ transform: filters ? "rotate(90deg)" : "none", transition: "transform 200ms" }} />
-              </button>
-              {filters && [
+            <div className="nsc-group" data-group="" data-tour="archive-filter" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+              {[
                 [tr("Year"), years, year, setYear],
                 [tr("Month"), months, month, setMonth],
                 !forPlayer && people.length > 2 ? [tr("Player"), people, who, setWho] : null,
@@ -16908,7 +17086,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
             centred in 120px of air it floated between the Message key and
             the members (C16) */}
         {weeks.length === 0 && (
-          <p className="px-6" data-tour="group-no-sessions" style={{ ...TYPE.small, color: t.faint, marginBottom: SPACE.block }}>{tr("No sessions yet")}</p>
+          <div className="px-6" data-tour="group-no-sessions"><EmptyState compact>{tr("No sessions yet")}</EmptyState></div>
         )}
         <div className="px-6 mb-6">
           {weeks.length > 0 && real && onLesson && <div className="nsc-list" data-tour="group-sessions">{weeks.map((w, i) => (
@@ -16938,7 +17116,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
         {(() => {
           const people = members || group.members.map((n) => ({ id: n, name: n }));
           return people.length > 0 && (<>
-            <Eyebrow>{tr("Members")}</Eyebrow>
+            <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
             <div className="px-6 pb-2"><div className="nsc-list" data-tour="group-members" style={cardOf(t, HUE.teal)}>{people.map((r, i) => (
                 /* the roster's own row for the same person: where they
                    stand on the grey line, the level on the right (C6) */
@@ -17627,11 +17805,7 @@ function DrillRow({ x, todayIso, onToggle, tour, delay = 0 }) {
             onClick={() => { if (!x.done) { hapticSuccess(); tone(760, 0.1, 0.045); tone(1010, 0.14, 0.04, 0.07); } else haptic(6); onToggle(x.id); }}
             className="w-full flex items-start gap-3.5 py-4 text-left active:opacity-50"
             style={{ animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${delay}ms backwards` }}>
-      <span className="flex items-center justify-center shrink-0"
-            style={{ width: 24, height: 24, borderRadius: R.control, marginTop: 1, border: `1.5px solid ${x.done ? t.accent : LINE_STRONG}`,
-                     background: x.done ? t.accent : "transparent", transition: "background 160ms" }}>
-        {x.done && <Check size={14} color="#fff" strokeWidth={2.1} style={{ animation: "tickIn 380ms cubic-bezier(.22,1,.36,1)" }} />}
-      </span>
+      <span className="shrink-0" style={{ marginTop: 1 }}><TickBox on={!!x.done} /></span>
       <span className="flex-1 min-w-0">
         {/* done is the sport's tick and the name struck in the grey — the
             success green inside the sport's ring was two colours on padel */}
@@ -17677,7 +17851,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
               coach sets a drill, not a length; what a player has to do
               is the rows, and the count is the subtitle. */}
           {/* the drills to do are practice's heather, Lares's workouts list (28 November) */}
-          <div className="px-6 pb-2"><div className="nsc-list" style={cardOf(t, HUE.purple)}>
+          <div className="px-6"><div className="nsc-list" style={cardOf(t, HUE.purple)}>
             {ordered.map((x, i) => (
               <div key={x.id}>
                 <DrillRow x={x} todayIso={todayIso} onToggle={tick} tour={i === 0 ? "drill-row" : undefined} delay={Math.min(i, 5) * 22} />
@@ -17688,14 +17862,11 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
                 )}
               </div>
             ))}
+            {/* every drill ever set, by the day it was set — the door, in
+                words, the list's last row (24: one card, not a stack of
+                single-row cards on uneven gaps) */}
+            {onAll && <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(items.length)} hue={HUE.gold} onPress={onAll} />}
           </div></div>
-          {/* every drill ever set, by the day it was set — the door, in
-              words, under the list */}
-          {onAll && (
-            <div className="px-6 pt-3"><div className="nsc-list">
-              <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(items.length)} hue={HUE.gold} onPress={onAll} />
-            </div></div>
-          )}
         </>
       )}
       {/* A PRACTICE OF THEIR OWN, logged in words: what was worked on and a
@@ -17719,7 +17890,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
       {/* WHEN THE DAY'S REMINDER ARRIVES — asked here, where the first
           drills land, and in Settings; the second Settings shape */}
       {reminder && items.length > 0 && (
-        <div className="px-6" style={{ marginTop: SPACE.section }}>
+        <div className="px-6" style={{ marginTop: SPACE.block }}>
           {/* a row of the list, as Settings' own Reminder is — it was a
               rimmed card, the one green box on a screen of stone and wash */}
           <div className="nsc-list" style={cardOf(t, HUE.blue)}><div className="nsc-flush" data-tour="drills-reminder"><FilterRow inset plain label={tr("Reminder")} value={reminder.label} options={reminder.options} onChange={reminder.onPick} /></div></div>
@@ -17804,7 +17975,7 @@ function CoachPractice({ items, sheet, push, right, live, roster, drills, onRemo
         </button>
       </div>
       <div className="px-6 mb-6"><Card><Row label={tr("Drill library")} sub={tr("Your reusable drills")} chevron last onToggle={() => push("library")} /></Card></div>
-      <Eyebrow>{tr("This week")}</Eyebrow>
+      <div className="px-6"><RowHead>{tr("This week")}</RowHead></div>
       <div className="px-6 pb-2">{live && rows.length === 0 ? (<EmptyLine>{tr("No one on your roster yet")}</EmptyLine>) : <Card>{rows.map((r, i) => { const none = r.total === 0; const isOpen = live && open === r.id; return (
         <div key={r.id}>
         <Row label={r.name} sub={none ? "Nothing set" : `${r.done} of ${r.total} done`} icon={<Avatar name={r.name} size={38} />}
@@ -17818,7 +17989,7 @@ function CoachPractice({ items, sheet, push, right, live, roster, drills, onRemo
                 <input value={draft[d.id] ?? d.t} onChange={(e) => setDraft((x) => ({ ...x, [d.id]: e.target.value }))} onBlur={() => rename(d)}
                        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className="flex-1 min-w-0 outline-none"
                        style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} aria-label={tr("Drill name")} />
-                <MicBtn size={26} onText={(txt) => setDraft((x) => { const was = x[d.id] ?? d.t; return { ...x, [d.id]: was ? `${was} ${txt}` : txt }; })} />
+                <MicBtn size={32} onText={(txt) => setDraft((x) => { const was = x[d.id] ?? d.t; return { ...x, [d.id]: was ? `${was} ${txt}` : txt }; })} />
                 <button onClick={async () => { const res = onRemoveDrill ? await onRemoveDrill(d.id) : null; if (res && res.error) { say && say(res.error.message); return; } hapticWarn(); }}
                         className="p-2 active:opacity-50" aria-label={tr("Remove")}><Trash2 size={15} color={DANGER} /></button>
               </div>
@@ -17872,7 +18043,7 @@ function DrillLibrary({ cfg, sport, library, addDrill, removeDrill, pop, assign,
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Drills")} onBack={pop} meta={library.length ? `${library.length} ${library.length === 1 ? tr("drill") : tr("drills")}` : ""}
-              right={<TextBtn quiet tour="library-new" color={t.accent} onClick={() => { haptic(8); setAdding(!adding); }}>{adding ? "Cancel" : "New"}</TextBtn>}>
+              right={<HeaderAdd tour="library-new" open={adding} label={adding ? tr("Cancel") : tr("New")} onTap={() => { haptic(8); setAdding(!adding); }} />}>
         {adding && (
           <div className="px-6 mb-5"><Card className="p-5">
             <VoiceInput value={f.t} onChange={(v) => setF({ ...f, t: v })} ph={tr("Drill name")} autoFocus />
@@ -17973,7 +18144,7 @@ function TipLibrary({ tips, addTip, removeTip, pop, say }) {
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Tips")} onBack={pop} meta={tips.length ? `${tips.length} ${tips.length === 1 ? tr("tip") : tr("tips")}` : ""}
-              right={<TextBtn quiet tour="tips-new" color={t.accent} onClick={() => { haptic(8); setAdding(!adding); }}>{adding ? tr("Cancel") : tr("New")}</TextBtn>}>
+              right={<HeaderAdd tour="tips-new" open={adding} label={adding ? tr("Cancel") : tr("New")} onTap={() => { haptic(8); setAdding(!adding); }} />}>
         {adding && (
           <div className="px-6 mb-5"><Card className="p-5">
             <VoiceInput value={text} onChange={setText} ph={tr("Tip")} autoFocus />
@@ -18174,7 +18345,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
                 {!removing && (
                   <button onClick={() => { haptic(6); setAddingTime(!addingTime); }} aria-label={tr("Add a time")} aria-pressed={addingTime}
                           className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
-                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px dashed ${EDGE(t)}`, background: addingTime ? t.wash : "transparent", ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: addingTime ? SEL(t).face : TINT(t),
+                                   boxShadow: lipOf(addingTime ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: addingTime ? SEL(t).fg : t.ink }}>
                     <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
                   </button>
                 )}
@@ -18198,7 +18370,7 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
               <Toggle on={on} onChange={(v) => { togDay(day, v); setOpenDay(v ? day : -1); }} />
             </div>
             {expanded && on && (<div className="px-5 pb-4 pt-3" style={{ background: "rgba(255, 255, 255, 0.55)" }}>
-              <TimeGrid times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
+              <TimeGrid cols={3} times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
               {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, fontFamily: ui, fontSize: 13, fontWeight: 600, color: t.ink }}>{tr("Copy to all weekdays")}</button>)}
             </div>)}
           </div>
@@ -18617,7 +18789,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
           deep ledge, today the sport's pale, a day with lessons dotted in
           the sport's colour. It was Apple Calendar's bare grid of figures. */}
       <div className="px-6 mb-8">
-        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}` }}>
+        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
           <span style={{ ...TYPE.head, color: t.ink }}>{mo.name}</span>
           <span className="flex items-center gap-2.5">
@@ -18653,9 +18825,14 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                                /* the chosen day a key of the sport's colour on its deep ledge,
                                   today the sport's pale, a lesson of the person's the chosen answer */
                                /* on the month's pale card, today is the white key */
-                               background: on ? t.accent : mine ? paleOf(t.accent) : "transparent",
-                               border: `${EDGE_W}px solid ${on ? t.accent : mine ? lightsOf(t.accent)[1] : today ? t.accent : "transparent"}`,
-                               boxShadow: on ? `0 3px 0 ${LIP(t.accent)}` : "none",
+                               /* a day with the person's lesson is told by its dot under the figure (28 November: no pale disc) */
+                               /* ONE CHOSEN DAY, ONE TODAY (28 November, the evening — the audit): the chosen day is the
+                                  chosen answer (SEL: the paper in a ring and a ledge of the lead, the figure in the lead), today
+                                  is ringed in the card's gold as it is on the home's week — the chosen day was a deep key here,
+                                  a white key on the ticker and SEL everywhere else */
+                               background: on ? SEL(t).face : "transparent",
+                               border: `${EDGE_W}px solid ${on ? SEL(t).ring : today ? FOIL : "transparent"}`,
+                               boxShadow: on ? `0 3px 0 ${SEL(t).lip}` : "none",
                                transition: "background 160ms, box-shadow 160ms",
                                fontFamily: ui, fontSize: 17, fontWeight: on || today ? 700 : available ? 600 : 400,
                                /* a day away is struck through, the way a diary crosses a day out */
@@ -18663,7 +18840,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                                /* a day gone is read, not hidden: the trace grey
                                   (it was the hairline, 1.2:1 — ghosts a coach
                                   counting back could not read) */
-                               color: on ? "#fff" : today ? t.accent : gone ? (t.trace || t.faint) : available ? t.ink : t.faint }}>{d}</span>
+                               color: on ? SEL(t).fg : today ? t.ink : gone ? (t.trace || t.faint) : available ? t.ink : t.faint }}>{d}</span>
                 {/* a coach's day with lessons carries the List view's
                     ticker mark, an ink dot; a day merely open the faint
                     one — both were the one hairline dot, so the grid could
@@ -18785,7 +18962,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
             )}
 
             {open.length > 0 && prefs.showFree && (<>
-              <div className="mt-6 mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Free")}</div>
+              <div className="mt-6"><RowHead>{tr("Free")}</RowHead></div>
               <TimeList times={open.map((x) => span(x, duration))} picked={pick ? span(pick, duration) : null}
                         onPick={(label) => { const time = open.find((x) => span(x, duration) === label); setPick(pick === time ? null : time); }} />
             </>)}
@@ -18835,7 +19012,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
         )}
         {role === "coach" && seriesList && seriesList.length > 0 && (
           <div className="mt-8">
-            <div className="mb-3" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Recurring")}</div>
+            <RowHead>{tr("Recurring")}</RowHead>
             {/* the app's list, a box per arrangement; a tap opens that
                 arrangement by its id — it handed the sheet a name, and the
                 sheet opened a blank Set up whose Save went nowhere */}
@@ -18925,12 +19102,12 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
         {list.length === 0 ? (
           <EmptyHero Icon={MessageCircle} tour="chat-empty">{tr("No conversations yet")}</EmptyHero>
         ) : (<>
-          {split && <div className="mb-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Yours")}</div>}
+          {split && <RowHead>{tr("Yours")}</RowHead>}
           <div className="nsc-plain" style={{ "--sep-in": "68px" }}>
             {mine.map((c, i) => <Thread key={c.id || c.name} c={c} tour={i === 0 ? "chat-row" : undefined} />)}
           </div>
           {kids.length > 0 && (<>
-            {split && <div className="mt-6 mb-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Children")}</div>}
+            {split && <div className="mt-6"><RowHead>{tr("Children")}</RowHead></div>}
             <div className="nsc-plain" style={{ "--sep-in": "68px" }}>
               {kids.map((c, i) => <Thread key={c.id || c.name} c={c} tour={!split && i === 0 ? "chat-row" : undefined} />)}
             </div>
@@ -19163,19 +19340,20 @@ function ThreadBubble({ m, mine, end, live }) {
           thread is the app's and not a copy of Apple's (the founder, on the
           iOS look: "our own personal twist on it") */}
       <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : "#FFFFFF", border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
-                                          /* theirs the card's white on its warm line and a soft shadow, on the ivory (28 November) */
-                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1px ${CARD_LINE}, 0 2px 0 ${EDGE(t)}`, marginBottom: 2 }}>
+                                          /* nothing of content stands on a ledge (28 November, the evening — the audit): mine the colour flat,
+                                             theirs the card's white on its warm line with the card's soft fall of light */
+                                          boxShadow: mine ? "none" : `0 0 0 1.5px ${CARD_LINE}, 0 1px 2px rgba(60,46,20,0.06), 0 8px 18px -12px rgba(60,46,20,0.22)`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
         {m.via && <span className="block mb-0.5" style={{ ...TYPE.caption, color: t.faint }}>{m.via}</span>}
-        <p style={{ fontFamily: ui, fontSize: 17, lineHeight: 1.35, letterSpacing: "-0.015em", color: mine ? "#fff" : "#000" }}>{body}</p>
+        <p style={{ fontFamily: ui, fontSize: 17, lineHeight: 1.35, letterSpacing: "-0.015em", color: mine ? "#fff" : t.ink }}>{body}</p>
         {/* a line that carries a clip opens it, and looks like one */}
         {m.lessonId && live && live.openLesson && <ClipCard lessonId={m.lessonId} live={live} mine={mine} />}
       </div>
       {/* the time under the last line of a run; Seen is always on the
           last line of mine, which always ends a run */}
-      {m.at && (end || m.seen) && <span className="block mt-1 px-1" data-tour={m.seen ? "msg-seen" : undefined} style={{ ...TYPE.caption, color: t.faint }}>{m.seen ? `${m.at} · ${tr("Seen")}` : m.at}</span>}
+      {m.at && (end || m.seen) && <span className="block mt-1 px-1" data-tour={m.seen ? "msg-seen" : undefined} style={{ ...TYPE.caption, ...FIG, color: t.faint }}>{m.seen ? `${m.at} · ${tr("Seen")}` : m.at}</span>}
     </div>
   );
 }
@@ -19259,21 +19437,24 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
           {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, border: `1px solid ${t.hair}`, borderBottomLeftRadius: 8 }}>
             {[0, 1, 2].map((i) => (<span key={i} className="rounded-full" style={{ width: 6, height: 6, background: t.faint, animation: `bl 1.2s ${i * 0.16}s infinite` }} />))}</div></div>)}
         </div>
-        <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.surface, borderTop: `1px solid ${t.hair}` }}>
+        {/* the dock is the page's own paper (28 November, the evening): a white strip on the ivory read as a second surface under the thread */}
+        <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.page, borderTop: `1px solid ${t.hair}` }}>
           <div className="flex items-end gap-2">
             {/* a clip to the coach: the camera itself, then Send — the
                 asynchronous loop every video-coaching product is built on */}
             {live && live.sendClip && (
               <button data-tour="thread-clip" onClick={() => { haptic(8); live.sendClip(); }} aria-label={tr("Send a clip")}
                       className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: "transparent" }}>
-                <Camera size={24} color={t.faint} strokeWidth={1.8} />
+                <Camera size={24} color={t.sub} strokeWidth={2.2} />
               </button>
             )}
-            <div className="flex-1 min-w-0 rounded-3xl px-4 py-2 flex items-center gap-2" style={{ background: "#FFFFFF", border: "1px solid #D3CEC4" }}>
+            {/* the composer is a field like every other, recessed into the dock (28 November, the evening) */}
+            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 py-2 flex items-center gap-2" style={FIELD_FACE}>
               <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 17, color: t.ink, background: "transparent" }} />
               {/* the field gives way, never the mic or Send: an input's own
                   width at 17px pushed the mic over Send on a narrow phone */}
-              <MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={28} />
+              {/* the microphone the send disc's size (28 November, the evening): at 28 with a 13px glyph it read as a speck beside the 36 Send */}
+              <span className="flex shrink-0" style={{ margin: "-6px -10px -6px 0" }}><MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={36} /></span>
             </div>
             <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 36, height: 36, marginBottom: 2, background: draft.trim() && !sending ? t.accent : "#D3CEC4", transition: "background 160ms" }} aria-label={tr("Send")}><Send size={17} color={t.onAccent} /></button>
           </div>
@@ -20577,13 +20758,15 @@ function InviteBody({ code, say }) {
     say(ok ? tr("Code copied") : tr("Couldn't copy"));
   };
   return (
-    <div className="flex flex-col items-center">
+    /* left-aligned like every sheet; the code in the serif, tabular, the card's gold rule under it (grammar round, 34) */
+    <div className="flex flex-col items-start">
       <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Invite a player")}</h2>
-      <p className="mb-6 text-center" style={{ fontFamily: ui, fontSize: 13.5, color: t.sub }}>{tr("They enter the code or scan this.")}</p>
+      <p className="mb-6" style={{ ...TYPE.small, color: t.sub }}>{tr("They enter the code or scan this.")}</p>
       <div className="rounded-3xl p-4 mb-5" style={{ border: `1px solid ${t.hair}`, background: "#fff" }}>
         {url ? <QrImage url={url} size={148} /> : <QrSvg size={148} />}
       </div>
-      <div className="mb-6" style={{ fontFamily: display, fontSize: 36, letterSpacing: "0.16em", paddingLeft: "0.16em", color: t.ink }}>{code || "——————"}</div>
+      <div data-invite-code="" style={{ fontFamily: serif, fontWeight: 700, fontSize: 36, lineHeight: 1.1, letterSpacing: "0.12em", fontVariantNumeric: "tabular-nums lining-nums", color: t.ink }}>{code || "——————"}</div>
+      <span aria-hidden="true" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, marginBottom: 24 }} />
       <Button onClick={share} disabled={!code}><span className="flex items-center justify-center gap-2"><Share2 size={17} /> {tr("Share invite")}</span></Button>
       <button onClick={copy} disabled={!code} className="mt-3 w-full active:opacity-50 disabled:opacity-30"
               style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, fontWeight: 600, color: t.sub }}>{tr("Copy code")}</button>
@@ -20762,7 +20945,7 @@ function SearchScreen({ role, cfg, library, tips, pop, go, push, lessons: given,
             <input autoFocus={!q} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search")} className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
             {q
               ? <button onClick={() => { haptic(6); setQ(""); }} aria-label={tr("Clear")} className="shrink-0 flex items-center justify-center" style={{ width: 30, height: 30 }}><X size={16} color={t.trace || t.faint} /></button>
-              : <MicBtn onText={(txt) => setQ(txt)} size={30} />}
+              : <MicBtn onText={(txt) => setQ(txt)} size={32} />}
           </div>
           <TextBtn onClick={pop}>{tr("Cancel")}</TextBtn>
         </div>
@@ -21883,8 +22066,11 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
             </div>
           )}
           {audience.length > 0 && <p data-tour="import-audience" style={{ ...TYPE.small, color: t.sub, marginBottom: SPACE.block }}>{`${andList(audience)} ${tr("will see these lessons")}`}</p>}
-          <RowHead>{nOf(ticked.length, "lesson", "lessons")}</RowHead>
-          {rows.length > 0 && <div style={{ marginBottom: SPACE.tight }}><Segmented tour="import-view" options={[tr("List"), tr("Feed")]} value={mine.listView === "feed" ? tr("Feed") : tr("List")} onChange={(o) => lib.setListView(o === tr("Feed") ? "feed" : "list")} /></div>}
+          {/* the count line carries the List · Feed toggle: two switches of words stacked were one too many (grammar round, 10) */}
+          <div className="flex items-center justify-between gap-3" style={{ marginBottom: SPACE.tight }}>
+            <div className="min-w-0 -mb-2"><RowHead>{nOf(ticked.length, "lesson", "lessons")}</RowHead></div>
+            {rows.length > 0 && <ViewToggle tour="import-view" value={mine.listView === "feed" ? tr("Feed") : tr("List")} onChange={(o) => lib.setListView(o === tr("Feed") ? "feed" : "list")} />}
+          </div>
           {showFilter && <div style={{ marginBottom: SPACE.tight }}><Segmented tour="import-filter" options={[tr("All"), `${tr("To check")} ${toCheck.length}`]} value={mine.filter === "check" ? `${tr("To check")} ${toCheck.length}` : tr("All")} onChange={(o) => lib.setFilter(o === tr("All") ? "all" : "check")} /></div>}
           {shown.length > 0 && (
             <div className="nsc-list">
@@ -22072,7 +22258,7 @@ function LessonEditBody({ lesson, cfg, onSave, onAddFiles, say, close }) {
         <input value={focus} onChange={(e) => { setFocus(e.target.value); setErr(""); }} aria-label={tr("Focus")}
                className="flex-1 min-w-0 outline-none" placeholder={tr("Or type it")}
                style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-        <MicBtn onText={(txt) => { setFocus(txt); setErr(""); }} size={26} />
+        <MicBtn onText={(txt) => { setFocus(txt); setErr(""); }} size={32} />
       </div>
 
       <div className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("The day it happened")}</div>
@@ -23323,6 +23509,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const mineOnly = (list) => (list || []).filter((l) => !account || l.playerId === account.id || (l.attendeeIds || []).includes(account.id));
   /* the coach's archive is everything they gave; anyone else's is their own */
   const archive = data ? (role === "coach" ? taught(data.lessons) : mineOnly(data.lessons)).map((l) => ({ ...l, who: l.who || "—" })) : freshAccount ? [] : buildArchive(cfg, live);
+  const homeRecent = (() => {
+    const logged = archive.filter((l) => !l.practice && !isSentClip(l));
+    return logged.slice(0, logged.length >= 4 ? 4 : logged.length >= 2 ? 2 : logged.length);
+  })();
   const base = inApp ? cfg.theme : NEUTRAL_PAPER;
   const tinted = inApp && swatch.accent ? { ...base, accent: swatch.accent, onAccent: swatch.onAccent } : base;
   /* Depth is computed AFTER darkify, so the dark palette gets a
@@ -23582,6 +23772,21 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     ? Object.fromEntries(Object.entries(data.bookings || {}).map(([k, rows]) => [k, rows.filter((b) => !b.status || b.status === "confirmed"
         || (b.status === "requested" && b.playerId && (!b.coachId || !account || b.coachId === account.id)))]).filter(([, rows]) => rows.length))
     : null;
+  /* THE HOME'S WEEK AND ITS LAST LESSONS (28 November, the evening): the seven
+     days from today with the lessons confirmed on each, read off the coach's
+     own diary, and the last lessons logged — a practice and a sent clip are
+     the player's, not the coach's log */
+  const homeWeek = (() => {
+    if (role !== "coach") return null;
+    const src = coachDiaryBooked || mySeedBooked || {};
+    const y = yearOf(todayMD.m, calendar);
+    return Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(y, todayMD.m - 1, todayMD.d + i);
+      const k = key(dt.getMonth() + 1, dt.getDate());
+      const n = (src[k] || []).filter((b) => !b.taken && (!b.status || b.status === "confirmed")).length;
+      return { k, n, wk: DAY_ABBR[dt.getDay()], d: dt.getDate(), long: fmtWeekDay(dt), at: { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() } };
+    });
+  })();
   /* THE OPEN TIMES OF A DAY, FOR A LESSON MOVED THERE — a player's side
      of dayOpenTimes: the coach's hours as the person reads them (a
      child's coach's for a parent moving a child's lesson), the days
@@ -23980,7 +24185,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   };
   /* what a screen kept is one account's: another signing in on the same
      phone starts every screen at the top */
-  useEffect(() => { SCREEN_MEMORY.clear(); }, [account ? account.id : null]);
+  useEffect(() => { SCREEN_MEMORY.clear(); SCREEN_SEEN.clear(); }, [account ? account.id : null]);
   /* WHEN THE DAY'S DRILL REMINDER ARRIVES. preferences.reminder_time, on
      the hour by Ireland's clock; null is eight in the morning. The
      database sends it (remind_due_drills() on pg_cron, every hour), so
@@ -25629,8 +25834,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                   requests={openRequests}
                   asks={data ? liveAsks : freshAccount ? [] : askedFor}
                   events={data ? liveEvents : freshAccount ? [] : (EVENTS[coachSport] || [])}
-                  drifting={atRisk(roster, mySeriesLive, live, bookedAhead).length}
                   upcoming={upcomingForCoach} unread={unread}
+                  week={homeWeek} onOpenDay={(i) => { const d = homeWeek[i]; if (!d) return; landOnDay(d.at, null); go("calendar"); }}
+                  recent={homeRecent} onOpenLesson={(l) => push(`clesson:${l.id}:${l.who}`)}
+                  posterFor={(l) => { const m = data && liveMedia ? liveMedia[l.id] : null; return m && m.length ? m[0] : null; }}
+                  needFor={(l) => (data && liveMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0 ? () => needMedia(l) : null)}
                   toWriteUp={openUnlogged}
                   onWriteUp={() => push("unlogged")}
                   toReview={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []}
@@ -25857,7 +26065,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             </div>
           ) : (
             /* the feed runs under the status bar too: its own controls sit below it */
-            <div className="shrink-0" style={{ height: feedUp ? 0 : "env(safe-area-inset-top, 0px)" }} />
+            <div className="shrink-0" data-top-air={TAB_AIR || undefined} style={{ height: feedUp ? 0 : `calc(env(safe-area-inset-top, 0px) + ${TAB_AIR}px)`, background: theme.page }} />
           )}
           <div className={`flex-1 overflow-hidden relative${reduceMotion ? " calm" : ""}`}>
             {familyGuide && inApp
@@ -25955,7 +26163,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             {sheet === "catchUp" ? (catchUp ? <CatchUpBody items={catchUp} faceFor={notifFaceFor} onOpen={openNotification} onDone={closeCatchUp} /> : null)
             : sheet === "pickWho" ? <PickPerson roster={roster}
                                             title={pickFor === "tip" ? tr("Set a tip") : pickFor === "progress" ? tr("Progress") : tr("Set drills")}
-                                            sub={tr("For")}
                                             onPick={(r) => {
                                               setSheet(null);
                                               setTimeout(() => {

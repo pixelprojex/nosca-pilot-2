@@ -406,7 +406,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       /* a sport tile is its sport's colour: the add tile for tennis wears tennis' own pale (the court's #D7EDEC since 23 November; it was the colour at 12% over white, and the wash was the
          sport's until 21 November, now Apple's neutral grey), on a ring and lip of it, one plus on it */
       const tennisTile = page.locator('[aria-label="Add Tennis"]');
-      check("(f) the add tile is its sport's colour and carries one plus, not two", (await tennisTile.evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgb(215, 237, 236)" && (await tennisTile.locator("svg").count()) === 1 && (await tennisTile.innerText()).trim() === "Tennis", await tennisTile.evaluate((el) => getComputedStyle(el).backgroundColor));
+      check("(f) the add tile is its sport's colour and carries one plus, not two", (await tennisTile.evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgb(255, 255, 255)"   /* a paper key with tennis' own dot since 28 November */ && (await tennisTile.locator("svg").count()) === 1 && (await tennisTile.innerText()).trim() === "Tennis", await tennisTile.evaluate((el) => getComputedStyle(el).backgroundColor));
       await tennisTile.first().click(); await page.waitForTimeout(1200);
       check("(f) adding a second sport writes preferences.extra_sports and leaves profiles.sport alone",
             JSON.stringify((db.prefs[IDS.coach] || {}).extra_sports || []) === '["tennis"]' && db.profiles[IDS.coach].sport === "golf",

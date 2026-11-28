@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, Eye } from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, Eye } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
@@ -7,7 +7,7 @@ import { isNative, publicOrigin } from "../lib/native";
 import {
   ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
-  CodeBoxes, DobBox, AboutCard, sportPhoto,
+  CodeBoxes, DobBox, sportPhoto,
 } from "../Nosca";
 
 /* SIGN UP AND SIGN IN
@@ -202,16 +202,16 @@ function useAnswer(onPick) {
 
 /* ---------- landing ---------- */
 /* THE FRONT DOOR IS THE SPORT AND THE CARD (28 November, the visual
-   render). The founder: "the epitome of luxury, the epitome of class";
-   the art direction: photography leads, and the business card is the
-   brand. So the door is the sports' own photographs, one after another
-   (a slow crossfade and a slow drift, four sports, transform and opacity
-   only, the first still under Reduce Motion), falling into the card's
-   deep green, and on it the card's back: the mark in the gold foil, the
-   name, the gold rule. Then the two keys on the paper, and About Nosca as
-   the third clear choice — the business card's olive front, its gold
-   pinstripes, the mark — where it was a grey line under the keys (the
-   founder: "I would love people to see it"). */
+   render). The sports' own photographs, one after another (a slow
+   crossfade and a slow drift, four sports, transform and opacity only, the
+   first still under Reduce Motion), falling into the card's deep green,
+   and on it the card's back: the mark in the gold foil, the name, the gold
+   rule. The founder, that afternoon: "I do like it on the sign up page …
+   but simplify that page please". So under the picture there are three
+   calm choices and nothing else: Create account, the one deep key; Sign
+   in, the paper key; About Nosca, a line in the ink with its arrow, a
+   choice of its own that competes with neither (it was the olive card with
+   its pinstripes, a second thing to look at). */
 const LAND_PHOTOS = ["golf", "tennis", "rowing", "equestrian"];
 const LAND_CYCLE = 24;   // seconds for the four
 function Landing({ invite, onCreate, onSignIn }) {
@@ -223,7 +223,7 @@ function Landing({ invite, onCreate, onSignIn }) {
       <div className="flex flex-col" style={{ height: "100dvh", background: NEUTRAL.page }}>
         <div data-land-photo="" className="relative flex-1 overflow-hidden flex flex-col items-center justify-end" style={{ background: "#123C30", minHeight: 260 }}>
           {LAND_PHOTOS.map((s, i) => (
-            <img key={s} src={sportPhoto(s, "hero")} alt="" aria-hidden="true" decoding="async" draggable={false} className="absolute inset-0 w-full h-full"
+            <img key={s} src={sportPhoto(s)} alt="" aria-hidden="true" decoding="async" draggable={false} className="absolute inset-0 w-full h-full"
                  style={{ objectFit: "cover", opacity: i === 0 ? 1 : 0,
                           animation: `landCycle ${LAND_CYCLE}s linear ${-(1.2 + ((n - i) % n) * slot)}s infinite` }} />
           ))}
@@ -251,11 +251,12 @@ function Landing({ invite, onCreate, onSignIn }) {
           <div className="mb-2.5">
             <Button tone="ink" onClick={onCreate}>{tr("Create account")}</Button>
           </div>
-          <div className="mb-3.5">
-            <Button tone="quiet" onClick={onSignIn}>{tr("Sign in")}</Button>
-          </div>
-          {/* the company's website, the third clear choice before an account exists */}
-          <AboutCard tour="auth-about" style={{ padding: "16px 18px 16px 20px" }} />
+          <Button tone="quiet" onClick={onSignIn}>{tr("Sign in")}</Button>
+          {/* the company's website, the third choice: a line in the ink with its arrow, 48 to a finger */}
+          <button data-tour="auth-about" onClick={() => { haptic(6); openAbout(); }} className="w-full inline-flex items-center justify-center gap-1.5 active:opacity-50"
+                  style={{ minHeight: 48, marginTop: 2, fontFamily: ui, fontSize: 15, fontWeight: 600, color: NEUTRAL.ink }}>
+            {tr("About Nosca")}<ArrowUpRight size={16} color={NEUTRAL.sub} strokeWidth={2} />
+          </button>
         </div>
       </div>
     </ThemeCtx.Provider>
