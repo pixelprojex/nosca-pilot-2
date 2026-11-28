@@ -509,13 +509,13 @@ export const LINE_STRONG = "#8B867B";
    as a form; pastel cards on ledges read cheap. */
 export const PAPER = "#FFFFFF", WASH = "#F1EEE8", HAIRLINE = "#E7E0D2";  // white, as the founder has asked many times (28 Nov evening): the ivory read cream
 export const CARD_LINE = "#E6DFD1", ROW_RULE = "#EEE8DC";
-export const CARD_SHADOW = "0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)";
+export const CARD_SHADOW = "0 4px 0 1.5px #DED6C7";  // Duolingo's card again (28 Nov, 20:35): a crisp ledge, never a blurred shadow
 /* A FIELD IS RECESSED, NEVER RAISED (28 November, the evening — the audit):
    the paper a step warmer than white, the card's line round it and a faint
    shadow inside its top edge, as a field pressed into the page is; it stood on
    a ledge like a key, a beige slab that read as something to press */
 export const FIELD_FACE = { background: "#FBF8F2", boxShadow: `inset 0 0 0 1.5px ${"#E6DFD1"}, inset 0 1px 3px rgba(60,46,20,0.07)` };
-export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${"#E6DFD1"}, ${"0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)"}` };
+export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${"#E6DFD1"}, 0 4px 0 1.5px ${"#DED6C7"}` };
 /* THE CLUB COLOURS (22 November, the colour study). The founder, three
    times in a day: of ten bright hues, "way too colourful. Not cohesive
    or classy"; of everything in the sport's one green, "I do want
@@ -792,7 +792,7 @@ const darkPage = (t) => { const [r, g, b] = rgbOf(t.page || "#FEFEFE"); return (
 /* under a strong face (the accent, the ink, red): the face a third deeper */
 export const LIP = (c) => MIX(c, "#000000", 0.3);
 /* under a soft face (the wash): the wash with a fifth of the sport's mark */
-export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#E2DACB");
+export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#DAD1C1");
 /* THE TINT: a saturated fill of the sport's own colour for every key that
    is not the one action (the founder, 18 November: "the saturated colors
    for the buttons … a lot of the buttons on the Nosca app are like white
@@ -830,9 +830,9 @@ export const TINT = (t) => (darkPage(t) ? MIX(t.surface, t.accent, 0.12) : "#FFF
    with no fill, whose outline is the only thing that says where it is.
    It was the sport's edge for three days — a white key with a green rule
    round it, the very thing the founder asked to have filled. */
-export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : "#DED5C4");
+export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : "#D2C8B5");
 /* the stone key's fine ring, Lares's inset line of its ledge at 60% */
-export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#E2DACB");
+export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#DCD3C3");
 /* CHOSEN (21 November): Duolingo's chosen answer — the sport's colour faint
    on the face, its ring and its ledge, the word in the sport's colour —
    where a chosen key was the ink, black among white keys */
@@ -3142,8 +3142,8 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
     const rule = { borderBottom: `1.5px solid ${ROW_RULE}` };
     return {
       free: rule,
-      booked: { ...rule, boxShadow: `inset 3px 0 0 ${t.accent}` },
-      ask: { ...rule, boxShadow: `inset 3px 0 0 ${hueOf(t, HUE.blue)}` },
+      booked: { ...rule },
+      ask: { ...rule },
       lit: rule,
     };
   }, [t]);
@@ -10810,7 +10810,7 @@ const DECLINE_KEY = (t) => ({ ...redKey(t), height: 40, padding: "0 14px", borde
 function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
   const t = useT();
   return (
-    <span data-ask-keys="" className="shrink-0 flex items-center gap-2" style={{ minHeight: 44 }}>
+    <span data-ask-keys="" className="shrink-0 flex items-center gap-2" style={{ minHeight: 48, paddingBottom: 4 }}>
       {onAccept && <button data-tour={acceptTour} onClick={onAccept} className="shrink-0 n-key" style={ACCEPT_KEY(t)}>{tr("Accept")}</button>}
       {onDecline && <button data-tour={declineTour} onClick={onDecline} className="shrink-0 n-key" style={DECLINE_KEY(t)}>{tr("Decline")}</button>}
     </span>
