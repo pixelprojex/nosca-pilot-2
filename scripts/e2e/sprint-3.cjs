@@ -111,11 +111,12 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const group = rows.filter({ hasText: "Saturday clinic" }).first();
       const groupSvg = (await group.count()) ? await group.locator("svg").count() : 0;
       const groupInitials = (await group.count()) ? /\bSc\b/.test(await group.innerText()) : true;
-      const edge = n ? await styleOf(rows, "borderColor") : "";
+      /* a ticked lesson is a brick tick box on a row of one white card (grammar round, 18) */
+      const edge = n ? await rows.first().evaluate((r) => getComputedStyle(r.querySelector("[data-tick-box]")).borderTopColor) : "";
       await shot(`a-calloff-which-${width}`);
       check(`(a${width}) Which lessons: three person rows, every one ticked, the long name whole (no sideways cut) on up to two lines`,
         n === 3 && pressed === 3 && names.length === 3 && names.every((x) => x.over <= 1) && names.some((x) => /Maximiliano Ó Súilleabháin/.test(x.t)), JSON.stringify(names));
-      check(`(a${width}) the clinic's row carries the group's glyph, never initials; a ticked row's edge is red`, groupSvg >= 1 && !groupInitials && edge === DANGER, `svg ${groupSvg} initials ${groupInitials} edge ${edge}`);
+      check(`(a${width}) the clinic's row carries the group's glyph, never initials; a ticked row's tick box is red`, groupSvg >= 1 && !groupInitials && edge === DANGER, `svg ${groupSvg} initials ${groupInitials} edge ${edge}`);
       await M.click(page, `Call off 3 lessons`, 800);
       const confirm = sheet(page).locator("button", { hasText: /^Call off 3 lessons$/ }).first();
       const r = (await confirm.count()) ? await styleOf(confirm, "borderRadius") : "none";
@@ -510,13 +511,14 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
         const q = (s) => document.querySelector(s); const b = (el) => el && el.getBoundingClientRect();
         /* All lessons is a row in a box of its own since 21 November — the box is what is spaced */
         const acts = b(q('[data-tour="player-actions"]')), sw = b(q('[data-tour="player-view"]')), list = b(q('[data-tour="player-lessons"]')), allEl = q('[data-tour="player-all-lessons"]'), allBox = allEl && allEl.closest(".nsc-list"), all = b(allBox);
+        /* All lessons is the list's last row since the grammar round (24): the list is the box, and it ends on the door */
         let next = allBox && allBox.nextElementSibling; while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling;
         const nx = b(next);
-        return acts && sw && list && all && nx ? { a: Math.round(sw.top - acts.bottom), b: Math.round(list.top - sw.bottom), c: Math.round(all.top - list.bottom), d: Math.round(nx.top - all.bottom) } : null;
+        return acts && sw && list && all && nx ? { a: Math.round(sw.top - acts.bottom), b: Math.round(list.top - sw.bottom), c: Math.round(allEl.getBoundingClientRect().top - list.top) > 0 && allBox === q('[data-tour="player-lessons"]') ? 0 : -1, d: Math.round(nx.top - all.bottom) } : null;
       });
       await shot("l-player-file");
-      check("(l) C17: the player file is on the scale — tiles to switch 30, switch to list 10, list to All lessons 14, All lessons to what follows 30",
-        !!gaps && gaps.a === 30 && gaps.b === 10 && gaps.c === 14 && gaps.d === 30, JSON.stringify(gaps));
+      check("(l) C17: the player file is on the scale — tiles to switch 30, switch to list 10, All lessons the list's last row, then 30",
+        !!gaps && gaps.a === 30 && gaps.b === 10 && gaps.c === 0 && gaps.d === 30, JSON.stringify(gaps));
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[aria-label="Players"], [aria-label="Roster"]', 900);
       await page.locator("button", { hasText: "Aoife Doyle" }).first().click(); await page.waitForTimeout(1000);
