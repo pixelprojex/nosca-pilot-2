@@ -7399,7 +7399,10 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
           way: it takes what is left of the row, never wider than 172 and
           never narrower than two short words. The row itself lets taps
           through to the picture; only the controls take them. */}
-      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: 12, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
+      {/* the row stands on the glass panel's own edges, 16 either side (it
+          was 16 and 12, so the pill ran 4px past the panel's right edge);
+          a phone of 350 and under keeps its 12, the room the switch needs */}
+      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: feedNarrow ? 12 : 16, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
         <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: 100, marginTop: 2, pointerEvents: "auto" }}>
           <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
@@ -7549,13 +7552,16 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
               premium object, where it was a lone monogram centred under a
               title set on the left. The title says what the screen is (the
               Settings row's own word) and the card names the coach once.
-              Information, not a key: it rests on its long shadow, no ledge */}
+              Information, not a key: it takes no press, and stands on the
+              Next card's solid ledge (it rested on a long blurred shadow) */}
           {(() => {
             const what = sport && SPORTS[sport] ? `${SPORTS[sport].label} ${tr("coach")}` : tr("Coach");
             return (
               <div data-coach-card="" className="relative w-full overflow-hidden flex items-center gap-4"
-                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block, borderRadius: 20, background: deepOf(t.accent),
-                            boxShadow: "0 20px 36px -18px rgba(20,26,16,0.5)", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block + LIP_H, borderRadius: 20, background: deepOf(t.accent),
+                            /* its own solid ledge, as the Next card stands on (28 November, the
+                               final hour): a long blurred shadow read as a glow behind the card */
+                            boxShadow: lipOf(LIP(deepOf(t.accent)), LIP_H), animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
                 <Pinstripes at="top" />
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={coachName || "?"} size={58} /></span>
                 <span className="relative flex-1 min-w-0">
@@ -8263,9 +8269,12 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
               </span>
             ))}
           </div>
-          {/* the website, at the foot of the family's home (28 November) */}
-          <AboutCard tour="family-about" />
-          <div style={{ height: 26 }} />
+          {/* the website, at the foot of the family's home (28 November): the
+              coach's home's own slim row, the words and an arrow out — the
+              olive card with its line was a second coloured card under the
+              lit child row, and the founder asked for the row to say About
+              Nosca and nothing else */}
+          <AboutRow tour="family-about" />
         </div>
       )}
     </Screen>
@@ -8284,7 +8293,10 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 function NextLessonCard({ b, todayIso, onOpen, tour }) {
   const t = useT();
   const deep = deepOf(t.accent), foil = foilOn(deep);
-  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)") : null;
+  /* crisp (28 November, the final hour): the card stands on its own solid
+     ledge and nothing else — the long blurred shadow under it read as a
+     glow behind the one card on a white page */
+  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS) : null;
   const Comp = onOpen ? "button" : "div";
   const day = b.date === todayIso ? tr("Today") : fmtIsoDay(b.date);
   return (
@@ -8292,7 +8304,7 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
           onClick={onOpen ? () => { haptic(7); soft(); onOpen(b); } : undefined}
           className="w-full flex items-center gap-3.5 text-left"
           style={{ position: "relative", overflow: "hidden", background: deep, borderRadius: 20, padding: "18px 16px 20px 18px",
-                   marginBottom: SPACE.block + (p ? LIP_H : 0), boxShadow: p ? p.rest : "0 20px 36px -18px rgba(20,26,16,0.5)",
+                   marginBottom: SPACE.block + LIP_H, boxShadow: p ? p.rest : lipOf(LIP(deep), LIP_H),
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
       <CardFoil strong />
       <span className="relative block flex-1 min-w-0" style={{ zIndex: 1 }}>
@@ -8336,8 +8348,14 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               Button's flat white key with the faint word, sunk onto where its
               ledge was — never the key faded, which read as broken */}
           <div className="flex gap-2" style={{ marginBottom: SPACE.block }}>
-            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key"
-                    style={{ "--key-lip": LIP(t.accent), minHeight: 52, borderRadius: R.surface, background: t.accent, ...TYPE.subhead, fontWeight: 600, color: t.onAccent, ...(canBook ? null : asleep) }}>
+            {/* ONE DEEP THING A SCREEN (28 November, the final hour): with the
+                Next card on the page, the card is the screen's one deep object
+                and Book a lesson the paper key beside Message coach, as the
+                coach's home carries its card and no deep key; with nothing
+                booked, Book a lesson is the one action in the sport's colour */}
+            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={next ? undefined : ""}
+                    style={{ ...(next ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
+                             minHeight: 52, borderRadius: R.surface, ...TYPE.subhead, fontWeight: 600, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
             </button>
             <button onClick={() => { haptic(8); onMessage && onMessage(kid); }} disabled={!kid.coachId} className="flex-1 n-key"
@@ -12236,8 +12254,10 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
               </button>
             </div>
           )}
-          {/* the website, at the foot of a player's lessons (28 November) */}
-          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutCard tour="lessons-about" /></div>
+          {/* the website, at the foot of a player's lessons (28 November): the
+              coach's home's slim row, About Nosca and nothing else, where an
+              olive card stood under the Next card as a second coloured block */}
+          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutRow tour="lessons-about" /></div>
         </>
       )}
     </Screen>
