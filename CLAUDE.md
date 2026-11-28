@@ -3636,38 +3636,71 @@ seeded data and no account.
   the lesson like any other file. The founder could not find annotation
   from the log once; it stays on the row.
 - **Compare is two clips of the same player side by side, and both
-  sides have it.** `ClipCompare` (route `compare:<lessonId>:<mediaId>`,
-  reached from **Compare** beside Mark it up under a video on the
-  lesson page — the coach's row carries both, the player's Compare
-  alone) is the one tool every video-coaching product carries (V1,
-  OnForm, CoachNow, Skillest) and the first thing a golf or tennis
-  coach reaches for after drawing. The picker first: this clip at the
-  top, then every other clip of that person's lessons as rows, newest
-  first, `Clip 1 · Clip 2` where a lesson has several (the person's
-  lessons come in as `compareLessons`, `sameSubject()` keeps the same
-  player's or the same group's, `compareable()` decides whether the
-  button is there at all — another clip on this lesson, or another
-  lesson with a clip where its files are known and anything attached
-  where they are not; a player with nothing to set a clip beside is
-  not offered it). Then the two stages on a dark `Screen fill`: two
-  portrait clips stand side by side, anything else stacks; one
-  transport for both (play, a frame either way, the scrub, ½×, the
-  time), A leading and B pulled back into step whenever it drifts more
-  than a few frames; each clip lined up on its own — the ‹ › on its
-  pill nudge only that clip a frame, a drag across its picture scrubs
-  only it — and from then on they run locked, the pair ending when
-  the first clip does; **Swap**, **Change** (the picker again) and the
-  coach's **Save**, which leaves the screen at once: the pair, lined
-  up as the coach left it, goes to `startCompareJob` on the off-screen
+  sides have it; each clip is in its own hands (28 November).**
+  `ClipCompare` (route `compare:<lessonId>:<mediaId>`, reached from
+  **Compare** beside Mark it up under a video on the lesson page — the
+  coach's row carries both, the player's Compare alone) is the one tool
+  every video-coaching product carries (V1, OnForm, CoachNow, Skillest)
+  and the first thing a golf or tennis coach reaches for after drawing.
+  The picker first: this clip at the top, then every other clip of that
+  person's lessons as rows, newest first, `Clip 1 · Clip 2` where a
+  lesson has several (the person's lessons come in as `compareLessons`,
+  `sameSubject()` keeps the same player's or the same group's,
+  `compareable()` decides whether the button is there at all — another
+  clip on this lesson, or another lesson with a clip where its files are
+  known and anything attached where they are not; a player with nothing
+  to set a clip beside is not offered it). Then the two stages on a dark
+  `Screen fill`: two portrait clips stand side by side, anything else
+  stacks. The founder, 28 November: "you should be able to pause and
+  change the timestamp of both separately. And also you should be able
+  to change 'this clip'. Just find a better more accessible system for
+  the comparison." So **each clip carries its own controls in its own
+  pane** (`data-compare-pane`, a labelled group; the picture at the
+  clip's own shape, the group centred on the dark): over the picture its
+  name as a white key with a chevron (`compare-a-change`,
+  `compare-b-change`) that opens the picker **for that side** — the
+  first clip too; the other clip is the picker's top row, marked Stays
+  (This clip the first time), the one up now ticked, Back from it the
+  pair as it was, and the clip that stays comes back on the moment it
+  was left at — and under the picture a frame back (`compare-a-back`),
+  **play or pause for that clip alone** (`compare-a-play`, the white
+  disc), a frame on (`compare-a-fwd`), **its own scrub**
+  (`compare-a-scrub`) and **its own time** to the tenth
+  (`data-compare-time`, "0:01.2"); side by side the scrub is a row over
+  the three keys, stacked the keys and the scrub share one row. Every
+  one is 44 to a finger, named for its clip ("Play · First clip",
+  "Scrub · Second clip"), white or white-glyphed on the dark as the
+  feed's View lesson is, and nothing is behind a gesture alone — the
+  drag across a paused picture still moves that clip a frame at a time,
+  as an extra. **The pair's own controls are on the paper under the
+  stage:** **Play both** (`compare-both`, the screen's one deep key,
+  Pause both while both run) starts the two together **from where each
+  stands** — that is the lining-up: put each clip on its moment, play
+  both, and the gap between them is held, A leading and B pulled back
+  into step whenever it drifts more than a few frames, the pair ending
+  when the first clip does (Play both then starts again from the first
+  moment both clips have, the gap kept); a clip's own Pause while both
+  run stops that clip alone, and moving one clip stops the pair so the
+  other does not run away; **½×** (`compare-slow`) is both clips';
+  **Swap** (`compare-swap`) changes their sides, each keeping its
+  moment; and the coach's **Save** (`compare-save`, the quiet key under
+  them), which leaves the screen at once: the pair, lined up as the
+  coach left it (`lined()`: the gap between the two wound back to the
+  first moment both have), goes to `startCompareJob` on the off-screen
   host (`queueCompare` in Nosca, the same making → uploading → Retry
-  shape as a take), which plays it through once drawing both halves to
-  a recorded canvas and puts the file on the lesson as a new clip
+  shape as a take), which plays it through once drawing both halves to a
+  recorded canvas and puts the file on the lesson as a new clip
   (`addLessonMedia`; the originals stay; the trigger tells the player
   "New clip on <focus>"), so the player sees the comparison in their
-  feed. It played through on the stage under a Saving pill for a
-  round; the founder asked for every render and upload to happen
-  behind the coach's back. Sound is off throughout: two clips talking
-  at once is noise, and a comparison is looked at. Save is the
+  feed. A player's and a parent's Compare is the same screen with no
+  Save. On a phone too short for two panes' controls (two landscape
+  clips at 320 by 568) the stage scrolls rather than a pane give up a
+  control. It was one transport for both with a shared scrub, the
+  lining-up behind a pill's ‹ › and a drag nobody could see, and Change
+  for the second clip only. It played through on the stage under a
+  Saving pill for a round; the founder asked for every render and upload
+  to happen behind the coach's back. Sound is off throughout: two clips
+  talking at once is noise, and a comparison is looked at. Save is the
   coach's because only the lesson's coach may add to it, the same
   asymmetry as Mark it up. The title names the other person — the
   coach's player, a parent's child — never the person themselves. A
@@ -3675,9 +3708,11 @@ seeded data and no account.
   for a time past its end makes the browser find the real one
   (`onMeta`). The harness's `VideoCompare` sheet is the design sketch
   this replaced and is reached only from the harness.
-  `scripts/e2e/compare.cjs` walks the coach, the player, a parent on a
-  child's lesson, and a player with nothing to compare; the mock serves
-  a `compare-<n>.webm` take as a real clip like a markup take.
+  `scripts/e2e/compare.cjs` walks the coach — each clip paused and moved
+  alone, Play both with the gap kept, either side changed, Save — the
+  player, a parent on a child's lesson, and a player with nothing to
+  compare; the mock serves a `compare-<n>.webm` take as a real clip like
+  a markup take.
 - **Study is one clip on the dark stage with the whole transport, for
   both sides.** `ClipStudy` (route `study:<lessonId>:<mediaId>`, `bare`
   like Compare's, reached from **Study** beside Mark it up and Compare

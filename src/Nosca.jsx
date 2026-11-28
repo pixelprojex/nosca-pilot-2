@@ -14280,7 +14280,8 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
         {/* the picture at the clip's own shape, giving way in height on a short screen */}
         <div className="relative" data-compare-picture={s}
              onPointerDown={dragDown(s)} onPointerMove={dragMove} onPointerUp={dragUp} onPointerCancel={dragUp}
-             style={{ touchAction: "none", width: "100%", aspectRatio: String(ratio[s] || (sideBySide ? 9 / 16 : 16 / 9)), flex: "0 1 auto", minHeight: 96 }}>
+             /* pan-y: a thumb going up or down scrolls the stage on a short phone, one going across moves the clip */
+             style={{ touchAction: "pan-y", width: "100%", aspectRatio: String(ratio[s] || (sideBySide ? 9 / 16 : 16 / 9)), flex: "0 1 auto", minHeight: 96 }}>
           <video ref={ref} key={x.item.url} src={x.item.url} crossOrigin="anonymous" playsInline muted preload="auto" data-compare-video={s}
                  onLoadedMetadata={onMeta(s)} onError={() => setBroken((k) => ({ ...k, [s]: true }))}
                  onPlay={() => setOn((o) => ({ ...o, [s]: true }))} onPause={() => setOn((o) => ({ ...o, [s]: false }))}
