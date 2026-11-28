@@ -84,6 +84,128 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **The visual render: the members' club (28 November, the afternoon).**
+  The founder, having seen the morning's render live: "I hardly see any
+  changes though. I need a massive elevation … They are quite a low
+  standard … the epitome of luxury, the epitome of class, the epitome of
+  professionalism … I need a full visual render throughout." The art
+  direction: the business card is the brand (the olive front with gold
+  pinstripe wedges in two opposing corners, the deep green with its band,
+  the white back with the woven mark, NOSCA and a gold rule); luxury is
+  photography, deep heritage colour, gold used like foil, generous space,
+  editorial type and physical motion; a change counts only if it is seen
+  at arm's length in one second. So:
+  - **The ground is ivory, a card of content is white, and depth is
+    light.** `PAPER` `#F6F2E9` is every sport's `page` and
+    `NEUTRAL_PAPER`'s (and index.html's
+    body and `theme-color`, the manifest's `theme_color`, `LOADER_PAPER`
+    and the gate's pages, which change together); `WASH` `#EEE9DD` and
+    `HAIRLINE` `#E7E0D2` lean the same warm way. A list (`.nsc-list`) is
+    ONE white card — a 1px warm line (`CARD_LINE`) and a soft, long shadow
+    (`CARD_SHADOW`), 20px corners — and its rows sit on it on hairlines
+    (`ROW_RULE`), the last with none, a row that is a button darkening a
+    shade under the finger; `.nsc-group` (Settings), `.nsc-day` (a diary
+    day, the register, the free times) and `Card` are the same card.
+    `cardOf(t, hue)` is the white card for every hue (it keeps `--hue`).
+    The pastel card per row on a coloured ledge (the Lares card, that
+    morning) read cheap; it is gone, and nothing of content stands on a
+    ledge. Rows come in one after another (`rowIn`, `backwards`).
+  - **Photography leads.** Each sport has two Pexels photographs in
+    `public/sport/` (`<sport>-hero.webp` 900 wide, `<sport>-card.webp`
+    720; `sportPhoto(sport, kind)`; credited in `public/sport/CREDITS.md`
+    and Settings › Licences; nobody faces the camera, nobody shown is a
+    Nosca person; they are the website's own, resized). The coach's home
+    and the parent's family open on the hero (`PhotoHero` through
+    `Screen`'s `hero` and `heroH`: the header stands over the picture in
+    white with the mark in the gold (`ON_PHOTO`) until it scrolls away,
+    then it is the solid bar; the picture drifts on a scroll-driven
+    animation where the browser has one) with the sport or Family in gold
+    small capitals, the date or the family's name at the screen's size in
+    white, and the gold rule; the next lesson is a card of its own over
+    the rest of the day (`data-next-card`, `today-next`: `NextPhoto` — the
+    sport's card picture under a gradient from the deep lead to the
+    picture — the pinstripes at their strength, the time in the serif at
+    38, Register the white key); a first-run empty tab (`EmptyHero`) is
+    the card photograph with the tab's glyph in a gold ring and the line
+    in the serif over it. A lesson with nothing filmed still never wears
+    a picture it did not take: the feed's `SportGround` is the card's
+    front (the deep ground, the pinstripes, the glyph in the foil).
+  - **The front door is the sports and the card.** The landing is the
+    sports' hero photographs crossfading slowly (four, `landCycle`, only
+    transform and opacity, the first still under Reduce Motion) into the
+    card's deep green, the mark in the gold foil over NOSCA in white and
+    the gold rule, then Create account, Sign in and **About Nosca** as the
+    third clear choice. Sign-up's titles stand on the gold rule too.
+  - **About Nosca is a card on every home** (`AboutCard`, `data-about-card`:
+    the coach's day `home-about`, a player's and a junior's lessons
+    `lessons-about` at the foot of the List, the family `family-about`,
+    the landing `auth-about`): the olive ground, the gold pinstripes in two
+    opposing corners (`Pinstripes`, `wedgePath`), the woven mark in gold,
+    About Nosca in gold small capitals over "From the Irish nascadh,
+    linking." in the serif, a quiet arrow; one tap is `openAbout()`. At
+    the foot, so it never crowds the day. The Settings row stays. The
+    founder: "nobody would ever even open it, and I would love people to
+    see it." `dead-ends.cjs` (the card opens /about/ as every role) and
+    `narrow.cjs` (h) hold it.
+  - **Keys: deep and finished, paper and quiet.** A function's key — the
+    plus sheet's eight, the round keys of the peek, the player file and
+    the log — is its deep heritage colour with a light word or glyph on a
+    short ledge a third deeper (`fillOf`, `roundOf`: the face the colour,
+    `onHue` on it, `LIP` under it; a round key's word under it in the deep
+    colour, `word`). A quiet key (an option, a second button, `TINT`) is
+    paper white on a warm ring (`KEY_RING` `#E2DACB`) and a warm ledge
+    (`TINT_LIP` `#DED5C4`). The chosen answer (`SEL`) is the sport's deep
+    lead with its white word (a chosen reason row's tick is `SEL(t).fg`);
+    a month day with the person's lesson is the lead's pale, so it never
+    reads as the chosen day. The one action stays the deep lead.
+  - **Type is editorial.** `TYPE.screen` is the serif at 40, and
+    `PageHead` stands the title over the card's gold rule (28 by 2,
+    `data-title-rule`, an ornament, never a line across); `TYPE.head` (a
+    section, a sheet's title) is 25; `TYPE.eyebrow` is tracked small
+    capitals (`font-variant-caps: all-small-caps`, 14 at 0.1em: the words
+    stay as written), warm grey on the paper and gold on a deep ground;
+    `TIME_LEAD`, `TYPE.figure` and `TYPE.figureSm` are the serif with
+    tabular figures.
+  - **Chrome.** The tab bar is ivory glass on a warm line with no wash of
+    the sport, and the tab that is on carries a short bar of the gold
+    (`data-tab-mark`) under its icon where it was a tinted capsule (the
+    capsule's element stays for the walkthrough's alignment); the sheet
+    has 28px corners and a grabber that reads; the switch (`Segmented`) is
+    a white thumb on the warm track, the chosen word in the ink.
+  - **Moments on the deep ground.** The Logged burst is the sport's deep
+    ground with the gold pinstripes in two opposing corners, Logged in
+    white, the medal's gold rim, the tally in the serif in the light foil
+    and Log next the paper key (`data-burst`); Settings' profile row is
+    the membership card (`data-member-card`: the deep ground, the
+    pinstripes, the face in a gold ring, what the person is in gold small
+    capitals, the name in the serif in white). Over a photograph the
+    words fade before they reach the header (`HeroYCtx`), and a faded key
+    takes no tap. In a thread the other side's bubble is the card's white
+    on its warm line.
+  - **The Diary's day is one white card of rows**: a free hour the time
+    in the serif and its plus, a lesson the face and the name with a fine
+    bar of the lead at its edge, a request a bar of the sky, the person's
+    next lesson a band of the deep lead; the Calendar view's free times
+    the same.
+  This supersedes, where they say otherwise: the Lares cards bullet below
+  (the filled pastel card, its ring and ledge, `cardOf`'s hues), the
+  design render's warm neutrals ("The page stays #FFFFFF") and the Diary
+  as chips; the club colours' function key in its cloth tone, the quiet
+  key in the lead's pale and the chosen answer in the cloth; the white
+  page of the 21 November bullets and "The paper is #FFFFFF"; the next
+  lesson as a band inside Today's list; the box on a foot of the 18
+  November bullet for a row of content; "The large title stands on air"
+  for the gold rule; the landing as the card's back on white; the tab
+  bar's capsule; and `EmptyHero`'s disc. Not changed: the splash, the
+  feed's clips, the walkthrough's shape, the behaviour of every control.
+  `keys.cjs`, `boxes.cjs`, `ease.cjs`, `lists.cjs`, `narrow.cjs`,
+  `person-row.cjs`, `dead-ends.cjs`, `calendar-day.cjs`, `edit-day.cjs`,
+  `sprint-3.cjs`, `diary-manage.cjs`, `families-requests.cjs`,
+  `new-group.cjs`, `recurring.cjs`, `coach-day.cjs` and `rating.cjs` read
+  it. `NEUTRAL` keeps the white page, because /install is the business
+  card's white back and reads it; sign-up, sign-in, arrival and the app
+  before a sport take `NEUTRAL_PAPER`, the same on the ivory.
+
 - **Lares cards: every list a card filled in its function's family (28
   November, the design render's second pass).** The orchestrator, of the
   first pass: the serif is right, "the rest is too subtle; the founder will

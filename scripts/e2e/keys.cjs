@@ -116,38 +116,47 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
        grey ring (#E4E0D7), a three-point grey ledge (#D9D4C9) — never the sport's colour, never the wash */
     /* FILLED KEYS (23 November): a function's tile is filled with its function's light colour — Register the lead's
        cloth tone, #A4C9AC — with no ring, the word in the hue's ink, on a three-point ledge of the same hue */
-    check("(a) Register on the plus is a filled tile: the lead's light colour on the face, no ring, a three-point ledge of the same hue, the word in its ink — never a white key", regTile && !!reg && reg.bg === "rgb(164, 201, 172)" && reg.border === "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && /rgb\(102, 145, 114\)/.test(reg.shadow) && reg.fg === "rgb(22, 49, 30)" && reg.w > reg.h, JSON.stringify(reg));
+    /* DEEPENED AND FINISHED (28 November, the visual render): a function's tile is its deep heritage colour — Register
+       the lead itself, #285937 — with no ring, the word white, on a short three-point ledge a third deeper */
+    check("(a) Register on the plus is a filled tile: the lead's deep colour on the face, no ring, a three-point ledge a third deeper, the word white — never a white key", regTile && !!reg && reg.bg === ACCENT && reg.border === "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && /rgb\(28, 62, 39\)/.test(reg.shadow) && reg.fg === "rgb(255, 255, 255)" && reg.w > reg.h, JSON.stringify(reg));
     /* Call off is filled like its neighbours, in the brick's light colour with the brick's ink — #E0B1AA since the
        cloth of the reds and the blues was capped (24 November; #DAA198 before, a salmon) */
-    check("(a) …Call off filled with the brick's light colour, its word in the brick's ink, on the same ledge", !!off && off.bg === "rgb(224, 177, 170)" && off.fg === "rgb(85, 28, 23)" && lipOf(off.shadow) === 3, JSON.stringify(off));
+    check("(a) …Call off filled with the brick itself, its word white, on the same ledge", !!off && off.bg === "rgb(154, 50, 42)" && off.fg === "rgb(255, 255, 255)" && lipOf(off.shadow) === 3 && /rgb\(108, 35, 29\)/.test(off.shadow), JSON.stringify(off));
     check("(a) …and Log a lesson the accent across the top, the glyph beside the word", !!logBlock && logBlock.bg === ACCENT && lipOf(logBlock.shadow) === 3 && logBlock.h >= 60 && logBlock.h < 70, JSON.stringify(logBlock));
     await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
 
     /* (c) content stands on a foot: a row of a list on three points of the wash made deeper, and one that is a
        button sinks onto it under the finger — Lares's tiles, so a list is the same family as its keys */
-    const row = await page.evaluate(() => { const b = [...document.querySelectorAll(".nsc-list > *")].find((x) => /Cian Murphy/.test(x.innerText)); return b ? getComputedStyle(b).boxShadow : null; });
-    /* 28 November, the Lares card: a row of the day stands on a four-point ledge a step deeper in its own family
-       (golf's fairway pale's ledge toward its cloth, #ABCDB3) — never the deep colour itself */
-    check("(c) a row of the day stands on a four-point ledge of its own family's pale, not the sport's deep colour", lipOf(row) === 4 && /rgb\(171, 205, 179\)/.test(String(row)) && !/40, 89, 55/.test(String(row)), String(row));
+    const row = await page.evaluate(() => { const b = [...document.querySelectorAll(".nsc-list > *")].find((x) => /Cian Murphy/.test(x.innerText)); if (!b) return null; const l = b.parentElement, cb = getComputedStyle(b), cl = getComputedStyle(l);
+      return { row: cb.boxShadow, rowBg: cb.backgroundColor, card: cl.boxShadow, cardBg: cl.backgroundColor, radius: cl.borderTopLeftRadius }; });
+    /* 28 November, the visual render: a list is ONE white card on a fine warm line (#E6DFD1) and a soft, long shadow,
+       its rows on it with no ledge of their own — the pastel card per row on a ledge read cheap */
+    check("(c) a row of the day sits on its list's one white card, with no ledge of its own: the card on a fine warm line and a soft, long shadow, 20px corners", !!row && row.row === "none" && row.rowBg === "rgba(0, 0, 0, 0)" && row.cardBg === "rgb(255, 255, 255)"
+      && /rgb\(230, 223, 209\) 0px 0px 0px 1px/.test(row.card) && /0px 16px 34px -18px/.test(row.card) && row.radius === "20px", JSON.stringify(row));
     const arch = page.locator('[data-tour="today-archive"]').first();
     let sink = null;
     if (await arch.count()) {
       await arch.scrollIntoViewIfNeeded(); const bb = await arch.boundingBox();
       await page.mouse.move(bb.x + 30, bb.y + bb.height / 2); await page.mouse.down(); await page.waitForTimeout(60);
-      sink = await page.evaluate(() => { const el = document.querySelector('[data-tour="today-archive"]'); const cs = getComputedStyle(el); return { transform: cs.transform, shadow: cs.boxShadow }; });
+      sink = await page.evaluate(() => { const el = document.querySelector('[data-tour="today-archive"]'); const cs = getComputedStyle(el); return { transform: cs.transform, shadow: cs.boxShadow, bg: cs.backgroundColor }; });
       await page.mouse.move(5, 5); await page.mouse.up(); await page.waitForTimeout(400);
     }
     /* since 21 November a row sinks the whole of its ledge, as Duolingo's card does — it took half of it before */
-    check("(c) …and a row that is one button sinks onto it under the finger", !!sink && ty(sink.transform) === 3 && lipOf(sink.shadow) === 1, JSON.stringify(sink));
+    /* a row of a card darkens a shade under the finger, as a row of a card does; it no longer moves */
+    check("(c) …and a row that is one button darkens a shade under the finger", !!sink && sink.bg === "rgba(70, 54, 22, 0.055)" && ty(sink.transform) === 0, JSON.stringify(sink));
     /* (c0) THE NEXT LESSON IS THE ONE COLOURED CARD (22 November, art direction): the one action's own colour — read
        off the plus's Log a lesson, never a constant of the palette — its words 4.5:1 and over on it, 16px corners,
        a box of the day's list on a four-point ledge of its colour made deeper; exactly one on the screen, and the
        whole card sinks onto its ledge under a finger */
     {
       const card = await cardOf(page), ledge = rgbIn(card.shadow);
-      check("(c0) the next lesson is the day's one coloured card: the one action's colour, its words 4.5:1 and over, 18px corners, a four-point ledge of the colour made deeper",
-        card.n === 1 && card.kind === "next" && card.name === "Aoife Doyle" && card.inList && !!logBlock && card.bg === logBlock.bg && contrast(card.fg, card.bg) >= 4.5
-        && card.radius === "18px" && lipOf(card.shadow) === 4 && !!ledge && ledge !== card.bg && lum(ledge) < lum(card.bg), JSON.stringify(card));
+      /* 28 November, the visual render: a card of its own over the rest of the day — the sport's card photograph under
+         a gradient from the lead's deep ground (the lead taken toward black, #173420) — 20px corners, the Button's
+         four-point ledge of the lead made deeper (#1C3E27) and a long shadow */
+      const photo = await page.evaluate(() => { const i = document.querySelector("[data-next-card] img[data-photo]"); return i ? { src: new URL(i.src).pathname, w: i.naturalWidth } : null; });
+      check("(c0) the next lesson is the day's one coloured card, on its own over the day's list: the sport's photograph on the lead's deep ground, its words 4.5:1 and over, 20px corners, a four-point ledge of the lead made deeper",
+        card.n === 1 && card.kind === "next" && card.name === "Aoife Doyle" && !card.inList && card.bg === "rgb(23, 52, 32)" && contrast(card.fg, card.bg) >= 4.5
+        && card.radius === "20px" && lipOf(card.shadow) === 4 && ledge === "rgb(28, 62, 39)" && !!photo && photo.src === "/sport/golf-card.webp" && photo.w > 0, JSON.stringify({ card, photo }));
       const cb = await page.locator("[data-next-card]").first().boundingBox();
       await page.mouse.move(cb.x + 40, cb.y + 22); await page.mouse.down(); await page.waitForTimeout(60);
       const down = await cardOf(page);
@@ -158,8 +167,9 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
          a hairline of the card's gold at a third of its strength, clipped by the corner, ornament only — and its
          eyebrow in the light foil; the time and the name stay white */
       const foil = await foilOf(page);
-      check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold, a third of its strength, clipped by the corner, taking no tap and saying nothing",
-        !!foil && foil.wedge && foil.stroke === FOIL && foil.opacity > 0.2 && foil.opacity < 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
+      /* over the photograph the foil is drawn at its strength, as the card's own is (28 November) */
+      check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold at its strength over the photograph, clipped by the corner, taking no tap and saying nothing",
+        !!foil && foil.wedge && foil.stroke === FOIL && foil.opacity > 0.6 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
       check("(c1) …and its eyebrow is the light foil, 4.5:1 and over on the card, while the name stays white",
         !!foil && foil.eyebrow === FOIL_LIGHT && contrast(foil.eyebrow, foil.bg) >= 4.5 && card.fg === "rgb(255, 255, 255)", JSON.stringify({ foil, name: card.fg }));
     }
@@ -197,13 +207,18 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     const plus = await look(page, '[data-tour="quick"] [data-lip]');
     await shot("d-bar");
     check("(d) the tab bar carries no words, only icons — each keeps its name for VoiceOver", tabs.length >= 4 && tabs.every((x) => x.text === "" && !!x.label) && ["Today", "Diary", "Roster", "Chat"].every((n) => tabs.some((x) => x.label === n)), JSON.stringify(tabs));
-    check("(d) the highlight is a capsule round the icon (50 × 38), not a lozenge filling the cell", !!pill && pill.w === 50 && pill.h === 38, JSON.stringify(pill));
+    /* 28 November: the tab that is on carries a short bar of the card's gold under its icon; the capsule's box stays
+       50 × 38 (the walkthrough measures it) and paints nothing */
+    const mark = await page.evaluate(() => { const m = document.querySelector("[data-tour-pill] [data-tab-mark]"); if (!m) return null; const r = m.getBoundingClientRect(), cs = getComputedStyle(m), pr = m.parentElement.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, pillBg: getComputedStyle(m.parentElement).backgroundColor, centred: Math.abs((r.left + r.right) / 2 - (pr.left + pr.right) / 2) < 1 }; });
+    check("(d) the tab that is on is marked by a short bar of the card's gold under its icon, centred in the 50 × 38 box, which paints nothing", !!pill && pill.w === 50 && pill.h === 38 && !!mark && mark.bg === FOIL && mark.w === 18 && mark.h === 3 && mark.centred && mark.pillBg === "rgba(0, 0, 0, 0)", JSON.stringify({ pill, mark }));
     check("(d) the raised plus is the big plus on the bar's swell, as it always was — no box of its own", !plus && (await page.locator('[data-tour="quick"] svg').count()) === 1 && (await page.locator('[data-tour="quick"] span').first().evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgba(0, 0, 0, 0)", JSON.stringify(plus));
 
     /* (f) the segmented thumb stands on a lip */
     await tap(page, '[aria-label="Diary"]', 1000);
-    const thumb = await page.locator('[data-tour="cal-view"] span[data-lip]').first().evaluate((el) => getComputedStyle(el).boxShadow).catch(() => null);
-    check("(f) the segmented control's thumb stands on a two-point lip", lipOf(thumb) === 2, String(thumb));
+    const thumb = await page.locator('[data-tour="cal-view"] span[data-lip]').first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, shadow: cs.boxShadow }; }).catch(() => null);
+    /* 28 November: the thumb is a white face lifted off the warm track by a soft shadow, iOS's, where it stood on a lip */
+    check("(f) the segmented control's thumb is a white face lifted off the warm track by a soft shadow", !!thumb && thumb.bg === "rgb(255, 255, 255)" && /0px 4px 10px -3px/.test(thumb.shadow), JSON.stringify(thumb));
 
     /* (g) a text box: on the soft foot of a row */
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);

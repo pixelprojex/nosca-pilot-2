@@ -30,6 +30,8 @@ const dayFrom = (n) => { const x = new Date(`${TODAY}T12:00:00`); x.setDate(x.ge
 const CARD = "rgb(255, 255, 255)", EDGE = "rgb(228, 224, 215)", NONE = "rgba(0, 0, 0, 0)";
 /* the white card's warm ring and ledge (Settings' groups, CARD_WHITE) since 28 November */
 const WHITE_RING = "rgb(230, 226, 217)", WHITE_LEDGE = "rgb(218, 213, 201)";
+/* the white card of 28 November (the visual render): its warm line as a 1px ring of its shadow */
+const CARD_LINE_RING = "rgb(230, 223, 209) 0px 0px 0px 1px";
 
 function freshDb() {
   const db = M.emptyDb();
@@ -60,16 +62,20 @@ const rows = (page, scope) => page.evaluate((scope) => {
   const out = [];
   root.querySelectorAll(".nsc-list > *").forEach((el) => { if (!vis(el)) return; const cs = getComputedStyle(el);
     /* the day's one coloured card (the lesson on now, or next — 22 November, art direction) is a box of the list and not a white row */
+    const lc = getComputedStyle(el.parentElement);
     out.push({ kind: el.hasAttribute("data-next-card") ? "card" : "row", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
+               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
                edges: ["Top", "Right", "Bottom", "Left"].map((k) => `${cs[`border${k}Width`]} ${cs[`border${k}Color`]}`) }); });
   root.querySelectorAll(".nsc-day").forEach((el) => { if (!vis(el)) return; const cs = getComputedStyle(el);
-    out.push({ kind: "day", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, edges: [`${cs.borderTopWidth} ${cs.borderTopColor}`] }); });
+    out.push({ kind: "day", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, edges: [`${cs.borderTopWidth} ${cs.borderTopColor}`] }); });
   return out;
 }, scope);
 /* a list row is a Lares card (28 November): filled, one 2px ring on every side a step deeper than the fill, 18px
    corners (it was the white card on the light grey line at 14px from 21 November, the wash with no edge before) */
-const soft = (r) => r.bg !== NONE && r.radius === "18px" && r.edges.every((e) => e === r.edges[0] && parseFloat(e) >= 2) && !r.edges[0].endsWith(r.bg);
-const say = (rs) => rs ? `${rs.length}: ` + rs.filter((r) => r.kind === "row" && !soft(r)).slice(0, 3).map((r) => `"${r.text}" ${r.bg} ${r.edges[0]} r${r.radius}`).join(" | ") : "no scope";
+/* 28 November, the visual render: a list is ONE white card and a row sits on it with no box of its own — no ring,
+   no corners, no ledge, at most a 1px rule under it */
+const soft = (r) => r.onCard && r.radius === "0px" && r.shadow === "none" && [0, 1, 3].every((i) => parseFloat(r.edges[i]) === 0) && parseFloat(r.edges[2]) <= 1;
+const say = (rs) => rs ? `${rs.length}: ` + rs.filter((r) => r.kind === "row" && !soft(r)).slice(0, 3).map((r) => `"${r.text}" ${r.bg} ${r.edges[0]} r${r.radius} card ${r.onCard}`).join(" | ") : "no scope";
 /* Chat's rows: Messages' plain list — no fill of its own, no border, a 1px separator (::after) inset from the face under every row but the last */
 const plainRows = (page) => page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-plain > *')].filter((el) => el.getBoundingClientRect().height > 0).map((el, i, all) => {
   const cs = getComputedStyle(el), sep = getComputedStyle(el, "::after"), box = el.getBoundingClientRect(), face = el.querySelector("span.rounded-full");
@@ -147,17 +153,19 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const { ctx, page, shot } = await boot(db, "coach");
       await tap(page, '[aria-label="Today"]', 900);
       const home = await rows(page, '[data-scroll="screen"]'); await shot("01-today");
-      check("(a) the coach's home: every row — the day's lessons, the folded next day, the Actions rows, All lessons — is a Lares card, filled on its 2px ring, 18px corners", !!home && home.filter((r) => r.kind === "row").length >= 5 && home.filter((r) => r.kind === "row").every(soft), say(home));
+      check("(a) the coach's home: every row — the day's lessons, the folded next day, the Actions rows, All lessons — sits on its list's one white card, with no box of its own", !!home && home.filter((r) => r.kind === "row").length >= 5 && home.filter((r) => r.kind === "row").every(soft), say(home));
       /* …but one: the lesson next is the day's coloured card, filled, on its own colour's line, 16px corners — one a screen at most */
-      const cards = home ? home.filter((r) => r.kind === "card") : [];
-      check("(a0) …and exactly one box is deep: the day's next lesson, filled and ringed in its own colour, 18px corners", cards.length === 1 && cards[0].bg !== CARD && cards[0].bg !== NONE && cards[0].radius === "18px" && cards[0].edges.every((e) => e.endsWith(cards[0].bg)), JSON.stringify(cards));
+      /* 28 November: the next lesson is a card of its own over the day's list — the sport's photograph on the lead's deep ground, 20px corners */
+      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-next-card]')].map((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, inList: !!el.closest(".nsc-list"), photo: !!el.querySelector("img[data-photo]") }; }));
+      check("(a0) …and exactly one box is deep: the day's next lesson, a card of its own on the lead's deep ground with the sport's photograph, 20px corners", cards.length === 1 && cards[0].bg !== CARD && cards[0].bg !== NONE && cards[0].radius === "20px" && !cards[0].inList && cards[0].photo, JSON.stringify(cards));
       /* since 18 November the home carries no board: the six verbs were every one on the plus already, and the founder asked for the duplicate gone */
       const board = await page.locator('[data-tour="today-board"]').count();
       await tap(page, '[data-tour="quick"]', 900);
       const add = await tile(page, "Add player");
       /* the plus's eight are filled keys since 23 November (white keys with a small coloured square before): each its
          function's light colour — Add player the olive's cloth, #B9C3A3 — with no rim at all */
-      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' light colours, no rim", board === 0 && !!add && add.bg === "rgb(185, 195, 163)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
+      /* 28 November: deepened and finished — Add player the olive itself, #4F5B29 */
+      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' deep colours, no rim", board === 0 && !!add && add.bg === "rgb(79, 91, 41)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
@@ -176,7 +184,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const nJobs = await page.locator('[data-scroll="screen"] .nsc-ruled > [data-row-door]').count(), jobs = [];
       for (let i = 0; i < nJobs; i++) jobs.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-ruled > [data-row-door]', i));
       check("(c2b) the home's Actions rows and All lessons lead with their word: no glyph before any, the chevron after, 60 tall on the box's inset",
-        jobs.length >= 3 && jobs.every((j) => M.plainRow(j) && j.h === 60 && j.inset === 15 && j.color === "rgb(29, 27, 23)") && jobs.some((j) => j.label === "Join requests") && !jobs.some((j) => j.label === "Messages") && jobs[jobs.length - 1].label === "All lessons",
+        jobs.length >= 3 && jobs.every((j) => M.plainRow(j) && j.h === 60 && j.inset === 16 && j.color === "rgb(29, 27, 23)") && jobs.some((j) => j.label === "Join requests") && !jobs.some((j) => j.label === "Messages") && jobs[jobs.length - 1].label === "All lessons",
         JSON.stringify(jobs.map((j) => j && `${j.label} lead ${j.lead} before ${j.before} [${j.glyphs}] h${j.h}`)));
       {
         /* the same coach on a heavy morning: three requests, a join request, a message, a lesson to log, somebody drifting */
@@ -200,7 +208,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const ros = await rows(page, '[data-scroll="screen"]'); await shot("02-roster");
       const g3 = await page.evaluate(() => { const t = document.querySelector('[data-tour="roster-invite"]'), s = document.querySelector('[data-tour="roster-tab"]'); return t && s ? Math.round(s.getBoundingClientRect().top - t.getBoundingClientRect().bottom) : null; });
       const inv = await tile(page, "Add player");
-      check("(d) the roster: the players' rows and All lessons Lares cards, the two action tiles keys, SPACE.section between the tiles and the list", !!ros && ros.filter((r) => r.kind === "row").length >= 3 && ros.filter((r) => r.kind === "row").every(soft) && !!inv && inv.bg !== NONE && g3 !== null && g3 >= 40, `${say(ros)} · gap ${g3} · ${JSON.stringify(inv)}`);
+      check("(d) the roster: the players' rows and All lessons on the white card, the two action tiles keys, SPACE.section between the tiles and the list", !!ros && ros.filter((r) => r.kind === "row").length >= 3 && ros.filter((r) => r.kind === "row").every(soft) && !!inv && inv.bg !== NONE && g3 !== null && g3 >= 40, `${say(ros)} · gap ${g3} · ${JSON.stringify(inv)}`);
       await tap(page, '[aria-label="Chat"]', 900);
       await shot("03-chat");
       const chat = await plainRows(page);
@@ -215,8 +223,8 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, n: kids.length,
                  own: kids.filter((k) => getComputedStyle(k).backgroundColor !== "rgba(0, 0, 0, 0)").length,
                  rules: kids.slice(0, -1).filter((k) => getComputedStyle(k).borderBottomWidth === "1px").length, lastRule: kids.length ? getComputedStyle(kids[kids.length - 1]).borderBottomWidth : null }; }));
-      check("(f) Settings' rows sit in groups: each a white box at 18px, iOS's grouped list, the rows inside on a fine rule, the last with none",
-        groups.length >= 3 && groups.reduce((n, g) => n + g.n, 0) >= 8 && groups.every((g) => g.bg === CARD && g.radius === "18px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
+      check("(f) Settings' rows sit in groups: each a white box at 20px, iOS's grouped list, the rows inside on a fine rule, the last with none",
+        groups.length >= 3 && groups.reduce((n, g) => n + g.n, 0) >= 8 && groups.every((g) => g.bg === CARD && g.radius === "20px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
       /* 23 November: "I don't want you to have the icons in the settings, as it makes it look very tacky." A Settings row
          is label · value · chevron and nothing leading it: the label on the group's 16 inset with nothing before it, 56
          tall, the only glyph a chevron (none beside a switch or a value that opens nothing); what a row holds is its
@@ -260,7 +268,8 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const onList = page.locator('[data-tour="cal-view"] button[aria-pressed="true"]');
       if ((await onList.count()) && (await onList.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
       const diary = await rows(page, '[data-scroll="screen"]'); await shot("06-diary-list");
-      check("(h) the Diary's List view: a day's box — a card of chips — stands on its own 2px ring; any list row beside it is a Lares card", !!diary && diary.some((r) => r.kind === "day") && diary.filter((r) => r.kind === "day").every((r) => !r.edges[0].endsWith(r.bg) && parseFloat(r.edges[0]) >= 2 && r.radius === "20px") && diary.filter((r) => r.kind === "row").every(soft), say(diary));
+      /* 28 November: a day is one white card of rows; a lit day (the person's next lesson whole) is the lead's colour */
+      check("(h) the Diary's List view: a day's box is one white card of rows on its warm line; any list row beside it sits on its own white card", !!diary && diary.some((r) => r.kind === "day") && diary.filter((r) => r.kind === "day").every((r) => (r.bg === CARD || r.bg !== NONE) && r.shadow.includes(CARD_LINE_RING) === (r.bg === CARD) && r.radius === "20px") && diary.filter((r) => r.kind === "row").every(soft), say(diary));
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-group"]', 1000);
       await shot("07-sheet-people");
       /* since 24 November New group's people — several are chosen — are the rows of ONE grouped box (Settings' own),
@@ -270,7 +279,8 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         let el = g.parentElement; while (el && getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)") el = el.parentElement;
         return { rows: g.querySelectorAll("[data-person-row]").length, bg: cs.backgroundColor, edge: cs.borderTopColor, bw: cs.borderTopWidth, ledge: cs.boxShadow, ground: el ? getComputedStyle(el).backgroundColor : null }; });
       check("(i) inside a sheet the people are one white box on its line and ledge, the rows inside it — an object on the white sheet",
-        !!grp && grp.rows >= 3 && grp.bg === CARD && grp.edge === WHITE_RING && parseFloat(grp.bw) >= 2 && grp.ledge.includes(WHITE_LEDGE) && grp.ground === CARD, JSON.stringify(grp));
+        /* 28 November: the white card's warm line as a ring of its shadow, and its long soft shadow */
+        !!grp && grp.rows >= 3 && grp.bg === CARD && grp.ledge.includes(CARD_LINE_RING) && grp.ground === CARD, JSON.stringify(grp));
       await closeSheet(page);
       await ctx.close();
     }
@@ -364,15 +374,20 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const heroOf = (page) => page.evaluate(() => {
         const hs = [...document.querySelectorAll('[data-scroll="screen"] [data-empty-hero]')], h = hs[0]; if (!h) return { n: 0 };
         const disc = h.querySelector("[data-hero-disc]"), line = h.querySelector("[data-hero-line]"), dr = disc.getBoundingClientRect(), lr = line.getBoundingClientRect(), ls = getComputedStyle(line), ds = getComputedStyle(disc), glyph = disc.querySelector("svg");
-        return { n: hs.length, disc: [Math.round(dr.width), Math.round(dr.height)], round: parseFloat(ds.borderTopLeftRadius) >= 44, discBg: ds.backgroundColor, glyph: glyph ? Math.round(glyph.getBoundingClientRect().width) : 0,
+        const photo = h.querySelector("img[data-photo]"), card = photo && photo.parentElement, cr = card && card.getBoundingClientRect();
+        return { n: hs.length, disc: [Math.round(dr.width), Math.round(dr.height)], round: parseFloat(ds.borderTopLeftRadius) >= 26, discBg: ds.backgroundColor, glyph: glyph ? Math.round(glyph.getBoundingClientRect().width) : 0,
+                 photo: photo ? new URL(photo.src).pathname : null, lineOn: !!cr && lr.top >= cr.top && lr.bottom <= cr.bottom && dr.top >= cr.top,
                  line: line.textContent.trim(), size: ls.fontSize, weight: ls.fontWeight, under: lr.top >= dr.bottom, centred: Math.abs((dr.left + dr.width / 2) - (lr.left + lr.width / 2)) <= 1, boxed: !!h.closest(".nsc-list, .nsc-day"),
                  buttons: [...h.querySelectorAll("button")].map((b) => ({ tour: b.getAttribute("data-tour"), text: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })) };
       });
-      const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 96 && o.disc[1] === 96 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 36 && o.line === words && o.size === "24px" && o.weight === "700" && o.under && o.centred && !o.boxed;
+      /* 28 November, the visual render: the empty tab is the sport's photograph in a card — the tab's glyph in a 52px
+         gold-ringed disc on it, the line in the serif at 30/700 over the picture, under the disc — never a box of a list */
+      const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "700" && o.under && !o.boxed
+        && /^\/sport\/golf-card\.webp$/.test(o.photo || "") && o.lineOn;
       const c = await bootAs(E.coach);
       await tap(c.page, '[aria-label="Today"]', 900);
       const h1 = await heroOf(c.page); await c.shot("09-empty-coach-home");
-      check("(m) a coach with nobody yet: No players yet as a heading under the sport's glyph on its 88px disc, and the one next step — Add player, the app's Button",
+      check("(m) a coach with nobody yet: No players yet over the sport's photograph, under the sport's glyph in its gold ring, and the one next step — Add player, the app's Button",
         hero(h1, "No players yet") && h1.buttons.length === 1 && h1.buttons[0].tour === "today-add-player" && h1.buttons[0].text === "Add player" && h1.buttons[0].h >= 50, JSON.stringify(h1));
       await tap(c.page, '[aria-label="Chat"]', 900);
       const h2 = await heroOf(c.page); await c.shot("10-empty-coach-chat");

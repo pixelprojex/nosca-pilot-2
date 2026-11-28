@@ -103,8 +103,9 @@ const { check, results, summary } = M.checker("diary-manage");
       /* since 28 November (the design render) Manage is a quiet key, where it was a bare word: the lead's pale on its
          ledge (golf's, #DBEEDF), the word in the ink at 15/600, 38 drawn and 44 to a finger — still no glyph and never
          the accent, which is a lesson's */
-      check("(a1) the coach's Diary carries one Manage beside the title: the quiet key — the lead's pale, the word in the ink at 15 — no glyph, never the accent",
-        (await w.count()) === 1 && !!said && said.text === "Manage" && said.glyphs === 0 && said.color === INK && said.size === "15px" && said.bg === "rgb(219, 238, 223)" && said.besideTitle && said.right <= 390 - 20,
+      /* the paper key since the visual render of 28 November (the lead's pale before) */
+      check("(a1) the coach's Diary carries one Manage beside the title: the quiet key — the paper face, the word in the ink at 15 — no glyph, never the accent",
+        (await w.count()) === 1 && !!said && said.text === "Manage" && said.glyphs === 0 && said.color === INK && said.size === "15px" && said.bg === "rgb(255, 255, 255)" && said.besideTitle && said.right <= 390 - 20,
         JSON.stringify(said));
       check("(a2) …and answers a finger 44 tall, 38 drawn", !!fit && fit.missed.length === 0 && fit.drawn[1] >= 38, JSON.stringify(fit));
       await ctx.close();

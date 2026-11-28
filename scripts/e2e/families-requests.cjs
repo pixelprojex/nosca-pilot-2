@@ -103,7 +103,8 @@ const leaks = [];
   const faceOf = (page, sel) => page.evaluate((sel) => { const b = typeof sel === "string" ? document.querySelector(sel) : null; if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, sel);
   const keyFace = (page, label) => page.evaluate((label) => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => x.textContent.replace(/\s+/g, " ").trim() === label); if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, label);
   /* a quiet key is the sport's pale on the pale's ledge since 23 November (the white key before): fairway's #DBEEDF, ringed #C1DAC6 */
-  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(219, 238, 223)", RING = "rgb(193, 218, 198)";
+  /* the paper key since the visual render of 28 November: white on the warm ring #E2DACB */
+  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(255, 255, 255)", RING = "rgb(226, 218, 203)";
 
   try {
     /* ---------- (a) a player withdraws the request they have out ---------- */
@@ -339,9 +340,12 @@ const leaks = [];
         const lum = (rgb) => { const [r, g, b] = String(rgb).match(/[\d.]+/g).slice(0, 3).map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
         const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
         const kidLit = await page.evaluate(() => { const all = [...document.querySelectorAll("[data-lit]")], el = all[0]; if (!el) return { n: 0 }; const s = getComputedStyle(el);
-          return { n: all.length, row: el.getAttribute("data-tour"), bg: s.backgroundColor, shadow: s.boxShadow, words: [...el.querySelectorAll("[data-name], [data-sub]")].map((x) => getComputedStyle(x).color) }; });
-        check("(f) …and with one child and a lesson ahead her row is the screen's one coloured card: filled, every word 4.5:1 and over on it, a four-point ledge",
-          kidLit.n === 1 && kidLit.row === "family-kid" && kidLit.bg !== "rgb(255, 255, 255)" && kidLit.bg !== "rgba(0, 0, 0, 0)" && kidLit.words.length === 2 && kidLit.words.every((w) => ratio(w, kidLit.bg) >= 4.5) && /\b0px 4px 0px\b/.test(kidLit.shadow), JSON.stringify(kidLit));
+          const lc = getComputedStyle(el.parentElement);
+          return { n: all.length, row: el.getAttribute("data-tour"), bg: s.backgroundColor, shadow: s.boxShadow, card: lc.boxShadow, words: [...el.querySelectorAll("[data-name], [data-sub]")].map((x) => getComputedStyle(x).color) }; });
+        /* since the visual render of 28 November depth is light, never a ledge under content: the row fills its list's
+           card, which carries the long soft shadow */
+        check("(f) …and with one child and a lesson ahead her row is the screen's one coloured card: filled, every word 4.5:1 and over on it, on its card's long soft shadow",
+          kidLit.n === 1 && kidLit.row === "family-kid" && kidLit.bg !== "rgb(255, 255, 255)" && kidLit.bg !== "rgba(0, 0, 0, 0)" && kidLit.words.length === 2 && kidLit.words.every((w) => ratio(w, kidLit.bg) >= 4.5) && /0px 16px 34px -18px/.test(kidLit.card), JSON.stringify(kidLit));
       }
       await kid.click(); await page.waitForTimeout(900);
       const kidScreen = M.norm(await M.rootText(page));
