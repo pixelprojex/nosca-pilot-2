@@ -43,14 +43,14 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 /* on a phone the words stand at the top, over the canopy, and the mist, the horses and the fence keep the lower part */
 .op__vid{--veil-dir:180deg;--veil-a:.74;--veil-b:.26;--veil-c:.46}
 @media (min-width:900px){.op__vid{--veil-dir:0deg;--veil-a:.76;--veil-b:.34;--veil-c:.08}}
-.op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-block:calc(var(--hdr-h) + 32px) clamp(30px,5.5vh,64px)}
+.op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding-block:calc(var(--hdr-h) + 32px) clamp(30px,5.5vh,64px)}
 .op__sig{display:inline-flex;align-items:center;gap:14px;margin:0;color:var(--gold-text-on-green)}
 .op__sig .seal{--seal:50px;--seal-c:var(--gold-pin)}
 .op__sig .wordmark{font-size:12px;letter-spacing:.42em;margin-right:-.42em}
 .op__h{margin-top:clamp(22px,3vh,36px);font-size:var(--t-display);line-height:.92;letter-spacing:-.004em;color:var(--on-green)}
 .op__p{margin-top:clamp(16px,1.8vw,24px);max-width:20em;font:400 clamp(18px,1.5vw,22px)/1.4 var(--display);color:var(--on-green-2)}
 /* the month Nosca opens to every coach, engraved small in the corner of the picture */
-.op__when{display:grid;justify-items:start;gap:10px;margin:clamp(40px,7vh,76px) 0 0}
+.op__when{display:grid;justify-items:start;gap:10px;margin:clamp(26px,3.6vh,40px) 0 0}
 .op__wk{display:inline-flex;align-items:center;gap:14px;font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .op__wk::before{content:"";flex:none;width:32px;height:1px;background:currentColor;opacity:.75}
 .op__wd{font:var(--title-wt) clamp(30px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
