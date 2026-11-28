@@ -16184,7 +16184,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                     <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("Tip")}</span>
                     <span className="min-w-0" style={{ ...TYPE.small, fontWeight: 600, color: t.ink, overflowWrap: "anywhere" }}>{nextTip}</span>
                   </>
-                : <span style={{ ...TYPE.small, fontWeight: 600, color: tipOpen ? t.ink : t.accent }}>{tr("Add a tip")}</span>}
+                : <span style={{ ...TYPE.small, fontWeight: 600, color: tipOpen ? t.ink : t.accent }}>{tipOpen && nextTip ? tr("Tip") : tr("Add a tip")}</span>}
             </button>
             {tipOpen && (
               <div style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
