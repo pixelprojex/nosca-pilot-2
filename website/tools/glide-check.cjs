@@ -1,6 +1,6 @@
 /* The website, in the only mode it has (html.glide), at a phone and at a desk:
    - the class and no scroll library loaded; nothing pinned or fixed but the header; nothing left waiting after a slow
-     read, after a flick, and after a jump; nothing whose transform changes for 2 s after a stop; the page's length;
+     read, after a flick, and after a jump; every loop on the screen playing when it is seen; nothing whose transform changes for 2 s after a stop; the page's length;
      the header's anchors; the old pages' addresses; console clean, no sideways scroll;
    - AN IPHONE'S MOMENTUM SCROLL (index and features): IntersectionObserver callbacks and requestAnimationFrame held
      from the first frame of each fling until it has stopped, then let go, as iOS Safari may hold them. Nothing may
@@ -115,12 +115,20 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
     if (w < 500) check(`${tag}: a short page (${(H / h).toFixed(1)} screens, at most 12)`, H / h <= 12.2, H + 'px');
     const pinned = await page.evaluate(PINNED);
     check(`${tag}: nothing fixed or sticky but the header`, !pinned.length, pinned.slice(0, 4).join(' | '));
-    let slowBad = [];
+    let slowBad = [], stillLoops = [], seenLoops = 0;
     for (let y = 0; y < H; y += Math.round(h * 0.83)) {
       await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(1700);
       const bad = await page.evaluate(WAITING); if (bad.length) slowBad.push(`y${y}: ${bad.slice(0, 3).join(", ")}`);
+      /* every loop on the screen is playing (moving, never its poster) when it is seen */
+      const loops = await page.evaluate(async () => {
+        const vs = [...document.querySelectorAll('video[data-video]')].filter((v) => { const r = v.getBoundingClientRect(); return r.bottom > 40 && r.top < innerHeight - 40 && r.width > 0; });
+        const t0 = vs.map((v) => v.currentTime); await new Promise((r) => setTimeout(r, 400));
+        return vs.map((v, i) => ({ src: (v.currentSrc || '').split('/').pop(), playing: !v.paused && v.readyState >= 2 && v.currentTime !== t0[i] }));
+      });
+      seenLoops += loops.length; loops.filter((l) => !l.playing).forEach((l) => stillLoops.push(`y${y}: ${l.src}`));
     }
     check(`${tag}: a slow read leaves nothing waiting on any screen`, !slowBad.length, slowBad.slice(0, 4).join(" | "));
+    check(`${tag}: every loop on the screen is playing when it is seen (${seenLoops} seen)`, !stillLoops.length && seenLoops > 0, stillLoops.slice(0, 4).join(" | "));
     /* a flick: three screens in one go, then the thumb stops; the arrivals play out, and then nothing moves for 2 s */
     const pinnedAfter = await page.evaluate(PINNED);
     check(`${tag}: still nothing fixed or sticky but the header, after a read`, !pinnedAfter.length, pinnedAfter.slice(0, 4).join(' | '));

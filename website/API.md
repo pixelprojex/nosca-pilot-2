@@ -30,6 +30,8 @@
 >   `overflow: hidden` is a scroll container, and a view timeline inside it follows that box, which never scrolls, so
 >   nothing inside it moves. A part or a picture that clips its contents clips with `overflow: clip` (after `hidden`,
 >   for the browsers without it).
+> - **A loop drifts by the box round it** (`.vid__in`, on its figure's `--vid` timeline): a transform on the `<video>`
+>   itself is painted on every frame (the trace showed paint five times over), and on the box round it it is not.
 > - **More, on the scroll and nowhere else**: every `.phone` is a timeline (`--phone`) and its `.phone__lift` rises 4%
 >   across the screen; the band's stripes drift 4% along it as it crosses the screen; the pictures behind the parts settle
 >   from 1.2 to 1.13 in scale as they drift (never less than their drift needs to cover their frame). On a desk
