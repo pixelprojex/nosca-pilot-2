@@ -2981,32 +2981,53 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
         {/* the box is the mark's own shape, 40 by 25, so MARK_W is the whole of its size */}
         <svg ref={markRef} width={MARK_W} height={MARK_W * 0.625} viewBox="0 0 40 25" style={{ overflow: "visible" }} aria-label={BRAND}>
           <defs>
-            <linearGradient id="nsc-splash-foil" data-splash-foil={still ? "still" : "travels"} gradientUnits="userSpaceOnUse" spreadMethod="repeat"
-                            x1="0" y1="0" x2="60" y2="22" gradientTransform="translate(0 0)">
-              <FoilStops stops={FOIL_STOPS} />
-              {!still && runs.map(([at, dur], i) => (
-                <animateTransform key={i} attributeName="gradientTransform" type="translate" values="0 0; 60 0" begin={`${at}ms`} dur={`${dur}ms`}
-                                  calcMode="spline" keyTimes="0;1" keySplines="0.42 0 0.2 1" fill="freeze" />
-              ))}
+            {/* ONE CAST PIECE OF REAL GOLD (28 November, last): the founder, of the bevelled rings: "why is it so broken
+                up … It's two rings welded together, like they are molded into each other … it does not look like real
+                gold". So the two rings and the link are one shape, lit once: a warm base across the whole piece (pale gold
+                to the top left, deep old gold to the bottom right — never black, never olive), the union's own alpha
+                softened into a rounded surface, one light from the top left for a broad soft highlight that follows
+                the curve, the far edges a deeper gold, a faint warm light thrown up from below, and a faint lift off
+                the ground. Where the rings meet they melt into each other: there is no weave, no gap and no shadow at
+                the crossings. The light moves once over the metal as the rings close and once as the word comes in
+                (the light's own angle, SMIL), and rests; under Reduce Motion it is still. */}
+            <linearGradient id="nsc-splash-foil" data-splash-foil={still ? "still" : "travels"} gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="36" y2="23">
+              <stop offset="0" stopColor="#F2D98F" />
+              <stop offset="0.32" stopColor="#DDB65A" />
+              <stop offset="0.62" stopColor="#C39236" />
+              <stop offset="1" stopColor="#9C6C22" />
             </linearGradient>
-            {/* struck metal: the stroke's alpha softened into a surface and lit from the top left — diffuse light
-                shades it across (the lit edge full, the shaded edge dark), specular light lays a bright edge and a soft
-                line along the crown — and a shadow under it, so the gold stands off the ground */}
-            <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="180%" colorInterpolationFilters="sRGB">
-              <feGaussianBlur in="SourceAlpha" stdDeviation="0.38" result="surface" />
-              <feSpecularLighting in="surface" surfaceScale="2.4" specularConstant="0.9" specularExponent="18" lightingColor="#FFF4D2" result="spec">
-                <feDistantLight azimuth="225" elevation="52" />
+            <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="185%" colorInterpolationFilters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="0.62" result="surface" />
+              <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="1.15" lightingColor="#FFFFFF" result="diffuse">
+                <feDistantLight azimuth="228" elevation="50">
+                  {!still && runs.map(([at, dur], i) => (
+                    <animate key={i} attributeName="azimuth" values="196;262;228" keyTimes="0;0.6;1" begin={`${at}ms`} dur={`${dur}ms`}
+                             calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" fill="freeze" />
+                  ))}
+                </feDistantLight>
+              </feDiffuseLighting>
+              {/* the gold times (0.6 + 0.4 × the light): the far edges a deeper gold, never black */}
+              <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.4" k2="0.6" k3="0" k4="0" result="shaded" />
+              {/* the warm light thrown up from below, faint */}
+              <feDiffuseLighting in="surface" surfaceScale="2.2" diffuseConstant="0.55" lightingColor="#E0A24A" result="bounce">
+                <feDistantLight azimuth="90" elevation="18" />
+              </feDiffuseLighting>
+              <feComposite in="bounce" in2="SourceAlpha" operator="in" result="bounceIn" />
+              {/* the highlight: broad and soft, following the curve */}
+              <feSpecularLighting in="surface" surfaceScale="2.2" specularConstant="0.75" specularExponent="7" lightingColor="#FFF0C8" result="spec">
+                <feDistantLight azimuth="228" elevation="50">
+                  {!still && runs.map(([at, dur], i) => (
+                    <animate key={i} attributeName="azimuth" values="196;262;228" keyTimes="0;0.6;1" begin={`${at}ms`} dur={`${dur}ms`}
+                             calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" fill="freeze" />
+                  ))}
+                </feDistantLight>
               </feSpecularLighting>
               <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-              <feDiffuseLighting in="surface" surfaceScale="2.4" diffuseConstant="1.2" lightingColor="#FFFFFF" result="diffuse">
-                <feDistantLight azimuth="225" elevation="52" />
-              </feDiffuseLighting>
-              {/* the gold times (0.58 + 0.42 × the light): the shaded edge falls to a deep bronze, never to black */}
-              <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.42" k2="0.58" k3="0" k4="0" result="shaded" />
-              <feComposite in="specIn" in2="shaded" operator="arithmetic" k1="0" k2="0.45" k3="1" k4="0" result="metal" />
-              <feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="shadowBlur" />
-              <feOffset in="shadowBlur" dx="0" dy="1.3" result="shadowOff" />
-              <feFlood floodColor="#000000" floodOpacity="0.16" />
+              <feComposite in="bounceIn" in2="shaded" operator="arithmetic" k1="0" k2="0.16" k3="1" k4="0" result="warm" />
+              <feComposite in="specIn" in2="warm" operator="arithmetic" k1="0" k2="0.5" k3="1" k4="0" result="metal" />
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="shadowBlur" />
+              <feOffset in="shadowBlur" dx="0" dy="1.4" result="shadowOff" />
+              <feFlood floodColor="#000000" floodOpacity="0.14" />
               <feComposite in2="shadowOff" operator="in" result="shadow" />
               <feMerge><feMergeNode in="shadow" /><feMergeNode in="metal" /></feMerge>
             </filter>
@@ -3023,18 +3044,17 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
                     style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: CIRC,
                              animation: `draw 1250ms cubic-bezier(.35,0,.15,1) ${T.r2}ms forwards` }} />
           </g>
-          </g>
-          {/* the link, drawn last, then a travelling dash that keeps running; it is metal of its own, so it passes
-              over the right ring with its shadow at both crossings */}
-          <path d="M19.6 5.7 A 8.6 8.6 0 0 1 19.6 19.3" fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} strokeLinecap="round" filter="url(#nsc-splash-metal)"
+          {/* the link, drawn last, inside the one piece: it is the left ring's own arc, so it melts into the crossing */}
+          <path d="M19.6 5.7 A 8.6 8.6 0 0 1 19.6 19.3" fill="none" stroke="url(#nsc-splash-foil)" strokeWidth={WEIGHT} strokeLinecap="round"
                 style={{ "--len": ARC, strokeDasharray: ARC, strokeDashoffset: ARC,
                          animation: `draw 850ms cubic-bezier(.35,0,.15,1) ${T.link}ms forwards` }} />
+          </g>
           {/* Starts fully transparent. Without this it parks a white
               segment at the top of the arc for the whole delay — which
               reads as a stray floating line between the rings. A glint of
               warm white on the gold. */}
-          <path d="M19.6 5.7 A 8.6 8.6 0 0 1 19.6 19.3" fill="none" stroke="#FFF7DD" strokeWidth={WEIGHT} strokeLinecap="round"
-                style={{ strokeDasharray: "4 104", strokeDashoffset: 0, opacity: 0,
+          <path d="M19.6 5.7 A 8.6 8.6 0 0 1 19.6 19.3" fill="none" stroke="#FFE7B0" strokeWidth={WEIGHT} strokeLinecap="round"
+                style={{ strokeDasharray: "4 104", strokeDashoffset: 0, opacity: 0, mixBlendMode: "screen",
                          animation: `dashRun 2.6s linear ${T.link + 900}ms infinite` }} />
         </svg>
       </div>
