@@ -1726,7 +1726,8 @@ seeded data and no account.
   Import); **General** (Default view, Opens on, Shortcuts for a coach ·
   Sound, Haptics, Reduce motion · Add to Home Screen); **Notifications**,
   which opens the Notifications screen itself (`opens`) with the
-  category's other rows — the drills' Reminder — drawn under its own;
+  category's other rows — the drills' Reminder — drawn under its own
+  beneath a Drills eyebrow;
   **Storage** (Downloads, Lesson logs); **Account & Privacy** (Email,
   Change password · Family for anyone but a coach · Data & permissions ·
   Delete account — the profile's own sign-in rows, the same handlers, so
