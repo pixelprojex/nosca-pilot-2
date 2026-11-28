@@ -7101,8 +7101,12 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
   const areas = String(lesson.focus || "").split(" · ").map((a) => a.trim()).filter(Boolean);
   const chars = areas.join(" · ").length || 1;
   const panelW = (typeof window !== "undefined" ? window.innerWidth : 390) - 64;   // 16 margin and 16 padding a side
-  const oneLine = panelW / (0.5 * chars);                                            // the size at which it sits on one line
-  const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (0.5 * chars))));
+  /* Fraunces at 650 sets about half its size a character (0.505 measured on "Full swing · Chipping · …"); 0.56 leaves
+     the slack a balanced break and the dots need (28 November, the evening: at the condensed serif's +2 the five areas
+     ran to a third line under the clamp) */
+  const PER = 0.56;
+  const oneLine = panelW / (PER * chars);                                            // the size at which it sits on one line
+  const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (PER * chars))));
 
   return (
     <div data-feed-card={index} className="relative"
@@ -7155,7 +7159,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                                                      /* the titles' bold serif (28 November): the lesson is
                                                         titled as every screen is; the narrow face only ever
                                                         sets the measure the sizing allowed for, never more */
-                                                     fontFamily: serif, ...SOFT, fontWeight: 650, fontSize: titleSize + 2, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
+                                                     fontFamily: serif, ...SOFT, fontWeight: 650, fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
                                                      /* room under the last line for the serif's descent: held to 1.08 inside
                                                         the clamp, "Course management · Mental game" lost the tails of its g's */
                                                      ...serifRoom(1.08) }}>
@@ -14688,7 +14692,9 @@ function WeekStrip({ days, onOpen }) {
     <div data-tour="home-week" className="grid" style={{ ...CARD_FACE, borderRadius: 20, gridTemplateColumns: "repeat(7, minmax(0, 1fr))", padding: "6px 4px" }}>
       {days.map((d, i) => (
         <button key={d.k} data-week-day={d.k} data-count={d.n} data-today={i === 0 ? "1" : undefined} onClick={() => { haptic(6); soft(); onOpen(i); }}
-                aria-label={`${d.long}${d.n ? ` · ${d.n} ${d.n === 1 ? tr("lesson") : tr("lessons")}` : ""}`}
+                /* the day and how many, as a phone reads a calendar's day ("Sun 29 Nov, 1 lesson") — never the call-off's
+                   own tile name ("Sun 29 Nov · 1 lesson"), which a sheet over the home would then read twice */
+                aria-label={`${d.long}${d.n ? `, ${d.n} ${d.n === 1 ? tr("lesson") : tr("lessons")}` : ""}`}
                 className="flex flex-col items-center active:opacity-60" style={{ minHeight: 82, paddingTop: 8, paddingBottom: 8 }}>
           <span style={{ ...TYPE.caption, fontWeight: 600, color: i === 0 ? t.ink : t.sub }}>{d.wk}</span>
           <span data-week-date="" className="flex items-center justify-center rounded-full"
