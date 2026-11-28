@@ -468,7 +468,19 @@ seeded data and no account.
       the pour begins and as it closes. A tap skips it; Reduce Motion (the
       phone's, or Settings' passed as `calm`) shows the settled piece at
       once, unmasked, with no glint. `splash.cjs` holds the timeline, the
-      sizes, the colours, the hold, the skip and Reduce Motion.
+      sizes, the colours, the hold, the skip and Reduce Motion. **The
+      small mark is the same piece** (late that night; the founder: "the
+      logo in the top left corner could be better"): wherever the foil
+      mark is drawn small — the header, the walkthrough's header, the
+      sign-up bar — `Mark` in `brandmark.jsx` draws the cast gold itself
+      (`src/assets/mark-cast.webp`: the piece with no shadow, which on
+      white read as dirt under the gold, rendered by the same
+      `scripts/splash-cast.cjs` at three times the 45 it is shown at, so it
+      is sharp on the phone), a tenth larger than the woven mark it
+      replaced and centred on the box's middle, which the header puts on
+      its capsules' middle line; a foil mark over 44 (the landing's card
+      back), an accent or any other colour stays the woven mark.
+      `diary.cjs` (g3) reads the rings off the picture.
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
     the wedges, a foil rim, one serif line — and the Celebration the same,

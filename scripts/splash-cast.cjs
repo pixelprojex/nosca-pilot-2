@@ -14,8 +14,20 @@ const SVG = (w, h) => `<svg xmlns='http://www.w3.org/2000/svg' viewBox='-3 -3 46
   await page.setContent(`<html><body style="margin:0;background:transparent">${SVG(w, h)}</body></html>`);
   const png = path.join(__dirname, "..", "src", "assets", "splash-cast.png");
   await page.screenshot({ path: png, omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } });
-  await browser.close();
   sharpless.execFileSync("python3", ["-c", `from PIL import Image; Image.open(${JSON.stringify(png)}).save(${JSON.stringify(png.replace(/\.png$/, ".webp"))}, "WEBP", quality=94, method=6)`]);
   require("fs").unlinkSync(png);
   console.log("wrote src/assets/splash-cast.webp", w, "×", h);
+  /* THE HEADER'S MARK (28 November, late): the same piece small — the mark's own box (0 0 40 25), no shadow (on white
+     it read as dirt under the gold), drawn at four times and brought down to 136 by 85, three times the 45 it is shown
+     at, so it is sharp on the phone; Mark in src/lib/brandmark.jsx draws it wherever the foil mark is drawn small */
+  const S = 4, mw = 136 * S, mh = 85 * S;
+  const small = SVG(mw, mh).replace("viewBox='-3 -3 46 33'", "viewBox='0 0 40 25'").replace("<feMergeNode in='shadow'/>", "");
+  await page.setViewportSize({ width: mw, height: mh });
+  await page.setContent(`<html><body style="margin:0;background:transparent">${small}</body></html>`);
+  const big = path.join(__dirname, "..", "src", "assets", "mark-cast-big.png");
+  await page.screenshot({ path: big, omitBackground: true, clip: { x: 0, y: 0, width: mw, height: mh } });
+  await browser.close();
+  sharpless.execFileSync("python3", ["-c", `from PIL import Image; Image.open(${JSON.stringify(big)}).convert("RGBa").resize((136, 85), Image.LANCZOS).convert("RGBA").save(${JSON.stringify(big.replace(/-big\.png$/, ".webp"))}, "WEBP", lossless=True, method=6)`]);
+  require("fs").unlinkSync(big);
+  console.log("wrote src/assets/mark-cast.webp 136 × 85");
 })();
