@@ -18,7 +18,7 @@
    app at a person's pace. Each film ends where it began, so it loops. The bar above the app is the app's own top row
    carried up (ffmpeg's fillborders, smear): white on a white screen, the scrim's grey while a sheet is up, so the
    website's status bar stands over the app's own ground and never over a band of another colour.
-   Writes website/assets/demo-<name>.mp4 (H.264, 600 x 1298, CRF 22, faststart, no audio) and demo-<name>-poster.webp
+   Writes website/assets/demo-<name>.mp4 (H.264, 780 x 1688, 60 fps, CRF 20, faststart, no audio) and demo-<name>-poster.webp
    (the first frame, from the screencast's own picture). Needs Playwright (PLAYWRIGHT_MODULE, else the global one)
    and ffmpeg. */
 const path = require("path"), fs = require("fs"), os = require("os");
@@ -112,10 +112,12 @@ function encode(name, frames, until) {
   const end = until || frames[frames.length - 1].t + 0.05;
   fs.writeFileSync(list, frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1] ? frames[i + 1].t : end) - f.t)).toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].file}'\n`);
   const bar = Math.round(L.BAR * SCALE);
-  const vf = `pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,fillborders=top=${bar}:mode=smear,scale=600:1298:flags=lanczos`;
+  /* at the size it was filmed, 780 x 1688 (the phone's whole screen at 2x): a phone shows it 723 device pixels across,
+     so nothing is ever enlarged and the app's words stay as sharp as the HTML clock over them */
+  const vf = `pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,fillborders=top=${bar}:mode=smear,scale=${W * SCALE}:${844 * SCALE}:flags=lanczos`;
   const mp4 = path.join(OUT, `demo-${name}.mp4`), poster = path.join(OUT, `demo-${name}-poster.webp`);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=60,${vf},format=yuv420p`,
-    "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-profile:v", "high", "-level", "4.0", "-g", "120", "-movflags", "+faststart", mp4], { stdio: "inherit" });
+    "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-profile:v", "high", "-level", "4.0", "-g", "120", "-movflags", "+faststart", mp4], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", frames[0].file, "-vf", vf, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster], { stdio: "inherit" });
   const secs = (end - frames[0].t).toFixed(1);
   console.log(`${name}: ${frames.length} frames over ${secs} s -> ${path.relative(ROOT, mp4)} (${(fs.statSync(mp4).size / 1048576).toFixed(2)} MB), poster ${Math.round(fs.statSync(poster).size / 1024)} KB`);
