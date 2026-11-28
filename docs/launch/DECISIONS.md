@@ -12,13 +12,11 @@ same session and update the Launch Book.
 - **The day (internal):** Thursday 25 February 2027. It falls in the Six Nations' rest week, after the
   school mid-term (15–19 February), and runs into a weekend of coaching.
 - **Announcing the date:** on St Brigid's Day, Monday 1 February 2027, the first day of the Irish spring.
-- **Prices (website only, never in the app):**
-  - Coaches pay; players and parents use Nosca free.
-  - Solo €35 a month: up to 25 players, 100 GB, about 50 lessons a month.
-  - Professional €70 a month: up to 75 players, 500 GB, about 100 lessons a month.
-  - Academy €140 a month: up to 200 players, 2 TB, about 200 lessons a month.
-  - A year is ten months.
-  - Pilot coaches are founding coaches and keep their first price for as long as they stay.
+- **Prices: not decided (28 November, evening).** The founder: "the pricing has not been decided yet";
+  no price appears on the website or in the app, and no post names one. What still stands: coaches pay;
+  players and parents use Nosca free; pilot coaches are founding coaches and keep their first price for as
+  long as they stay. The figures discussed earlier (€35, €70 and €140 a month; a year as ten months) are a
+  working draft only.
 - **Instagram:** @noscasports. Every post lives in the Nosca Social Kit
   (https://claude.ai/artifact/KoBjGQYD7vNcm7iSrUsh9Z). A new post is made each Friday at 16:38 by the
   scheduled task "Nosca weekly social post", which teases and never shows how anything works.

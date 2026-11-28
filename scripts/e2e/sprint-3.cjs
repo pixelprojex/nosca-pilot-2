@@ -553,7 +553,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const hs = await page.evaluate(() => { const f = document.querySelector('[data-tour="wiz-focus"] button'); const d = document.querySelector('[data-tour="wiz-drills"]'); const word = (b) => { const cs = getComputedStyle(b.querySelector("span")); return `${cs.fontSize}/${cs.fontWeight}`; };
         return f && d ? { focus: Math.round(f.getBoundingClientRect().height), drills: Math.round(d.getBoundingClientRect().height), word: word(f), drillsWord: word(d) } : null; });
       /* 58 since 22 November (art direction): the areas are the page's answers — the word 17/600 on a 58 key — and Drills · Tip match them (they were 52 at 15) */
-      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/600 on both", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/600" && hs.drillsWord === "17px/600", JSON.stringify(hs));
+      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/700 on both (600 before the founder asked for bolder, late on 28 November)", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/700" && hs.drillsWord === "17px/700", JSON.stringify(hs));
       /* a chosen area keeps the chosen answer's face and carries the tick disc on its top-right corner; an unchosen
          one carries none, and Drills · Tip never do, open or not — that corner is the count's and the dot's */
       await page.locator('[data-tour="wiz-focus"] button').first().dispatchEvent("click"); await page.waitForTimeout(600);

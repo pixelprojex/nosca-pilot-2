@@ -84,6 +84,47 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **The page is white (28 November, the evening).** The founder, again:
+  "I thought I told you ages ago to make the background much closer to
+  white." The render had brought back an ivory ground (`#F6F2E9`); it is
+  white once more: `PAPER` `#FFFFFF` (every sport's `page` and
+  `NEUTRAL_PAPER`'s), `LOADER_PAPER`, the gate's pages in App.jsx,
+  index.html's body and `theme-color` and the manifest's `theme_color`,
+  which change together; `WASH` is `#F1EEE8`. White cards stand on the
+  white page by their line and their soft shadow. Where a bullet below
+  says the ground is ivory, this supersedes it; the splash, the Arrival
+  code card and the burst keep their own grounds. Never a cream page again.
+- **Bolder, crisper, and the coach's home as the drop-downs were (28
+  November, late).** The founder: "don't overcomplicate the coach's
+  homepage … with way too many like widgets … what we had before, the
+  system with the drop downs was really good. All I wanted was like 1 or
+  2 extra little things, and keep the drop downs that we had except the
+  drifting one"; and of the whole app, "make everything a little bit more
+  bold and … less kind of elegant … because it is still a sporting app".
+  So:
+  - **The coach's home** is Today (the next lesson's card, the day's
+    rows, or the empty day's card into the Diary), the next day folded,
+    Actions with no Drifting row — the drop-down system as it was — then
+    **This week**, the one small addition (`home-week`), All lessons, and
+    About Nosca as a slim row at the foot (`AboutRow`: About Nosca ·
+    Website and an arrow out, `data-about-card` kept), not the card. The
+    Recent shelf of poster cards is gone (`ease.cjs` (a7) holds that it
+    is). The other homes keep the About card.
+  - **The type is heavier and crisper.** Fraunces is now the four-axis
+    file (optical size, weight, soft, wonk; fontsource's latin "full",
+    © 2020 The Fraunces Project Authors, OFL), set with the soft axis at a
+    quarter and no wonk (`SOFT`, and the `[style*="Fraunces"]` rule in
+    index.css): at 700 and over Lares's super-soft, wonky cut read
+    whimsical. `TYPE.screen` 36/760, `TYPE.head` 24/700, the figures
+    700. **Every label is 700 where it was 600** — keys, rows, names,
+    `TIME_LEAD`, the eyebrow, `TYPE.heading` and `subhead` — and 600 where
+    it was 500; nothing in the app is set at 300 now. Body copy stays 400.
+    `narrow.cjs` (c7)/(c8), `boxes.cjs` (s5b), `join-requests.cjs` (b),
+    `ease.cjs` (m) and `sprint-3.cjs` (l) read 700.
+  This supersedes, where they say otherwise, the bullet below: the type's
+  weights and its soft and wonky cut, the Recent shelf and its place, and
+  This week above Actions.
+
 - **One object: the type, the keys, the lines and the home (28 November,
   the evening).** The founder, at 16:20: type like Lares; one left edge on
   the home and a composed first screen; Drifting off the home ("everyone is
