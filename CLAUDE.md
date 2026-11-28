@@ -854,6 +854,80 @@ seeded data and no account.
   for those hues and the claret and brick values in the colour study
   below, and every "white key with the red word" (`dangerQuiet`) in the
   bullets below it.
+- **One grammar, said once (28 November, the grammar round).** The
+  founder wanted "an absolutely high level of cohesion": a fresh-eyes
+  audit found the same thing drawn several ways. What a later session
+  keeps, each to be read with the bullets below it:
+  - **A list rises in on a screen's first mount only.** `.nsc-list > *`
+    plays `rowIn` once; `Screen` marks a screen it has shown before
+    (`SCREEN_SEEN`, keyed as `SCREEN_MEMORY` is, dropped where it drops)
+    with `data-seen` and `[data-seen] .nsc-list > *` switches the
+    animation off, so a Back or a tab's return no longer re-staggers
+    rows while the scroll is put back.
+  - **One tick box for many-of.** `TickBox` (22, the strong grey ring,
+    the sport's colour filled) is the many-of mark everywhere: Setup's
+    Drills and Tips, the log's drill picker, the lesson page's drills,
+    the Drills tab's `DrillRow`, New group, Import review; `radio` for
+    the one answer of many (the horse, the log's Tip); `color` for
+    Call off and End, whose lessons are **one white card of
+    `PersonRow`s with a brick `TickBox`** (it was a blush box with a red
+    ring per lesson, which read as errors). No bare check, no round
+    ring, no filled square.
+  - **A page section is a `RowHead`; the eyebrow labels a form control.**
+    Members (the family and the group page), This week, the Diary's Free
+    and Recurring, Chat's Yours · Children and the log's Who sections
+    (`WizLabel head`: the filter's name, Groups, Everyone) are `RowHead`s.
+  - **An empty pushed screen is `EmptyState`**: the woven mark in a ring
+    of gold, one line in the serif, the one next step as the app's
+    `Button` (Recurring lessons' "Set up a recurring lesson",
+    Competitions' "Add a competition"); the group page's "No sessions
+    yet" is the compact form, no button. `EmptyHero` stays the four root
+    tabs'; every list a search emptied stays an `EmptyLine`.
+  - **One door is the list's last row.** All drills (the Drills tab) and
+    All lessons (the player file) are `HomeRow`s inside the list they
+    open, as the peek's are; the Reminder card sits on `SPACE.block`.
+    New group is the one key at the top of the roster (`roster-newgroup`)
+    — the Groups half draws no second row under the groups.
+  - **One add key in the top bar's right slot**: `HeaderAdd` is passed as
+    `right` on a pushed screen (Recurring lessons, Competitions, the
+    drill library and Tips, whose plus turns to a cross while the field
+    is open — they said "New" and "Cancel" in words). Chat, a root
+    screen whose bar is full, keeps it beside the title, and `PageHead`'s
+    action never shrinks, so it never wraps the title. Hours' Save is a
+    save, not an add.
+  - **Shortcuts previews what it edits**: the layout editor's tiles are
+    the plus's own words on their function's cloth (`fillOf`, 60 tall,
+    16/600), the brick for Call off.
+  - **Names.** The plus's Competition opens **Competitions**, the
+    archive is **All lessons**, and the Set a tip · Set drills sheet is
+    headed by its title alone (no "For").
+  - **EditDay and Hours.** Add a time is a paper key like the tiles
+    (`TINT`, `KEY_RING`, the ledge) — never the app's one dashed control
+    — and the tiles stand on their ledge; a day's own times in Hours are
+    three across. The time column (`TIME_LEAD`) is left-aligned, so a
+    column of times starts where it starts (a `Rail` at 74 was
+    right-aligned and jagged with the serif's "10:00 am" at 20 in it);
+    since the evening's merge it is the system face at 17/600 again, 74
+    wide, which holds "10:00 am" whole (the serif at 20 needed 84).
+  - **The cadence `Segmented` of three or more options is 13.5 with 2px
+    sides under 350.**
+  - **Who's filters are one row of compact chips** that scrolls across
+    (44 to a finger), not two rows of half-width keys.
+  - **Invite a player is left-aligned like every sheet**, its code in the
+    serif with tabular figures and the card's gold rule under it.
+  - **Two switches never stack.** `ViewToggle` is List · Feed as two
+    glyphs (the words kept for a screen reader) — on the count line of
+    Import review, and beside the archive's search; Saved keeps its one
+    Segmented (Starred · Downloads). **The archive's chrome is one
+    line**: the search with Filter as a sliders key in its trailing slot
+    (`archive-filter-key`, lit while anything is set) and the toggle
+    beside it; the five filters unfold as Settings' group under it.
+    `scripts/e2e/` reads the new shapes in `boxes.cjs`, `back.cjs`,
+    `sprint-3.cjs`, `narrow.cjs`, `search-goto.cjs`.
+  Not done: the Diary List's fortnight of one-row "Free" cards is not
+  collapsed into runs — `edit-day.cjs` and `diary.cjs` reach a named
+  day's pencil and the walkthrough rings the first free hour, so it
+  needs its own round.
 - **A row of words carries no icon (23 November).** The founder, of
   Settings: "I don't want you to have the icons in the settings, as it
   makes it look very tacky, and a lot of the icons throughout could

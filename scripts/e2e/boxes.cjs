@@ -325,13 +325,9 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const grp = await audit(page, '[data-scroll="screen"]', EDGE.golf);
       const gr = await holder(page, '[data-tour="roster-group"]');
       check("(f2) the Groups half is boxed rows, New group among them", fine(grp) && !!gr && /nsc-list/.test(gr.parent) && (await page.locator('[data-tour="roster-newgroup"]').count()) === 1, `${said(grp)} · ${JSON.stringify(gr)}`);
-      /* NEW GROUP IS A ROUTE, NOT A GROUP (23 November): it sat in the column of groups with a plus in a disc the size
-         of a face, a third "group"; it is a door in a box of its own under them — the word and the chevron */
-      const ng = await M.rowLead(page, '[data-tour="roster-newgroup"]');
-      const ngOwn = await page.evaluate(() => { const a = document.querySelector('[data-tour="roster-newgroup"]'), g = document.querySelector('[data-tour="roster-group"]');
-        return a && g ? { apart: a.parentElement !== g.parentElement, kids: a.parentElement.children.length, under: a.getBoundingClientRect().top > g.getBoundingClientRect().bottom, person: a.hasAttribute("data-person-row"), disc: !!a.querySelector("span.rounded-full") } : null; });
-      check("(f3) New group is a door in a box of its own under the groups — the word on the box's inset and the chevron, 60 tall, no plus in a disc, never one more row of the groups' column",
-        M.plainRow(ng) && ng.boxed && ng.h === 60 && ng.label === "New group" && !!ngOwn && ngOwn.apart && ngOwn.kids === 1 && ngOwn.under && !ngOwn.person && !ngOwn.disc, `${JSON.stringify(ng)} · ${JSON.stringify(ngOwn)}`);
+      /* NEW GROUP IS THE KEY AT THE TOP, ONCE (grammar round): no second door under the groups */
+      const ngOwn = await page.evaluate(() => ({ n: [...document.querySelectorAll('[data-scroll="screen"] button')].filter((b) => /^New group$/.test(b.textContent.trim())).length }));
+      check("(f3) New group is the one key at the top of the roster — no second row under the groups", ngOwn.n === 1, JSON.stringify(ngOwn));
       await page.locator('[data-scroll="screen"] button', { hasText: /^Players$/ }).first().click(); await page.waitForTimeout(600);
 
       /* the player file: the tip centred, the foot boxed, the lessons with no rule inside */
@@ -382,7 +378,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await tap(page, '[aria-label="Today"]', 900);
       await page.locator("button", { hasText: /^Competitions/ }).last().click(); await page.waitForTimeout(900);
       const aheadAdd = await addCtl(page, 'button[aria-label="Add"]');
-      const am = await metaOf(page, "Ahead");
+      const am = await metaOf(page, "Competitions");
       const t2 = await text(); await shot("08-ahead");
       check("(j) Ahead's add control is the same one, and its subtitle counts only what is ahead", /Club Fourball/.test(t2) && sameAdd(aheadAdd) && !!chatAdd && aheadAdd.bg === chatAdd.bg && aheadAdd.radius === chatAdd.radius && am === "1 coming up", `${addSaid(aheadAdd)} · meta "${am}"`);
       check("(j2) …what is coming sits above what has been", t2.indexOf("Autumn Medal") > -1 && t2.indexOf("Autumn Medal") < t2.indexOf("Club Fourball"), t2.slice(0, 200));
@@ -428,7 +424,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       /* Ahead with nothing on it carries no nought */
       await tap(page, '[data-tour="quick"]', 900);
       await page.locator('[data-sheet] button[aria-label="Competition"], [data-sheet] button', { hasText: /^Competition$/ }).first().click(); await page.waitForTimeout(900);
-      const am = await metaOf(page, "Ahead");
+      const am = await metaOf(page, "Competitions");
       const ta = await M.rootText(page);
       await shot("10-rider-ahead");
       check("(l3) Ahead with only what has been carries no subtitle — never \"0 coming up\"", /Spring Show/.test(ta) && am === "", `meta "${am}" · ${ta.slice(0, 120)}`);
@@ -441,7 +437,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await tap(page, '[aria-label="Drills"]', 1000);
       const tick = await page.evaluate(() => {
         const row = document.querySelector('[data-scroll="screen"] button[aria-pressed="false"]'); if (!row) return null;
-        const box = [...row.querySelectorAll("*")].find((el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) === 24 && Math.round(r.height) === 24; }); if (!box) return { box: false };
+        const box = row.querySelector("[data-tick-box]"); if (!box) return { box: false };
         return { color: getComputedStyle(box).borderTopColor, w: getComputedStyle(box).borderTopWidth };
       });
       /* a tick box is the one control whose ring is all that says where it is: the strong grey, 3.3:1 on white */
