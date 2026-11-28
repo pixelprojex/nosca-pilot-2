@@ -1,4 +1,4 @@
-/* ACCOUNT DELETION, end to end: You → Your profile → Delete account →
+/* ACCOUNT DELETION, end to end: You → Account (the first row) → Delete account →
    wrong password refused → right password: files removed by full path
    from both buckets, delete_my_account called, signed out, landing.
    Usage: node delete-account.cjs <distDir> <port> <outDir> */
@@ -39,10 +39,11 @@ const { check, summary } = M.checker("delete-account");
     /* header avatar → You */
     await M.tap(page, 'button[aria-label="Your profile"]', 800);
     let t = await text();
-    check("You opens on its categories: Delete account is not on the first page — it is Account & Privacy's, as it is the profile's", t.includes("Sign out") && !t.includes("Delete account") && (await page.locator('[data-tour="settings-profile"]').count()) === 1 && (await M.hasSetting(page, "settings-delete")), t.slice(0, 160));
+    /* the first row is the person and opens Account (28 November): it names the rows Account holds, Delete account among them, and no category is called Account */
+    check("You opens on the person's own row and its categories: Delete account is not on the first page — it is Account's, the page the first row opens", t.includes("Sign out") && !t.includes("Delete account") && !t.includes("Account & Privacy") && (await page.locator('[data-tour="settings-profile"]').count()) === 1 && (await M.hasSetting(page, "settings-delete")), t.slice(0, 160));
     await M.tap(page, '[data-tour="settings-profile"]', 900);
     t = await text(); await page.screenshot({ path: path.join(outDir, "profile.png") });
-    check("Your profile reached; Delete account row present once", t.includes("Your profile") && (t.match(/Delete account/g) || []).length === 1, t.slice(0, 160));
+    check("Account reached; Delete account row present once, the last thing on the page, under Sign out", /^Account/.test(t.trim()) && (t.match(/Delete account/g) || []).length === 1 && t.indexOf("Sign out") > 0 && t.indexOf("Sign out") < t.indexOf("Delete account") && (await page.locator('[data-tour="settings-delete"]').count()) === 1, t.slice(0, 160));
     await page.locator('[data-tour="profile-delete"]').click(); await page.waitForTimeout(600);
     await page.screenshot({ path: path.join(outDir, "confirm-sheet.png") });
     const pw = page.locator('input[type="password"]');

@@ -119,7 +119,7 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
                      /* Settings is a first page of categories (28 November): each category's own page is a door, reached
                         through the switcher's Settings where there is one (a step marked ? is passed by where it is not
                         there), so every row Settings holds is still tapped; Notifications is its own screen */
-                     ...["coaching", "lessons", "general", "storage", "account", "help"].map((id) => [`you:${id}`, ['[aria-label="Your profile"]', '?[data-tour="sheet-settings"]', `[data-category="${id}"]`]])];
+                     ...["coaching", "lessons", "general", "storage", "privacy", "help"].map((id) => [`you:${id}`, ['[aria-label="Your profile"]', '?[data-tour="sheet-settings"]', `[data-category="${id}"]`]])];
       const seenScreens = new Set();
       /* DOORS=<regex> sweeps only the doors it names (DOORS=^you for Settings and its pages) */
       for (const [name, steps] of doors.filter(([n]) => !process.env.DOORS || new RegExp(process.env.DOORS).test(n))) {

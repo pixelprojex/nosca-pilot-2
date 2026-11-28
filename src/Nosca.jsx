@@ -20143,13 +20143,23 @@ function LessonLogs({ role, lessons, onDownload, onOpen, pop, liveMedia, onNeedM
 /* ==================================================================
    SETTINGS
 ================================================================== */
-/* YOUR PROFILE
+/* ACCOUNT (28 November; it was "Your profile")
 
-   Everything about the person, on one screen, all of it editable:
-   the picture, the name, the sport, the date of birth, the phone, a
-   coach's club and a line about themselves. The account's own controls
-   sit underneath — email, password, notifications, data, sign out,
-   delete — so nothing about "you" is anywhere else. */
+   Everything about the person's own account, on the one page Settings'
+   first row opens, in the order a phone's own account page keeps: the
+   photo, large, with Change photo and the name under it; then the name,
+   the email and the password in one box; then what the other side reads
+   about them — a coach's sports, club and line (Coaching profile), a
+   player's main sport (Profile) — still saved by the one Save; then Sign
+   out; and Delete account, the red word, last. The pilot's people went to
+   the top of Settings to change their name or sign out and could not find
+   either: the sign-in was a category further down the list and Sign out a
+   row at its foot. Nothing here is on another page of Settings, bar Sign
+   out, which keeps its row at the foot of the first page. The hooks are
+   the profile's own (`profile-photo`, `profile-save`, `profile-sport`,
+   `profile-account`, `profile-delete`) beside Settings' for the rows that
+   moved here (`settings-email`, `settings-password`, `settings-signout`,
+   `settings-delete`). */
 function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickSport, onAddSport, onRemoveSport, onSave, onUploadAvatar, onRemoveAvatar, onChangePassword, onSignOut, onDelete, pop, push, say }) {
   const t = useT();
   const fileRef = useRef(null);
@@ -20164,6 +20174,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
   const [busy, setBusy] = useState(false);
   const [picBusy, setPicBusy] = useState(false);
   const [err, setErr] = useState("");
+  /* the name the account holds, under the photo — what is typed into the field is not it until it is saved */
+  const shownName = ((me && me.name) || (account && account.name) || "").trim();
   const dirty = !!me && (f.name !== (me.name || "") || f.sport !== (me.sport || "") || (f.dob || "") !== (me.date_of_birth || "")
     || (f.phone || "") !== (me.phone || "") || (f.club || "") !== (me.club || "") || (f.bio || "") !== (me.bio || ""));
   const save = async () => {
@@ -20187,8 +20199,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
     if (res && res.error) { hapticWarn(); say(res.error.message); return; }
     chime();
   };
-  const field = (label, key, extra = {}) => (
-    <div key={key} className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
+  const field = (label, key, { tour, ...extra } = {}) => (
+    <div key={key} data-tour={tour} className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
       <div style={{ ...TYPE.caption, color: t.faint }}>{label}</div>
       <div className="flex items-center gap-2 mt-1" style={{ minHeight: 26 }}>
         <input value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} aria-label={label} className="flex-1 min-w-0 outline-none"
@@ -20206,8 +20218,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Your profile")} onBack={pop} right={<TextBtn color={t.accent} tour="profile-save" onClick={save}>{busy ? "…" : tr("Save")}</TextBtn>}>
-        <div className="px-6 pb-2">
+      <Screen title={tr("Account")} onBack={pop} right={<TextBtn color={t.accent} tour="profile-save" onClick={save}>{busy ? "…" : tr("Save")}</TextBtn>}>
+        <div className="px-6 pb-2" data-settings-page="account">
           <div className="flex flex-col items-center mb-7" data-tour="profile-photo">
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pick} />
             <button onClick={() => { haptic(8); fileRef.current && fileRef.current.click(); }} disabled={picBusy} className="relative active:opacity-70 disabled:opacity-50" aria-label={tr("Change photo")}>
@@ -20220,10 +20232,22 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
               {picBusy ? tr("Saving…") : avatar ? tr("Change photo") : tr("Add a photo")}
             </button>
             {avatar && <button onClick={async () => { haptic(6); const r = await onRemoveAvatar(); if (r && r.error) say(r.error.message); }} className="mt-1 active:opacity-50" style={{ ...TYPE.caption, color: t.faint }}>{tr("Remove")}</button>}
+            {/* who this is, as the account has it (the field below is where it is changed): the whole name, wrapping */}
+            {shownName && <div data-account-name="" className="mt-3 w-full text-center" style={{ ...TYPE.title, color: t.ink, overflowWrap: "break-word" }}>{shownName}</div>}
           </div>
 
-          <Card className="mb-5">
-            {field(tr("Name"), "name", { autoComplete: "name" })}
+          {/* THE ACCOUNT ITSELF: the name, and the sign-in — the address and the
+              password — in one box, the words alone (an envelope and a padlock
+              led them until 23 November) */}
+          <Card className="mb-6" tour="profile-account">
+            {field(tr("Name"), "name", { autoComplete: "name", tour: "profile-name" })}
+            {account && account.email && <Row tour="settings-email" label={tr("Email")} value={account.email} />}
+            <Row tour="settings-password" label={tr("Change password")} chevron last onToggle={onChangePassword} />
+          </Card>
+
+          {/* on the page's own edge, over its box (the label carries the page's gutter itself) */}
+          <div className="-mx-6"><Eyebrow>{role === "coach" ? tr("Coaching profile") : tr("Profile")}</Eyebrow></div>
+          <Card className="mb-5" tour="profile-details">
             {/* A COACH'S SPORT DOES NOT CHANGE. It is what their invite
                 code was handed out under and what every player who
                 joined them signed up for; switching it silently would
@@ -20285,20 +20309,16 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
           {err && <p className="px-2 mb-4" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
           {dirty && <div className="mb-6"><Button tone="ink" disabled={busy} onClick={save}>{busy ? "…" : tr("Save changes")}</Button></div>}
 
-          {/* WHO YOU ARE, AND NOTHING ELSE. Notifications, the family
-              and data permissions were all filed under a screen called
-              "Your profile", which is where nobody looks for them; they
-              are settings, and they live in Settings now. What is left
-              is the four things this screen is actually about: your
-              sign-in, your password, leaving, and going for good. */}
-          {/* on the page's own edge, over its box (the label carries the page's gutter itself, and stood 24 further in) */}
-          <div className="-mx-6"><Eyebrow>{tr("Sign-in")}</Eyebrow></div>
-          <Card className="mb-6" tour="profile-account">
-            {/* the words alone (23 November): an envelope, a padlock and a red
-                bin led these three, and the red word is enough */}
-            {account && account.email && <Row label={tr("Email")} value={account.email} />}
-            <Row label={tr("Change password")} chevron onToggle={onChangePassword} />
-            <Row tour="profile-delete" label={tr("Delete account")} sub={tr("Everything, permanently")} danger last onToggle={onDelete} />
+          {/* LEAVING, AND GOING FOR GOOD, each a box of its own at the foot.
+              Notifications, the family and data permissions are settings and
+              live in Settings; this page is the account. Sign out is the word
+              and the handler of the row at the foot of Settings' first page;
+              Delete account is told by its red word (a red bin led it until
+              23 November) and is the last thing on the page. */}
+          {onSignOut && <Card className="mb-6"><Row tour="settings-signout" label={tr("Sign out")} chevron last onToggle={onSignOut} /></Card>}
+          <Card className="mb-6">
+            {/* `settings-delete` is the word itself, so either hook is a tap on the row */}
+            <Row tour="profile-delete" label={<span data-tour="settings-delete">{tr("Delete account")}</span>} sub={tr("Everything, permanently")} danger last onToggle={onDelete} />
           </Card>
           <div style={{ height: 26 }} />
         </div>
@@ -20317,14 +20337,17 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    everything is like filtered … so that you don't just have everything
    thrown at you at once". So each group is a CATEGORY in the words a
    phone's own settings use — the person's own (Coaching, or Lessons),
-   General, Notifications, Storage, Account & Privacy, Help & About — a
-   row on Settings' first page that opens a page of its own
-   (`you:<id>`), its rows in `sections`, a box each with no heading, as
-   iOS splits a page; `rows` is them all, for the search. A category with
-   nothing in it for this person is not there. Notifications opens the
-   Notifications screen itself (`opens`), which draws its other rows (the
-   drills' Reminder) under its own. The group with no title is Sign out,
-   at the foot of the first page. A row is { label, sub, value, onTap,
+   General, Notifications, Storage, Privacy (Family & Privacy for anyone
+   who can have a family), Help & About — a row on Settings' first page
+   that opens a page of its own (`you:<id>`), its rows in `sections`, a
+   box each with no heading, as iOS splits a page; `rows` is them all,
+   for the search. A category with nothing in it for this person is not
+   there. Notifications opens the Notifications screen itself (`opens`),
+   which draws its other rows (the drills' Reminder) under its own. One
+   group is ACCOUNT, which is no category's row: Settings' first
+   row is the person, and it opens the Account page (the same day, the
+   pilot's word — below). The group with no title is Sign out, at the
+   foot of the first page, and the one row that is on Account too. A row is { label, sub, value, onTap,
    right, pick, tour, keys, danger } — `keys` are words someone might
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
@@ -20335,6 +20358,8 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
   const coach = role === "coach";
   const calendarRow = live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] };
+  /* the Account page (the `profile` route), where everything about the person's own account is */
+  const toAccount = () => push("profile");
   return [
     /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
     coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
@@ -20399,22 +20424,47 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
       [live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
        { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] }],
     ] },
-    { id: "account", title: tr("Account & Privacy"), tour: "settings-account", sections: [
-      /* the sign-in, as the profile's own card carries it — Settings is where
-         a phone's owner looks for a password */
-      [live && email && { label: tr("Email"), value: email, tour: "settings-email", keys: ["address", "sign in", "login"] },
+    /* THE PERSON'S OWN ACCOUNT (28 November, the pilot: people went to the
+       first thing on Settings "to change their name account sign out etc.").
+       It is not a category's row: Settings' first row is the person — photo,
+       name, email — and a tap opens Account (`opens`), one page holding the
+       photo, the name, the email, the password, the coaching profile, Sign
+       out and Delete account. These are that page's rows as the search finds
+       them, each by the words someone would type; a hit opens the page, or
+       the row's own sheet (the password, the deletion). None of them is on
+       another page. The harness has no account, so its rows are a page of
+       their own (`you:account`). Each `tour` is the hook the row carries on
+       the Account page, so a suite reaches it through the first row
+       (`data-holds`). The group stands where the category stood in this
+       list, so the header's search keeps the order it found things in. */
+    { id: "account", title: tr("Account"), tour: "settings-account", opens: live ? toAccount : null, sections: [
+      /* Name carries no value: the first row of Settings says it, and the header's search would find the person's
+         own name among the people it was typed to find */
+      [live && { label: tr("Name"), tour: "profile-name", onTap: toAccount, keys: ["profile", "account", "rename"] },
+       live && { label: tr("Photo"), tour: "profile-photo", onTap: toAccount, keys: ["picture", "avatar", "face", "image", "profile"] },
+       /* the sign-in — Settings is where a phone's owner looks for a password */
+       live && email && { label: tr("Email"), value: email, tour: "settings-email", onTap: toAccount, keys: ["address", "sign in", "login"] },
        live && onPassword && { label: tr("Change password"), tour: "settings-password", onTap: onPassword, keys: ["password", "security", "sign in", "login"] }],
-      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto() },
+      /* what the other side reads about them: a coach's sports, club and line, a player's main sport */
+      [live && (coach
+        ? { label: tr("Coaching profile"), tour: "profile-details", onTap: toAccount, keys: ["bio", "club", "academy", "sports", "phone number", "birthday"] }
+        : { label: tr("Profile"), tour: "profile-details", onTap: toAccount, keys: ["main sport", "sports", "bio", "phone number", "birthday"] })],
+      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto(), keys: ["picture", "profile"] },
        !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
-       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details") },
+       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
        !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
        !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
-      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
-         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
-       demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
+      [demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
        !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
-      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
       [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
+    ] },
+    /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
+       family, for anyone who can have one, and what is stored. It was
+       "Account & Privacy", and held the sign-in and Delete account too. */
+    { id: "privacy", title: coach ? tr("Privacy") : tr("Family & Privacy"), tour: "settings-privacy-page", sections: [
+      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
+         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] }],
+      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
     ] },
     { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
       /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
@@ -20563,37 +20613,47 @@ function Settings(props) {
      page at once, and a hit is the row itself — a tap opens it, flips it
      or unfolds it there */
   const needle = q.trim();
-  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
-  /* the first page: a row a category, then Sign out on its own */
-  const cats = groups.filter((g) => g.title);
+  /* Account's hits first, as the person is the first row of the page: "name" found Away (by "tournament") before Name */
+  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length)
+    .sort((a, b) => (b.id === "account") - (a.id === "account"));
+  /* the first page: the person, a row a category, then Sign out on its own.
+     Account is the person's row at the top, never a category's row too. */
+  const acct = groups.find((g) => g.id === "account") || null;
+  const cats = groups.filter((g) => g.title && g.id !== "account");
   const end = groups.find((g) => !g.title);
 
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Settings")} onBack={pop}>
-        {/* WHO YOU ARE IS A MEMBERSHIP CARD (28 November, the visual render):
-            the sport's deep ground, the business card's gold pinstripes in its
-            corner, the face in a gold ring, what you are in gold small capitals
-            and the name in the serif in white — where it was a plain row */}
+        {/* THE FIRST ROW IS THE PERSON, AND IT OPENS THEIR ACCOUNT (28 November,
+            the pilot): people went to the top of Settings to change their name
+            or sign out and found a decorated card over a list that filed the
+            sign-in under "Account & Privacy" further down. So it is the phone's
+            own first row — their photo, their whole name, their email in the
+            grey under it, a chevron — a white box on the card's line and ledge
+            that sinks whole, and a tap opens Account. No pinstripes, no gold,
+            no deep ground. `data-holds` names the rows Account holds, as a
+            category's row names its page's. */}
         <div className="px-6 mb-6">
           {(() => {
-            /* crisp (the final hour): the card stands on its solid ledge and casts no soft glow under it */
-            const deep = deepOf(t.accent), mp = press3d(LIP(deep), LIP_H, LIP_PRESS);
-            const what = role === "coach" ? (cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")) : !live ? sub : (cfg && cfg.label) || null;
+            const ring = `0 0 0 1.5px ${CARD_LINE}`, rest = `${ring}, ${CARD_SHADOW}`;
+            const line = props.email || (!live ? sub : null);
             return (
-              <button data-tour="settings-profile" data-member-card="" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} {...mp.handlers}
-                      className="relative w-full overflow-hidden flex items-center gap-3 text-left"
-                      style={{ minHeight: 88, padding: "16px 14px 16px 18px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
+              <button data-tour="settings-profile" data-person-row="" data-holds={acct ? acct.rows.map((r) => r.tour).filter(Boolean).join(" ") : undefined}
+                      onClick={() => { haptic(6); if (acct && acct.opens) acct.opens(); else push(acct ? "you:account" : "details"); }}
+                      data-press="" data-rest={rest} data-dn={ring} data-by={2}
+                      className="w-full flex items-center text-left"
+                      style={{ gap: 14, minHeight: 76, padding: "8px 16px", borderRadius: 20, background: t.surface, boxShadow: rest,
                                transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
-                <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="top" />
-                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={52} src={avatar} /></span>
-                <span className="relative flex-1 min-w-0">
-                  {what && <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>}
-                  {/* the name at a heading's size and the titles' own weight (it was 27/700: heavier than the page's
-                      title over it, and two lines at 320) */}
-                  <span className="block" style={{ fontFamily: serif, fontSize: 22, lineHeight: 1.16, fontWeight: 620, letterSpacing: "-0.008em", color: "#FFFFFF", marginTop: what ? 2 : 0, overflowWrap: "break-word" }}>{myName}</span>
+                <span className="shrink-0 inline-flex"><Avatar name={myName} size={60} src={avatar} /></span>
+                {/* `settings-account` is the way into the account, as the category's row was: a tap on it is a tap on the row */}
+                <span className="flex-1 min-w-0" data-tour="settings-account">
+                  {/* the whole name: a second line, and a third, before an ellipsis */}
+                  <span data-person-name="" style={{ ...TYPE.heading, color: t.ink, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{myName}</span>
+                  {/* an address has no spaces: it breaks where it must rather than run off the row */}
+                  {line && <span data-person-line="" className="block" style={{ ...TYPE.small, color: t.sub, marginTop: 2, overflowWrap: "anywhere" }}>{line}</span>}
                 </span>
-                <ChevronRight size={18} color={FOIL_LIGHT} className="relative shrink-0" />
+                <ChevronRight size={17} color={t.trace || t.faint} className="shrink-0" />
               </button>
             );
           })()}
@@ -25762,7 +25822,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
-    /* the sign-in, as the profile carries it: Account & Privacy's first rows */
+    /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
     email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,

@@ -398,11 +398,11 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       }
       check("(i) Paperwork, Connections, Subscription, Branding, sporting record are absent for a real coach", !you0.includes("Paperwork") && !you0.includes("Connections") && !you0.includes("Subscription") && !you0.includes("Branding") && !you0.includes("sporting record") && !you0.includes("Personal details"), you0.slice(0, 300));
       check("(i) Contact us is offered, with the configured address, when one is set", you0.includes("Contact us") && you0.includes("help@nosca.ie") && !you0.includes("Help centre"), you0.slice(0, 300));
-      check("(f) the top card leads to the profile", (await page.locator('[data-tour="settings-profile"]').count()) === 1, you0.slice(0, 200));
+      check("(f) the first row is the person — their name and their address — and leads to Account", (await page.locator('[data-tour="settings-profile"]').count()) === 1 && /Niamh Byrne\s*coach@t\.ie/.test(M.norm(await page.locator('[data-tour="settings-profile"]').innerText())), you0.slice(0, 200));
       await tap(page, '[data-tour="settings-profile"]', 900);
       const t11 = await leak("coach profile"); await shot("30-coach-profile");
       const nameVal = await page.locator('input[aria-label="Name"]').inputValue();
-      check("(f) Your profile shows the real person: name, the sport they coach, date of birth, club, email, no stubs", t11.includes("Your profile") && nameVal === "Niamh Byrne" && (await page.locator('[data-tour="profile-sport"] button').count()) === 1 && /Golf · main/.test(t11) && (await page.locator('input[aria-label="Date of birth"]').count()) === 1 && t11.includes("coach@t.ie") && !t11.includes("Qualifications") && !t11.includes("Ray Doyle"), `${nameVal} · ${t11.slice(0, 200)}`);
+      check("(f) Account shows the real person: name, the sport they coach, date of birth, club, email, no stubs", /^Account/.test(t11.trim()) && t11.includes("Coaching profile") && nameVal === "Niamh Byrne" && (await page.locator('[data-tour="profile-sport"] button').count()) === 1 && /Golf · main/.test(t11) && (await page.locator('input[aria-label="Date of birth"]').count()) === 1 && t11.includes("coach@t.ie") && !t11.includes("Qualifications") && !t11.includes("Ray Doyle"), `${nameVal} · ${t11.slice(0, 200)}`);
       /* THE DEFAULT SPORT IS NOT A SETTING. It is what the invite code
          was handed out under, so the profile shows it and offers the
          other five as additions rather than replacements. */
@@ -422,7 +422,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       const pp = last(db.patches, "profiles");
       check("(f) Save PATCHes profiles with name, date_of_birth and club, never a coach's sport, on the person's own row", !!pp && pp.body.name === "Niamh Byrne-Walsh" && !("sport" in pp.body) && pp.body.date_of_birth === "1985-07-24" && pp.body.club === "Hollow Lane GC" && pp.query.includes(`id=eq.${IDS.coach}`) && pp.n === 1, JSON.stringify(pp));
       const t12 = await text(); await shot("31-coach-profile-saved");
-      check("(f) saving keeps the person on Your profile with the new values and the age worked out", t12.includes("Your profile") && t12.includes("Saved") === false || t12.includes("Your profile"), t12.slice(0, 120));
+      check("(f) saving keeps the person on Account with the new values and the age worked out", /^Account/.test(t12.trim()), t12.slice(0, 120));
       check("(f) the database row now carries the change", db.profiles[IDS.coach].name === "Niamh Byrne-Walsh" && db.profiles[IDS.coach].sport === "golf" && db.profiles[IDS.coach].date_of_birth === "1985-07-24", JSON.stringify(db.profiles[IDS.coach]));
       /* the photo: a real PNG through the hidden input → squared on the device → avatars bucket → avatar_path */
       await page.locator('input[type="file"][accept="image/*"]').setInputFiles({ name: "me.png", mimeType: "image/png", buffer: M.PNG });

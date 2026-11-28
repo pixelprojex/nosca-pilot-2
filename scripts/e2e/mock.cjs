@@ -1294,8 +1294,11 @@ const click = async (page, t, wait = 800) => { await byText(page, t).click(); aw
 const back = async (page, wait = 700) => { const b = page.locator('[aria-label="Back"]'); if (await b.count()) { await b.first().dispatchEvent("click"); await page.waitForTimeout(wait); } };
 /* SETTINGS IS A FIRST PAGE OF CATEGORIES (28 November): a row lives on its
    category's page (General, Notifications, Coaching or Lessons, Storage,
-   Account & Privacy, Help & About), and each category's row on the first
-   page names the rows it holds (`data-holds`). `toSetting` brings the row
+   Privacy — Family & Privacy for a player — Help & About), and each
+   category's row on the first page names the rows it holds (`data-holds`).
+   The first row of all is the person, and it opens Account (the name, the
+   photo, the email, the password, Sign out, Delete account): it names
+   Account's rows the same way, and Account is a `data-settings-page` too. `toSetting` brings the row
    `tour` on screen — already there, or the page holding it opened, from
    Settings' first page — and says whether it is there now; `hasSetting`
    says whether Settings offers it at all, without moving. */
