@@ -50,8 +50,8 @@ const TARGETS = {
   /* the header is the person's own account now; Family is a tab, and the
      family's own settings are the gear on it (or You → Family when there
      is no family yet) */
-  player: [["family", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-dashboard"]'], /Family|family/],
-           ["familyCode", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-dashboard"]', '[data-tour="family-settings"], [data-tour="family-create"]'], /Start a family|Members/],
+  player: [["family", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-holds~="settings-dashboard"]', '[data-tour="settings-dashboard"]'], /Family|family/],
+           ["familyCode", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-holds~="settings-dashboard"]', '[data-tour="settings-dashboard"]', '[data-tour="family-settings"], [data-tour="family-create"]'], /Start a family|Members/],
            ["alerts", ['[aria-label="Alerts"]'], /Alerts/], ["you", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]'], /Sign out/], ["profile", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-profile"]'], /Your profile/],
            ["notifications", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-notifications"]'], /Notifications/]],
 };

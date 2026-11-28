@@ -68,12 +68,15 @@ const oklab = (rgb) => {
 const dE = (x, y) => { const p = oklab(x), q = oklab(y); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const FOIL = "rgb(194, 162, 76)", FOIL_LIGHT = "rgb(230, 208, 138)";
 /* the gold on the day's card: the pinstripe wedge in its corner and the eyebrow's colour */
+/* since 28 November (the moments) the wedge is the foil — the card's gold as a gradient with its light in it — seen through
+   a mask of the stripes, so its light can travel with the scroll */
 const foilOf = (page) => page.evaluate(() => {
   const c = document.querySelector("[data-next-card]"); if (!c) return null;
-  const svg = c.querySelector("svg[data-foil]"), path = svg && svg.querySelector("path"), eb = c.querySelector("[data-foil-word]");
-  const cr = c.getBoundingClientRect(), sr = svg ? svg.getBoundingClientRect() : null;
-  return { wedge: !!svg, stroke: path ? getComputedStyle(path).stroke : null, opacity: path ? Number(getComputedStyle(path).strokeOpacity) : 0, hidden: svg ? svg.getAttribute("aria-hidden") : null,
-           taps: svg ? getComputedStyle(svg).pointerEvents : null, corner: sr ? cr.right - sr.right >= 0 && cr.right - sr.right <= 2 && sr.top - cr.top >= 0 && sr.top - cr.top <= 2 : false, clip: getComputedStyle(c).overflow,
+  const w = c.querySelector("[data-foil]"), eb = c.querySelector("[data-foil-word]");
+  const cr = c.getBoundingClientRect(), sr = w ? w.getBoundingClientRect() : null, ws = w ? getComputedStyle(w) : null;
+  return { wedge: !!w, metal: ws ? /linear-gradient/.test(ws.backgroundImage) && ws.backgroundImage.includes("rgb(194, 162, 76)") : false,
+           mask: ws ? /url\(/.test(ws.maskImage || ws.webkitMaskImage || "") : false, opacity: ws ? Number(ws.opacity) : 0, hidden: w ? w.getAttribute("aria-hidden") : null,
+           taps: ws ? ws.pointerEvents : null, corner: sr ? cr.right - sr.right >= 0 && cr.right - sr.right <= 2 && sr.top - cr.top >= 0 && sr.top - cr.top <= 2 : false, clip: getComputedStyle(c).overflow,
            eyebrow: eb ? getComputedStyle(eb).color : null, bg: getComputedStyle(c).backgroundColor };
 });
 /* the plus sheet's eight filled keys: their faces */
@@ -118,10 +121,11 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
        cloth tone, #A4C9AC — with no ring, the word in the hue's ink, on a three-point ledge of the same hue */
     /* DEEPENED AND FINISHED (28 November, the visual render): a function's tile is its deep heritage colour — Register
        the lead itself, #285937 — with no ring, the word white, on a short three-point ledge a third deeper */
-    /* ONE DEEP KEY A SCREEN (28 November, the evening — the design study and the audit): Log a lesson is the one deep
-       key; every function key beside it is Duolingo's paper key on its own ledge — the white face, the warm ring
-       (#E2DACB), a three-point ledge (#DED5C4), the word in the ink — where for an afternoon each was its own deep colour */
-    check("(a) Register on the plus is the paper key: the white face in its warm ring on a three-point ledge, the word in the ink — never a second deep key", regTile && !!reg && reg.bg === "rgb(255, 255, 255)" && reg.border === "rgb(226, 218, 203)" && lipOf(reg.shadow) === 3 && /rgb\(222, 213, 196\)/.test(reg.shadow) && reg.fg === "rgb(29, 27, 23)" && reg.w > reg.h, JSON.stringify(reg));
+    /* ONE DEEP KEY A SCREEN, EVERY OTHER KEY FILLED (28 November, the evening): Log a lesson is the one deep key; every
+       function key beside it is its function's cloth tone — Register the lead's, #A4C9AC — with no ring, the word in the
+       hue's ink, on a three-point ledge of the same hue (the colour study's rule of 23 November), where for an afternoon
+       each was its own deep colour and for an hour the white paper key */
+    check("(a) Register on the plus is a filled tile: the lead's cloth tone on the face, no ring, a three-point ledge of the same hue, the word in its ink — never a white key, never a second deep key", regTile && !!reg && reg.bg === "rgb(164, 201, 172)" && reg.border === "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && /rgb\(102, 145, 114\)/.test(reg.shadow) && reg.fg === "rgb(22, 49, 30)" && reg.w > reg.h, JSON.stringify(reg));
     /* Call off is filled like its neighbours, in the brick's light colour with the brick's ink — #E0B1AA since the
        cloth of the reds and the blues was capped (24 November; #DAA198 before, a salmon) */
     check("(a) …Call off the red quiet key on the same paper: the brick's pale ring and ledge, the word in the brick", !!off && off.bg === "rgb(255, 255, 255)" && off.border === "rgb(234, 202, 198)" && off.fg === "rgb(154, 50, 42)" && lipOf(off.shadow) === 3 && /rgb\(224, 184, 179\)/.test(off.shadow), JSON.stringify(off));
@@ -176,7 +180,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const foil = await foilOf(page);
       /* over the photograph the foil is drawn at its strength, as the card's own is (28 November) */
       check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold at its strength on the deep ground, clipped by the corner, taking no tap and saying nothing",
-        !!foil && foil.wedge && foil.stroke === FOIL && foil.opacity > 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
+        !!foil && foil.wedge && foil.metal && foil.mask && foil.opacity > 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
       check("(c1) …and its eyebrow is the light foil, 4.5:1 and over on the card, while the name stays white",
         !!foil && foil.eyebrow === FOIL_LIGHT && contrast(foil.eyebrow, foil.bg) >= 4.5 && card.fg === "rgb(255, 255, 255)", JSON.stringify({ foil, name: card.fg }));
     }
@@ -287,9 +291,9 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       check("(i) …and its eyebrow, in the light foil, reads 4.5:1 and over on the card in all six sports", read.length === 6 && read.every((r) => r.foil === FOIL_LIGHT && r.foilRatio >= 4.5), JSON.stringify(read.map((r) => [r.sport, r.foil, r.foilRatio])));
       /* NO TWO KEYS OF A SPORT THE SAME COLOUR (24 November): the cool and red cloth tones were capped, and in rowing
          the lead's blue and Capture's met at one grey-blue (0.005 apart) — the sets were changed so every pair stays apart */
-      /* ONE DEEP KEY A SCREEN (28 November, the evening): the eight were eight deep colours — golf's read as four greens
-         beside Log a lesson's — and the study's three hues a screen settles it: the eight are the paper key in every sport */
-      check("(a2) the plus sheet's eight keys are the paper key in every sport, beside the one deep Log a lesson", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 8), JSON.stringify(apart));
+      /* the eight are their functions' cloth tones again since the evening of 28 November (deep for an afternoon), Call off
+         the brick's quiet key on the paper: no two of a sport closer than the palette script's separation */
+      check("(a2) the plus sheet's eight keys are eight colours in every sport: no two closer than 0.018 in OKLab", apart.length === 6 && apart.every((x) => x.n === 8 && x.d >= 0.018), JSON.stringify(apart));
     }
     /* (j) A RED QUIET KEY (24 November): what cancels, where it is not the one confirm, is the brick's own pale on
        the pale's ledge with the word in the brick — never the sport's pale with a red word on it. A player's own
@@ -326,12 +330,15 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const door = await p4.evaluate(() => {
         const mark = document.querySelector("[data-foil] svg"), rule = document.querySelector("[data-foil-rule]");
         const name = [...document.querySelectorAll("span")].find((x) => x.textContent.trim() === "NOSCA" && !x.children.length);
-        return { strokes: mark ? [...mark.querySelectorAll("path")].map((p) => p.getAttribute("stroke")) : [], rule: rule ? { bg: getComputedStyle(rule).backgroundColor, w: rule.getBoundingClientRect().width, h: rule.getBoundingClientRect().height } : null,
+        const g = document.getElementById("nsc-foil");
+        return { strokes: mark ? [...mark.querySelectorAll("path")].map((p) => p.getAttribute("stroke")) : [], foil: g ? [...g.querySelectorAll("stop")].map((x) => x.getAttribute("stop-color")) : [],
+                 rule: rule ? { bg: getComputedStyle(rule).backgroundColor, metal: /linear-gradient/.test(getComputedStyle(rule).backgroundImage), w: rule.getBoundingClientRect().width, h: rule.getBoundingClientRect().height } : null,
                  name: name ? getComputedStyle(name).color : null, create: /Create account/.test(document.body.innerText) };
       });
       await p4.screenshot({ path: path.join(outDir, "l-landing.png") });
-      check("(l) the sign-in page's mark is the card's gold, with one fine gold rule under the name, and the name stays the ink",
-        door.create && door.strokes.length === 2 && door.strokes.every((x) => String(x).toUpperCase() === "#C2A24C") && !!door.rule && door.rule.bg === FOIL && door.rule.h === 1 && door.rule.w === 56 && !!door.name && door.name !== FOIL, JSON.stringify(door));
+      /* since 28 November (the moments) the mark and the rule are the foil: the card's gold as a metal, its stops round #C2A24C */
+      check("(l) the sign-in page's mark is the card's foil, with one fine rule of it under the name, and the name stays the ink",
+        door.create && door.strokes.length === 2 && door.strokes.every((x) => x === "url(#nsc-foil)") && door.foil.map((x) => x.toUpperCase()).includes("#C2A24C") && !!door.rule && door.rule.bg === FOIL && door.rule.metal && door.rule.h === 1 && door.rule.w === 56 && !!door.name && door.name !== FOIL, JSON.stringify(door));
       await c4.close();
     }
     check("no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

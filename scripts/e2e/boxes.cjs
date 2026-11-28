@@ -620,7 +620,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         check("(s3) the manager's End is the red quiet key on the control's corner, 40 tall — not a hairline pill",
           isRed(end) && end.every((o) => o.radius === "10px" && o.h >= 40), toldK(end) + ` ${JSON.stringify(end.map((o) => [o.radius, o.h]))}`);
         await tap(page, '[aria-label="Today"]', 900); await toSettings(page);
-        await tap(page, '[data-tour="settings-library"]', 1000);
+        await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
         /* the bin sits inside a drill's unfolded row */
         await page.locator('[data-scroll="screen"] button[aria-expanded]').first().click().catch(() => {}); await page.waitForTimeout(600);
         const lib = await meet(page, '[data-scroll="screen"]', "drill library");
@@ -629,7 +629,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         check("(s4) the bin on an unfolded drill is the white key", binK.length >= 1 && isStone(binK), toldK(binK).slice(0, 300));
         /* the review's finds: the layout editor's Reset, and New group's chips */
         await tap(page, '[aria-label="Today"]', 900); await toSettings(page);
-        await tap(page, '[data-tour="settings-shortcuts"]', 1000);
+        await M.toSetting(page, "settings-shortcuts"); await tap(page, '[data-tour="settings-shortcuts"]', 1000);
         const lay = await meet(page, '[data-scroll="screen"]', "shortcuts");
         await shot("13-shortcuts-reset");
         const resetK = await keysIn(page, '[data-scroll="screen"]', /^Reset$/);
@@ -699,7 +699,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       {
         const { ctx, page, shot } = await boot("adult", dbC);
         await toSettings(page);
-        await tap(page, '[data-tour="settings-family"]', 1000);
+        await M.toSetting(page, "settings-family"); await tap(page, '[data-tour="settings-family"]', 1000);
         const prof = await meet(page, '[data-scroll="screen"]', "coach profile");
         const msgK = await keysIn(page, '[data-scroll="screen"]', /^Message$/);
         check("(s5) Message on the coach's profile is the white key (it was the ink at 18%)", msgK.length >= 1 && isStone(msgK), toldK(msgK).slice(0, 300));
@@ -707,7 +707,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
            Submit review under it are — it was hand-drawn at 50 on the control's 10px corner at 15px */
         const msgB = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="coach-message"]'); if (!b) return null; const cs = getComputedStyle(b);
           return { lip: b.hasAttribute("data-lip"), h: Math.round(b.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, size: cs.fontSize, weight: cs.fontWeight, glyph: !!b.querySelector("svg.lucide-message-circle") }; });
-        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/600 with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
+        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/700 with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "700" && msgB.glyph, JSON.stringify(msgB));
         await tap(page, '[data-tour="coach-leave"]', 700);
         const lv = await meet(page, '[data-scroll="screen"]', "leave coach");
         await shot("13-coach-leave-stay");

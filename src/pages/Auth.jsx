@@ -7,7 +7,7 @@ import { isNative, publicOrigin } from "../lib/native";
 import {
   ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
-  CodeBoxes, DobBox, sportPhoto,
+  CodeBoxes, DobBox, sportPhoto, FoilStyle, foilPaint,
 } from "../Nosca";
 
 /* SIGN UP AND SIGN IN
@@ -111,9 +111,9 @@ const QuietLink = ({ children, onClick, disabled, tour }) => {
 };
 
 /* EVERY SCREEN OF THE FRONT DOOR. The bar: Back on the left, 44 to a
-   finger; the brand's mark in the middle, in its bottle green — the one
-   green thing before a sport, as the app's own mark stands top-left
-   inside it; `right` (Sign in, on the first question) on the right. Then
+   finger; the brand's mark in the middle, in the card's foil (28
+   November: it was the bottle green), as the app's own mark stands
+   top-left inside it; `right` (Sign in, on the first question) on the right. Then
    the title, a line under it only when it says something, the body —
    which scrolls, so nothing is ever under the keyboard or the foot — and
    the one key at the foot. */
@@ -129,7 +129,9 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
               <ChevronLeft size={24} color={t.ink} strokeWidth={2} />
             </button>
           : <span style={{ width: 44 }} />}
-        <span aria-hidden="true" className="absolute left-1/2 top-1/2" style={{ transform: "translate(-50%, -50%)" }}><Mark size={30} color={t.mark} /></span>
+        {/* the brand's mark in the card's foil, as the app's own stands top-left inside it */}
+        <FoilStyle />
+        <span aria-hidden="true" data-auth-mark="" className="absolute left-1/2 top-1/2" style={{ transform: "translate(-50%, -50%)" }}><Mark size={30} color={foilPaint(true)} /></span>
         {right || <span style={{ width: 44 }} />}
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 px-7" style={{ overscrollBehavior: "contain" }}>
@@ -218,6 +220,7 @@ function Landing({ invite, onCreate, onSignIn }) {
   const n = LAND_PHOTOS.length, slot = LAND_CYCLE / n;
   return (
     <ThemeCtx.Provider value={NEUTRAL}>
+      <FoilStyle />
       <style>{`@keyframes landCycle{0%{opacity:0;transform:scale(1.1)}5%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
                .calm [data-land-photo] img{animation:none!important}.calm [data-land-photo] img:not(:first-child){opacity:0!important}`}</style>
       <div className="flex flex-col" style={{ height: "100dvh", background: NEUTRAL.page }}>
@@ -230,11 +233,12 @@ function Landing({ invite, onCreate, onSignIn }) {
           <span aria-hidden="true" className="absolute inset-0"
                 style={{ background: "linear-gradient(180deg, rgba(8,12,10,0.34) 0%, rgba(8,12,10,0.06) 34%, rgba(18,60,48,0.80) 80%, #123C30 100%)" }} />
           <div className="relative flex flex-col items-center" style={{ paddingBottom: 34 }}>
-            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={58} color={FOIL} /></span>
+            {/* the mark and the rule in the card's foil, a metal with its light in it (FoilStyle) */}
+            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={58} color={foilPaint()} /></span>
             <span className="mt-5" style={{ fontFamily: display, fontSize: 15, fontWeight: 600,
                            letterSpacing: "0.42em", paddingLeft: "0.42em", color: "#FFFFFF",
                            animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 90ms both" }}>{BRAND}</span>
-            <span aria-hidden="true" data-foil-rule="" className="mt-5" style={{ width: 56, height: 1, background: FOIL,
+            <span aria-hidden="true" data-foil-rule="" className="mt-5 nsc-foil nsc-foil-line" style={{ width: 56, height: 1, backgroundColor: FOIL,
                            animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 150ms both" }} />
           </div>
         </div>

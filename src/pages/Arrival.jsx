@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Copy, Share2 } from "lucide-react";
-import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, R, STEADY, DANGER, Button, haptic, lipOf, SOFT_LIP } from "../Nosca";
+import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, STEADY, DANGER, Button, haptic, CARD_SHADOW, FOIL, Pinstripes, wedgePath } from "../Nosca";
+import { BRAND as BRAND_GREEN } from "../lib/brandmark";
 import { joinLink, shareOrCopy, copyText } from "../lib/share";
 import { isStandalone } from "../lib/install";
 import { AuthShell } from "./Auth";
@@ -16,11 +17,15 @@ import { AuthShell } from "./Auth";
  * and Family from now on.
  *
  * IN THE FRONT DOOR'S SHELL (28 November): the bar with the brand's mark,
- * the title, the code on the wash as the app's own panel, Copy and Share
+ * the title, the code on the card (since the moments, 28 November: the
+ * brand's green, its pinstripes, a rule of the foil), Copy and Share
  * as the app's quiet keys (they were two pills on a 1px hairline), and
  * one key at the foot, Show me around — the line for the Home Screen
  * above it in a browser tab, Skip under it. Every key here is the app's
  * `Button`, which buzzes on the tap, so no handler adds a beat of its own. */
+const IVORY = "#F3ECDB";
+const CODE_STRIPES = wedgePath(72, 48);
+
 export default function Arrival({ role, profile, data, onDone }) {
   const [note, setNote] = useState("");
   const timer = useRef(null);
@@ -95,13 +100,22 @@ export default function Arrival({ role, profile, data, onDone }) {
                      </button>
                    </>}>
           {code && (<>
-            {/* the code, on the wash as the app's own panel: large, spaced, never cut — its size follows a narrow phone */}
-            <div data-arrival-code="" className="text-center" style={{ padding: "26px 12px 20px", borderRadius: R.surface, background: NEUTRAL.wash, boxShadow: lipOf(SOFT_LIP(NEUTRAL), 2) }}>
-              <div aria-label={`${tr("Your code")} ${code.split("").join(" ")}`} style={{ fontFamily: display, fontSize: "clamp(34px, 11vw, 46px)", fontWeight: 600, lineHeight: 1,
-                                                                                     letterSpacing: "0.2em", paddingLeft: "0.2em", color: NEUTRAL.ink, fontVariantNumeric: "tabular-nums lining", whiteSpace: "nowrap" }}>
+            {/* THE CODE IS THE CARD (28 November, the moments): the one thing
+                this person hands to someone else, so it is drawn as the
+                business card they would hand over — the brand's deep green,
+                the gold pinstripes in two opposing corners (small enough to
+                keep off the code at 320), the code in ivory, large, spaced and
+                never cut (its size follows a narrow phone), and under it one
+                short rule of the foil. It was a panel on the wash. */}
+            <div data-arrival-code="" className="relative overflow-hidden text-center" style={{ padding: "32px 14px 24px", borderRadius: 20, background: BRAND_GREEN, boxShadow: CARD_SHADOW }}>
+              <Pinstripes w={72} h={48} d={CODE_STRIPES} at="top" opacity={0.62} />
+              <Pinstripes w={72} h={48} d={CODE_STRIPES} at="bottom" opacity={0.42} />
+              <div className="relative" aria-label={`${tr("Your code")} ${code.split("").join(" ")}`} style={{ fontFamily: display, fontSize: "clamp(34px, 11vw, 46px)", fontWeight: 600, lineHeight: 1,
+                                                                                     letterSpacing: "0.2em", paddingLeft: "0.2em", color: IVORY, fontVariantNumeric: "tabular-nums lining", whiteSpace: "nowrap" }}>
                 {code}
               </div>
-              <p style={{ ...TYPE.small, color: NEUTRAL.sub, marginTop: 14 }}>{sub}</p>
+              <span aria-hidden="true" data-foil-rule="" className="relative block nsc-foil nsc-foil-line" style={{ width: 44, height: 1.5, borderRadius: 1, margin: "18px auto 0", backgroundColor: FOIL }} />
+              <p className="relative" style={{ ...TYPE.small, color: "rgba(243,236,219,0.84)", marginTop: 12 }}>{sub}</p>
             </div>
             <div className="grid grid-cols-2" style={{ gap: SPACE.tight, marginTop: SPACE.row }}>
               <Button tone="quiet" onClick={copy}><span className="inline-flex items-center justify-center gap-2"><Copy size={17} strokeWidth={2} aria-hidden="true" />{tr("Copy")}</span></Button>

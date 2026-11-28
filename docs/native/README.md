@@ -96,9 +96,10 @@ all the same. No keystore, `.p8` or `.p12` ever goes in the repository
 
 ## Inside the shell (`src/lib/native.js`)
 
-- **Launch**: the brand green with the mark, held until the app has drawn
-  its first screen, then faded — never a white flash. The sport splash is
-  still the app's own.
+- **Launch**: the brand green with the mark in the card's gold — the
+  splash's own first colours — held until the app has drawn its first
+  screen, then faded — never a white flash. The sport splash is still the
+  app's own.
 - **Status bar**: light over a dark ground (the splash, the feed, the
   camera, the dark stages), dark over the white app, read off what is drawn
   under it.

@@ -107,7 +107,7 @@ const { check, results, summary } = M.checker("narrow");
     const cr = card.getBoundingClientRect(), rr = reg ? reg.getBoundingClientRect() : null;
     /* every word, glyph and picture of the card that is not the key's own — the card's foil wedge
        (24 November) is an ornament drawn behind the words and keys, and is measured on its own below */
-    const foil = card.querySelector("svg[data-foil]");
+    const foil = card.querySelector("[data-foil]");   // the foil seen through a mask of the stripes since 28 November (the moments), a span
     /* the card's photograph (28 November) is its ground, drawn behind everything as the colour was: not a thing Register lies over */
     const others = [...card.querySelectorAll("span, svg, img")].filter((x) => !x.hasAttribute("data-photo")).filter((x) => !reg || !reg.contains(x)).filter((x) => !foil || !foil.contains(x)).filter((x) => x.tagName !== "SPAN" || (!x.children.length && x.textContent.trim())).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
     const hits = rr ? others.filter((r) => !(r.right <= rr.left + 0.5 || r.left >= rr.right - 0.5 || r.bottom <= rr.top + 0.5 || r.top >= rr.bottom - 0.5)).length : null;
@@ -230,10 +230,10 @@ const { check, results, summary } = M.checker("narrow");
         const r = await dayRow(page, LONG);
         /* the time in the system face at 17/600 again since the evening of 28 November, tabular — Lares sets titles, heads and
            big figures in Fraunces and everything else in the phone's face (the serif at 20/700 for an afternoon) */
-        const lead = !!r && r.timeLeads && r.timeSize === "17px" && r.timeWeight === "600" && r.timeW === 74 && !r.timeCut;
+        const lead = !!r && r.timeLeads && r.timeSize === "17px" && r.timeWeight === "700" && r.timeW === 74 && !r.timeCut;
         check(width === 320
-          ? "(c7) at 320 the time leads the day's other rows at 17/600 in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
-          : "(c8) at 360 the same row keeps its face, the time leading at 17/600, the long name whole on three lines at most, no word broken",
+          ? "(c7) at 320 the time leads the day's other rows at 17/700 in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
+          : "(c8) at 360 the same row keeps its face, the time leading at 17/700, the long name whole on three lines at most, no word broken",
           /* the card's 18 inside (28 November, the Lares card) gives the long name its third line at 320, whole */
           lead && r.name === LONG && !r.nameCut && !r.broken && r.log && r.logBeside && (width === 320 ? (!r.face && r.lines <= 3) : (r.face && r.lines <= 3)), JSON.stringify(r));
       }

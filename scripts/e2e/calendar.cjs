@@ -57,9 +57,11 @@ const events = (ics) => (ics.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || []).map
   };
   const { tap } = M;
   /* Settings, then the Calendar row, then the file it hands out */
+  /* Settings, on the page the calendar row lives on (Coaching, or Lessons) where it is offered */
   const openSettings = async (page) => {
     await tap(page, '[data-tour="profile-pill"], [aria-label="Your profile"]', 800);
     if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
+    await M.toSetting(page, "settings-calendar");
   };
   const fetchIcs = async (page) => {
     const row = page.locator('[data-tour="settings-calendar"]');
@@ -87,7 +89,8 @@ const events = (ics) => (ics.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || []).map
       check("(d2) nothing asked for and nothing gone is in it", !ics.includes(BK.asked) && !ics.includes(BK.gone), ics.slice(0, 200));
       const t1 = await text();
       check("(d3) the download is said", /Saved/.test(t1), t1.slice(-160));
-      /* the search */
+      /* the search, on Settings' first page */
+      await M.back(page);
       await page.getByPlaceholder(/Search/i).first().fill("ical"); await page.waitForTimeout(500);
       check("(e) the search finds the row by ical", (await page.locator('[data-tour="settings-calendar"]').count()) === 1 && (await page.locator('[data-tour="settings-downloads"]').count()) === 0, (await text()).slice(0, 200));
       await shot("02-coach-search");
@@ -135,7 +138,7 @@ const events = (ics) => (ics.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || []).map
     {
       const { ctx, page, text } = await boot("idle");
       await openSettings(page);
-      check("(j) a player with nothing booked has no Calendar row — never a nought", (await page.locator('[data-tour="settings-calendar"]').count()) === 0 && /Downloads|Lesson logs/.test(await text()), (await text()).slice(0, 200));
+      check("(j) a player with nothing booked has no Calendar row — never a nought", !(await M.hasSetting(page, "settings-calendar")) && (await M.hasSetting(page, "settings-lessonlogs")), (await text()).slice(0, 200));
       await ctx.close();
     }
 

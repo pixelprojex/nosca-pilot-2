@@ -80,7 +80,7 @@ const { check, results, summary } = M.checker("faces");
       await shot("01-switcher");
       await tap(page, '[data-tour="sheet-settings"]', 900);
       /* Settings › Your coach → the coach's profile, their picture at the top */
-      await tap(page, '[data-tour="settings-family"]', 900);
+      await M.toSetting(page, "settings-family"); await tap(page, '[data-tour="settings-family"]', 900);
       const prof = await faceIn(page, "#root", "Niamh Byrne");
       check("(b) the coach's profile page opens on the coach's picture", /Niamh Byrne/.test(await text()) && isCoachPic(prof, IDS.coach), JSON.stringify(prof));
       await shot("02-coach-profile");
