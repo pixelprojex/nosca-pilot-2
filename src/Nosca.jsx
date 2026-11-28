@@ -20610,7 +20610,9 @@ function Settings(props) {
      page at once, and a hit is the row itself — a tap opens it, flips it
      or unfolds it there */
   const needle = q.trim();
-  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
+  /* Account's hits first, as the person is the first row of the page: "name" found Away (by "tournament") before Name */
+  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length)
+    .sort((a, b) => (b.id === "account") - (a.id === "account"));
   /* the first page: the person, a row a category, then Sign out on its own.
      Account is the person's row at the top, never a category's row too. */
   const acct = groups.find((g) => g.id === "account") || null;
