@@ -6591,12 +6591,19 @@ function DownloadDisc({ lesson, onTap, size = 38, dark = false }) {
      nothing read as a hole in the row), and the key presses as every key
      does: a three-point ledge sinking two, the grey one under the white
      key and the sport's own made deeper once it is on the phone */
+  /* ON THE PHONE IS A STATE, NOT THE ACTION (28 November, the final hour): a downloaded lesson's
+     disc was the deep lead on its deep ledge, so Saved's Downloads was a column of deep keys and
+     an archive with three downloads had three — "at most one deep key a screen". It is the chosen
+     answer's own look (SEL): the paper face in a ring of the lead, on a ledge of the lead, the
+     tick in the lead. The feed card's dark branch is as it was */
+  const sel = SEL(t);
   const face = dark
     ? (status === "saved" ? "#fff" : "rgba(255,255,255,0.14)")
-    : status === "saved" ? t.accent : TINT(t);
-  const ring = status === "saved" || status === "saving" ? "none"
-    : `${dark ? 0.5 : EDGE_W}px solid ${dark ? (status === "failed" ? DANGER : "rgba(255,255,255,0.18)") : KEY_RING(t)}`;
-  const press = dark ? null : press3d(status === "saved" ? LIP(t.accent) : TINT_LIP(t), 3, 2);
+    : status === "saved" ? sel.face : TINT(t);
+  const ring = dark ? (status === "saved" || status === "saving" ? "none" : `0.5px solid ${status === "failed" ? DANGER : "rgba(255,255,255,0.18)"}`)
+    : status === "saving" ? "none"
+    : `${EDGE_W}px solid ${status === "saved" ? sel.ring : KEY_RING(t)}`;
+  const press = dark ? null : press3d(status === "saved" ? sel.lip : TINT_LIP(t), 3, 2);
   return (
     <button onClick={() => { haptic(8); onTap && onTap(lesson); }} aria-label={label} data-download={status || "none"} title={st && st.error ? st.error : undefined}
             {...(press ? press.handlers : {})}
@@ -6615,7 +6622,7 @@ function DownloadDisc({ lesson, onTap, size = 38, dark = false }) {
         </svg>
       )}
       {status === "saved"
-        ? <Check size={Math.round(size * 0.42)} color={dark ? "#111" : "#fff"} strokeWidth={2.6} />
+        ? <Check size={Math.round(size * 0.42)} color={dark ? "#111" : sel.fg} strokeWidth={2.6} />
         : <Download size={Math.round(size * 0.4)} color={status === "failed" ? DANGER : fg} strokeWidth={2} style={{ opacity: status === "saving" ? 0.45 : 1, transition: "opacity 200ms" }} />}
     </button>
   );
@@ -16901,6 +16908,12 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
   /* the search and the filters are always there: this is the archive,
      and finding one lesson among hundreds is what it is for */
   const sift = plain ? lessons.length > 8 : lessons.length > 0;
+  /* SAVED'S CHROME IS ONE LINE TOO (28 November): with no search to share its line, List · Feed
+     stood alone on a row of its own under Starred · Downloads — two rows of switches before
+     the first lesson. The halves take the search's place beside it; at 350 and under, where
+     "Downloads" would not fit its half, they keep a row each */
+  const narrowPage = useNarrow();
+  const headInLine = !!head && !sift && lessons.length > 0 && !narrowPage;
   /* a changed filter starts the page over; coming back to the screen does not */
   const firstSift = useRef(true);
   useEffect(() => { if (firstSift.current) { firstSift.current = false; return; } setShownCount(ARCHIVE_PAGE); }, [term, focus, kind, year, month, who, forPlayer]);
@@ -16927,7 +16940,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
       <Screen title={title || tr("All lessons")} onBack={pop}
               meta={metaText != null ? metaText : shown.length === lessons.length ? `${lessons.length} ${lessons.length === 1 ? tr("lesson") : tr("lessons")}`
                                                     : `${shown.length} ${tr("of")} ${lessons.length}`}>
-        {head && <div className="px-6 mb-3">{head}</div>}
+        {head && !headInLine && <div className="px-6 mb-3">{head}</div>}
         {/* THE ARCHIVE'S CHROME IS ONE LINE (grammar round, 11): the search,
             its Filter a sliders key in the field's own trailing slot (a dot
             while anything is set), and List · Feed the two-glyph toggle
@@ -16946,7 +16959,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
                     </button>
                   )} />
               </div>
-            ) : <div className="flex-1" />}
+            ) : headInLine ? <div className="flex-1 min-w-0">{head}</div> : <div className="flex-1" />}
             <ViewToggle tour="archive-view" value={view === "feed" ? tr("Feed") : tr("List")}
                         onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
           </div>
