@@ -34,11 +34,11 @@ export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual 
     .nsc-list > * { background: transparent; border: 0 !important; border-bottom: 1px solid var(--row-rule, #EDE6DA) !important; border-radius: 0 !important;
                     box-shadow: none !important; margin: 0 !important; padding-left: 16px !important; padding-right: 16px !important;
                     transition: background-color .2s cubic-bezier(.2,.7,.3,1);
-                    animation: rowIn .5s cubic-bezier(.2,.8,.2,1) backwards; }
+                    animation: rowIn .28s cubic-bezier(.2,.8,.2,1) backwards; }
     [data-seen] .nsc-list > * { animation: none; }
-    .nsc-list > *:nth-child(2) { animation-delay: 45ms; } .nsc-list > *:nth-child(3) { animation-delay: 90ms; }
-    .nsc-list > *:nth-child(4) { animation-delay: 135ms; } .nsc-list > *:nth-child(5) { animation-delay: 180ms; }
-    .nsc-list > *:nth-child(n+6) { animation-delay: 220ms; }
+    .nsc-list > *:nth-child(2) { animation-delay: 30ms; } .nsc-list > *:nth-child(3) { animation-delay: 60ms; }
+    .nsc-list > *:nth-child(4) { animation-delay: 90ms; } .nsc-list > *:nth-child(5) { animation-delay: 120ms; }
+    .nsc-list > *:nth-child(n+6) { animation-delay: 140ms; }
     /* a row that is one button darkens a shade under the finger, as a row of a card does (the one press, data-down) */
     .nsc-list > button[data-down]:not(:disabled) { background-color: rgba(70,54,22,0.055); transition: none; opacity: 1; }
     .nsc-list > *:last-child { border-bottom: 0 !important; }
@@ -2419,7 +2419,7 @@ function EmptyState({ children, action, onAction, tour, compact = false }) {
   const t = useT();
   return (
     <div data-tour={tour} data-empty-state="" className="flex flex-col items-center text-center" style={{ paddingTop: compact ? SPACE.row : SPACE.section, paddingBottom: compact ? SPACE.row : SPACE.block }}>
-      <span aria-hidden="true" className="flex items-center justify-center rounded-full" style={{ width: compact ? 52 : 64, height: compact ? 52 : 64, border: `1.5px solid ${FOIL}` }}>
+      <span aria-hidden="true" className="flex items-center justify-center rounded-full" style={{ width: compact ? 52 : 64, height: compact ? 52 : 64, border: `1px solid ${FOIL}`, background: t.wash }}>
         <Mark size={compact ? 26 : 32} weight={2.4} color={t.mark} />
       </span>
       <p style={{ ...TYPE.head, color: t.ink, marginTop: SPACE.row, maxWidth: 280 }}>{children}</p>
