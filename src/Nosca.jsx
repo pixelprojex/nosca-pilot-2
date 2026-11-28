@@ -17814,7 +17814,9 @@ function DrillRow({ x, todayIso, onToggle, tour, delay = 0 }) {
       <span className="flex-1 min-w-0">
         {/* done is the sport's tick and the name struck in the grey — the
             success green inside the sport's ring was two colours on padel */}
-        <span className="block" style={{ ...TYPE.body, color: x.done ? t.sub : t.ink, textDecoration: x.done ? "line-through" : "none" }}>{x.t}</span>
+        {/* a drill to do is a row's name, 16/600 (28 November, "a little bit
+            more bold"); a done one steps back to the body's weight, struck */}
+        <span className="block" style={{ ...TYPE.body, fontWeight: x.done ? 400 : 600, color: x.done ? t.sub : t.ink, textDecoration: x.done ? "line-through" : "none" }}>{x.t}</span>
         {/* a drill set by a real coach is a name; only the starter sets
             carry a description */}
         {x.d && <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.45, color: t.faint }}>{x.d}</span>}
