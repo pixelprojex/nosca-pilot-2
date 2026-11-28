@@ -4702,7 +4702,11 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
             </button>
           );
           return (
-            <div key={h} data-time={h} data-booked={bk ? "1" : undefined} data-requested={bk && bk.status === "requested" ? "1" : undefined} className="flex flex-col items-center justify-center text-center" style={{ ...face, ...(bk && bk.status === "requested" ? { paddingTop: 6, paddingBottom: 6 } : null) }}>{inner}</div>
+            <div key={h} data-time={h} data-booked={bk ? "1" : undefined} data-requested={bk && bk.status === "requested" ? "1" : undefined} className="flex flex-col items-center justify-center text-center"
+                 /* a booked tile holds its time and who in even air, the name wrapping inside it: with a
+                    two-line name it grew to its words, the time 2px under the tile's top line and the
+                    name running edge to edge (28 November, the final hour) */
+                 style={{ ...face, ...(bk ? { padding: "8px 8px" } : null) }}>{inner}</div>
           );
         })}
         {!editing && addable.length > 0 && (
