@@ -27,7 +27,7 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 .hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
 
 /* the headlines: the title face, large, set close */
-.op__h,.piece__h,.fd__h,.sx__h,.nm__h,.px__h,.pi__h,.cl__h,.px__name,.px__fig{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0}
+.op__h,.piece__h,.fd__h,.sx__h,.nm__h,.px__h,.pi__h,.cl__h,.px__name,.px__fig{font-family:var(--title);font-weight:700;font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0}
 .piece__h,.fd__h,.sx__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
 .px__h{font-size:var(--t-h3);line-height:1;letter-spacing:0}
 .piece__p,.fd__p,.px__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
@@ -41,8 +41,8 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 /* ───────── 1. what it is: the lake at sunrise, and over it only the name, the one line and the month ───────── */
 .op{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;overflow:clip;color:var(--on-green)}
 /* the veil is deepest at the foot, where the words stand on the dark water, and thinnest over the sun */
-.op__vid{--veil-dir:0deg;--veil-a:.8;--veil-b:.46;--veil-c:.16}
-@media (min-width:900px){.op__vid{--veil-a:.76;--veil-b:.36;--veil-c:.1}}
+.op__vid{--veil-dir:0deg;--veil-a:.84;--veil-b:.5;--veil-c:.24}
+@media (min-width:900px){.op__vid{--veil-a:.8;--veil-b:.42;--veil-c:.18}}
 .op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 32px) clamp(30px,5.5vh,64px)}
 .op__sig{display:inline-flex;align-items:center;gap:14px;margin:0;color:var(--gold-text-on-green)}
 .op__sig .seal{--seal:50px;--seal-c:var(--gold-pin)}
@@ -53,7 +53,7 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 .op__when{display:grid;justify-items:start;gap:10px;margin:clamp(40px,7vh,76px) 0 0}
 .op__wk{display:inline-flex;align-items:center;gap:14px;font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .op__wk::before{content:"";flex:none;width:32px;height:1px;background:currentColor;opacity:.75}
-.op__wd{font:700 clamp(28px,2.5vw,36px)/1 var(--title);font-synthesis:none;letter-spacing:.005em;color:var(--on-green)}
+.op__wd{font:700 clamp(30px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
 @media (max-width:359px){.op__wk{gap:10px;letter-spacing:.2em;margin-right:-.2em}.op__wk::before{width:22px}}
 @media (min-width:900px){
   .op__in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:end;column-gap:var(--g)}
@@ -96,33 +96,24 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 /* the one red dot a player's eye knows means "this is playing" */
 @media (min-width:900px){
   .fd__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .fd__copy{grid-column:1 / span 5}
-  .fd__dev{grid-column:6 / -1}
+  .fd__copy{grid-column:1 / span 6}
+  .fd__dev{grid-column:7 / -1}
   .fd__phone{--phone-w:clamp(300px,25vw,372px)}
 }
 
 /* ───────── 5. the six sports, from the air ───────── */
-.sx{position:relative;padding-bottom:var(--sec);color:var(--on-green)}
+.sx{position:relative;color:var(--on-green)}
 .sx__band{position:relative;overflow:hidden;overflow:clip}
-.sx__bg{--veil-dir:180deg;--veil-a:.36;--veil-b:.5;--veil-c:.78}
-.sx__head{position:relative;padding-block:clamp(120px,22vw,300px) clamp(48px,7vw,100px)}
-.sx__h{max-width:7em}
-.sx__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,22px);margin-top:clamp(8px,1vw,16px)}
-.sx__tile{position:relative;overflow:hidden;overflow:clip;aspect-ratio:3/4;border-radius:4px;background:var(--ground-green-deep);isolation:isolate;container-type:inline-size}
-.sx__pic{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0}
-/* a sport's name keeps to its tile: never larger than a sixth of the tile across (Equestrian, the longest, is whole at 320) */
-.sx__w{margin-top:8px;font-size:14.5px;line-height:1.4;color:var(--on-green)}
-.sx__l{margin-top:6px;font:600 12px/1.45 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-text-on-green)}
-.sx__l>span{white-space:nowrap}
+.sx__bg{--veil-dir:180deg;--veil-a:.5;--veil-b:.6;--veil-c:.8}
+.sx__head{position:relative;padding-block:clamp(110px,18vw,240px) var(--sec)}
+.sx__h{max-width:9em;font-size:var(--t-h3);line-height:.95;letter-spacing:0}
+.sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:700 clamp(46px,19vw,220px)/.86 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
+.sx__big .w{display:block}
 @media (max-width:639px){.sx__w{display:none}.sx__l>span{white-space:normal}.sx__l{letter-spacing:.08em}}
 @media (min-width:900px){
   .sx__head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .sx__head>*{grid-column:1 / span 7}
-  .sx__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .sx__tile{aspect-ratio:4/5}
-  .sx__w{font-size:16px}
-  .sx__l{font-size:12px}
-}
+  .sx__head>*{grid-column:1 / -1}
+    }
 
 /* ───────── 6. the name, set as the card's back ───────── */
 .nm{padding-block:var(--sec)}
@@ -144,7 +135,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .why{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + 40px)}
 .why__pins{--pins-w:clamp(170px,40vw,520px);--pin-sw:.2}
 .why__in{position:relative;display:grid;justify-items:center;text-align:center}
-.why__q{max-width:18em;font:italic 400 clamp(30px,3.4vw,50px)/1.16 var(--serif);letter-spacing:-.006em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
+.why__q{max-width:15em;font:700 clamp(36px,5.2vw,84px)/.94 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.003em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
 .why__qs{margin-top:18px;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
 .why__pcs{margin-top:clamp(44px,5vw,68px);font:600 12.5px/1.6 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-green);text-wrap:balance}
 
@@ -222,17 +213,11 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 
 /* ───────── on a desk: a tile's picture leans in and its words rise; a plan rises toward the pointer ───────── */
 @media (hover:hover) and (pointer:fine){
-  .sx__pic{transition:transform 1.2s var(--ease)}
-  .sx__tile:hover .sx__pic{transform:scale(1.045)}
   .px__plan{transition:transform .6s var(--ease)}
   .px__plan:hover{transform:translate3d(0,-5px,0)}
 }
 @media (hover:hover) and (pointer:fine) and (min-width:900px){.px__plan--pro:hover{transform:translate3d(0,-19px,0)}}
 
 /* the six names, set once under the headline, as a programme lists its players */
-.sx__names{display:flex;flex-wrap:wrap;margin-left:-1.5em;clip-path:inset(0 0 0 1.5em);margin-top:clamp(16px,1.8vw,24px);font:600 clamp(12.5px,1.1vw,14px)/1.9 var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--gold-text-on-green)}
-.sx__names>span{white-space:nowrap;margin-right:-.24em}
 /* a dot before every name, centred in its own space; the dot that would lead a line stands outside the clip, so a line
    never starts or ends on one */
-.sx__names>span::before{content:"·";display:inline-block;width:1.5em;text-align:center;letter-spacing:0;color:var(--on-green-2)}
-@media (min-width:900px){.sx__grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

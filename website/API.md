@@ -93,8 +93,8 @@
 > `<picture>`. `<!-- @include phone film="feed-demo" … -->` puts a film of the app in a phone (a muted loop that plays
 > only in view, its poster first). The band is no longer used on the page.
 >
-> Since the fourth pass (the elevation): headlines are `--title` (Nosca Serif, the app's title face; `fonts/NoscaSerif-*`,
-> preloaded by the shell) and every other word `--display` (Instrument Sans; the body is no longer the system face).
+> Since the bold pass of 28 November, headlines are `--title` (the sport face, `fonts/InstrumentSans-Var.woff2`,
+> preloaded by the shell; it was Nosca Serif) and every other word `--display` (Instrument Sans; the body is no longer the system face).
 > The grounds are ivory (`#FAF7F0` paper, `#F2ECE0` rest) with warm greys (`--fg-2 #57554F`, `--fg-3 #6B6A64`) and
 > `--gold-text-on-white #7A5C17`. `.wrap` and `.wrap--wide` are one measure (1240). New: `.seal` (the mark or the weave
 > inside a fine double ring of gold; `--seal` its size, `--seal-c` its colour), `.fine` (a short gold rule), and every
@@ -236,8 +236,8 @@ Retired, kept as aliases so nothing breaks, **do not write them in new work**: `
 
 ## Type
 
-Every headline is Nosca Serif (`--title`), the app's own title face, bold and extra-condensed, set large and close and
-balanced over its lines. Instrument Sans (`--display`) is every other word, the body included, and the few labels are
+Every headline is the sport face (`--title`: "Nosca Sport", Instrument Sans with its width and weight axes, at
+`--title-wd` 78% and 700, in capitals; preloaded by the shell), set large and close and balanced over its lines. Instrument Sans (`--display`) is every other word, the body included, and the few labels are
 its small capitals tracked .16 to .42em. Instrument Serif's italic (`--serif`, OFL, self-hosted) speaks only in the
 Irish word, the one quotation and a caption. The table below is the kit's; the page's own scale is in `index.css`.
 Each web font has a fallback face cut with `size-adjust` and its own ascent and descent, so nothing moves when it lands.
