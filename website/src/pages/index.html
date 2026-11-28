@@ -20,8 +20,6 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
     <div class="lx__card">
       <p class="lx__k">Opening to every coach</p>
       <p class="lx__d">February 2027</p>
-      <span class="fine lx__rule" aria-hidden="true"></span>
-      <p class="lx__p">The pilot is running in Ireland now.</p>
     </div>
   </div>
 </section>
@@ -36,7 +34,6 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
       <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>Coaching,</span></span> <span class="ln" style="--li:1"><span>linked.</span></span></h1>
       <p class="op__p">One app for coach, player and parent.</p>
       <a class="key key--paper op__key" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
-      <p class="op__more"><a class="link" href="#import">On WhatsApp? Bring it with you <!-- @include arrow --></a></p>
     </div>
     <div class="op__dev">
       <!-- @include phone screens="coach-today-golf" alts="A golf coach's day in Nosca: the lessons in order, the one on now with Register on it" class="op__phone" attrs="data-arrive='none'" eager="1" -->
@@ -44,41 +41,9 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
   </div>
 </section>
 
-<!-- THE PRODUCT: what a coach brings with them, what the coach does, what the player keeps. The header's old Product
-     address (product.html) lands on the first of the three. -->
+<!-- THE PRODUCT: what the coach does and what the player keeps. The header's old Product address (product.html)
+     lands on the first of the two. (The WhatsApp import is one feature among the others, on Features alone.) -->
 <div class="prod" id="product">
-
-<!-- 2. WHAT A COACH BRINGS WITH THEM. A coach's WhatsApp chat with a player, in as dated lessons, and how the chat is
-     kept safe, in the import's own terms (docs/import/SPEC.md: nothing here claims more than the app does). -->
-<section class="g-paper im" id="import" data-header="paper" aria-labelledby="im-title">
-  <div class="wrap">
-    <div class="im__top">
-      <div class="im__copy">
-        <h2 class="im__h" id="im-title" data-lines><span class="ln" style="--li:0"><span>WhatsApp,</span></span> <span class="ln" style="--li:1"><span>in as lessons.</span></span></h2>
-        <p class="im__p" data-rise>A coach’s chat with a player comes in as dated lessons: what was worked on, that day’s clips and photos, and the coach’s own lines, word for word.</p>
-      </div>
-      <figure class="im__devs">
-        <div class="im__fan">
-          <!-- @include phone screens="coach-import-day" alts="One day of the chat opened in Nosca's import: the note in the coach's own words, the day's video and photo ticked, and the messages they came from" class="im__phone im__phone--l" attrs="style='--turn:16deg'" -->
-          <!-- @include phone screens="coach-import-review" alts="Nosca's import review: eleven lessons found in the chat, newest first, each with its day, what was worked on and its files, and a tick" class="im__phone im__phone--c" -->
-          <!-- @include phone screens="coach-import-feed" alts="The import's feed preview: a chipping lesson's clip playing from the chat, before anything is added" class="im__phone im__phone--r" attrs="style='--turn:-16deg'" -->
-        </div>
-        <figcaption class="im__cap">The days it found, one of them opened, and the feed they will make.</figcaption>
-      </figure>
-    </div>
-    <div class="im__safe">
-      <h3 class="im__sh" data-lines><span class="ln"><span>How the chat is kept&nbsp;safe.</span></span></h3>
-      <dl class="im__list">
-        <div data-rise><dt>Read on the phone</dt><dd>WhatsApp’s export is opened and read on the phone itself.</dd></div>
-        <div data-rise><dt>The coach’s words only</dt><dd>Only the coach’s written messages go to Anthropic’s AI to be sorted, a day at a time, with the names Nosca knows, numbers and links taken out first.</dd></div>
-        <div data-rise><dt>No clip, photo or voice note</dt><dd>Videos, photos and voice notes never go to the AI.</dd></div>
-        <div data-rise><dt>Nothing until ticked</dt><dd>Nothing is added until it is ticked, and a day the sorting is unsure of starts unticked.</dd></div>
-        <div data-rise><dt>Held until finished</dt><dd>Nobody else sees the lessons until the import is finished.</dd></div>
-        <div data-rise><dt>Removable</dt><dd>An import can be removed at any time: its lessons at once, its files within the hour.</dd></div>
-      </dl>
-    </div>
-  </div>
-</section>
 
 <!-- 3. WHAT THE COACH DOES. On the deep green card's ground, its band of gold stripes along the top and the foot. -->
 <section class="g-green pr" id="coach" data-header="green" aria-labelledby="pr-coach">
@@ -87,11 +52,10 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
     <article class="piece">
       <div class="piece__copy">
         <h2 class="piece__h" id="pr-coach" data-lines><span class="ln" style="--li:0"><span>Log a lesson</span></span> <span class="ln" style="--li:1"><span>in seconds.</span></span></h2>
-        <p class="piece__p">Who, what was worked on, Log it. Clips, photos and voice notes go with it, and the register is a tap away.</p>
+        <p class="piece__p">Who, what was worked on, Log it. Clips, photos and voice notes go with it.</p>
       </div>
       <div class="piece__devs">
         <!-- @include phone screens="coach-log-golf" alts="Logging a lesson for Cian Murphy: golf's areas as tiles, Chipping and Putting chosen, Video, Photo and Voice, a note, and Log it" class="piece__phone" attrs="style='--turn:-14deg'" -->
-        <!-- @include phone screens="coach-register" alts="The register for a Thursday clinic: each player marked Present or Absent" class="piece__phone piece__phone--back" attrs="style='--turn:14deg'" -->
       </div>
     </article>
   </div>
@@ -102,7 +66,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
   <div class="fd__in wrap">
     <div class="fd__copy">
       <h2 class="fd__h" id="fd-title" data-lines><span class="ln" style="--li:0"><span>Every lesson,</span></span> <span class="ln" style="--li:1"><span>kept.</span></span></h2>
-      <p class="fd__p lit" data-light>Every clip, photo and note from every lesson, in one feed the player keeps. Slowed to half speed, starred, watched again.</p>
+      <p class="fd__p lit" data-light>Clips, photos and notes in one feed, slowed to half speed, starred and watched again.</p>
     </div>
     <figure class="fd__dev">
       <!-- @include phone film="feed-demo" screens="player-progress" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" alts="A player's progress in Nosca" class="fd__phone" attrs="style='--turn:12deg'" -->
@@ -113,41 +77,22 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
 
 </div>
 
-<!-- 5. THE SIX SPORTS, FROM THE AIR. A parkland course from a drone behind the headline; then each sport in its own
-     picture, in its own words, with the levels its governing body uses. -->
+<!-- 5. THE SIX SPORTS, FROM THE AIR. A parkland course from a drone behind the headline and the six names; then four
+     of the sports from the air, and no words about any of them. -->
 <section class="g-green sx" id="sports" data-header="green" aria-labelledby="sx-title">
   <div class="sx__band">
     <!-- @include loop name="loop-golf-air-1" class="sx__bg bgv vid--veil" alt="" bg="1" -->
     <div class="sx__head wrap">
       <h2 class="sx__h" id="sx-title" data-lines><span class="ln" style="--li:0"><span>Six sports,</span></span> <span class="ln" style="--li:1"><span>one&nbsp;app.</span></span></h2>
-      <p class="sx__p" data-rise>Each in its own words, with the levels its governing body uses.</p>
+      <p class="sx__names"><span>Golf</span> <span>Tennis</span> <span>Rowing</span> <span>Squash</span> <span>Padel</span> <span>Equestrian</span></p>
     </div>
   </div>
+  <!-- the sports from the air: four pictures and no words (everyone knows what the sports are) -->
   <div class="sx__grid wrap">
-    <article class="sx__tile" data-arrive>
-      <!-- @include loop name="loop-golf-green-2" class="sx__pic vid--shade" alt="" bg="1" -->
-      <div class="sx__txt"><h3 class="sx__n"><i class="sport-dot" data-sport="golf" aria-hidden="true"></i>Golf</h3><p class="sx__w">Full swing, short game, on course</p><p class="sx__l">Handicap Index</p></div>
-    </article>
-    <article class="sx__tile" data-arrive>
-      <!-- @include loop name="loop-tennis-air-1" class="sx__pic vid--shade" alt="" bg="1" -->
-      <div class="sx__txt"><h3 class="sx__n"><i class="sport-dot" data-sport="tennis" aria-hidden="true"></i>Tennis</h3><p class="sx__w">Serve, return, rally, net</p><p class="sx__l">Red, Orange, Green and Yellow ball, <span>then WTN</span></p></div>
-    </article>
-    <article class="sx__tile" data-arrive>
-      <!-- @include photo name="rowing-crew-2" class="sx__pic plx photo--shade" sizes="(min-width:900px) 33vw, 50vw" -->
-      <div class="sx__txt"><h3 class="sx__n"><i class="sport-dot" data-sport="rowing" aria-hidden="true"></i>Rowing</h3><p class="sx__w">Technique, rhythm, racing, erg</p><p class="sx__l">J13 to J18, Novice to Senior</p></div>
-    </article>
-    <article class="sx__tile" data-arrive>
-      <!-- @include photo name="squash-court-1" class="sx__pic plx photo--shade" sizes="(min-width:900px) 33vw, 50vw" -->
-      <div class="sx__txt"><h3 class="sx__n"><i class="sport-dot" data-sport="squash" aria-hidden="true"></i>Squash</h3><p class="sx__w">Drives, volleys, front court, movement</p><p class="sx__l">The ball’s dot</p></div>
-    </article>
-    <article class="sx__tile" data-arrive>
-      <!-- @include photo name="padel-court-1" class="sx__pic plx photo--shade" sizes="(min-width:900px) 33vw, 50vw" -->
-      <div class="sx__txt"><h3 class="sx__n"><i class="sport-dot" data-sport="padel" aria-hidden="true"></i>Padel</h3><p class="sx__w">Net game, overheads, walls</p><p class="sx__l">Levels 0 to 7</p></div>
-    </article>
-    <article class="sx__tile" data-arrive>
-      <!-- @include loop name="loop-ride-beach-1" class="sx__pic vid--shade" alt="" bg="1" -->
-      <div class="sx__txt"><h3 class="sx__n"><i class="sport-dot" data-sport="equestrian" aria-hidden="true"></i>Equestrian</h3><p class="sx__w">Flatwork, poles, jumping, cross-country</p><p class="sx__l">Pony Club tests and <span>riding-school stages</span></p></div>
-    </article>
+    <div class="sx__tile"><!-- @include loop name="loop-golf-green-2" class="sx__pic" alt="" bg="1" --></div>
+    <div class="sx__tile"><!-- @include loop name="loop-tennis-air-2" class="sx__pic" alt="" bg="1" --></div>
+    <div class="sx__tile"><!-- @include photo name="rowing-crew-2" class="sx__pic plx" sizes="(min-width:900px) 25vw, 50vw" --></div>
+    <div class="sx__tile"><!-- @include loop name="loop-ride-beach-1" class="sx__pic" alt="" bg="1" --></div>
   </div>
 </section>
 
@@ -157,8 +102,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
     <span class="seal nm__seal"><!-- @include weave attrs="data-weave" label="Two rings, each passing through the other: the Nosca mark" --></span>
     <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
     <span class="rule-gold nm__rule" data-rule aria-hidden="true"></span>
-    <h2 class="nm__h" id="nm-title" data-rise>From the Irish <i lang="ga">nascadh</i>, linking.</h2>
-    <p class="nm__long lit" data-light>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh</i>, which means linking.</p>
+    <h2 class="nm__long lit" id="nm-title" data-light>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh</i>, which means linking.</h2>
     <p class="nm__made" data-rise>Made in Ireland</p>
   </div>
 </section>
@@ -181,8 +125,8 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
 <section class="g-green cl" data-header="green" aria-labelledby="cl-title">
   <!-- @include photo name="equestrian-pasture-1" class="cl__pic plx photo--veil" sizes="100vw" -->
   <div class="cl__in wrap">
-    <h2 class="cl__h" id="cl-title">Every lesson belongs to the&nbsp;player.</h2>
-    <p class="cl__p">Theirs to download, to export or to have erased, whenever they ask. Encrypted in transit and at rest, and seen only by the coach, the player and, for a junior, their parent.</p>
+    <h2 class="cl__h" id="cl-title">The player’s own.</h2>
+    <p class="cl__p">Every lesson is theirs to download, to export or to have erased, whenever they ask. Encrypted in transit and at rest, and seen only by the coach, the player and, for a junior, their parent.</p>
   </div>
 </section>
 
@@ -192,7 +136,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
   <div class="wrap">
     <div class="px__head">
       <h2 class="px__h" id="px-title" data-lines><span class="ln" style="--li:0"><span>For coaches.</span></span> <span class="ln" style="--li:1"><span>Free for players and&nbsp;parents.</span></span></h2>
-      <p class="px__p" data-rise>One subscription a coach, by the month or the year. A year is ten months.</p>
+      <p class="px__p">By the month or by the year, and a year is ten months.</p>
     </div>
     <div class="px__plans">
       <article class="px__plan" data-rise>
@@ -229,7 +173,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
   <div class="wrap pi__in">
     <div class="pi__copy">
       <h2 class="pi__h" id="pi-title" data-lines><span class="ln" style="--li:0"><span>In pilot,</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland.</span></span></h2>
-      <p class="pi__p" data-rise>Opening to every coach in February 2027. In English, on iPhone, Android and computer.</p>
+      <p class="pi__p">In English, on iPhone, Android and computer.</p>
       <div class="keys pi__keys" data-rise>
         <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
         <a class="key key--lg key--ghost" href="{{installUrl}}" rel="noopener">Add to Home Screen</a>

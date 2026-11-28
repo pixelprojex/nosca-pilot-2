@@ -151,18 +151,18 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
     const key = await page.evaluate(() => { const k = document.querySelector('.hdr__key'); if (!k) return null; const r = k.getBoundingClientRect(), cs = getComputedStyle(k); return { w: Math.round(r.width), vis: cs.display !== 'none' && cs.visibility !== 'hidden' && r.right <= innerWidth + 1 && r.left >= -1 }; });
     check(`${tag}: Open Nosca stands in the header`, !!(key && key.vis && key.w > 40), JSON.stringify(key));
     /* every part of the page from the header, straight there: the header's words on a desk, its menu under 1100 (and the
-       menu closes behind the link); and the opening's line to the WhatsApp import */
-    for (const id of ['import', 'coach', 'feed', 'sports', 'story', 'pricing', 'op-import']) {
+       menu closes behind the link). The WhatsApp import is on Features alone, so nothing on the home page names it */
+    for (const part of ['coach', 'feed', 'sports', 'story', 'pricing']) {
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(350);
-      const part = id === 'op-import' ? 'import' : id;
       const words = await page.evaluate(() => getComputedStyle(document.querySelector('.hdr__nav')).display !== 'none');
-      if (id === 'op-import') await page.click('.op__more a[href="#import"]');
-      else if (words) await page.click(`.hdr__nav a[href="#${part}"]`);
+      if (words) await page.click(`.hdr__nav a[href="#${part}"]`);
       else { await page.click('.hdr__menu'); await page.waitForTimeout(500); await page.click(`.menu a[href="#${part}"]`); }
       await page.waitForTimeout(1700);
       const r = await page.evaluate((i) => { const el = document.getElementById(i); const hd = document.querySelector('.hdr').offsetHeight; const d = document.querySelector('.hdr__more'); return { top: Math.round(el.getBoundingClientRect().top), hd, menuOpen: !!(d && d.open) }; }, part);
-      check(`${tag}: ${id === 'op-import' ? "the opening's line to the import lands it under the header" : `the header's ${part} (${words ? 'a word in the header' : 'the menu'}) lands its part under the header`}`, Math.abs(r.top - r.hd) <= 3 && !r.menuOpen, JSON.stringify(r));
+      check(`${tag}: the header's ${part} (${words ? 'a word in the header' : 'the menu'}) lands its part under the header`, Math.abs(r.top - r.hd) <= 3 && !r.menuOpen, JSON.stringify(r));
     }
+    const named = await page.evaluate(() => [...document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import')].length + (/whatsapp/i.test(document.querySelector('main').textContent) ? 1 : 0));
+    check(`${tag}: the home page names no import (Features carries it)`, named === 0, 'found ' + named);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${tag}: console clean, no sideways scroll`, !errs.length && wide <= 1, errs.slice(0, 3).join(" | ") + " · wide " + wide);
     await page.screenshot({ path: `${out}/${tag}-pilot.png` });

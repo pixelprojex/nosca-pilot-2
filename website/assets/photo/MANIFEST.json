@@ -1547,6 +1547,43 @@
     "bytes": 23708
    },
    "lqip": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQBACdASocABAAPulmq00pJiQiMAgBIB0JZwC7ACP/l7LepouGe7qoAAD80wV/3p56bj5iYqUF7Og+CYf3iGh7rSWofqRcvqiKeODYERyvjFj7gAA="
+  },
+  {
+   "name": "loop-tennis-air-2",
+   "sport": "tennis",
+   "subject": "A red clay court straight down from a drone, two players rallying in the long shadows of the fence",
+   "alt": "Two players rallying on a clay court, seen from straight above",
+   "focal": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "focus": "50% 50%",
+   "dominant": "#5A2E26",
+   "headline": "none: a picture under the sport's name, under a shade",
+   "author": "Ahmet Kurt",
+   "source": "https://www.pexels.com/video/an-aerial-view-of-a-tennis-court-with-people-playing-20196827/",
+   "licence": "Pexels Licence",
+   "orientation": "landscape",
+   "width": 960,
+   "height": 540,
+   "ratio": 1.7778,
+   "duration": 7.0,
+   "fps": 30.0,
+   "keyframe_every": 60,
+   "codec": "H.264 (High), yuv420p, faststart, no audio",
+   "seam": "the last second dissolves into the first, so it loops without a cut",
+   "use": "tile",
+   "credit": "Ahmet Kurt / Pexels",
+   "grade": "the site's one grade: deep greens in the shadows, soft gold in the light",
+   "file": "loop-tennis-air-2.mp4",
+   "bytes": 1090594,
+   "poster": {
+    "file": "loop-tennis-air-2-poster.webp",
+    "width": 960,
+    "height": 540,
+    "bytes": 70320
+   },
+   "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAwCdASocABAAPulmq00pJiQiMAgBIB0JbACdAB6GLqKAe3z/L+gAzjnzgUF4YMSQhIBxTZhwMx9Sc0QeT4TYh4u75XmAWeY8PsgKx4+PWgXReEOpx0BUUeIj942tItT3FRSFiSgAAA=="
   }
  ],
  "files": {

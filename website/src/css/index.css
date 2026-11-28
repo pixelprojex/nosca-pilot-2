@@ -22,15 +22,15 @@
 /* a statement that lights word by word as it passes (data-light): set large in the ink, as Apple sets one, so the
    change from dim to full can be seen; its words are the ink's, never the quiet grey */
 p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.016em;color:var(--fg);text-wrap:pretty}
-.lx,.op,.prod,.im,.pr,.fd,.sx,.nm,.why,.cl,.px,.pi{scroll-margin-top:var(--hdr-h)}
+.lx,.op,.prod,.pr,.fd,.sx,.nm,.why,.cl,.px,.pi{scroll-margin-top:var(--hdr-h)}
 .hdr__nav a[aria-current="true"],.hdr__nav a[aria-current="page"]{color:inherit}
 .hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
 
 /* the headlines: the title face, large, set close */
-.op__h,.im__h,.piece__h,.fd__h,.sx__h,.nm__h,.px__h,.pi__h,.cl__h,.im__sh,.why__pcs,.sx__n,.px__name,.px__fig,.lx__d{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0}
-.im__h,.piece__h,.fd__h,.sx__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
+.op__h,.piece__h,.fd__h,.sx__h,.nm__h,.px__h,.pi__h,.cl__h,.px__name,.px__fig,.lx__d{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0}
+.piece__h,.fd__h,.sx__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
 .px__h{font-size:var(--t-h3);line-height:1;letter-spacing:0}
-.im__p,.piece__p,.fd__p,.sx__p,.px__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
+.piece__p,.fd__p,.px__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
 
 /* a loop behind a part: it fills the part a little taller than the part, so it can drift with the scroll, under a veil
    of the deep green that is deepest where the words stand */
@@ -44,8 +44,6 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
   box-shadow:inset 0 0 0 1px var(--gold-line),inset 0 0 0 5px var(--ground-paper),inset 0 0 0 6px rgba(194,162,76,.55)}
 .lx__k{font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-white)}
 .lx__d{font-size:clamp(40px,11vw,76px);line-height:1;letter-spacing:.005em;color:var(--ink)}
-.lx__rule{margin:10px 0 6px}
-.lx__p{font:italic 400 clamp(17px,1.5vw,20px)/1.4 var(--serif);font-synthesis:none;color:var(--fg-2)}
 html.glide .lx__card{animation:lx-in 1.4s .15s var(--arrive) backwards}
 @keyframes lx-in{from{opacity:0;transform:translate3d(0,-18px,0) scale(.98)}}
 
@@ -83,47 +81,21 @@ html.glide .op__more{animation:rise 1.1s 1.02s var(--arrive) backwards}
 html.glide .op__phone{animation:op-phone 1.9s .55s var(--arrive) backwards}
 @keyframes op-phone{from{opacity:0;transform:perspective(1600px) translate3d(0,160px,0) rotateX(28deg) rotateY(-14deg) scale(.9)}40%{opacity:1}}
 
-/* ───────── 2. what a coach brings with them ───────── */
-.im{padding-block:var(--sec)}
-.im__top{display:grid;row-gap:clamp(36px,6vw,72px);align-items:center}
-.im__devs{display:grid;justify-items:center;gap:16px;margin:0}
-.im__fan{display:flex;justify-content:center;align-items:flex-start;padding-bottom:2%;perspective:1800px}
-.im__phone{--phone-w:min(28vw,214px);flex:none}
-.im__phone--c{--phone-w:min(35vw,262px);z-index:2}
-.im__phone--l,.im__phone--r{margin-top:calc(var(--phone-w) * .22)}
-.im__phone--l{z-index:1;margin-right:calc(var(--phone-w) * -.3)}
-.im__phone--r{z-index:1;margin-left:calc(var(--phone-w) * -.3)}
-.im__cap,.fd__cap,.pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
-.im__safe{margin-top:clamp(56px,9vw,128px)}
-.im__sh{font-size:var(--t-h3);line-height:1.02;letter-spacing:0}
-.im__list{display:grid;margin:clamp(28px,3.4vw,44px) 0 0;column-gap:var(--g)}
-.im__list>div{padding:14px 0 15px;border-top:1px solid var(--line)}
-.im__list dt{font:600 12px/1.5 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text)}
-.im__list dd{margin:8px 0 0;max-width:30em;font-size:16.5px;line-height:1.5;color:var(--fg);text-wrap:pretty}
-@media (min-width:640px){.im__list{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-width:900px){
-  .im__top{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .im__copy{grid-column:1 / span 5}
-  .im__devs{grid-column:6 / -1}
-  .im__phone{--phone-w:clamp(176px,15vw,232px)}
-  .im__phone--c{--phone-w:clamp(214px,18.5vw,280px)}
-  .im__list{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .im__list>div{padding:24px 0 30px}
-  .im__list dd{font-size:18px}
-}
+/* a caption under a picture */
+.fd__cap,.pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
 
 /* ───────── 3. what the coach does: on the deep green card's ground, under its band ───────── */
 .pr{position:relative;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) + var(--band-h));overflow:hidden;overflow:clip;color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
 .pr .piece__p{color:var(--on-green-2)}
 .piece{position:relative;display:grid;row-gap:clamp(40px,5vw,72px);align-items:center}
 .piece__devs{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-bottom:6%;perspective:1800px}
-.piece__phone{--phone-w:min(40vw,272px);z-index:1}
+.piece__phone{--phone-w:min(62vw,300px);z-index:1}
 .piece__phone--back{z-index:0;margin-left:calc(var(--phone-w) * -.16);margin-top:calc(var(--phone-w) * .3)}
 @media (min-width:900px){
   .piece{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
   .piece__copy{grid-column:1 / span 5}
   .piece__devs{grid-column:7 / -1}
-  .piece__phone{--phone-w:clamp(200px,17vw,272px)}
+  .piece__phone{--phone-w:clamp(250px,21vw,320px)}
 }
 
 /* ───────── 4. what the player keeps: the feed, large, on light ───────── */
@@ -150,15 +122,10 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 .sx__bg{--veil-dir:180deg;--veil-a:.36;--veil-b:.5;--veil-c:.78}
 .sx__head{position:relative;padding-block:clamp(120px,22vw,300px) clamp(48px,7vw,100px)}
 .sx__h{max-width:7em}
-.sx__p{color:var(--on-green-2)}
 .sx__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,22px);margin-top:clamp(8px,1vw,16px)}
 .sx__tile{position:relative;overflow:hidden;overflow:clip;aspect-ratio:3/4;border-radius:4px;background:var(--ground-green-deep);isolation:isolate;container-type:inline-size}
 .sx__pic{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0}
-.sx__pic::after,.vid--shade::after,.photo--shade::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,37,29,0) 30%,rgba(10,37,29,.5) 62%,rgba(10,37,29,.9) 100%)}
-.sx__txt{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:clamp(14px,2vw,26px)}
 /* a sport's name keeps to its tile: never larger than a sixth of the tile across (Equestrian, the longest, is whole at 320) */
-.sx__n{display:flex;align-items:center;gap:.36em;font-size:min(var(--t-name),16cqi);line-height:1;color:var(--on-green)}
-.sx__n .sport-dot{width:7px;height:7px;min-width:7px;min-height:7px;box-shadow:0 0 0 1.5px rgba(244,246,243,.7)}
 .sx__w{margin-top:8px;font-size:14.5px;line-height:1.4;color:var(--on-green)}
 .sx__l{margin-top:6px;font:600 12px/1.45 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .sx__l>span{white-space:nowrap}
@@ -195,7 +162,7 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 .why__q{max-width:18em;font:italic 400 clamp(30px,3.4vw,50px)/1.16 var(--serif);letter-spacing:-.006em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
 .why__qs{margin-top:18px;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
 .why__rule{margin:clamp(34px,3.8vw,50px) auto clamp(24px,2.6vw,32px);width:140px}
-.why__pcs{font-size:var(--t-h3);line-height:1.02;letter-spacing:0;color:var(--on-green);text-wrap:balance}
+.why__pcs{font:600 12.5px/1.6 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-green);text-wrap:balance}
 
 /* ───────── 8. climate ───────── */
 .cl{position:relative;overflow:hidden;overflow:clip;color:var(--on-green)}
@@ -214,16 +181,16 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 .px{padding-block:var(--sec)}
 .px__plans{display:grid;gap:clamp(12px,1.8vw,24px);margin-top:clamp(28px,4.4vw,60px);align-items:stretch}
 .px__plan{position:relative;overflow:hidden;overflow:clip;display:grid;align-content:start;padding:clamp(18px,2.6vw,36px) clamp(20px,2.6vw,36px);border-radius:6px;background:#FFFDF8;
-  box-shadow:inset 0 0 0 1px #E3DCCD,0 26px 50px -36px rgba(40,34,20,.32)}
+  box-shadow:inset 0 0 0 1px #E3DCCD}
 .px__name{font-size:clamp(28px,2.6vw,36px);line-height:1;color:var(--ink)}
 .px__price{display:flex;align-items:baseline;gap:10px;margin-top:clamp(12px,2vw,26px)}
 .px__fig{font-size:clamp(46px,6vw,84px);line-height:.9;letter-spacing:-.01em;font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}
 .px__per{font:500 16px/1 var(--display);color:var(--fg-2)}
 .px__year{margin-top:8px;font:italic 400 18px/1.3 var(--serif);font-synthesis:none;color:var(--fg-2)}
-.px__facts{margin-top:clamp(14px,2.2vw,28px);border-top:1px solid #E3DCCD}
-.px__facts li{padding:clamp(7px,.8vw,12px) 0;border-bottom:1px solid #E3DCCD;font-size:clamp(15.5px,1.2vw,16.5px);line-height:1.35;color:var(--fg)}
+.px__facts{margin-top:clamp(14px,2.2vw,28px)}
+.px__facts li{padding:clamp(4px,.5vw,7px) 0;font-size:clamp(15.5px,1.2vw,16.5px);line-height:1.35;color:var(--fg)}
 /* the clear middle: the deep green card, its gold wedge in the corner */
-.px__plan--pro{background:var(--green);color:var(--on-green);box-shadow:0 0 0 1px rgba(205,176,101,.5),0 34px 60px -34px rgba(10,37,29,.6)}
+.px__plan--pro{background:var(--green);color:var(--on-green);box-shadow:0 0 0 1px rgba(205,176,101,.5)}
 .px__plan--pro .px__name,.px__plan--pro .px__fig{color:var(--on-green)}
 .px__plan--pro .px__per,.px__plan--pro .px__year{color:var(--on-green-2)}
 .px__plan--pro .px__facts,.px__plan--pro .px__facts li{border-color:rgba(244,246,243,.18)}
@@ -271,10 +238,16 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 /* ───────── on a desk: a tile's picture leans in and its words rise; a plan rises toward the pointer ───────── */
 @media (hover:hover) and (pointer:fine){
   .sx__pic{transition:transform 1.2s var(--ease)}
-  .sx__txt{transition:transform .7s var(--ease)}
   .sx__tile:hover .sx__pic{transform:scale(1.045)}
-  .sx__tile:hover .sx__txt{transform:translate3d(0,-5px,0)}
-  .px__plan{transition:transform .6s var(--ease),box-shadow .6s var(--ease)}
+  .px__plan{transition:transform .6s var(--ease)}
   .px__plan:hover{transform:translate3d(0,-5px,0)}
 }
 @media (hover:hover) and (pointer:fine) and (min-width:900px){.px__plan--pro:hover{transform:translate3d(0,-19px,0)}}
+
+/* the six names, set once under the headline, as a programme lists its players */
+.sx__names{display:flex;flex-wrap:wrap;margin-left:-1.5em;clip-path:inset(0 0 0 1.5em);margin-top:clamp(16px,1.8vw,24px);font:600 clamp(12.5px,1.1vw,14px)/1.9 var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--gold-text-on-green)}
+.sx__names>span{white-space:nowrap;margin-right:-.24em}
+/* a dot before every name, centred in its own space; the dot that would lead a line stands outside the clip, so a line
+   never starts or ends on one */
+.sx__names>span::before{content:"·";display:inline-block;width:1.5em;text-align:center;letter-spacing:0;color:var(--on-green-2)}
+@media (min-width:900px){.sx__grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

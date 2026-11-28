@@ -33,7 +33,7 @@
    three across on a desk, the player's four in one row */
 .fx-list{padding-block:clamp(40px,5vw,80px) var(--sec)}
 .fx-grid{display:grid;column-gap:clamp(20px,2.6vw,40px)}
-.fx-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,2.4vw,28px);padding:clamp(22px,2.6vw,30px) 0;border-top:1px solid var(--line)}
+.fx-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,2.4vw,28px);padding:clamp(18px,2.2vw,26px) 0}
 .fx-phone{--phone-w:clamp(112px,30vw,150px)}
 .fx-card h3{font-size:clamp(26px,6.6vw,34px);line-height:1;color:var(--ink)}
 .fx-card p{margin-top:10px;font-size:16px;line-height:1.45;color:var(--fg-2);text-wrap:pretty}
@@ -61,8 +61,8 @@
 /* the rest, as a programme lists it */
 .fx-also{margin-top:clamp(36px,4.4vw,60px)}
 .fx-also__k{font:italic 400 clamp(22px,2vw,28px)/1 var(--serif);font-synthesis:none;color:var(--fg-2)}
-.fx-also ul{display:grid;margin-top:14px;column-gap:var(--g);border-top:1px solid var(--line)}
-.fx-also li{padding:14px 0 15px;border-bottom:1px solid var(--line);font-size:16.5px;line-height:1.45;color:var(--fg)}
+.fx-also ul{display:grid;margin-top:14px;column-gap:var(--g)}
+.fx-also li{padding:10px 0 12px;font-size:16.5px;line-height:1.45;color:var(--fg)}
 .fx-also b{display:block;margin-bottom:4px;font:600 12px/1.4 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text)}
 @media (min-width:900px){.fx-also ul{grid-template-columns:repeat(3,minmax(0,1fr))}.fx-also li{padding:20px 0 22px}}
 
