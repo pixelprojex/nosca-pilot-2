@@ -18555,7 +18555,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
             </div>
             {expanded && on && (<div className="px-5 pb-4 pt-3" style={{ background: "rgba(255, 255, 255, 0.55)" }}>
               <TimeGrid cols={3} times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
-              {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, fontFamily: ui, fontSize: 13, fontWeight: 600, color: t.ink }}>{tr("Copy to all weekdays")}</button>)}
+              {/* a text action that acts is the sport's colour, at the size and weight of the day sheet's Edit (it was 13/600 in the ink) */}
+              {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.accent }}>{tr("Copy to all weekdays")}</button>)}
             </div>)}
           </div>
         ); })}</Card></div>
