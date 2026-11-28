@@ -3122,6 +3122,19 @@ const PlusKey = ({ on = false }) => {
   );
 };
 
+/* THE DIARY'S HEADS ARE QUIETER THAN A PAGE'S SECTIONS (28 November, the
+   final hour). "The calendar page is so messy, the text has just gotten so
+   big": a day's name, the month on its card and the Calendar view's Free are
+   the Diary's repeated heads — seven of them down the List, two beside a
+   count in the Calendar view — and each was the section head's serif at its
+   full size and weight, heavier than the page's own title, and "November
+   2026" broke over two lines beside the arrows at 320. They are the same
+   serif at the title's size and weight, never larger than the section head
+   itself, so the Diary reads as one calm column under its title. */
+const DIARY_HEAD = TYPE.head.fontSize > TYPE.title.fontSize
+  ? { ...TYPE.head, fontSize: TYPE.title.fontSize, lineHeight: TYPE.title.lineHeight, fontWeight: TYPE.title.fontWeight }
+  : TYPE.head;
+
 /* The whole diary as one scroll. A coach thinks in days, not in a
    grid — so every day gets its own block with the lessons and the gaps
    between them, running as far forward as they want to look. */
@@ -3310,7 +3323,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                 finger (it was a 14px grey glyph) */}
             {/* on the page's one left edge, where the day's card under it starts */}
             <div className="flex items-center gap-2.5 mb-3" style={{ minHeight: 34 }}>
-              <span style={{ ...TYPE.head, color: t.ink }}>
+              <span style={{ ...DIARY_HEAD, color: t.ink }}>
                 {isToday ? tr("Today") : (day.m === tomorrow.m && day.d === tomorrow.d) ? tr("Tomorrow") : `${DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)} ${day.d} ${day.mo.name.split(" ")[0].slice(0, 3)}`}
               </span>
               <span className="flex-1" />
@@ -3547,11 +3560,11 @@ function MoveLessonBody({ ask, who, when, days, openFor, foot, onMove, close }) 
       <p className="mb-5" style={{ ...TYPE.small, color: t.faint }}>{when}</p>
       <p className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Which day")}</p>
       {days.length
-        ? <div className="mb-5"><TileGrid cols={3}>{days.map((d) => <ActTile key={d.iso} label={d.label} on={day === d.iso} tour="move-day" aria={d.label} h={56} onTap={() => { haptic(6); setDay(d.iso); setTime(null); }} />)}</TileGrid></div>
+        ? <div className="mb-5"><TileGrid cols={evenCols(days.length)}>{days.map((d) => <ActTile key={d.iso} label={d.label} on={day === d.iso} tour="move-day" aria={d.label} h={56} onTap={() => { haptic(6); setDay(d.iso); setTime(null); }} />)}</TileGrid></div>
         : <p className="mb-5" style={{ ...TYPE.small, color: t.faint }}>{tr("Nothing open in the next two weeks")}</p>}
       {day && (<>
         <p className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Which time")}</p>
-        <div className="mb-6"><TimeGrid tour="move-time" cols={3} times={times} picked={time} onToggle={(sl) => { haptic(6); setTime(time === sl ? null : sl); }} /></div>
+        <div className="mb-6"><TimeGrid tour="move-time" cols={evenCols(times.length)} times={times} picked={time} onToggle={(sl) => { haptic(6); setTime(time === sl ? null : sl); }} /></div>
       </>)}
       {err && <p className="mb-3" data-tour="move-error" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
       <Button tour="move-go" onClick={go} disabled={!day || !time || busy}>{busy ? tr("Moving…") : ask ? tr("Ask to move") : tr("Move")}</Button>
@@ -3599,7 +3612,7 @@ function CancelLesson({ role, lesson, slots, duration, onDone, close, verify, re
           its first content (it sat 4px over the tiles) */}
       <h2 className="mb-5" style={{ ...TYPE.head, color: t.ink }}>{tr("Offer another time")}</h2>
       <div className="mb-6">
-        <TimeGrid cols={3} times={slots} picked={offer} onToggle={(sl) => setOffer(offer === sl ? null : sl)} />
+        <TimeGrid cols={evenCols(slots.length)} times={slots} picked={offer} onToggle={(sl) => setOffer(offer === sl ? null : sl)} />
       </div>
       {/* red is the word on the white key until the step that takes it:
           the password's own red key carries the same words */}
@@ -15098,7 +15111,10 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             )}
             <Ruled style={{ marginBottom: SPACE.block }}>
               {showAsks && asks.slice(0, 3).map((r, i) => (
-                <PersonRow key={r.id} tour={i === 0 ? "today-asks" : undefined} className="pr-1" style={{ borderBottom: RULE.hair(t.ink), ...cardOf(t, HUE.blue) }}
+                /* the card's air round the keys (28 November, the final hour): with Accept · Decline on a
+                   line of their own the face stood 3px under the card's top and the keys' ledge 3px over
+                   its foot, where the sides had 16 — 12 above, and 8 under the keys' own 4 for the ledge */
+                <PersonRow key={r.id} tour={i === 0 ? "today-asks" : undefined} className="pr-1" style={{ borderBottom: RULE.hair(t.ink), ...cardOf(t, HUE.blue), paddingTop: 12, paddingBottom: 8 }}
                            name={r.who} src={avatarUrl(((roster || []).find((x) => x.id === r.playerId) || {}).avatarPath)}
                            /* the player's words need the row's width: Accept · Decline drop under the name, the row's own way */
                            /* the keys take a line of their own under the name before the
@@ -17014,7 +17030,7 @@ function RecurringSetup({ name, existing, slots, duration, onSave, onEnd, close,
 
       <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Time")}</div>
       <div className="mb-5">
-        <TimeGrid cols={3} times={slots.map((sl) => span(sl, duration))} picked={time ? span(time, duration) : null}
+        <TimeGrid cols={evenCols(slots.length)} times={slots.map((sl) => span(sl, duration))} picked={time ? span(time, duration) : null}
                   onToggle={(lbl) => setTime(slots.find((sl) => span(sl, duration) === lbl))} />
       </div>
 
@@ -18956,7 +18972,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
       <div className="px-6 mb-8">
         <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
-          <span style={{ ...TYPE.head, color: t.ink }}>{mo.name}</span>
+          <span style={{ ...DIARY_HEAD, color: t.ink, whiteSpace: "nowrap" }}>{mo.name}</span>
           <span className="flex items-center gap-2.5">
             {[[-1, mi === 0, tr("Previous month"), ChevronLeft], [1, mi >= months.length - 1, tr("Next month"), ChevronRight]].map(([dir, off, label, Ico]) => (
               <button key={dir} onClick={() => move(dir)} disabled={off} aria-label={label}
@@ -19025,7 +19041,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
       {/* ---- the selected day, as a readable column ---- */}
       <div className="px-6" data-cal-day>
         <div className="flex items-baseline justify-between mb-4">
-          <span style={{ ...TYPE.head, color: t.ink }}>{dayHead}</span>
+          <span style={{ ...DIARY_HEAD, color: t.ink }}>{dayHead}</span>
           <span style={{ ...TYPE.caption, color: t.faint }}>
             {/* a count that is nought is not a fact worth a line: the day
                 reads what it has, and nothing when it has nothing */}
@@ -19130,7 +19146,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
             )}
 
             {open.length > 0 && prefs.showFree && (<>
-              <div className="mt-6"><RowHead>{tr("Free")}</RowHead></div>
+              <div className="mt-6"><h2 style={{ ...DIARY_HEAD, color: t.ink, marginBottom: SPACE.tight }}>{tr("Free")}</h2></div>
               <TimeList times={open.map((x) => span(x, duration))} picked={pick ? span(pick, duration) : null}
                         onPick={(label) => { const time = open.find((x) => span(x, duration) === label); setPick(pick === time ? null : time); }} />
             </>)}
@@ -26693,14 +26709,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                         <VoiceArea value={declineNote} onChange={setDeclineNote} rows={2} ph={tr("Reason")} max={120} />
                       </div>
                     )}
-                    <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: theme.faint }}>{tr("Offer another time")}</div>
+                    <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: theme.sub }}>{tr("Offer another time")}</div>
                     {!dayOpenTimes(declining).length && <p className="mb-6" data-offer-none style={{ ...TYPE.small, color: theme.sub }}>{tr("Nothing open that day")}</p>}
                     {/* that day's open times on the app's one time grid, as the
                         cancel sheet's Offer another time — it was a rail of pills
                         over the first six of the whole pool */}
                     {dayOpenTimes(declining).length > 0 && (
                     <div className="mb-6">
-                      <TimeGrid tour="decline-offer" cols={3} times={dayOpenTimes(declining)} picked={[]} onToggle={async (sl) => { hapticSuccess();
+                      <TimeGrid tour="decline-offer" cols={evenCols(dayOpenTimes(declining).length)} times={dayOpenTimes(declining)} picked={[]} onToggle={async (sl) => { hapticSuccess();
                                   if (data) {
                                     /* one write: the request's own row moved to the offered time and
                                        confirmed, at its own length, so the player is told once */
