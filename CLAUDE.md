@@ -78,6 +78,128 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **One object: the type, the keys, the lines and the home (28 November,
+  the evening).** The founder, at 16:20: type like Lares; one left edge on
+  the home and a composed first screen; Drifting off the home ("everyone is
+  drifting … annoying") and "a little bit more" there, real data only; the
+  header's glyphs at one weight; thicker lines; no blur at the top in a
+  browser tab; the microphones the size of the send disc; "Don't do too
+  much with the colours"; then "everything upgraded … keep the
+  Duolingo-style buttons … luxurious, classy, premium". With the design
+  study (scratchpad STUDY.md: one hero surface a screen, one deep key a
+  screen, three hues a screen — the lead, one function colour, the greys —
+  whitespace between blocks, tabular figures in every time, nothing at
+  rest glowing) and the fresh-eyes audit's A items. So:
+  - **Fraunces, as Lares sets it.** Every title, section head and big
+    figure is Fraunces with its soft and wonky axes on (`serif`, `SOFT`:
+    `"SOFT" 100, "WONK" 1`, optical sizing auto) — `TYPE.screen` 36/650 at
+    −0.012em, `TYPE.head` 24/620, `TYPE.figure` 34/600, `TYPE.figureSm`
+    18/600, the next card's time 36/600, a sheet's title `TYPE.head`;
+    everything else is the phone's face. The font ships in the app
+    (`src/fonts/fraunces-latin.woff2`, OFL in `src/fonts/OFL-Fraunces.txt`
+    and Settings › Licences; preloaded in index.html), with a metric
+    "Fraunces Fallback" on Georgia so nothing jumps while it loads; it
+    replaces the condensed didone (Noto Serif Display) of the afternoon.
+    index.css gives any element whose inline style names Fraunces the soft
+    cut (`[style*="Fraunces"]`), so a figure set by hand anywhere matches
+    the ladder. `TIME_LEAD` is the phone's face again, 17/600 tabular in its
+    74 column. **The eyebrow is a word again**: 13/600, a breath of
+    tracking, as written — the afternoon's small capitals drew half and
+    half where a face has no full small-capital table ("GOLf", "AbOUT
+    NOSCA" in the container the website's pictures are taken in), and
+    uppercase would change the words every reader and suite reads.
+  - **One deep key a screen.** The one action is the sport's deep lead
+    (`Button`, Log a lesson, the peek's Log). Every function key beside it
+    — the plus sheet's eight, the round keys of the peek, the player file,
+    the group page and the log — is Duolingo's paper key on its own ledge:
+    the white face, the warm ring (`KEY_RING` `#E2DACB`), a three-point
+    ledge (`TINT_LIP` `#DED5C4`), the word in the ink and the glyph in the
+    lead (`fillOf` → `{ face, fg, lip, ring, glyph }`; `roundOf` the same
+    as a disc with its word under it in the ink); what calls off is the
+    brick's on the same paper (`RED_KEY`). For an afternoon each function
+    was its own deep colour, and a screen had five deep keys — Register
+    and Message in Log's green beside Log, Tip a mustard face, golf's plus
+    four greens; the audit's 1–5 and the study's three hues settle it.
+    **Chosen is not the action**: `SEL` is the paper face in a ring and a
+    ledge of the lead with the word in the lead (a chosen row of a list
+    the word and its tick in the lead on the card's white; an area's tick
+    the lead's disc with a white tick — it drew white on white), where it
+    was the deep lead itself. The chosen day is `SEL` in the month grid, on
+    the Diary's ticker and everywhere a day is picked, and **today is
+    ringed in the card's gold** (`FOIL`, 2px) on the month, the ticker and
+    the home's week — one treatment where there were three. The Actions'
+    count chips carry their figure in the ink, whatever the row. A face
+    with no picture is one monogram for everyone: the ivory disc
+    (`#FBF8F2`) in the card's line with the initials in Fraunces in the
+    sport's lead (seven people were seven colours down a list).
+  - **The lines a step heavier.** The card's ring is 1.5 (`0 0 0 1.5px
+    CARD_LINE` on `.nsc-list`, `.nsc-group`, `.nsc-day`, `Card`, `Tile`,
+    `CARD_FACE`), the rules between rows and Chat's separators 1.5; every
+    glyph is at least the app's one stroke, 2.2 on the 24 grid — index.css
+    lifts a lucide glyph drawn at 1.1 to 2.1 (`svg.lucide[stroke-width=…]`),
+    the header's glyphs are drawn at 2.2, a glyph drawn heavier on purpose
+    (a tick at 2.4 and over) keeps its weight. **A field is recessed,
+    never raised** (`FIELD_FACE`: `#FBF8F2`, the card's line inside it and
+    a faint shadow under its top edge): `SearchField`, `VoiceInput`,
+    `VoiceArea` and `InlineField` stood on a ledge like a key.
+  - **The home: one edge, the week, the last lessons, no Drifting.** The
+    date, every section head (`RowHead` carries no inset now) and every
+    card start on one left edge. A day with nothing booked is a card that
+    leads somewhere (`today-nothing`: "Nothing booked today", Diary, the
+    chevron — the Diary on today), never a lone grey line. **This week**
+    (`home-week`, after the folded next day): the seven days from today on
+    one white card, the day's short name, its date in Fraunces, a dot for
+    each lesson confirmed (three at most, read off the coach's own diary,
+    `homeWeek`), today ringed in the gold; a tap opens the Diary on that
+    day (`landOnDay`, the Calendar view). **Recent** (`home-recent`, before
+    All lessons): the last lessons logged — two, or four past three, one
+    alone across — as poster cards (`RecentCard`, `data-recent-card`: the
+    row's `Poster` at the card's width, what was worked on, the whole name
+    and the day; a practice and a sent clip are the player's, not the
+    coach's log); a tap opens the lesson. **Drifting is off the home**:
+    the roster's standing line says it of each player, and the screen is
+    the search's ("drifting", "lapsed", "quiet"). Nothing on the home is
+    the plus's.
+  - **The header.** The star, the search and the bell at 2.2; the profile
+    pill is the paper key (the white face, the warm ring, the ledge) where
+    it was the wash on a soft lip. **In a browser tab on an iPhone the
+    screen starts 18 lower** (`TAB_AIR`, `data-top-air`, on the paper):
+    Safari lays its own soft edge over the top of a page and took the
+    header's glyphs with it; a Home Screen app, Android and a computer are
+    unchanged.
+  - **Chat.** The composer's dock is the page's paper (a white strip on the
+    ivory read as a second surface); the microphone is the send disc's 36
+    (it read as a speck at 28) and every `MicBtn`'s glyph is half its disc
+    at 2.2 in the label grey, its disc 32 in a field; my bubble is the
+    colour flat, theirs the card's white on its line with the card's soft
+    fall of light, their words in the ink — nothing of content stands on a
+    ledge.
+  - **Small things the audit found.** Progress's level now is the block's
+    figure in Fraunces and the charts' figures are Fraunces; a free hour in
+    the Diary — the List's rows and the Calendar view's free times — is
+    `TIME_LEAD` in the label grey under the booked lessons' ink (in the
+    serif's quiet figure the column changed face between a lesson and an
+    hour on offer); Mark
+    it up's glyph is a pen (`PenLine`), never a painter's palette; the
+    About card's second corner is small and clear of its gold mark; the
+    no-clip ground's stripes start under the feed's header pill.
+  This supersedes, where they say otherwise: the afternoon bullet below
+  ("Keys: deep and finished" — the function keys' deep colours, `SEL` as
+  the deep lead, the monogram in the colour by name; "Type is editorial" —
+  the serif at 40 and 25, the small-capital eyebrow, `TIME_LEAD` in the
+  serif); "No two keys of a sport the same colour" and every function
+  key's own colour in the club colours bullets (`keys.cjs` (a2) reads the
+  eight as the paper key now); the coach's home's Drifting row (under "The
+  coach's home is Today, the next day folded, then Actions" and "The one
+  behaviour"); a text box on the soft foot; "a free hour and a blocked one
+  keep the quiet figure" under "The time leads a row"; and "Gold as foil, in four
+  places and no others" adds today's ring. Not changed: the splash, the
+  gold's other places, the front door, the Logged burst and the native
+  launch screen (another lane's that evening), the behaviour of every
+  control. `keys.cjs`, `ease.cjs`, `boxes.cjs`, `narrow.cjs`,
+  `calendar-day.cjs`, `edit-day.cjs`, `new-group.cjs`, `recurring.cjs`,
+  `sprint-3.cjs`, `rating.cjs`, `roster.cjs` and `person-row.cjs` read it.
+
 - **The visual render: the members' club (28 November, the afternoon).**
   The founder, having seen the morning's render live: "I hardly see any
   changes though. I need a massive elevation … They are quite a low
