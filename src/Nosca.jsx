@@ -756,8 +756,10 @@ export const SEL = (t) => {
    `Button`'s dangerQuiet to every red key drawn by hand (`redKey`). */
 export const RED_KEY = (t) => {
   if (darkPage(t)) return { face: TINT(t), ring: KEY_RING(t), lip: TINT_LIP(t), fg: DANGER };
-  const [pale, ledge] = lightsOf(DANGER);
-  return { face: pale, ring: ledge, lip: MIX(ledge, DANGER, 0.12), fg: DANGER };
+  /* a paper key since the visual render of 28 November: white, the brick's word, the brick's pale as its ring and
+     ledge (it was the brick's pale filling the face) */
+  const [, ledge] = lightsOf(DANGER);
+  return { face: "#FFFFFF", ring: ledge, lip: MIX(ledge, DANGER, 0.12), fg: DANGER };
 };
 export const redKey = (t) => { const k = RED_KEY(t); return { background: k.face, border: `${EDGE_W}px solid ${k.ring}`, "--key-lip": k.lip, color: k.fg }; };
 /* a row of a list chosen from (a reason on Cancel, Call off, End or
@@ -2353,7 +2355,7 @@ const LEGAL = {
     /* the titles' face ships inside the app, so its notice does too (src/fonts/OFL-NotoSerifDisplay.txt) */
     ["Noto Serif Display", "The titles are set in Noto Serif Display, Copyright 2016 Google Inc., used under the SIL Open Font License, Version 1.1 (openfontlicense.org)."],
     /* the sports' photographs (public/sport/CREDITS.md) */
-    ["Photographs", "The photographs of the six sports are from Pexels, used under the Pexels Licence (pexels.com/license), by Aadil Bhat, Carlos Ramón Bonilla Miranda, Alari Tammsalu, Mudassir Ali, Nick Gorniok, Barnabas Davoti, Artem Podrez, Ercan Evcimen, Filipp Romanovski, Rino Adamo and Gantas Vaičiulėnas. Nobody shown is a Nosca coach, player or customer."],
+    ["Photographs", "The photographs on the sign-in page are from Pexels, used under the Pexels Licence (pexels.com/license), by Aadil Bhat, Alari Tammsalu, Nick Gorniok and Rino Adamo. Nobody shown is a Nosca coach, player or customer."],
   ]},
 };
 
@@ -2414,47 +2416,25 @@ function EmptyLine({ children, className = "", tour }) {
    the ink, and the one next step where there is one. No picture, no
    sentence of encouragement. These four tabs only: every other empty
    list, and any list a search or a filter emptied, stays an EmptyLine. */
-/* THE SPORT'S PHOTOGRAPH (28 November, the visual render). The founder:
-   "I need a massive elevation … the epitome of luxury"; the art direction:
-   photography leads — aerial and side-on pictures of the sport, large,
-   under a deep gradient for the words. Two a sport, from Pexels under the
-   Pexels Licence (public/sport/CREDITS.md, Settings › Licences): the hero
-   (the home's header, an empty tab, the front door) and the card (the next
-   lesson). Nobody in them faces the camera, and none is a Nosca person. A
-   picture that does not load leaves the sport's deep colour under it. */
-export const SPORT_PHOTOS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"];
-export const sportPhoto = (sport, kind = "hero") => (SPORT_PHOTOS.includes(sport) ? `/sport/${sport}-${kind}.webp` : null);
-export const sportOfTheme = (t) => SPORT_PHOTOS.find((k) => SPORTS[k] && SPORTS[k].theme.mark === t.mark) || null;
-/* the deep ground under a photograph: the sport's lead taken toward black */
+/* THE FRONT DOOR'S PHOTOGRAPHS (28 November). For an afternoon the sports'
+   photographs led the app too (the home's header, the next lesson, an empty
+   tab); the founder, having seen it: "I'm not exactly so sure about having
+   photos, stock images in the app itself … I do like it on the sign up
+   page". So they are the sign-in page's alone: four sports from Pexels under
+   the Pexels Licence (public/sport/CREDITS.md, Settings › Licences), nobody
+   facing the camera, nobody a Nosca person. Inside the app the moments wear
+   the business card instead (the next lesson, an empty tab, the Logged burst). */
+export const DOOR_PHOTOS = ["golf", "tennis", "rowing", "equestrian"];
+export const sportPhoto = (sport) => (DOOR_PHOTOS.includes(sport) ? `/sport/${sport}-hero.webp` : null);
+/* the card's deep ground: the sport's lead taken toward black */
 const deepOf = (c) => MIX(c, "#000000", 0.42);
-/* over a photograph the header's glyphs are white, the mark the card's gold
-   and the pill a dark glass of the picture */
+/* on the deep ground the header's glyphs are white, the mark the card's gold
+   and the pill a darker glass of the ground */
 export const ON_PHOTO = (t) => ({ ...t, ink: "#FFFFFF", sub: "rgba(255,255,255,0.9)", faint: "rgba(255,255,255,0.86)", trace: "rgba(255,255,255,0.6)",
-                                  wash: "rgba(14,18,12,0.34)", mark: FOIL, photo: true });
-/* how far the screen under a photograph has scrolled: the words on the
-   picture fade before they reach the header's glyphs, the way a large title
-   gives way to the bar */
+                                  wash: "rgba(8,12,8,0.30)", mark: FOIL, photo: true });
+/* how far the screen under the hero has scrolled: its words fade before they
+   reach the header's glyphs, the way a large title gives way to the bar */
 const HeroYCtx = createContext(0);
-export function PhotoHero({ sport, kind = "hero", height = 300, tour, children }) {
-  const t = useT();
-  const y = useContext(HeroYCtx) || 0;
-  const fade = Math.max(0, Math.min(1, 1 - (y - 36) / 56));
-  const src = sportPhoto(sport || sportOfTheme(t), kind);
-  const deep = deepOf(t.accent);
-  return (
-    <div data-tour={tour} data-hero="" className="relative overflow-hidden" style={{ height, background: deep }}>
-      {/* the picture drifts a little slower than the page (a scroll-driven
-          animation where the browser has one, nothing where not) */}
-      <span aria-hidden="true" className="absolute inset-0 nsc-par">
-        {src && <img src={src} alt="" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full"
-                     style={{ objectFit: "cover", animation: "heroIn 1400ms cubic-bezier(.2,.8,.2,1) backwards" }} />}
-      </span>
-      <span aria-hidden="true" className="absolute inset-0"
-            style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.52) 0%, rgba(8,10,8,0.06) 30%, rgba(8,10,8,0.12) 50%, ${deep}F2 100%)` }} />
-      <div className="absolute left-0 right-0 bottom-0 px-6" style={{ paddingBottom: 24, opacity: fade, pointerEvents: fade < 0.3 ? "none" : undefined, animation: `setIn 700ms ${MOTION.curve} 120ms backwards` }}>{children}</div>
-    </div>
-  );
-}
 /* THE CARD'S PINSTRIPES as a wedge of any size: 45° lines 8 apart filling
    the triangle above the diagonal of a W by H corner (the top right; a
    half turn makes it the bottom left, the business card's two corners) */
@@ -2467,8 +2447,6 @@ const wedgePath = (W, H, gap = 8) => {
   return out.join("");
 };
 const ABOUT_W = 104, ABOUT_H = 70, ABOUT_STRIPES = wedgePath(ABOUT_W, ABOUT_H);
-/* the home's photograph: the header's 58 over it and the date at its foot */
-const HOME_HERO_H = 300;
 const Pinstripes = ({ w = ABOUT_W, h = ABOUT_H, d = ABOUT_STRIPES, at = "top", opacity = 0.62 }) => (
   <svg aria-hidden="true" data-pinstripe="" width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute"
        style={{ ...(at === "top" ? { top: 0, right: 0 } : { bottom: 0, left: 0, transform: "rotate(180deg)" }), pointerEvents: "none" }}>
@@ -2506,36 +2484,23 @@ export function AboutCard({ tour = "home-about", style }) {
     </button>
   );
 }
-/* THE NEXT LESSON'S PHOTOGRAPH: the sport's card picture under a deep
-   gradient that runs from the words on the left to the picture on the right */
-const NextPhoto = ({ sport }) => {
-  const t = useT();
-  const src = sportPhoto(sport || sportOfTheme(t), "card");
-  const deep = deepOf(t.accent);
-  return (<>
-    {src && <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full"
-                 style={{ objectFit: "cover", objectPosition: "70% 50%", zIndex: 0 }} />}
-    <span aria-hidden="true" className="absolute inset-0" style={{ zIndex: 0, background: `linear-gradient(100deg, ${deep} 0%, ${deep}EE 36%, ${t.accent}B8 66%, ${t.accent}55 100%)` }} />
-  </>);
-};
-/* A FIRST-RUN EMPTY ROOT TAB (28 November): the sport's photograph in a
-   card, the tab's glyph in a gold ring on it and the line in the serif
-   over the picture, then the one next step — where it was a glyph on a
-   pale disc over a line, the "empty pastel box" the art direction named.
-   Still the four tabs only; every other empty list stays an EmptyLine. */
+/* A FIRST-RUN EMPTY ROOT TAB (28 November): the business card in the
+   page — the sport's deep ground, the gold pinstripe wedge, the tab's glyph
+   in a gold ring and the line in the serif in white — then the one next
+   step, where it was a glyph on a pale disc over a line (and, for an
+   afternoon, a stock photograph). Still the four tabs only; every other
+   empty list stays an EmptyLine. */
 function EmptyHero({ Icon, sport, children, tour, action, className = "" }) {
   const t = useT();
-  const src = sportPhoto(sport || sportOfTheme(t), "card");
   const deep = deepOf(t.accent);
   return (
     <div data-tour={tour} data-empty-hero="" className={className} style={{ paddingTop: SPACE.tight, paddingBottom: SPACE.row }}>
-      <div className="relative overflow-hidden" style={{ height: 236, borderRadius: 22, background: deep, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
-                                                          animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
-        {src && <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full" style={{ objectFit: "cover" }} />}
-        <span aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.10) 0%, rgba(8,10,8,0.08) 40%, ${deep}F0 100%)` }} />
+      <div className="relative overflow-hidden" style={{ height: 200, borderRadius: 22, background: `linear-gradient(160deg, ${MIX(deep, t.accent, 0.35)} 0%, ${deep} 62%)`,
+                                                          boxShadow: CARD_SHADOW, animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+        <Pinstripes at="top" opacity={0.58} />
         <span aria-hidden="true" data-hero-disc="" className="absolute flex items-center justify-center rounded-full"
-              style={{ top: 18, left: 20, width: 52, height: 52, border: `1px solid ${FOIL}`, background: "rgba(10,14,10,0.30)" }}>
-          {Icon ? <Icon size={22} color={FOIL_LIGHT} strokeWidth={1.9} /> : <SportGlyph sport={sport || sportOfTheme(t)} size={26} color={FOIL_LIGHT} />}
+              style={{ top: 20, left: 20, width: 52, height: 52, border: `1px solid ${FOIL}`, background: "rgba(8,12,8,0.18)" }}>
+          {Icon ? <Icon size={22} color={FOIL_LIGHT} strokeWidth={1.9} /> : <SportGlyph sport={sport} size={26} color={FOIL_LIGHT} />}
         </span>
         <p data-hero-line="" className="absolute" style={{ left: 22, right: 22, bottom: 20, ...TYPE.head, fontSize: 30, lineHeight: 1.1, color: "#FFFFFF" }}>{children}</p>
       </div>
@@ -2567,10 +2532,7 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
     [data-card] > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
     @keyframes rowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     @keyframes ruleIn{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
-    @keyframes heroIn{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
-    @keyframes heroPar{from{transform:translateY(0)}to{transform:translateY(22%)}}
-    @supports (animation-timeline: scroll()) { .nsc-par { animation: heroPar linear both; animation-timeline: scroll(nearest); animation-range: 0 320px; } }
-    .calm .nsc-par { animation: none !important; }
+
     /* A KEY: an outlined control standing on a lip of its own edge, three
        points deep, that sinks two under the finger — Lares's secondary
        button, for every control that draws its own outline. --key-lip
@@ -8000,22 +7962,13 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
   };
 
   return (
-    /* the family's home opens on the sport's photograph, the family's name
-       over it in the serif and Manage beside it (28 November) */
-    <Screen bare right={right} heroH={HOME_HERO_H} hero={(
-      <PhotoHero tour="family-hero" height={HOME_HERO_H}>
-        <span className="flex items-end gap-3">
-          <span className="flex-1 min-w-0">
-            <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("Family")}</span>
-            <h1 style={{ ...TYPE.screen, color: "#FFFFFF", marginTop: 2, marginLeft: -1.5 }}>{family.displayName}</h1>
-            <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 12 }} />
-          </span>
-          <span className="shrink-0" style={{ marginBottom: 2 }}><ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} /></span>
-        </span>
-      </PhotoHero>
-    )}>
-      {!ready ? <div className="px-6" style={{ paddingTop: SPACE.section }}><HomeSkeleton /></div> : (
-        <div className="px-6" style={{ paddingTop: SPACE.section }}>
+    <Screen title={family.displayName} right={right}
+            /* the Diary's Manage, the same key: a quiet key beside the title (it
+               was the bare word the Diary's was until 28 November, so the two
+               Manages in the app were drawn two ways) */
+            action={<ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} />}>
+      {!ready ? <HomeSkeleton /> : (
+        <div className="px-6">
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -10181,21 +10134,22 @@ export const SportGrid = ({ ids, picked, onPick, cols = 3, tour, add, mainId }) 
              neutral grey and no longer says the sport), the sport's full
              colour once chosen */
           /* the lighter half (23 November): the sport's own pale on its cloth tone */
-          const [pale, , ring] = lightsOf(th.mark);
-          const lc = on ? LIP(th.mark) : ring;
+          /* the paper key with the sport's own dot at rest, the sport's deep colour once chosen (28 November,
+             the visual render: it rested on the sport's pale) */
+          const lc = on ? LIP(th.mark) : TINT_LIP(t);
           const p = press3d(lc, 3, 2);
           return (
             <button key={id} data-lip="" aria-label={add ? `${tr("Add")} ${sp.label}` : sp.label} aria-pressed={on} onClick={() => { haptic(9); soft(); onPick(id); }}
                     {...p.handlers}
                     className="relative w-full flex flex-col items-center justify-center gap-2"
-                    style={{ minHeight: 82, borderRadius: R.surface, background: on ? th.mark : pale, boxShadow: p.rest,
-                             border: `${EDGE_W}px solid ${on ? th.mark : ring}`,
+                    style={{ minHeight: 82, borderRadius: R.surface, background: on ? th.mark : "#FFFFFF", boxShadow: p.rest,
+                             border: `${EDGE_W}px solid ${on ? th.mark : KEY_RING(t)}`,
                              transition: `background ${MOTION.settle}ms, transform 240ms cubic-bezier(.2,.7,.3,1), box-shadow 240ms cubic-bezier(.2,.7,.3,1)` }}>
               {add
                 ? <Plus size={18} color={th.mark} strokeWidth={2.2} />
                 : <span className="rounded-full" style={{ width: 20, height: 20, background: on ? "#fff" : th.mark }} />}
-              <span className="truncate px-2" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: on ? "#fff" : th.ink }}>{sp.label}</span>
-              {isMain && <span style={{ ...TYPE.caption, lineHeight: 1, marginTop: -4, color: on ? "rgba(255,255,255,0.7)" : th.sub }}>· {tr("main")}</span>}
+              <span className="truncate px-2" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: on ? "#fff" : t.ink }}>{sp.label}</span>
+              {isMain && <span style={{ ...TYPE.caption, lineHeight: 1, marginTop: -4, color: on ? "rgba(255,255,255,0.78)" : t.sub }}>· {tr("main")}</span>}
             </button>
           );
         })}
@@ -10467,7 +10421,9 @@ const faceTone = (t, name) => {
   let h = 0; for (const ch of String(name || "")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const set = [t.accent, ...FACE_CLUB.map((k) => CLUB[k])];
   const c = set[h % set.length];
-  return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: clothOf(c), ring: null, fg: onCloth(c) };
+  /* a MONOGRAM since the visual render of 28 November: the paper disc, a fine ring of the colour, the initials in
+     the serif in the deep colour itself — where the disc was the colour's cloth tone, a pastel twenty to a page */
+  return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: "#FFFFFF", ring: MIX(c, "#FFFFFF", 0.45), fg: c, mono: true };
 };
 /* NO GLYPH LEADS A ROW OF WORDS (23 November). From 21 November every
    Settings row, every door (All lessons, Progress, All drills), the home's
@@ -10504,9 +10460,11 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
   const mark = tint ? "#fff" : fg || (tone ? tone.fg : "#FFFFFF");
   return (
     <span className="rounded-full flex items-center justify-center shrink-0 overflow-hidden"
-          style={{ width: size, height: size, background: disc, boxShadow: tone && tone.ring && !pic ? `inset 0 0 0 1px ${tone.ring}` : undefined,
-                   fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 600,
-                   letterSpacing: "-0.02em", color: mark }}>
+          style={{ width: size, height: size, background: disc, boxShadow: tone && tone.ring && !pic ? `inset 0 0 0 ${tone.mono && size >= 40 ? 1.5 : 1}px ${tone.ring}` : undefined,
+                   /* a monogram's initials in the serif (28 November); a tint or a picture keeps the face's own */
+                   ...(tone && tone.mono ? { fontFamily: serif, fontSize: Math.max(12, size * 0.44), fontWeight: 700, letterSpacing: "0.02em" }
+                     : { fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 600, letterSpacing: "-0.02em" }),
+                   color: mark }}>
       {pic ? <img src={pic} alt="" className="w-full h-full" style={{ objectFit: "cover", display: "block" }} onError={() => setBroken(pic)} />
         : group ? <Users size={size * 0.42} color={mark} /> : initials}
     </span>
@@ -14200,8 +14158,8 @@ const FOIL_STRIPES = (() => {
 const CardFoil = ({ strong }) => (
   <svg aria-hidden="true" data-foil="" width={FOIL_W} height={FOIL_H} viewBox={`0 0 ${FOIL_W} ${FOIL_H}`} className="absolute"
        style={{ top: 0, right: 0, pointerEvents: "none", zIndex: 0 }}>
-    {/* over a photograph the foil is drawn at its strength, as the card's own is */}
-    <path d={FOIL_STRIPES} stroke={FOIL} strokeOpacity={strong ? "0.8" : "0.34"} strokeWidth="1" fill="none" />
+    {/* on the day's own card the foil is drawn stronger, as the card's own is */}
+    <path d={FOIL_STRIPES} stroke={FOIL} strokeOpacity={strong ? "0.6" : "0.34"} strokeWidth="1" fill="none" />
   </svg>
 );
 /* a face on the colour keeps a white ring, so a green disc on golf's green reads */
@@ -14569,19 +14527,18 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
 
 
   return (
-    /* THE HOME OPENS ON THE SPORT (28 November, the visual render): the
-       sport's photograph full across under the header, the date over it in
-       the serif at the screen's size in white, the card's gold rule under
-       it — where it was the date in ink on a white page */
-    <Screen bare right={right} heroH={HOME_HERO_H} hero={(
-      <PhotoHero sport={sport} tour="today-hero" height={HOME_HERO_H}>
-        {SPORTS[sport] && <span className="block" data-hero-eyebrow="" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr(SPORTS[sport].label)}</span>}
-        <h1 style={{ ...TYPE.screen, color: "#FFFFFF", marginTop: 2, marginLeft: -1.5 }}>{dateLine}</h1>
-        <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 12 }} />
-      </PhotoHero>
-    )}>
+    /* THE HOME IS THE DAY ON THE PAPER (28 November). The date is the
+       screen's large serif title over the card's gold rule, on the ivory —
+       no band over it of any kind. For an afternoon it stood on a stock
+       photograph, then on the card's green; the founder: "I think it was good
+       kind of the way it was". */
+    <Screen bare right={right}>
       {banner}
-      <div className="px-6" style={{ paddingTop: SPACE.section }}>
+      <div className="px-6 pt-3">
+
+        <div style={{ marginBottom: SPACE.section }}>
+          <PageHead pad={false} title={dateLine} />
+        </div>
 
         {/* ---- NO BOARD (18 November) ----
              The home carried the six verbs as a board — Log, Register,
@@ -14614,19 +14571,19 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             /* nothing today: a line, never a box of its own */
             <p className="flex items-center" style={{ ...TYPE.body, color: t.faint, minHeight: 52, paddingLeft: 4, marginBottom: SPACE.block }}>{tr("Nothing booked")}</p>
           ) : (<>
-            {/* THE NEXT LESSON IS A PHOTOGRAPH (28 November): the day's one
-                coloured card stands on its own over the rest of the day — the
-                sport's picture under a deep gradient, the card's gold
-                pinstripes in its corner, the time in the serif — where it was
-                a band of the colour inside the day's list */}
+            {/* THE NEXT LESSON IS A CARD OF ITS OWN (28 November): the day's one
+                coloured card stands over the rest of the day — the business
+                card's deep green (the sport's lead taken toward black), its gold
+                pinstripes in the corner, the time in the serif — where it was a
+                band of the colour inside the day's list (and, for an afternoon,
+                a stock picture) */}
             {marked && (() => {
-              const card = press3d(LIP(t.accent), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
+              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
               return (
                 <div data-tour="today-next" data-next-card={marked === liveNow ? "now" : "next"} {...card.handlers}
                      style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, boxShadow: card.rest,
                               marginBottom: todayRows.length > 1 ? 14 + LIP_H : SPACE.block, paddingLeft: 18, paddingRight: 16,
                               transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
-                  <NextPhoto sport={sport} />
                   <CardFoil strong />
                   <OnAccent>
                     <NextCard l={marked} live={marked === liveNow} until={marked === liveNow ? null : untilText(marked.hoursUntil ?? 1) || null} avatar={avatarFor(marked)}
@@ -18594,8 +18551,9 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                                /* the chosen day a key of the sport's colour on its deep ledge,
                                   today the sport's pale, a lesson of the person's the chosen answer */
                                /* on the month's pale card, today is the white key */
-                               background: on ? t.accent : mine ? paleOf(t.accent) : "transparent",
-                               border: `${EDGE_W}px solid ${on ? t.accent : mine ? lightsOf(t.accent)[1] : today ? t.accent : "transparent"}`,
+                               /* a day with the person's lesson is told by its dot under the figure (28 November: no pale disc) */
+                               background: on ? t.accent : "transparent",
+                               border: `${EDGE_W}px solid ${on ? t.accent : today ? t.accent : "transparent"}`,
                                boxShadow: on ? `0 3px 0 ${LIP(t.accent)}` : "none",
                                transition: "background 160ms, box-shadow 160ms",
                                fontFamily: ui, fontSize: 17, fontWeight: on || today ? 700 : available ? 600 : 400,

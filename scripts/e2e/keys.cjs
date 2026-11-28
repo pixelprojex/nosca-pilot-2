@@ -154,9 +154,10 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
          a gradient from the lead's deep ground (the lead taken toward black, #173420) — 20px corners, the Button's
          four-point ledge of the lead made deeper (#1C3E27) and a long shadow */
       const photo = await page.evaluate(() => { const i = document.querySelector("[data-next-card] img[data-photo]"); return i ? { src: new URL(i.src).pathname, w: i.naturalWidth } : null; });
-      check("(c0) the next lesson is the day's one coloured card, on its own over the day's list: the sport's photograph on the lead's deep ground, its words 4.5:1 and over, 20px corners, a four-point ledge of the lead made deeper",
+      /* no stock photograph inside the app (the founder, 28 November): the card is the deep green ground and its pinstripes */
+      check("(c0) the next lesson is the day's one coloured card, on its own over the day's list: the card's deep green ground (the lead toward black) with no photograph, its words 4.5:1 and over, 20px corners, a four-point ledge of the ground made deeper",
         card.n === 1 && card.kind === "next" && card.name === "Aoife Doyle" && !card.inList && card.bg === "rgb(23, 52, 32)" && contrast(card.fg, card.bg) >= 4.5
-        && card.radius === "20px" && lipOf(card.shadow) === 4 && ledge === "rgb(28, 62, 39)" && !!photo && photo.src === "/sport/golf-card.webp" && photo.w > 0, JSON.stringify({ card, photo }));
+        && card.radius === "20px" && lipOf(card.shadow) === 4 && ledge === "rgb(16, 36, 22)" && !photo, JSON.stringify({ card, photo }));
       const cb = await page.locator("[data-next-card]").first().boundingBox();
       await page.mouse.move(cb.x + 40, cb.y + 22); await page.mouse.down(); await page.waitForTimeout(60);
       const down = await cardOf(page);
@@ -168,8 +169,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
          eyebrow in the light foil; the time and the name stay white */
       const foil = await foilOf(page);
       /* over the photograph the foil is drawn at its strength, as the card's own is (28 November) */
-      check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold at its strength over the photograph, clipped by the corner, taking no tap and saying nothing",
-        !!foil && foil.wedge && foil.stroke === FOIL && foil.opacity > 0.6 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
+      check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold at its strength on the deep ground, clipped by the corner, taking no tap and saying nothing",
+        !!foil && foil.wedge && foil.stroke === FOIL && foil.opacity > 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
       check("(c1) …and its eyebrow is the light foil, 4.5:1 and over on the card, while the name stays white",
         !!foil && foil.eyebrow === FOIL_LIGHT && contrast(foil.eyebrow, foil.bg) >= 4.5 && card.fg === "rgb(255, 255, 255)", JSON.stringify({ foil, name: card.fg }));
     }
@@ -296,8 +297,9 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const keyOf = (sel) => p3.locator(sel).first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color, lip: cs.boxShadow }; }).catch(() => null);
       const cancel = await keyOf('[data-tour="day-cancel"]'), resched = await keyOf('[data-tour="day-reschedule"]');
       await p3.screenshot({ path: path.join(outDir, "j-red-key.png") });
-      check("(j) a player's Cancel is the red quiet key: the brick's pale (#F8E2DF) on its own ledge, the word in the brick at 4.5:1 and over",
-        !!cancel && cancel.bg === "rgb(248, 226, 223)" && cancel.ring === "rgb(234, 202, 198)" && cancel.fg === "rgb(154, 50, 42)" && contrast(cancel.fg, cancel.bg) >= 4.5 && lipOf(cancel.lip) === 3, JSON.stringify(cancel));
+      /* a paper key since the visual render of 28 November: white, on the brick's pale as its ring and ledge */
+      check("(j) a player's Cancel is the red quiet key: the paper face on the brick's pale ring and ledge, the word in the brick at 4.5:1 and over",
+        !!cancel && cancel.bg === "rgb(255, 255, 255)" && cancel.ring === "rgb(234, 202, 198)" && cancel.fg === "rgb(154, 50, 42)" && contrast(cancel.fg, cancel.bg) >= 4.5 && lipOf(cancel.lip) === 3, JSON.stringify(cancel));
       check("(j) …beside Reschedule, the lead's quiet key — never the same face with a red word",
         !!resched && !!cancel && resched.bg !== cancel.bg && resched.fg !== cancel.fg, JSON.stringify({ cancel, resched }));
       await c3.close();

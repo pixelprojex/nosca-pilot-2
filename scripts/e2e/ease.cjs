@@ -156,8 +156,8 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       check("(a) the coach's home: every row — the day's lessons, the folded next day, the Actions rows, All lessons — sits on its list's one white card, with no box of its own", !!home && home.filter((r) => r.kind === "row").length >= 5 && home.filter((r) => r.kind === "row").every(soft), say(home));
       /* …but one: the lesson next is the day's coloured card, filled, on its own colour's line, 16px corners — one a screen at most */
       /* 28 November: the next lesson is a card of its own over the day's list — the sport's photograph on the lead's deep ground, 20px corners */
-      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-next-card]')].map((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, inList: !!el.closest(".nsc-list"), photo: !!el.querySelector("img[data-photo]") }; }));
-      check("(a0) …and exactly one box is deep: the day's next lesson, a card of its own on the lead's deep ground with the sport's photograph, 20px corners", cards.length === 1 && cards[0].bg !== CARD && cards[0].bg !== NONE && cards[0].radius === "20px" && !cards[0].inList && cards[0].photo, JSON.stringify(cards));
+      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-next-card]')].map((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, inList: !!el.closest(".nsc-list"), photo: !!el.querySelector("img") }; }));
+      check("(a0) …and exactly one box is deep: the day's next lesson, a card of its own on the deep green ground with no photograph, 20px corners", cards.length === 1 && cards[0].bg !== CARD && cards[0].bg !== NONE && cards[0].radius === "20px" && !cards[0].inList && !cards[0].photo, JSON.stringify(cards));
       /* since 18 November the home carries no board: the six verbs were every one on the plus already, and the founder asked for the duplicate gone */
       const board = await page.locator('[data-tour="today-board"]').count();
       await tap(page, '[data-tour="quick"]', 900);
@@ -374,20 +374,21 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const heroOf = (page) => page.evaluate(() => {
         const hs = [...document.querySelectorAll('[data-scroll="screen"] [data-empty-hero]')], h = hs[0]; if (!h) return { n: 0 };
         const disc = h.querySelector("[data-hero-disc]"), line = h.querySelector("[data-hero-line]"), dr = disc.getBoundingClientRect(), lr = line.getBoundingClientRect(), ls = getComputedStyle(line), ds = getComputedStyle(disc), glyph = disc.querySelector("svg");
-        const photo = h.querySelector("img[data-photo]"), card = photo && photo.parentElement, cr = card && card.getBoundingClientRect();
+        const card = disc && disc.parentElement, cr = card && card.getBoundingClientRect(), cs2 = card ? getComputedStyle(card) : null;
         return { n: hs.length, disc: [Math.round(dr.width), Math.round(dr.height)], round: parseFloat(ds.borderTopLeftRadius) >= 26, discBg: ds.backgroundColor, glyph: glyph ? Math.round(glyph.getBoundingClientRect().width) : 0,
-                 photo: photo ? new URL(photo.src).pathname : null, lineOn: !!cr && lr.top >= cr.top && lr.bottom <= cr.bottom && dr.top >= cr.top,
+                 photo: !!h.querySelector("img"), deep: !!cs2 && /gradient/.test(cs2.backgroundImage), stripes: !!(card && card.querySelector("[data-pinstripe]")), lineOn: !!cr && lr.top >= cr.top && lr.bottom <= cr.bottom && dr.top >= cr.top,
                  line: line.textContent.trim(), size: ls.fontSize, weight: ls.fontWeight, under: lr.top >= dr.bottom, centred: Math.abs((dr.left + dr.width / 2) - (lr.left + lr.width / 2)) <= 1, boxed: !!h.closest(".nsc-list, .nsc-day"),
                  buttons: [...h.querySelectorAll("button")].map((b) => ({ tour: b.getAttribute("data-tour"), text: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })) };
       });
-      /* 28 November, the visual render: the empty tab is the sport's photograph in a card — the tab's glyph in a 52px
-         gold-ringed disc on it, the line in the serif at 30/700 over the picture, under the disc — never a box of a list */
+      /* 28 November, the visual render: the empty tab is the business card in the page — the sport's deep ground with the
+         gold pinstripes (no stock photograph inside the app), the tab's glyph in a 52px gold-ringed disc, the line in the
+         serif at 30/700 on the card under the disc — never a box of a list */
       const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "700" && o.under && !o.boxed
-        && /^\/sport\/golf-card\.webp$/.test(o.photo || "") && o.lineOn;
+        && !o.photo && o.deep && o.stripes && o.lineOn;
       const c = await bootAs(E.coach);
       await tap(c.page, '[aria-label="Today"]', 900);
       const h1 = await heroOf(c.page); await c.shot("09-empty-coach-home");
-      check("(m) a coach with nobody yet: No players yet over the sport's photograph, under the sport's glyph in its gold ring, and the one next step — Add player, the app's Button",
+      check("(m) a coach with nobody yet: No players yet on the card's deep ground, under the sport's glyph in its gold ring, and the one next step — Add player, the app's Button",
         hero(h1, "No players yet") && h1.buttons.length === 1 && h1.buttons[0].tour === "today-add-player" && h1.buttons[0].text === "Add player" && h1.buttons[0].h >= 50, JSON.stringify(h1));
       await tap(c.page, '[aria-label="Chat"]', 900);
       const h2 = await heroOf(c.page); await c.shot("10-empty-coach-chat");

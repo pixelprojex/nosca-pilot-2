@@ -104,32 +104,36 @@ seeded data and no account.
     The pastel card per row on a coloured ledge (the Lares card, that
     morning) read cheap; it is gone, and nothing of content stands on a
     ledge. Rows come in one after another (`rowIn`, `backwards`).
-  - **Photography leads.** Each sport has two Pexels photographs in
-    `public/sport/` (`<sport>-hero.webp` 900 wide, `<sport>-card.webp`
-    720; `sportPhoto(sport, kind)`; credited in `public/sport/CREDITS.md`
-    and Settings › Licences; nobody faces the camera, nobody shown is a
-    Nosca person; they are the website's own, resized). The coach's home
-    and the parent's family open on the hero (`PhotoHero` through
-    `Screen`'s `hero` and `heroH`: the header stands over the picture in
-    white with the mark in the gold (`ON_PHOTO`) until it scrolls away,
-    then it is the solid bar; the picture drifts on a scroll-driven
-    animation where the browser has one) with the sport or Family in gold
-    small capitals, the date or the family's name at the screen's size in
-    white, and the gold rule; the next lesson is a card of its own over
-    the rest of the day (`data-next-card`, `today-next`: `NextPhoto` — the
-    sport's card picture under a gradient from the deep lead to the
-    picture — the pinstripes at their strength, the time in the serif at
-    38, Register the white key); a first-run empty tab (`EmptyHero`) is
-    the card photograph with the tab's glyph in a gold ring and the line
-    in the serif over it. A lesson with nothing filmed still never wears
-    a picture it did not take: the feed's `SportGround` is the card's
-    front (the deep ground, the pinstripes, the glyph in the foil).
-  - **The front door is the sports and the card.** The landing is the
-    sports' hero photographs crossfading slowly (four, `landCycle`, only
-    transform and opacity, the first still under Reduce Motion) into the
-    card's deep green, the mark in the gold foil over NOSCA in white and
-    the gold rule, then Create account, Sign in and **About Nosca** as the
-    third clear choice. Sign-up's titles stand on the gold rule too.
+  - **No stock photograph inside the app; the home is the day on the
+    paper.** The founder, having seen the render with the sports'
+    photographs on the home, the next lesson and the empty tabs: "I'm not
+    exactly so sure about having photos, stock images in the app itself …
+    I do like it on the sign up page", and of the card's green band that
+    replaced the photograph on the home: "I think it was good kind of the
+    way it was". So the coach's home opens on the ivory with the date as
+    the screen's serif title over the gold rule (`PageHead`), the parent's
+    Family on its name and Manage, and no band of any kind over either.
+    The next lesson is a card of its own over the rest of the day
+    (`data-next-card`, `today-next`): the business card's deep green (the
+    sport's lead taken toward black, `deepOf`), its gold pinstripes in the
+    corner (`CardFoil strong`), the time in the serif at 38, Register the
+    white key — no picture. A first-run empty tab (`EmptyHero`) is the card
+    in the page: the deep ground, the pinstripe wedge, the tab's glyph in a
+    gold ring, the line in the serif in white. The feed's `SportGround` is
+    the card's front. A lesson with nothing filmed never wears a picture it
+    did not take. The four photographs that remain (`public/sport/`,
+    `sportPhoto`, `DOOR_PHOTOS`: golf, tennis, rowing, equestrian; credited
+    in `public/sport/CREDITS.md` and Settings › Licences) are the sign-in
+    page's alone. (`Screen` keeps its `hero` slot, unused.)
+  - **The front door is the sports and the card, and nothing else.** The
+    landing is the sports' photographs crossfading slowly (four,
+    `landCycle`, only transform and opacity, the first still under Reduce
+    Motion) into the card's deep green, the mark in the gold foil over
+    NOSCA in white and the gold rule; under it three calm choices and
+    nothing competing (the founder: "simplify that page please"): Create
+    account the one deep key, Sign in the paper key, **About Nosca** a line
+    in the ink with its arrow (`auth-about`, 48 tall). Sign-up's titles
+    stand on the gold rule too.
   - **About Nosca is a card on every home** (`AboutCard`, `data-about-card`:
     the coach's day `home-about`, a player's and a junior's lessons
     `lessons-about` at the foot of the List, the family `family-about`,
@@ -148,10 +152,18 @@ seeded data and no account.
     `onHue` on it, `LIP` under it; a round key's word under it in the deep
     colour, `word`). A quiet key (an option, a second button, `TINT`) is
     paper white on a warm ring (`KEY_RING` `#E2DACB`) and a warm ledge
-    (`TINT_LIP` `#DED5C4`). The chosen answer (`SEL`) is the sport's deep
-    lead with its white word (a chosen reason row's tick is `SEL(t).fg`);
-    a month day with the person's lesson is the lead's pale, so it never
-    reads as the chosen day. The one action stays the deep lead.
+    (`TINT_LIP` `#DED5C4`); the red quiet key (`RED_KEY`) is the same paper
+    key with the brick's word on the brick's pale ring and ledge. The
+    chosen answer (`SEL`) is the sport's deep lead with its white word (a
+    chosen reason row's tick is `SEL(t).fg`); a month day with the
+    person's lesson is told by its dot alone. A sport tile (`SportGrid`)
+    is the paper key with the sport's own dot, its deep colour once
+    chosen. A face with no picture is a monogram (`faceTone`): the paper
+    disc, a fine ring of its colour, the initials in the serif in the deep
+    colour (the cloth-tone discs were pastel twenty to a page). The one
+    action stays the deep lead. Nothing in the app is filled with a pale or
+    a cloth tone any more, bar the splash's light on near-black and the
+    bell's own (NotifCentre, another lane's).
   - **Type is editorial.** `TYPE.screen` is the serif at 40, and
     `PageHead` stands the title over the card's gold rule (28 by 2,
     `data-title-rule`, an ornament, never a line across); `TYPE.head` (a
@@ -172,10 +184,8 @@ seeded data and no account.
     and Log next the paper key (`data-burst`); Settings' profile row is
     the membership card (`data-member-card`: the deep ground, the
     pinstripes, the face in a gold ring, what the person is in gold small
-    capitals, the name in the serif in white). Over a photograph the
-    words fade before they reach the header (`HeroYCtx`), and a faded key
-    takes no tap. In a thread the other side's bubble is the card's white
-    on its warm line.
+    capitals, the name in the serif in white). In a thread the other
+    side's bubble is the card's white on its warm line.
   - **The Diary's day is one white card of rows**: a free hour the time
     in the serif and its plus, a lesson the face and the name with a fine
     bar of the lead at its edge, a request a bar of the sky, the person's

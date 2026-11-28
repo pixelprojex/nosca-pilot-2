@@ -178,7 +178,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
     const isStone = (os) => os.length > 0 && Object.values(KEYS).some((KEY) => os.every((o) => o.bg === KEY.face && o.ring === KEY.ring && o.inline === "1.5px" && o.shadow.includes(KEY.lip) && sRatio(sRgb(o.fg), sRgb(o.bg)) >= 4.5));
     /* A RED QUIET KEY (24 November): what cancels or ends, where it is not the one confirm, is the brick's own pale
        ringed in the pale's ledge on a ledge a step toward the brick, the word in the brick — in every sport alike */
-    const RED_KEY = { face: "rgb(248, 226, 223)", ring: "rgb(234, 202, 198)", lip: "rgb(224, 184, 179)", fg: "rgb(154, 50, 42)" };
+    /* the red quiet key is a paper key since the visual render of 28 November: white, the brick's pale as its ring and ledge, the brick's word */
+    const RED_KEY = { face: "rgb(255, 255, 255)", ring: "rgb(234, 202, 198)", lip: "rgb(224, 184, 179)", fg: "rgb(154, 50, 42)" };
     const isRed = (os) => os.length > 0 && os.every((o) => o.bg === RED_KEY.face && o.ring === RED_KEY.ring && o.inline === "1.5px" && o.shadow.includes(RED_KEY.lip) && o.fg === RED_KEY.fg && sRatio(sRgb(o.fg), sRgb(o.bg)) >= 4.5);
     const toldK = (os) => os.map((o) => `${o.label}: ${o.bg} ring ${o.ring} ${o.inline} · ${o.shadow.slice(0, 40)}`).join(" | ");
   const boot = async (role, d = db, at = "08:00") => {
