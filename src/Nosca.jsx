@@ -19515,7 +19515,7 @@ function ThreadBubble({ m, mine, end, live }) {
                                           /* CRISP (28 November, the final hour): theirs is the card — white on its warm line and the card's own
                                              solid two-point ledge — and mine the colour on a ledge of itself made deeper; never a blurred
                                              shadow under a bubble (it was a soft fall of light, the one blur left on the screen) */
-                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, marginBottom: mine ? 2 : 4 }}>
+                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
