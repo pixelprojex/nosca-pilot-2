@@ -12,12 +12,16 @@
   --t-h3:clamp(34px,9.6vw,52px);
   --t-name:clamp(28px,8vw,40px);
   --t-lede:clamp(18px,1.45vw,21px);
-  --sec:clamp(80px,11.5vw,176px);
+  --sec:clamp(72px,9vw,136px);
+  --t-lit:clamp(23px,6vw,40px);
   --g:clamp(16px,2vw,28px);
 }
 @media (min-width:900px){
-  :root{--t-display:clamp(96px,12vw,160px);--t-h2:clamp(56px,6.4vw,90px);--t-h3:clamp(40px,4.4vw,64px);--t-name:clamp(30px,2.6vw,40px)}
+  :root{--t-display:clamp(96px,12vw,160px);--t-h2:clamp(56px,6.4vw,90px);--t-h3:clamp(40px,4.4vw,64px);--t-name:clamp(30px,2.6vw,40px);--t-lit:clamp(30px,2.7vw,42px)}
 }
+/* a statement that lights word by word as it passes (data-light): set large in the ink, as Apple sets one, so the
+   change from dim to full can be seen; its words are the ink's, never the quiet grey */
+p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.016em;color:var(--fg);text-wrap:pretty}
 .lx,.op,.prod,.im,.pr,.fd,.sx,.nm,.why,.cl,.px,.pi{scroll-margin-top:var(--hdr-h)}
 .hdr__nav a[aria-current="true"],.hdr__nav a[aria-current="page"]{color:inherit}
 .hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
@@ -46,7 +50,7 @@ html.glide .lx__card{animation:lx-in 1.4s .15s var(--arrive) backwards}
 @keyframes lx-in{from{opacity:0;transform:translate3d(0,-18px,0) scale(.98)}}
 
 /* ───────── 1. what it is: the cinematic opening ───────── */
-.op{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;color:var(--on-green)}
+.op{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;overflow:clip;color:var(--on-green)}
 .op__vid{--veil-a:.78;--veil-b:.62}
 @media (min-width:900px){.op__vid{--veil-a:.74;--veil-b:.56}}
 .op__in{position:relative;flex:1;display:flex;flex-direction:column;padding-top:clamp(36px,6vh,80px)}
@@ -109,7 +113,7 @@ html.glide .op__phone{animation:op-phone 1.9s .55s var(--arrive) backwards}
 }
 
 /* ───────── 3. what the coach does: on the deep green card's ground, under its band ───────── */
-.pr{position:relative;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) + var(--band-h));overflow:hidden;color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
+.pr{position:relative;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) + var(--band-h));overflow:hidden;overflow:clip;color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
 .pr .piece__p{color:var(--on-green-2)}
 .piece{position:relative;display:grid;row-gap:clamp(40px,5vw,72px);align-items:center}
 .piece__devs{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-bottom:6%;perspective:1800px}
@@ -127,6 +131,7 @@ html.glide .op__phone{animation:op-phone 1.9s .55s var(--arrive) backwards}
 .fd__in{position:relative;display:grid;row-gap:clamp(36px,5vw,64px);align-items:center;padding-block:var(--sec)}
 .fd__dev{display:grid;justify-items:center;gap:18px;margin:0;perspective:1800px}
 .fd__phone{--phone-w:min(74vw,330px)}
+.fd__p.lit{margin-top:clamp(22px,2.4vw,32px)}
 .fd__cap{max-width:21em}
 /* the one red dot a player's eye knows means "this is playing" */
 .fd__live{display:inline-block;width:8px;height:8px;margin-right:.5em;border-radius:50%;background:var(--danger);vertical-align:.12em}
@@ -141,13 +146,13 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 
 /* ───────── 5. the six sports, from the air ───────── */
 .sx{position:relative;padding-bottom:var(--sec);color:var(--on-green)}
-.sx__band{position:relative;overflow:hidden}
+.sx__band{position:relative;overflow:hidden;overflow:clip}
 .sx__bg{--veil-dir:180deg;--veil-a:.36;--veil-b:.5;--veil-c:.78}
 .sx__head{position:relative;padding-block:clamp(120px,22vw,300px) clamp(48px,7vw,100px)}
 .sx__h{max-width:7em}
 .sx__p{color:var(--on-green-2)}
 .sx__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,22px);margin-top:clamp(8px,1vw,16px)}
-.sx__tile{position:relative;overflow:hidden;aspect-ratio:3/4;border-radius:4px;background:var(--ground-green-deep);isolation:isolate;container-type:inline-size}
+.sx__tile{position:relative;overflow:hidden;overflow:clip;aspect-ratio:3/4;border-radius:4px;background:var(--ground-green-deep);isolation:isolate;container-type:inline-size}
 .sx__pic{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0}
 .sx__pic::after,.vid--shade::after,.photo--shade::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,37,29,0) 30%,rgba(10,37,29,.5) 62%,rgba(10,37,29,.9) 100%)}
 .sx__txt{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:clamp(14px,2vw,26px)}
@@ -176,13 +181,15 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 .nm__rule{width:min(240px,50%);margin:clamp(22px,2.6vw,30px) auto 0}
 .nm__h{max-width:8.4em;margin-top:clamp(28px,3.2vw,40px);font-size:var(--t-h2);line-height:1;letter-spacing:-.003em;color:var(--ink);text-wrap:balance}
 .nm__h i[lang="ga"]{font-size:1.02em;color:var(--gold-text-on-white)}
-.nm__long{margin-top:22px;max-width:28em;font:400 var(--t-lede)/1.55 var(--display);color:var(--fg-2);text-wrap:pretty}
+.nm__long{margin-top:clamp(26px,3vw,38px);max-width:22em;font:400 var(--t-lede)/1.55 var(--display);color:var(--fg-2);text-wrap:balance}
+.nm__long.lit{font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.016em;color:var(--fg)}
+.nm__long.lit i[lang="ga"]{font:italic 400 1.06em/1 var(--serif);font-synthesis:none;color:var(--fg)}
 .nm__made{display:flex;align-items:center;gap:16px;margin-top:clamp(26px,3vw,36px);font:600 12px/1 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-white)}
 .nm__made::before,.nm__made::after{content:"";flex:none;width:44px;height:1.5px;background:var(--gold-line);clip-path:polygon(0 50%,10px 0,100% 0,100% 100%,10px 100%)}
 .nm__made::after{margin-left:-.32em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
 
 /* ───────── 7. why, on the olive card's front, its two wedges of pinstripes ───────── */
-.why{position:relative;overflow:hidden;padding-block:calc(var(--sec) + 40px)}
+.why{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + 40px)}
 .why__pins{--pins-w:clamp(170px,40vw,520px);--pin-sw:.2}
 .why__in{position:relative;display:grid;justify-items:center;text-align:center}
 .why__q{max-width:18em;font:italic 400 clamp(30px,3.4vw,50px)/1.16 var(--serif);letter-spacing:-.006em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
@@ -191,8 +198,8 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 .why__pcs{font-size:var(--t-h3);line-height:1.02;letter-spacing:0;color:var(--on-green);text-wrap:balance}
 
 /* ───────── 8. climate ───────── */
-.cl{position:relative;overflow:hidden;color:var(--on-green)}
-.cl__pic{aspect-ratio:3/2;--veil:.18;overflow:hidden}
+.cl{position:relative;overflow:hidden;overflow:clip;color:var(--on-green)}
+.cl__pic{aspect-ratio:3/2;--veil:.18;overflow:hidden;overflow:clip}
 .cl__in{padding-block:clamp(32px,4vw,44px) var(--sec)}
 .cl__h{font-size:var(--t-h3);line-height:1;letter-spacing:0}
 .cl__p{margin-top:16px;max-width:30em;font:400 var(--t-lede)/1.55 var(--display);color:var(--on-green-2)}
@@ -206,7 +213,7 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 /* ───────── 9. what it costs ───────── */
 .px{padding-block:var(--sec)}
 .px__plans{display:grid;gap:clamp(12px,1.8vw,24px);margin-top:clamp(28px,4.4vw,60px);align-items:stretch}
-.px__plan{position:relative;overflow:hidden;display:grid;align-content:start;padding:clamp(18px,2.6vw,36px) clamp(20px,2.6vw,36px);border-radius:6px;background:#FFFDF8;
+.px__plan{position:relative;overflow:hidden;overflow:clip;display:grid;align-content:start;padding:clamp(18px,2.6vw,36px) clamp(20px,2.6vw,36px);border-radius:6px;background:#FFFDF8;
   box-shadow:inset 0 0 0 1px #E3DCCD,0 26px 50px -36px rgba(40,34,20,.32)}
 .px__name{font-size:clamp(28px,2.6vw,36px);line-height:1;color:var(--ink)}
 .px__price{display:flex;align-items:baseline;gap:10px;margin-top:clamp(12px,2vw,26px)}
@@ -234,7 +241,7 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 }
 
 /* ───────── 10. how to start: the finale on the deep green, under the band ───────── */
-.pi{position:relative;overflow:hidden;padding-block:calc(var(--sec) + var(--band-h)) var(--sec);color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
+.pi{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + var(--band-h)) var(--sec);color:var(--on-green);--band-h:clamp(44px,7vw,96px)}
 .pi__in{position:relative;display:grid;row-gap:clamp(52px,6vw,80px);align-items:center}
 .pi__p{color:var(--on-green-2)}
 .pi__keys{margin-top:clamp(30px,3.2vw,44px)}
@@ -260,3 +267,14 @@ html.glide .fd__live{animation:live 1.8s ease-in-out infinite}
 .bcard__band path{fill:none;stroke:var(--gold-pin);stroke-width:.4}
 .bcard__rings path{fill:none;stroke:var(--gold-pin);stroke-width:2.75;stroke-linecap:round}
 .bcard__nosca{fill:var(--gold-pin);font-family:var(--display);font-size:3.53px;font-weight:500;letter-spacing:1.4826px}
+
+/* ───────── on a desk: a tile's picture leans in and its words rise; a plan rises toward the pointer ───────── */
+@media (hover:hover) and (pointer:fine){
+  .sx__pic{transition:transform 1.2s var(--ease)}
+  .sx__txt{transition:transform .7s var(--ease)}
+  .sx__tile:hover .sx__pic{transform:scale(1.045)}
+  .sx__tile:hover .sx__txt{transform:translate3d(0,-5px,0)}
+  .px__plan{transition:transform .6s var(--ease),box-shadow .6s var(--ease)}
+  .px__plan:hover{transform:translate3d(0,-5px,0)}
+}
+@media (hover:hover) and (pointer:fine) and (min-width:900px){.px__plan--pro:hover{transform:translate3d(0,-19px,0)}}

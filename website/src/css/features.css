@@ -1,10 +1,11 @@
 /* Features: the companion page, in the home page's language. Three chapters, each opened on one of the cards'
-   grounds (the deep green under its band, the olive under its wedges), then the app's own screens as cards on the
-   warmer ivory, three across on a desk, and a programme's list of the rest. */
+   grounds (the deep green under its band, the olive under its wedges), then each function as a programme lists a
+   piece: the app's own screen with its heading and its line beside it, under a fine rule, so the page is read down
+   its headings in a few seconds; then the rest as a programme's list. */
 :root{
   --t-h2:clamp(46px,14.4vw,76px);
   --t-lede:clamp(18px,1.45vw,21px);
-  --sec:clamp(72px,10vw,150px);
+  --sec:clamp(64px,8.4vw,128px);
   --g:clamp(16px,2vw,28px);
 }
 @media (min-width:900px){:root{--t-h2:clamp(56px,6.4vw,90px)}}
@@ -21,11 +22,10 @@
 @media (hover:hover){.fx-jump a:not(:hover)::after{transform:scaleX(.3)}}
 
 /* a chapter opens on a card's ground */
-.fx-open{position:relative;overflow:hidden;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) * .8 + var(--band-h));color:var(--on-green);--band-h:clamp(40px,6vw,84px)}
+.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) * .8 + var(--band-h));color:var(--on-green);--band-h:clamp(40px,6vw,84px)}
 .fx-pins{--pins-w:clamp(160px,38vw,480px);--pin-sw:.2}
 .fx-open__in{position:relative}
-.fx-open__k{font:italic 400 clamp(22px,2vw,28px)/1 var(--serif);font-synthesis:none;color:var(--gold-text-on-green)}
-.fx-open__h{margin-top:12px;font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
+.fx-open__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
 .fx-open__p{margin-top:clamp(16px,1.8vw,24px);max-width:24em;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
 
 /* the functions: the app's own screens, each standing on the ground under a fine rule, as a programme lists its
@@ -41,13 +41,22 @@
   .fx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fx-grid>.fx-card:last-child:nth-child(odd){grid-column:1/-1}
 }
-@media (min-width:1000px){
+/* on a desk, three across (the player's four two by two), each still beside its heading */
+@media (min-width:1100px){
   .fx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .fx-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fx-grid--4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fx-grid>.fx-card:last-child:nth-child(odd){grid-column:auto}
-  .fx-card{grid-template-columns:1fr;justify-items:center;align-content:start;text-align:center;padding:clamp(34px,3vw,44px) 0 clamp(26px,2.4vw,34px)}
-  .fx-phone{--phone-w:clamp(176px,13.6vw,214px)}
-  .fx-card p{max-width:19em;margin-inline:auto}
+  .fx-grid--4>.fx-card:last-child:nth-child(odd){grid-column:1/-1}
+  .fx-card{padding:clamp(26px,2.4vw,34px) 0}
+  .fx-phone{--phone-w:clamp(128px,10vw,150px)}
+  .fx-grid--4 .fx-phone{--phone-w:clamp(150px,11.6vw,176px)}
+  .fx-card h3{font-size:clamp(28px,2.2vw,34px)}
+  .fx-card p{max-width:17em}
+}
+/* on a desk, the screen leans up toward the pointer */
+@media (hover:hover) and (pointer:fine){
+  .fx-card .phone{transition:transform .7s var(--ease)}
+  .fx-card:hover .phone{transform:translate3d(0,-6px,0)}
 }
 /* the rest, as a programme lists it */
 .fx-also{margin-top:clamp(36px,4.4vw,60px)}

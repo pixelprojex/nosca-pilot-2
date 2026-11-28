@@ -9,9 +9,10 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
 <!-- ONE PAGE THAT BUILDS: the invitation (when it opens), what Nosca is, what a coach brings with them, what the coach
      does, what the player keeps, the six sports from the air, the name and the why, what it costs, and how to start.
      Light and dark grounds take turns; the card's language (the olive and the deep green, the gold pinstripes, the
-     band, the gold rule, the woven mark) carries the moments. Nothing is pinned and no script runs on the scroll:
-     every piece arrives once (CSS, html.glide), the loops are already playing when they are seen, and the pictures
-     behind the parts drift with the scroll only where the browser ties that to the scroll itself. -->
+     band, the gold rule, the woven mark) carries the moments. Nothing is pinned, no script runs on the scroll and
+     nothing waits on a script to be seen: what moves with the scroll the browser moves itself (site.css 15b), the
+     three statements that matter light word by word as they pass (data-light), and the loops are already playing
+     when they are seen. -->
 
 <!-- 0. THE INVITATION. When Nosca opens, set as an engraved card: the month and never a day. -->
 <section class="g-paper lx" id="launch" data-header="paper" aria-label="When Nosca opens">
@@ -62,7 +63,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
           <!-- @include phone screens="coach-import-review" alts="Nosca's import review: eleven lessons found in the chat, newest first, each with its day, what was worked on and its files, and a tick" class="im__phone im__phone--c" -->
           <!-- @include phone screens="coach-import-feed" alts="The import's feed preview: a chipping lesson's clip playing from the chat, before anything is added" class="im__phone im__phone--r" attrs="style='--turn:-16deg'" -->
         </div>
-        <figcaption class="im__cap" data-rise>The days it found, one of them opened, and the feed they will make, before anything is added.</figcaption>
+        <figcaption class="im__cap">The days it found, one of them opened, and the feed they will make.</figcaption>
       </figure>
     </div>
     <div class="im__safe">
@@ -80,13 +81,13 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
 </section>
 
 <!-- 3. WHAT THE COACH DOES. On the deep green card's ground, its band of gold stripes along the top and the foot. -->
-<section class="g-green pr" data-header="green" aria-labelledby="pr-coach">
+<section class="g-green pr" id="coach" data-header="green" aria-labelledby="pr-coach">
   <!-- @include band edge="both" class="pr__band" -->
   <div class="wrap">
     <article class="piece">
       <div class="piece__copy">
         <h2 class="piece__h" id="pr-coach" data-lines><span class="ln" style="--li:0"><span>Log a lesson</span></span> <span class="ln" style="--li:1"><span>in seconds.</span></span></h2>
-        <p class="piece__p" data-rise>For the coach: who, what was worked on, Log it. Video, photo and voice go with it, and the register is a tap away.</p>
+        <p class="piece__p">Who, what was worked on, Log it. Clips, photos and voice notes go with it, and the register is a tap away.</p>
       </div>
       <div class="piece__devs">
         <!-- @include phone screens="coach-log-golf" alts="Logging a lesson for Cian Murphy: golf's areas as tiles, Chipping and Putting chosen, Video, Photo and Voice, a note, and Log it" class="piece__phone" attrs="style='--turn:-14deg'" -->
@@ -101,11 +102,11 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
   <div class="fd__in wrap">
     <div class="fd__copy">
       <h2 class="fd__h" id="fd-title" data-lines><span class="ln" style="--li:0"><span>Every lesson,</span></span> <span class="ln" style="--li:1"><span>kept.</span></span></h2>
-      <p class="fd__p" data-rise>For the player: the coach’s clips, photos and notes in one feed. A parent books and answers for a child.</p>
+      <p class="fd__p lit" data-light>Every clip, photo and note from every lesson, in one feed the player keeps. Slowed to half speed, starred, watched again.</p>
     </div>
     <figure class="fd__dev">
       <!-- @include phone film="feed-demo" screens="player-progress" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" alts="A player's progress in Nosca" class="fd__phone" attrs="style='--turn:12deg'" -->
-      <figcaption class="fd__cap" data-rise><span class="fd__live" aria-hidden="true"></span>The feed, as a player uses it: a clip slowed, a lesson starred, a swipe to the next.</figcaption>
+      <figcaption class="fd__cap"><span class="fd__live" aria-hidden="true"></span>The feed, as a player uses it.</figcaption>
     </figure>
   </div>
 </section>
@@ -157,7 +158,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
     <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
     <span class="rule-gold nm__rule" data-rule aria-hidden="true"></span>
     <h2 class="nm__h" id="nm-title" data-rise>From the Irish <i lang="ga">nascadh</i>, linking.</h2>
-    <p class="nm__long" data-rise>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh</i>, which means linking.</p>
+    <p class="nm__long lit" data-light>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh</i>, which means linking.</p>
     <p class="nm__made" data-rise>Made in Ireland</p>
   </div>
 </section>
@@ -166,7 +167,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
 <section class="g-olive why" data-header="olive" aria-label="Why">
   <!-- @include pins class="why__pins" attrs="data-pins" -->
   <div class="why__in wrap">
-    <p class="why__q" data-rise>A coach picks up the phone mid-lesson, does one thing in seconds and puts it&nbsp;down.</p>
+    <p class="why__q" data-light>A coach picks up the phone mid-lesson, does one thing in seconds and puts it&nbsp;down.</p>
     <p class="why__qs" data-rise>Every coach screen is judged against it.</p>
     <span class="rule-gold rule-gold--hair why__rule" data-rule aria-hidden="true"></span>
     <p class="why__pcs" data-rise>Professional. Curated. Specialist.</p>
