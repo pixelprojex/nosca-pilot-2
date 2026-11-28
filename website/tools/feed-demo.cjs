@@ -172,9 +172,9 @@ async function main() {
   fs.writeFileSync(list, frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1] || f).t - f.t) || 1 / 30).toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].file}'\n`);
   fs.mkdirSync(OUT, { recursive: true });
   const mp4 = path.join(OUT, "feed-demo.mp4"), poster = path.join(OUT, "feed-demo-poster.webp");
-  /* the bar above the app, blank in the app's own ground (#F6F2E9, its theme-color), then the phone's whole screen at 600 x 1298 */
+  /* the bar above the app, blank in the app's own ground (#FFFFFF, its theme-color), then the phone's whole screen at 600 x 1298 */
   const bar = Math.round(L.BAR * SCALE);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=30,pad=iw:ih+${bar}:0:${bar}:color=0xF6F2E9,scale=600:1298:flags=lanczos,format=yuv420p`,
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=30,pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,scale=600:1298:flags=lanczos,format=yuv420p`,
     "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-maxrate", "1500k", "-bufsize", "3000k", "-profile:v", "high", "-g", "60", "-movflags", "+faststart", mp4], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", "select=eq(n\\,0)", "-frames:v", "1", "-c:v", "libwebp", "-quality", "70", poster], { stdio: "inherit" });
   const secs = (frames[frames.length - 1].t - frames[0].t).toFixed(1);

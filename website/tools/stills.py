@@ -10,7 +10,7 @@ import os, sys
 from PIL import Image
 
 DARK, SPLASH, LIGHT, PARTNERS = 94, 91, 86, 80
-BAR, PAPER = 54 * 3, (0xF6, 0xF2, 0xE9)   # the status bar at 3x, in the app's own ground (its theme-color, #F6F2E9)
+BAR, PAPER = 54 * 3, (0xFF, 0xFF, 0xFF)   # the status bar at 3x, in the app's own ground (its theme-color, #FFFFFF)
 SPORTS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"]
 # the still, the raw shot it is made from, its quality
 STILLS = [
