@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase";
 import { putSnapshot, getSnapshot } from "./offline";
+import { makePoster, keepPoster, sharePoster, noteLead, posterPathOf, openPosters, setPosterUploader } from "./posters";
 
 /* THE DATA LAYER
  *
@@ -159,6 +160,9 @@ const toNotification = (n) => ({
    reused rather than signed again, so opening the same lesson twice
    in a session costs one round trip, not two. */
 const MEDIA_TTL = 50 * 60 * 1000;
+/* how long a first load may keep the app behind its loading page before
+   the kept copy is put up in its place (see load) */
+const FIRST_WAIT_MS = 1200;
 
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
@@ -278,6 +282,18 @@ export function useNoscaData(profile) {
   };
   const mediaCache = useRef(new Map());          // lesson id -> { at, count, items }
   const mediaFlight = useRef(new Map());         // lesson id -> the request in the air
+  const mediaBatch = useRef(null);               // lesson id -> { expected, resolve }, signed together
+  /* the phone's posters for this account, and the way a poster made here
+     goes up beside the clip it belongs to (posters.js) */
+  const profileId = profile ? profile.id : null;
+  useEffect(() => {
+    if (!profileId) return;
+    openPosters(profileId);
+    setPosterUploader(async (path, blob) => {
+      const { error } = await supabase.storage.from("media").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+      return { error };
+    });
+  }, [profileId]);
 
   const isCoach = profile?.role === "coach";
 
@@ -301,6 +317,24 @@ export function useNoscaData(profile) {
   const load = useCallback(async () => {
     if (!profile) return;
     const seq = ++loadSeq.current; const stale = () => seq !== loadSeq.current;
+    /* THE KEPT COPY WHILE A FIRST LOAD IS SLOW (28 November). On a slow
+       network the app sat on its loading page until every first read had
+       answered — a downloaded lesson, on the phone the whole time, could
+       not be opened until then. Once a first load has taken FIRST_WAIT_MS
+       the last good load goes up in its place, with no Offline said, as a
+       loaded screen: the load carries on behind it and replaces it the
+       moment it answers, and a load that then fails is the network gone
+       from a loaded screen (lostNetwork), as on any reload. */
+    let answered = false;
+    if (!loadedOnce.current) {
+      setTimeout(async () => {
+        if (answered || stale() || loadedOnce.current) return;
+        let snap = null;
+        try { snap = await getSnapshot(profile.id); } catch (e) { snap = null; }
+        if (answered || stale() || loadedOnce.current || !snap || !snap.data) return;
+        applySnapshot(snap.data); loadedOnce.current = true; setLoading(false);
+      }, FIRST_WAIT_MS);
+    }
     /* the network went while the app was on its feet: keep the screen,
        say Offline, and try once more in a moment if the phone thinks it
        is online (a radio waking up fails its first fetch); a second
@@ -333,6 +367,7 @@ export function useNoscaData(profile) {
       return false;
     };
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      answered = true;
       /* the phone knows it is offline: straight to the copy, no waiting
          on retries that cannot succeed — or, once loaded, the screen as
          it stands */
@@ -378,6 +413,7 @@ export function useNoscaData(profile) {
         canImportRef.current ? supabase.rpc("import_targets").then((r) => r, () => ({ data: null, error: true })) : null,
         canImportRef.current ? supabase.from("lesson_imports").select("*").then((r) => r, () => ({ data: null, error: true })) : null,
       ]);
+      answered = true;
 
       if (stale()) return;
       /* once loaded, a network failure on either anchor is the network gone — a radio waking up drops some requests and not others */
@@ -804,6 +840,7 @@ export function useNoscaData(profile) {
     if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; }
     setGoodAt(Date.now());
     } catch (e) {
+      answered = true;
       /* Whatever went wrong — a missing table because a migration
          wasn't run, a network failure, anything — the app must be told,
          not left spinning forever with no way out. */
@@ -888,6 +925,14 @@ export function useNoscaData(profile) {
     if (f.size > MAX_UPLOAD_MB * 1048576) {
       return { error: `${mb(f.size)} — the limit is ${MAX_UPLOAD_MB} MB. Trim the clip and try again.` };
     }
+    /* THE POSTER, MADE WHILE THE CLIP GOES UP (posters.js): a frame near
+       the start that is not black, 480 on the long side, onto this phone
+       at once — so the row has its picture before the clip has landed —
+       and up beside the clip as <path>.jpg once it has. It never holds the
+       clip back and a failure of its own is never said. */
+    const kindOf = (f.type || "").startsWith("video") ? "video" : (f.type || "").startsWith("image") ? "photo" : null;
+    if (kindOf && !f.__noscaPoster) f.__noscaPoster = makePoster(f, kindOf);
+    const poster = kindOf ? f.__noscaPoster.then((b) => { if (b) keepPoster(path, lessonId, b); return b; }).catch(() => null) : null;
     const { error: upErr } = await supabase.storage.from("media").upload(path, f, {
       contentType: f.type || undefined, cacheControl: "3600", upsert: false,
     });
@@ -906,6 +951,7 @@ export function useNoscaData(profile) {
       storage_path: path,
     });
     if (rowErr) return { error: rowErr.message || "Uploaded, but couldn't be attached." };
+    if (poster) poster.then((b) => { if (b) sharePoster(path, b); });
     return {};
   };
 
@@ -1076,7 +1122,7 @@ export function useNoscaData(profile) {
     const { data: rows, error } = await supabase.from("lessons").delete().eq("id", id).select("id");
     if (error) return { error: { message: rpcMessage(error, "Couldn't remove that lesson.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't remove that lesson." } };
-    if (paths.length) { try { await supabase.storage.from("media").remove(paths); } catch (e) { /* already gone */ } }
+    if (paths.length) { try { await supabase.storage.from("media").remove([...paths, ...paths.map(posterPathOf)]); } catch (e) { /* already gone */ } }
     mediaCache.current.delete(id);
     await load();
     return {};
@@ -1090,7 +1136,7 @@ export function useNoscaData(profile) {
     if (!rows || !rows.length) return { error: { message: "Couldn't remove that file." } };
     /* an imported file is the sweep's to delete (no client deletes under
        import/): its row gone is the whole of it here, a refusal is success */
-    if (row && row.storage_path && !String(row.storage_path).startsWith("import/")) { try { await supabase.storage.from("media").remove([row.storage_path]); } catch (e) { /* already gone */ } }
+    if (row && row.storage_path && !String(row.storage_path).startsWith("import/")) { try { await supabase.storage.from("media").remove([row.storage_path, posterPathOf(row.storage_path)]); } catch (e) { /* already gone */ } }
     mediaCache.current.delete(lessonId);
     await load();
     return {};
@@ -2116,37 +2162,31 @@ export function useNoscaData(profile) {
   };
 
   /* Everything attached to a lesson, each with a signed URL valid for
-     an hour, cached for the session (see MEDIA_TTL). One storage call
-     signs the whole set. */
-  const lessonMedia = async (lessonId, expected) => {
-    const hit = mediaCache.current.get(lessonId);
-    /* A hit is only good while the lesson still claims the same number
-       of files. The other party adding a clip used to be invisible for
-       fifty minutes, because nothing on the reader's side ever cleared
-       this — deletes only run on the client that did the write. */
-    const stale = hit && expected != null && hit.count != null && hit.count !== expected;
-    if (hit && !stale && Date.now() - hit.at < MEDIA_TTL) return hit.items;
-    const { data: rows, error } = await supabase.from("lesson_media")
-      .select("id, kind, storage_path, created_at").eq("lesson_id", lessonId).order("created_at");
-    if (error || !rows || !rows.length) return [];
+     an hour, cached for the session (see MEDIA_TTL).
+
+     SIGNED TOGETHER (28 November). Every lesson asked for within one
+     beat — a list's rows mount together, each asking for its own — goes
+     in one batch: one read of lesson_media for all of them and one
+     createSignedUrls for every file and every poster beside it
+     (`<path>.jpg`, posters.js). A coach's archive of forty lessons was
+     eighty round trips before the first picture; it is two. A poster
+     that is not there signs as an error of its own and the file beside
+     it is untouched: the item's `poster` is then null, which is how the
+     phone knows to make one. */
+  const buildItems = (rows, signedFor) => {
     /* clips and photos first, in the order they came; voice notes after.
        The first file is the poster and what the feed plays, and a note
        is neither — and a marked-up take arrives newest, so this is also
        what keeps it in front of the note beside the clip it replaced. */
-    rows.sort((a, b) => (a.kind === "audio") - (b.kind === "audio"));
-    const paths = rows.map((m) => m.storage_path);
-    const { data: signed, error: signErr } = await supabase.storage.from("media").createSignedUrls(paths, 3600);
-    const urlFor = (path, i) => {
-      const s = (signed || []).find((x) => x.path === path) || (signed || [])[i];
-      return s && !s.error ? s.signedUrl : null;
-    };
+    const sorted = [...rows].sort((a, b) => (a.kind === "audio") - (b.kind === "audio"));
     /* Every row is kept, url or not. A file that would not sign is a
        file the person is told about, not one that quietly disappears. */
-    const items = rows.map((m, i) => ({
+    return sorted.map((m) => ({
       id: m.id,
       type: m.kind,                                   // video · photo · audio
       kind: m.kind,
-      url: urlFor(m.storage_path, i),
+      url: signedFor(m.storage_path),
+      poster: m.kind === "video" || m.kind === "photo" ? signedFor(posterPathOf(m.storage_path)) : undefined,
       /* whose folder it is under — the first segment is the uploader's
          id, so a sent clip can tell the coach's take from its own file */
       path: m.storage_path,
@@ -2154,20 +2194,57 @@ export function useNoscaData(profile) {
          "<millis>-" shape from files stored before that changed */
       name: m.storage_path.split("/").pop().replace(/^\d+-[0-9a-z]{6,8}-/i, "").replace(/^\d+-/, ""),
     }));
-    /* Only a complete set is worth remembering; a partial one would be
-       served as the truth until the TTL ran out. */
-    if (!signErr && items.every((m) => m.url)) {
-      /* remember the count we were TOLD to expect, not how many rows we
-         found — `expected` falls back to the video count, which is not
-         the same number as the file count on a lesson with a photo */
-      mediaCache.current.set(lessonId, { at: Date.now(), count: expected == null ? null : expected, items });
-    }
-    return items;
   };
+  const signChunk = async (ids, want) => {
+    let rows = null, error = null;
+    try { ({ data: rows, error } = await supabase.from("lesson_media")
+      .select("id, lesson_id, kind, storage_path, created_at").in("lesson_id", ids).order("created_at")); } catch (e) { error = e; }
+    if (error || !rows) { ids.forEach((id) => want.get(id).resolve([])); return; }
+    const by = new Map(ids.map((id) => [String(id), []]));
+    rows.forEach((r) => { const k = String(r.lesson_id); if (by.has(k)) by.get(k).push(r); });
+    const paths = [];
+    rows.forEach((r) => { paths.push(r.storage_path); if (r.kind === "video" || r.kind === "photo") paths.push(posterPathOf(r.storage_path)); });
+    let signed = null, signErr = null;
+    if (paths.length) {
+      try { ({ data: signed, error: signErr } = await supabase.storage.from("media").createSignedUrls(paths, 3600)); } catch (e) { signErr = e; }
+    }
+    const byPath = new Map();
+    (signed || []).forEach((x, i) => { const pth = (x && x.path) || paths[i]; if (x && !x.error && x.signedUrl) byPath.set(pth, x.signedUrl); });
+    const signedFor = (pth) => byPath.get(pth) || null;
+    ids.forEach((id) => {
+      const list = by.get(String(id)) || [];
+      const { expected, resolve } = want.get(id);
+      if (!list.length) { noteLead(id, null); resolve([]); return; }
+      const items = buildItems(list, signedFor);
+      /* Only a complete set is worth remembering; a partial one would be
+         served as the truth until the TTL ran out — and remember the
+         count we were TOLD to expect, not how many rows we found:
+         `expected` falls back to the video count, which is not the same
+         number as the file count on a lesson with a photo */
+      if (!signErr && items.every((m) => m.url)) mediaCache.current.set(id, { at: Date.now(), count: expected == null ? null : expected, items });
+      noteLead(id, items[0]);
+      resolve(items);
+    });
+  };
+  const flushMedia = () => {
+    const want = mediaBatch.current; mediaBatch.current = null;
+    if (!want || !want.size) return;
+    const ids = [...want.keys()];
+    for (let i = 0; i < ids.length; i += 40) signChunk(ids.slice(i, i + 40), want);
+  };
+  const lessonMedia = (lessonId, expected) => new Promise((resolve) => {
+    if (!mediaBatch.current) { mediaBatch.current = new Map(); setTimeout(flushMedia, 12); }
+    const had = mediaBatch.current.get(lessonId);
+    if (had) { const was = had.resolve; had.resolve = (x) => { was(x); resolve(x); }; return; }
+    mediaBatch.current.set(lessonId, { expected, resolve });
+  });
   /* Two callers can want the same lesson at once — the feed prefetch and
      the lesson the person just opened. Without this they both sign the
      same set, because the cache is only written after the round trip.
-     One request in the air per lesson, shared by everyone waiting. */
+     One request in the air per lesson, shared by everyone waiting. A hit
+     is only good while the lesson still claims the same number of files:
+     the other party adding a clip used to be invisible for fifty minutes,
+     because nothing on the reader's side ever cleared this. */
   const lessonMediaShared = (lessonId, expected) => {
     const flying = mediaFlight.current.get(lessonId);
     if (flying) return flying;

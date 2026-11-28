@@ -2506,6 +2506,56 @@ seeded data and no account.
   takes its downloads with it. `scripts/e2e/downloads.cjs` walks all
   of it, offline included; `coach-day.cjs` (e) and `core-loop.cjs`
   (b) share the file through the sheet.
+- **Downloaded means instant, and no picture is ever black (28
+  November).** The founder: "when you click download, you must ensure
+  that it is actually downloaded onto the app. So every time I open it,
+  I'm not sitting there for ages waiting for it to load … even when
+  they're not downloaded, they should still load faster, at least the
+  thumbnail images … it's all just black … especially when [a]
+  coach[es] a lot of players." So a clip's or a photo's **poster** is a
+  small JPEG — 480 on the long side, quality 0.7, a frame near the start
+  that is not black (`makePoster`, `src/lib/posters.js`) — made on the
+  phone the moment the file is attached (`uploadOne`) and sent up beside
+  it as `<clip path>.jpg`, the same folder, once the clip has landed:
+  quietly, retried, never holding the clip back and never counted as a
+  file. The storage read policy reads `<clip>.jpg` wherever it reads the
+  clip (`nosca.sql`'s media select); until the founder re-runs it only
+  the uploader reads them, and everyone else's phone makes its own. A
+  page of lessons is signed together: `lessonMedia` batches every lesson
+  asked for within a beat into one read of `lesson_media` (`in`) and one
+  `createSignedUrls` for the files and the posters beside them — a
+  coach's archive was two round trips a lesson. A poster the server lacks
+  signs as an error of its own (the item's `poster` is null), and the
+  phone makes it from the clip once and, where the person looking is the
+  one who uploaded it, sends it up. Every poster is kept on the phone
+  after its first view (IndexedDB `posters`, keyed by the clip's path,
+  with `lead:<owner>:<lesson>` naming the file a lesson's row shows),
+  read the moment the bundle runs, so a second open draws every row on
+  its first paint before anything is signed; object URLs are made once a
+  sitting; a picture is asked for only as it nears the screen
+  (`whenNear`). Until one lands a box is the sport's pale with its glyph
+  (`Poster`) and a feed card the poster over `SportGround`
+  (`FeedGround`) — never `#0B0F10`, nor the black of the `<video>` every
+  row used to load for its first frame. A downloaded lesson: `mediaFor`
+  waits for the phone's list (`whenReady`) before it decides, so a lesson
+  on the phone is never signed because it was asked for a moment early;
+  every list, card and page reads one map, the phone's copies over the
+  signed ones (`mediaMap`); a download brings its posters (the server's,
+  or made from the saved copy) and its files keep their paths; the lesson
+  page opens on what the lists already hold (`useLessonMedia`'s seed) and
+  the stage stands at the poster's shape at once;
+  `navigator.storage.persist()` is asked at the first download. And the
+  app is never held behind a slow first load: once the profile read or
+  the first load has taken 1.2 seconds (`FIRST_WAIT_MS`), the copy from
+  the last good read opens it (`AuthContext`'s cached row, the data's
+  kept snapshot) with no Offline said, as a loaded screen — the load
+  carries on behind it and replaces it when it answers, a network
+  failure after that is `lostNetwork()` as on any reload, and the
+  catch-up waits for a load that reached the server (`loadedAt`) or the
+  phone's own offline word, never last time's list. The mock keeps posters apart from a lesson's
+  uploads (`db.posterFiles`, `db.posterUploads`), signs a path only once
+  it exists, and slows the signing and the database on request
+  (`db.slowSign`, `db.slowRest`). `scripts/e2e/posters.cjs`.
 - **Saved is one star in the header, on every home, for both sides:
   Starred and Downloads as the two halves of one screen, each with
   List · Feed.** `IconBtn tour="saved"` sits before Search on

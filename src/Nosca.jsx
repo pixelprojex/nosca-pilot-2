@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { joinLink, shareOrCopy, copyText } from "./lib/share";
 import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
+import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
 import { pushSupport, subscribePush, unsubscribePush, currentSubscription } from "./lib/push";
 import { canPromptInstall, onInstallPromptChange, promptInstall, isStandalone, platformOf, browserOf, iosMajor, isIpad } from "./lib/install";
 import { supabase } from "./lib/supabase";
@@ -6344,14 +6345,52 @@ function SportGround({ sport, mark }) {
 }
 const GROUND_STRIPES = wedgePath(150, 102);
 
-function Poster({ item, size = 56, radius = 8, sport }) {
+/* THE FEED'S CARD BEFORE ITS CLIP HAS A FRAME (28 November): the clip's
+   poster — the phone's, or the server's, or the lesson's lead file off the
+   phone while its files are still being asked for — over the sport's
+   ground. It was #0B0F10 with a breathing mark, so a feed opened on a slow
+   network was a column of black cards. */
+function FeedGround({ item = null, lessonId = null, sport, mark }) {
+  const lead = useLeadPoster(item ? null : lessonId);
+  const shown = item || lead;
+  const phone = usePosterUrl(isVisual(shown) ? shown.path : null);
+  const src = phone || (item && item.poster) || (item && item.type === "photo" ? item.url : null) || null;
+  const box = useRef(null);
+  const want = item && isVisual(item) && !phone ? `${item.path}|${item.poster || ""}|${item.url || ""}` : "";
+  useEffect(() => (want ? whenNear(box.current, () => ensurePoster(item, lessonId)) : undefined), [want]);
+  return (
+    <div ref={box} className="absolute inset-0" aria-hidden="true" data-feed-ground={src ? (phone ? "phone" : "net") : "none"}>
+      <SportGround sport={sport} mark={mark} />
+      {src && <img src={src} alt="" decoding="async" className="absolute inset-0 w-full h-full"
+                   style={{ objectFit: "cover", animation: phone ? undefined : "fadeIn 260ms ease-out backwards" }} />}
+    </div>
+  );
+}
+
+function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pending = false }) {
   const t = useT();
+  /* THE PICTURE IS THERE AT ONCE (28 November, posters.js): a clip's or a
+     photo's poster is the small JPEG beside it, kept on the phone after its
+     first view — so a second open draws it on its first paint — and a row
+     whose files have not been asked for yet reads its lesson's lead file
+     off the phone. Until a poster arrives the box is the sport's pale with
+     its glyph, never the black of a clip that has not decoded: the <video>
+     a row used to load for its first frame read as a wall of black boxes
+     on a coach's archive, and on an iPhone often stayed one. */
+  const lead = useLeadPoster(given ? null : lessonId);
+  /* a lesson with files not yet asked for is the pale too, never the
+     white box that means nothing was filmed */
+  const item = given || (lead ? { type: lead.type, path: lead.path } : pending ? { type: "pending" } : null);
+  const phone = usePosterUrl(isVisual(item) ? item.path : null);
+  const src = phone || (item && item.poster) || (item && item.type === "photo" ? item.url : null) || null;
   /* the picture arrives rather than pops: it fades in once it has
      loaded — and after a moment regardless, so a browser that never
-     says so still shows it */
-  const [ready, setReady] = useState(false);
-  const url = item && item.url;
-  useEffect(() => { setReady(false); if (!url) return undefined; const tm = setTimeout(() => setReady(true), 900); return () => clearTimeout(tm); }, [url]);
+     says so still shows it; one already on the phone is simply there */
+  const [ready, setReady] = useState(() => !!phone);
+  useEffect(() => { if (!src) { setReady(false); return undefined; } const tm = setTimeout(() => setReady(true), 900); return () => clearTimeout(tm); }, [src]);
+  const box = useRef(null);
+  const want = given && isVisual(given) && !phone ? `${given.path}|${given.poster || ""}|${given.url || ""}` : "";
+  useEffect(() => (want ? whenNear(box.current, () => ensurePoster(given, lessonId)) : undefined), [want]);
   const fade = { objectFit: "cover", opacity: ready ? 1 : 0, transition: "opacity 260ms ease" };
   if (!item) return (
     /* no clip: the same box, the sport's glyph in it, so every row lines up —
@@ -6370,11 +6409,18 @@ function Poster({ item, size = 56, radius = 8, sport }) {
     : item.type === "photo" ? null
     : <Play size={10} color="#fff" fill="#fff" style={{ marginLeft: 1 }} />;
   return (
-    <span className="relative block shrink-0 overflow-hidden" aria-hidden="true"
-          style={{ width: size, height: size, borderRadius: radius, background: flat ? t.wash : "#191D1B" }}>
-      {item.type === "video" && item.url && <video src={`${item.url}#t=0.001`} muted playsInline preload="metadata" onLoadedData={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
-      {item.type === "photo" && item.url && <img src={item.url} alt="" onLoad={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
-      {glyph && (
+    <span ref={box} className="relative block shrink-0 overflow-hidden" aria-hidden="true" data-poster-src={src ? (phone ? "phone" : "net") : "none"}
+          style={{ width: size, height: size, borderRadius: radius, background: flat ? t.wash : paleOf(t.accent) }}>
+      {!flat && !src && (
+        <span className="absolute inset-0 flex items-center justify-center"><SportGlyph sport={sport} size={Math.round(size * 0.42)} color={t.accent} /></span>
+      )}
+      {!flat && src && <img src={src} alt="" decoding="async" loading="lazy" onLoad={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
+      {/* a copy on the phone with nowhere to keep a poster (the harness's own
+          files, a lesson downloaded before posters): its own first frame,
+          decoded here, over the pale */}
+      {!flat && !src && item.type === "video" && !item.path && /^blob:/.test(item.url || "") &&
+        <video src={`${item.url}#t=0.001`} muted playsInline preload="metadata" onLoadedData={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
+      {glyph && (src || flat) && (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="rounded-full flex items-center justify-center" style={{ width: 22, height: 22, background: flat ? t.ink : "rgba(0,0,0,0.45)" }}>{glyph}</span>
         </span>
@@ -6508,6 +6554,7 @@ function DownloadSheetBody({ lesson, onOpen, onUpdate, onShare, onRemove, onCanc
 
 function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first, index = 0, sport, facts, dot = false }) {
   const t = useT();
+  const live = useLive();
   const star = useContext(StarCtx); const isStar = star.has(l.id);
   const asked = useRef(false);
   /* a real account asks for the lesson's files once, when the row
@@ -6545,7 +6592,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
             poster by a ring of the card it sits on, in the gap before the
             words, so nothing of the poster or the words is covered */}
         <span className="relative shrink-0 flex">
-          <Poster item={poster} sport={sport} />
+          <Poster item={poster} sport={sport} lessonId={l.id} pending={live && files > 0} />
           {isStar && (
             <span role="img" aria-label={tr("Starred")} data-star-badge="" className="absolute flex items-center justify-center rounded-full"
                   style={{ top: -6, right: -7, width: 22, height: 22, background: "#FFFFFF", boxShadow: "0 0 0 2px var(--card, #FFFFFF)" }}>
@@ -6631,7 +6678,7 @@ const hushOthers = (el) => {
 };
 const clock = (s) => `${Math.floor((s || 0) / 60)}:${String(Math.floor((s || 0) % 60)).padStart(2, "0")}`;
 
-function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAutoMuted, bind, clear = 0 }) {
+function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAutoMuted, bind, clear = 0, sport = "golf", lessonId = null }) {
   const vid = useRef(null), aud = useRef(null);
   const [tk, setTk] = useState(0);
   const [ready, setReady] = useState(false);
@@ -6744,13 +6791,9 @@ function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAuto
   if (item.type === "video") {
     return (
       <>
-        {/* behind, so it can never hide the clip */}
-        <div className="absolute inset-0 flex items-center justify-center"
-             style={{ background: "#0B0F10", zIndex: 0,
-                      opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }}>
-          <span style={{ opacity: 0.45, animation: "markBreathe 3s ease-in-out infinite" }}>
-            <Mark size={24} color={mark} />
-          </span>
+        {/* behind, so it can never hide the clip: its poster, never black */}
+        <div className="absolute inset-0" style={{ zIndex: 0, opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }}>
+          <FeedGround item={item} lessonId={lessonId} sport={sport} mark={mark} />
         </div>
         {/* no autoPlay: the card decides, through `live` */}
         <video ref={vid} data-feed-video="" src={item.url} muted loop playsInline preload="auto"
@@ -6812,8 +6855,9 @@ function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAuto
   if (item.type === "photo") {
     return (
       <>
-        <div className="absolute inset-0" style={{ background: "#0B0F10", zIndex: 0,
-               opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }} />
+        <div className="absolute inset-0" style={{ zIndex: 0, opacity: ready ? 0 : 1, transition: "opacity 420ms ease-out" }}>
+          <FeedGround item={item} lessonId={lessonId} sport={sport} mark={mark} />
+        </div>
         <img src={item.url} alt="" onLoad={() => setReady(true)} onError={() => setFailed(true)}
              className="absolute inset-0 w-full h-full"
              style={{ objectFit: "cover", zIndex: 1 }} />
@@ -6986,10 +7030,8 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
     <div data-feed-card={index} className="relative"
          style={{ height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always", overflow: "hidden" }}>
 
-      {media === null ? (
-        <div className="absolute inset-0 flex items-center justify-center" style={{ background: "#0B0F10" }} aria-hidden="true">
-          <span style={{ opacity: 0.4, animation: "markBreathe 3s ease-in-out infinite" }}><Mark size={22} color={t.mark} /></span>
-        </div>
+      {media === null || (media === undefined && live && (lesson.media ?? lesson.videos ?? 0) > 0) ? (
+        <FeedGround lessonId={live ? lesson.id : null} sport={sportKeyOf(cfg)} mark={t.mark} />
       ) : items.length === 0 ? (
         /* Nothing was attached. The harness draws its field; a real
            lesson gets a plain ground — CLAUDE.md: no drawn placeholder
@@ -7008,8 +7050,9 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                  style={{ width: "100%", height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always" }}>
               {near || i === 0
                 ? <Evidence item={it} live={active && i === frame} mark={t.mark} muted={!sound} rate={rate} onAutoMuted={() => onSound && onSound(false)}
-                            onProgress={i === frame ? setProg : undefined} bind={i === frame ? api : undefined} clear={clear} />
-                : <div className="absolute inset-0" style={{ background: "#0B0F10" }} aria-hidden="true" />}
+                            onProgress={i === frame ? setProg : undefined} bind={i === frame ? api : undefined} clear={clear}
+                            sport={sportKeyOf(cfg)} lessonId={i === 0 ? lesson.id : null} />
+                : <FeedGround item={it} sport={sportKeyOf(cfg)} mark={t.mark} />}
             </div>
           ))}
         </div>
@@ -11941,14 +11984,18 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
    URLs and caches them for the session. `null` while loading, `[]`
    when nothing is attached. The drawn stand-ins further down are the
    design harness's — a real account never sees them. */
-function useLessonMedia(lessonId, loader, count) {
-  const [items, setItems] = useState(null);
+function useLessonMedia(lessonId, loader, count, known = null) {
+  /* what the lists already hold for it — the phone's copy of a downloaded
+     lesson, or a set signed a moment ago — is on the page at its first
+     paint, never a skeleton while the same thing is asked for again */
+  const seedOf = () => (known && lessonId != null && Array.isArray(known[lessonId]) && known[lessonId].length ? known[lessonId] : null);
+  const [items, setItems] = useState(seedOf);
   const has = !!loader && !!lessonId;
   useEffect(() => {
     if (!has) { setItems(null); return; }
     if (!count) { setItems([]); return; }
     let alive = true;
-    setItems(null);
+    setItems(seedOf());
     loader(lessonId, count).then((m) => { if (alive) setItems(m || []); })
                     .catch(() => { if (alive) setItems([]); });
     return () => { alive = false; };
@@ -12194,6 +12241,11 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const url = item && item.url;
+  /* the clip's poster stands on the stage at its own shape the moment the
+     page opens — read off the poster's own size — where the stage was a
+     shimmer until the clip's header had come down (posters.js) */
+  const phonePoster = usePosterUrl(item && item.type === "video" ? item.path : null);
+  const stagePoster = phonePoster || (item && item.type === "video" && item.poster) || null;
   useEffect(() => { setPlaying(false); setRatio(null); setFailed(false); }, [url]);
   if (!item) return null;
   if (item.type === "video") {
@@ -12212,7 +12264,9 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
       <>
       <div className="relative flex justify-center" style={{ minHeight: ratio ? 0 : 200 }}>
         {!ratio && <div className="absolute inset-0"><Bone h={200} r={16} /></div>}
-        <video ref={ref} key={`${item.url}#${tries}`} src={item.url} playsInline preload="metadata" controls={playing}
+        {!ratio && stagePoster && <img src={stagePoster} alt="" decoding="async" aria-hidden="true" style={{ display: "none" }}
+                                       onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRatio((r) => r || i.naturalWidth / i.naturalHeight); }} />}
+        <video ref={ref} key={`${item.url}#${tries}`} src={item.url} poster={stagePoster || undefined} data-stage-poster={stagePoster ? (phonePoster ? "phone" : "net") : "none"} playsInline preload="metadata" controls={playing}
                onLoadedMetadata={(e) => { const v = e.currentTarget; setRatio((v.videoWidth || 1) / (v.videoHeight || 1)); }}
                onError={() => setFailed(true)}
                onPlay={() => setPlaying(true)} onEnded={() => setPlaying(false)}
@@ -12542,7 +12596,7 @@ function PlayerLesson({ cfg, conn, lessons, go, push, pop, fresh, saved, toggleS
         videos: (fresh.videos || []).length, note: fresh.note, tip: fresh.nextTip, drills: fresh.nextDrills }
     : base;
   const count = l && !fresh ? (l.media ?? l.videos ?? 0) : 0;
-  const media = useLessonMedia(live && !fresh && l ? l.id : null, mediaFor, count);
+  const media = useLessonMedia(live && !fresh && l ? l.id : null, mediaFor, count, knownMedia);
   /* a real account plays what was attached; the harness draws its clips */
   const items = live ? (media || []) : (l ? cfg.angles.slice(0, typeof l.videos === "number" ? l.videos : (l.videos || []).length || 0).map((angle) => ({ type: "sim", angle })) : []);
   const t = useT();
@@ -13952,7 +14006,7 @@ const compareable = (lesson, items, lessons, known) => {
 
 function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live, mediaFor, onDuplicate, onDownload, drills, tips, attendance, onEdit, onDelete, onRemoveMedia, banner, compareLessons, knownMedia, replies, onReply }) {
   const count = lesson.media ?? lesson.videos ?? 0;
-  const media = useLessonMedia(live ? lesson.id : null, mediaFor, count);
+  const media = useLessonMedia(live ? lesson.id : null, mediaFor, count, knownMedia);
   const items = live ? (media || []) : cfg.angles.slice(0, lesson.videos || 1).map((angle) => ({ type: "sim", angle }));
   const canCompare = live && compareable(lesson, items, compareLessons, knownMedia);
   return (
@@ -19046,7 +19100,7 @@ function ClipCard({ lessonId, live, mine }) {
             className="mt-2 flex items-center gap-2.5 active:opacity-60"
             style={{ minHeight: pill ? 34 : 48, padding: pill ? "0 12px 0 10px" : "4px 12px 4px 4px", borderRadius: pill ? R.pill : 10,
                      background: mine ? "rgba(255,255,255,0.14)" : t.wash, ...TYPE.caption, fontWeight: 600, color: mine ? "#fff" : t.ink }}>
-      {pill ? <VideoIcon size={14} color={mine ? "#fff" : t.ink} strokeWidth={2} /> : <Poster item={poster} size={40} radius={7} sport={live.sport} />}
+      {pill ? <VideoIcon size={14} color={mine ? "#fff" : t.ink} strokeWidth={2} /> : <Poster item={poster} size={40} radius={7} sport={live.sport} lessonId={lessonId} pending />}
       {tr("Open the clip")}<ChevronRight size={13} color={mine ? "#fff" : t.ink} />
     </button>
   );
@@ -22265,10 +22319,19 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     downloads.purge((dataRef.current.lessons || []).map((l) => l.id)).catch(() => {});
   }, [loadedAt, downloads.ready]);
   const mediaFor = React.useCallback((id, n) => {
-    if (downloadsRef.current.has(id)) return downloadsRef.current.mediaOf(id);
-    /* offline and never downloaded: there is nothing to wait for */
-    if (!data || data.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) return Promise.resolve([]);
-    return data.lessonMedia(id, n);
+    /* DOWNLOADED MEANS INSTANT (28 November): the phone's list is read
+       before anything is decided, so a lesson the phone holds is never
+       signed and fetched because the question was asked a moment too
+       early — on a cold open the rows mount while the list is still
+       coming off the phone */
+    const go = () => {
+      if (downloadsRef.current.has(id)) return downloadsRef.current.mediaOf(id);
+      /* offline and never downloaded: there is nothing to wait for */
+      if (!data || data.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) return Promise.resolve([]);
+      return data.lessonMedia(id, n);
+    };
+    /* a phone whose storage will not answer holds nothing back for long */
+    return Promise.race([downloadsRef.current.whenReady(), new Promise((r) => setTimeout(r, 1500))]).then(go);
   }, [data, data && data.offline]);
   useEffect(() => {
     if (!data || !account || account.role === "coach" || stack[stack.length - 1] !== "log") return;
@@ -22523,10 +22586,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const caughtUp = useRef(false);
   useEffect(() => {
     if (!data || sc || caughtUp.current) return;
+    /* the kept copy put up while a slow first load is still out is last
+       time's list: what landed while the app was closed is told once the
+       server has answered, or once the phone is offline on its copy */
+    if (!data.loadedAt && !data.offline) return;
     caughtUp.current = true;
     const unread = (data.notifications || []).filter((n) => !n.readAt);
     if (unread.length) setCatchUp(unread);
-  }, [!!data]);
+  }, [!!data, data && data.loadedAt, data && data.offline]);
   /* the catch-up is the app's one sheet: it rises once the splash has
      gone and nothing else holds the screen (the walkthrough, a coach's
      setup, the join screen, another sheet) */
@@ -23578,6 +23645,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     return () => { on = false; };
   }, [downloads.list]);
   const downloadMediaMap = useMemo(() => Object.fromEntries(Object.entries(downloadMedia).map(([k, v]) => [k, v.items])), [downloadMedia]);
+  /* every list, card and page reads one map: the phone's copies over the
+     signed ones, so a downloaded lesson is drawn and played from the phone
+     wherever it is met, never only in Saved */
+  const mediaMap = useMemo(() => (Object.keys(downloadMediaMap).length ? { ...liveMedia, ...downloadMediaMap } : liveMedia), [liveMedia, downloadMediaMap]);
   const extrasFor = (l) => {
     /* read at the moment of the tap, not at the moment the tap was memoised */
     const d0 = dataRef.current;
@@ -24919,8 +24990,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       /* the clip's poster for a line that carries one, from the same map
          the lesson rows read; the card asks for it once as it mounts */
       sport: role === "coach" ? coachSport : sport,
-      posterFor: (lid) => { const m = liveMedia[lid]; return m && m.length ? m[0] : null; },
-      needFor: (lid) => { const l = (data.lessons || []).find((x) => String(x.id) === String(lid)); if (l && !(l.id in liveMedia)) needMedia(l); },
+      posterFor: (lid) => { const m = mediaMap[lid]; return m && m.length ? m[0] : null; },
+      needFor: (lid) => { const l = (data.lessons || []).find((x) => String(x.id) === String(lid)); if (l && !(l.id in mediaMap)) needMedia(l); },
       onDetails: role === "coach" ? () => push("player:" + (open.playerId || open.who))
                : open.playerId === account.id ? () => push("coachProfile") : null,
     } : {
@@ -24954,7 +25025,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                         stage={pl && lastFor && lastFor[pl.id] ? lastFor[pl.id].stage : null}
                         onOpenLesson={(l) => push(`clesson:${l.id}:${pname}`)} onAllLessons={() => push("archive:" + (pl ? pl.id : pname))} seriesFor={data ? (mySeries.find((x) => pl && x.playerId === pl.id) || mySeries.find((x) => x.who === pname)) : series.find((x) => x.who === pname && x.sport === coachSport)} onRecurring={(n) => { setRecurId(null); setRecurFor(personOf(n)); setSheet("recurring"); }}
                         pop={pop} push={push} say={say} assignDrills={openAssignDrills} assignTip={openAssignTip}
-                        cfg={cfg} sport={coachSport} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                        cfg={cfg} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                         onLog={(who) => { setPrefill({ who: who.name || pname, playerId: who.id || (pl ? pl.id : null), kind: "Private" }); go("log"); }} />;
   /* A coach searches their own drill library; anyone else searches the
      drills set for them — myLibrary is a coach's, and is empty for a
@@ -24976,7 +25047,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     bare = true;
   } else if (screen === "myLessons" && data) {
     body = <LessonLogs role="player" lessons={mineOnly(data.lessons)} pop={pop} sport={sport}
-                       liveMedia={liveMedia} onNeedMedia={needMedia} onOpen={(l) => push(`lesson:${l.id}`)}
+                       liveMedia={mediaMap} onNeedMedia={needMedia} onOpen={(l) => push(`lesson:${l.id}`)}
                        onDownload={downloadLesson} />;
   } else if (screen === "search") {
     /* where to go, for this person: Settings' own rows, the plus's actions,
@@ -25006,7 +25077,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = <SearchScreen role={role} cfg={cfg} library={role === "coach" ? myLibrary : (myPractice || [])} tips={myTips} lessons={data ? (role === "coach" ? taught(data.lessons) : playerLessons) : null} people={data ? data.roster : null} threads={liveThreads} pop={pop} go={go} push={push} goto={goto} />;
   } else if (screen === "lessonLogs") {
     body = <LessonLogs role={role} lessons={data ? (role === "coach" ? taught(data.lessons) : playerLessons) : playerLessons} pop={pop}
-                       sport={role === "coach" ? coachSport : sport} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                       sport={role === "coach" ? coachSport : sport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                        onOpen={(l) => push(role === "coach" ? `clesson:${l.id}:${l.who}` : `lesson:${l.id}`)}
                        onDownload={downloadLesson} />;
   } else if (screen === "alerts" && data) {
@@ -25194,7 +25265,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = les
       ? <CoachLessonView name={cname || les.who || ""} lesson={les} cfg={cfg} pop={pop} push={push} say={say} assignDrills={openAssignDrills}
                          live={!!data} mediaFor={data ? mediaFor : null} drills={data ? data.drills : null} tips={data ? data.tips : null}
-                         compareLessons={data ? taught(data.lessons) : null} knownMedia={data ? liveMedia : null}
+                         compareLessons={data ? taught(data.lessons) : null} knownMedia={data ? mediaMap : null}
                          replies={clipReplies(les.id)} onReply={data ? (l) => { setReplyFor(l); setSheet("clipReply"); } : null}
                          attendance={data ? markFor(les, les.playerId, data.registersByDay, registers) : (() => { const k = Object.keys(registers || {}).find((x) => x.startsWith(`${les.d} ${les.m}`)); if (!k) return null; return registers[k][seedId(cname)] || null; })()}
                          onDuplicate={(l) => { setPrefill({ who: l.who, playerId: l.playerId || null, kind: l.type === "Group" ? "Group" : "Private" }); go("log"); }}
@@ -25298,7 +25369,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const onlyKey = screen.startsWith("archive:") ? screen.slice(8) : null;
     const op = onlyKey && data ? byKey(onlyKey) : null;
     body = <CoachArchive onDownload={downloadLesson} cfg={cfg} lessons={archive} nouns={cfg.nouns} forPlayer={op ? op.name : onlyKey}
-                         forPlayerId={op ? op.id : null} sport={coachSport} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                         forPlayerId={op ? op.id : null} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                          onClearPlayer={onlyKey ? () => { pop(); push("archive"); } : null}
                          pop={pop} push={push} say={say} />;
   } else if (screen === "saved" || screen.startsWith("saved:") || screen === "starred" || screen === "downloads") {
@@ -25330,7 +25401,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                          metaText={kind === "downloads" ? (nSaved ? `${nSaved} ${nSaved === 1 ? tr("download") : tr("downloads")} · ${fmtBytes(downloads.totals.bytes)}` : "") : (starredList.length ? `${starredList.length} ${tr("starred")}` : "")}
                          empty={kind === "downloads" ? tr("Nothing downloaded") : tr("Nothing starred")}
                          lessons={kind === "downloads" ? dlLessons : starredList} onDownload={downloadLesson} cfg={cfg} nouns={cfg.nouns}
-                         sport={role === "coach" ? coachSport : sport} liveMedia={data ? { ...liveMedia, ...downloadMediaMap } : null} onNeedMedia={data ? needMedia : null}
+                         sport={role === "coach" ? coachSport : sport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                          onOpen={role === "coach" ? (x) => push(`clesson:${x.id}:${x.who}`) : (x) => push(`lesson:${x.id}`)}
                          showWho={role === "coach" || isParent}
                          factsFor={kind === "downloads" ? facts : null}
@@ -25368,7 +25439,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                              onEdit={() => { setEditGroup(g); setSheet("groupEdit"); }}
                              sessions={data ? (data.lessons || []).filter((l) => l.type === "Group" && l.who === gname) : null}
                              registers={registers} registersByDay={data ? data.registersByDay : null} sport={coachSport} onDownload={downloadLesson}
-                             liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                             liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                              onLesson={data ? (l) => push(`clesson:${l.id}:${gname}`) : null} /> : <div />;
   } else if (screen.startsWith("annotate:")) {
     const ang = screen.slice("annotate:".length);
@@ -25380,7 +25451,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = <LayoutEditor layout={layout} onSave={saveLayout} pop={pop} say={say} />;
   } else if (screen === "clips") {
     body = <ClipsToReview lessons={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []} pop={pop} sport={coachSport}
-                          liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                          liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                           onOpen={(l) => push(`clesson:${l.id}:${l.who || ""}`)} />;
   } else if (screen === "unlogged") {
     body = <UnloggedLessons items={openUnlogged} onLog={(u) => { setPrefill(u); go("log"); }}
@@ -25536,11 +25607,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
        a real account reaches it through the gate above. */
     if (sc && screen === "nocoach") { body = <NoCoach juvenile={juvenile} onJoin={async () => ({})} />; bare = true; }
     else body = {
-      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
-      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
+      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
+      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />,
       lesson: <PlayerLesson {...shared} pop={pop} push={push} toggleSave={toggleSave} minimise={(clip, lid) => { setMini({ label: clip, id: lid }); go("log"); say("Playing in the corner"); }}
                             lessonId={screen.startsWith("lesson:") ? screen.slice(7) : null}
-                            mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? liveMedia : null}
+                            mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? mediaMap : null}
                             replies={data && screen.startsWith("lesson:") ? clipReplies(screen.slice(7)) : []}
                             drills={data ? data.drills : null} tips={data ? data.tips : null}
                             /* what the coach marked that day, for the person the lesson belongs to */
@@ -25550,7 +25621,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                             onBook={data ? ((l) => { const kid = (data.dependants || []).find((k) => k.id === l.playerId); if (kid) { setBookFor(kid); go("calendar"); } else if (!parentAccount) go("calendar"); }) : () => go("calendar")}
                             onDownload={(l) => downloadLesson(l)}
                             onRate={data && !data.myReview ? () => push("coachProfile") : null} />,
-    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />;
+    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} />;
   }
 
   return (
