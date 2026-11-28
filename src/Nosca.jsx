@@ -14339,8 +14339,11 @@ function ArrangeGrid({ ids, cols, onReorder, onRemove, onNudge, canRemove, accen
         const accent = id === accentId;
         /* The editor's tiles are the plus sheet's tiles: white on the
            sport's edge and its lip, the glyph over the word */
-        const bg = accent ? t.accent : TINT(t);
-        const fg = accent ? t.onAccent : t.ink;
+        /* it previews what it edits: the plus draws these as words on their
+           function's cloth, so the editor does (grammar round, 26) */
+        const fl = accent ? null : fillOf(t, id === "weather" ? HUE.red : A.hue);
+        const bg = accent ? t.accent : fl ? fl.face : TINT(t);
+        const fg = accent ? t.onAccent : fl ? fl.fg : t.ink;
         const E = t.elev || ELEV;
         return (
           <div key={id} data-arrange-id={id}
@@ -14360,13 +14363,12 @@ function ArrangeGrid({ ids, cols, onReorder, onRemove, onNudge, canRemove, accen
                       e.preventDefault(); onNudge && onNudge(id, e.key === "ArrowDown" || e.key === "ArrowUp" ? d * cols : d);
                     }}
                     aria-label={`${tr(A.label)} — ${tr("drag to arrange")}`}
-                    className="relative w-full flex flex-col items-start justify-between text-left"
-                    style={{ minHeight: h, gap: 10, padding: "14px 14px 13px", borderRadius: R.surface, background: bg, touchAction: "none",
-                             border: `${EDGE_W}px solid ${accent ? "transparent" : KEY_RING(t)}`,
-                             boxShadow: lifted ? E.float : lipOf(accent ? LIP(t.accent) : TINT_LIP(t), 4),
+                    className="relative w-full flex items-center justify-center text-center"
+                    style={{ minHeight: h, padding: "8px 12px", borderRadius: R.surface, background: bg, touchAction: "none",
+                             border: `${EDGE_W}px solid transparent`,
+                             boxShadow: lifted ? E.float : lipOf(accent ? LIP(t.accent) : fl ? fl.lip : TINT_LIP(t), 3),
                              opacity: lifted ? 0.96 : 1, cursor: "grab" }}>
-              <A.Ico size={22} color={fg} strokeWidth={1.8} />
-              <span className="truncate max-w-full" style={{ fontFamily: ui, fontSize: 14, fontWeight: 650, color: fg }}>{tr(A.label)}</span>
+              <span style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{tr(A.label)}</span>
             </button>
             {/* taking one off is on the tile, not four rows down a list —
                 iOS's delete control, the red disc and the white minus Hours'
@@ -14415,7 +14417,7 @@ function LayoutEditor({ layout = {}, onSave, pop, say }) {
   };
   const hidden = pool.filter((id) => !ids.includes(id));
   const gridCols = 2;
-  const tileH = 76;
+  const tileH = 60;
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Shortcuts")} onBack={pop}>
@@ -14441,7 +14443,8 @@ function LayoutEditor({ layout = {}, onSave, pop, say }) {
               <TileGrid cols={gridCols}>
                 {hidden.map((id) => {
                   const A = COACH_ACTIONS[id];
-                  return <ActTile key={id} h={tileH} Icon={A.Ico} label={tr(A.label)}
+                  return <ActTile key={id} h={tileH} wrap wordOnly Icon={A.Ico} label={tr(A.label)}
+                                  tone={id === "weather" ? "dangerQuiet" : "quiet"} hue={A.hue}
                                   aria={`${tr("Add")} ${tr(A.label)}`} onTap={() => toggle(id)} />;
                 })}
               </TileGrid>
@@ -16454,7 +16457,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
       ) : (
       /* "Cian Murphy" over a screen you reached from "Cian Murphy" told
          nobody where they had got to. */
-      <Screen title={title || tr("Lessons")} onBack={pop}
+      <Screen title={title || tr("All lessons")} onBack={pop}
               meta={metaText != null ? metaText : shown.length === lessons.length ? `${lessons.length} ${lessons.length === 1 ? tr("lesson") : tr("lessons")}`
                                                     : `${shown.length} ${tr("of")} ${lessons.length}`}>
         {head && <div className="px-6 mb-3">{head}</div>}
@@ -25581,7 +25584,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
           <Sheet open={!!sheet && sheet !== "capture"} onClose={() => setSheet(null)}>
             {sheet === "pickWho" ? <PickPerson roster={roster}
                                             title={pickFor === "tip" ? tr("Set a tip") : pickFor === "progress" ? tr("Progress") : tr("Set drills")}
-                                            sub={tr("For")}
                                             onPick={(r) => {
                                               setSheet(null);
                                               setTimeout(() => {
