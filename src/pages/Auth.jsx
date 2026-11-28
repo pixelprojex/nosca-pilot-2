@@ -122,6 +122,10 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
   return (
     /* one column, 480 at most: on a computer the front door is a phone's width in the middle, never a form stretched across the screen */
     <div data-auth-shell="" className="flex flex-col h-full w-full mx-auto" style={{ background: t.page, maxWidth: 480 }}>
+      {/* the front door's fields are one field (the final hour): a placeholder is the app's own grey, never the
+          browser's blue-grey, and the date of birth's three boxes stand on the soft foot and the corner every
+          other field of the page has */}
+      <style>{`[data-auth-shell] input::placeholder{color:${t.faint};opacity:1}[data-dob-row]>input{border-radius:${R.surface}px;box-shadow:${lipOf(SOFT_LIP(t), 2)}}`}</style>
       <div className="shrink-0" style={{ height: "env(safe-area-inset-top, 0px)" }} />
       <div className="relative flex items-center justify-between shrink-0 px-1.5" style={{ height: 52 }}>
         {onBack
@@ -134,13 +138,13 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
         <span aria-hidden="true" data-auth-mark="" className="absolute left-1/2 top-1/2" style={{ transform: "translate(-50%, -50%)" }}><Mark size={30} color={foilPaint(true)} /></span>
         {right || <span style={{ width: 44 }} />}
       </div>
-      <div className="flex-1 overflow-y-auto min-h-0 px-7" style={{ overscrollBehavior: "contain" }}>
+      <div className="flex-1 overflow-y-auto min-h-0 px-6" style={{ overscrollBehavior: "contain" }}>
         <h1 style={{ ...TYPE.screen, color: t.ink, paddingTop: SPACE.tight, ...rise(0) }}>{title}</h1>
         <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, ...rise(20) }} />
         {sub && <p data-auth-sub="" style={{ ...TYPE.body, color: t.sub, marginTop: 6, ...rise(40) }}>{sub}</p>}
         <div style={{ paddingTop: SPACE.block - 4, paddingBottom: SPACE.block, ...rise(70) }}>{children}</div>
       </div>
-      {footer && <div className="px-7 pt-2 shrink-0" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 20px))" }}>{footer}</div>}
+      {footer && <div className="px-6 pt-2 shrink-0" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 20px))" }}>{footer}</div>}
     </div>
   );
 }
@@ -201,6 +205,10 @@ function useAnswer(onPick) {
     timer.current = setTimeout(() => onPick(value), ANSWER_MS);
   };
 }
+
+/* ONE LEFT EDGE (the final hour): the six boxes of a code start under their label, on the page's own edge — six 46s
+   and their gaps are 316, and centred in the column they stood 9 in from every label and field of the step */
+const CODE_ROW = { width: 316, maxWidth: "100%" };
 
 /* ---------- landing ---------- */
 /* THE FRONT DOOR IS THE SPORT AND THE CARD (28 November, the visual
@@ -352,7 +360,7 @@ function DetailsStep({ role, initial, busy, err, onBack, onDone, onSignInInstead
       {wantsDob && (
         <div ref={dobWrap} style={{ marginBottom: SPACE.row }}>
           <span className="block" style={{ ...TYPE.eyebrow, color: dobBad ? DANGER : t.sub, marginBottom: 6 }}>{tr("Date of birth")}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-dob-row="">
             <DobBox ref={dRef} value={d} onChange={setD} ph={tr("DD")} len={2} bad={dobBad} onDone={() => mRef.current && mRef.current.focus()} />
             <DobBox ref={mRef} value={m} onChange={setM} ph={tr("MM")} len={2} bad={dobBad} onDone={() => yRef.current && yRef.current.focus()} />
             <DobBox ref={yRef} value={y} onChange={setY} ph={tr("YYYY")} len={4} bad={dobBad} onDone={() => { mark("dob"); yRef.current && yRef.current.blur(); }} />
@@ -474,13 +482,13 @@ function CodesStep({ junior, parent, initial, busy, err, onBack, onDone, onSkip,
       {!parent && (
         <div ref={coachWrap} style={{ paddingBottom: SPACE.block - 6 }}>
           {label(tr("Coach code"))}
-          <CodeBoxes value={coach} onChange={setCoach} bad={!!coachIssue && (cleanCode(coach).length === 6 || tried)} />
+          <div style={CODE_ROW}><CodeBoxes value={coach} onChange={setCoach} bad={!!coachIssue && (cleanCode(coach).length === 6 || tried)} /></div>
           <CodeStatus look={coachLook} value={coach} issue={coachIssue} tried={tried} />
         </div>
       )}
       <div ref={famWrap}>
         {label(tr("Family code"))}
-        <CodeBoxes value={fam} onChange={setFam} bad={!!famIssue && (cleanCode(fam).length === 6 || (tried && (junior || !!cleanCode(fam))))} />
+        <div style={CODE_ROW}><CodeBoxes value={fam} onChange={setFam} bad={!!famIssue && (cleanCode(fam).length === 6 || (tried && (junior || !!cleanCode(fam))))} /></div>
         <CodeStatus look={famLook} value={fam} issue={famIssue} tried={tried && junior}
                     hint={junior ? FAMILY_REQUIRED : null} />
       </div>

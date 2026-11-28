@@ -87,7 +87,11 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
          it: the drawn height (geometry plus stroke) within a pixel and a
          half of theirs, and on the same line */
       const heads = await page.evaluate(() => {
-        const ink = (sel) => { const svg = document.querySelector(sel); if (!svg) return null; const b = svg.getBBox(); const r = svg.getBoundingClientRect(); const s = r.width / svg.viewBox.baseVal.width;
+        const ink = (sel) => { const svg = document.querySelector(sel); if (!svg) return null;
+          /* the cast piece (28 November, late) is a picture of the mark's own 40 by 25 box: the rings stand 4.1 to 35.9
+             across it and 2.6 to 22.4 down, their bevel included */
+          if (svg.dataset.mark === "cast") { const q = svg.querySelector("image").getBoundingClientRect(); return { top: q.top + q.height * 2.6 / 25, h: q.height * 19.8 / 25, left: q.left + q.width * 4.1 / 40 }; }
+          const b = svg.getBBox(); const r = svg.getBoundingClientRect(); const s = r.width / svg.viewBox.baseVal.width;
           /* lucide sets the stroke on the svg, the mark on its paths */
           const sw = parseFloat(svg.getAttribute("stroke-width") || svg.querySelector("path, circle").getAttribute("stroke-width")) * s; return { top: r.top + b.y * s - sw / 2, h: b.height * s + sw, left: r.left + b.x * s - sw / 2 }; };
         return { mark: ink('[data-tour="brand-mark"] svg'), search: ink('[data-tour="search"] svg'), bell: ink('[data-tour="alerts"] svg') };
