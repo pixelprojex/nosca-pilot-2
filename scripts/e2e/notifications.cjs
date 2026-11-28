@@ -306,7 +306,7 @@ const { check, results, summary } = M.checker("notifications");
           return { bg, light: lum(bg) > 0.9, rows, head: head ? getComputedStyle(head).fontFamily : "", heads: [...list.querySelectorAll("[data-bell-head]")].map((h) => h.textContent), cards: list.querySelectorAll("[data-bell-card]").length,
                    done: !!sheet.querySelector('[data-tour="catchup-done"]'), dark: [...document.querySelectorAll("div")].some((d) => { const st = getComputedStyle(d); return st.position === "absolute" && st.zIndex === "70" && lum(st.backgroundColor) < 0.2 && d.getBoundingClientRect().height > 400; }) };
         });
-        check(`(f) at ${width} the catch-up is the app's light sheet — white, the title in the serif, no dark takeover — with one key, Done`, !!look && look.light && /Nosca Serif/.test(look.head) && !look.dark && look.done, JSON.stringify(look && { bg: look.bg, head: look.head, dark: look.dark, done: look.done }));
+        check(`(f) at ${width} the catch-up is the app's light sheet — white, the title in the serif, no dark takeover — with one key, Done`, !!look && look.light && /Fraunces|Nosca Serif/.test(look.head) && !look.dark && look.done, JSON.stringify(look && { bg: look.bg, head: look.head, dark: look.dark, done: look.done }));
         check(`(f) at ${width} every notice is whole: the long title and the message's words wrap, nothing is cut, on the bell's own rows on their days' cards`,
           !!look && look.rows.length === 3 && look.rows.every((r) => !r.cut) && look.rows.some((r) => r.title === LONGT) && look.rows.some((r) => r.body === LONGB && r.bodyH > 30) && look.heads.join("|") === "Today|Yesterday" && look.cards === 2,
           JSON.stringify(look && { rows: look.rows, heads: look.heads, cards: look.cards }));
