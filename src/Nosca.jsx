@@ -5601,27 +5601,32 @@ function SwipeRow({ children, onDelete, label, deleteLabel }) {
    edit screen lists, so a coach can take off what they never use.
    `keys` are the words the header's search finds it by that are not in
    its name (goToRows), as a Settings row's are. */
+/* THREE HUES, NOT SEVEN (28 November, the final hour; the founder: "Don't do too much with the
+   colours … not … a rainbow … it is good to have a bit of colour"). The eight keys of the plus
+   were seven hues — the app's one rainbow. They are three now, by what the key is about: the
+   lesson in the lead (Register, Capture), what a player takes away in the gold (Tip, Drills,
+   Competition), people in the teal (Add player, New group); Call off stays the red word. */
 const COACH_ACTIONS = {
   log:     { Ico: Plus,          label: "Log",        hue: HUE.green,
              keys: ["log", "lesson", "new lesson", "write up", "notes", "record"] },
   attend:  { Ico: Check,         label: "Register",   hue: HUE.green,
              keys: ["attendance", "roll", "present", "absent", "take the register"] },
-  capture: { Ico: Camera,        label: "Capture",    hue: HUE.blue,
+  capture: { Ico: Camera,        label: "Capture",    hue: HUE.green,
              keys: ["camera", "video", "photo", "film", "clip", "picture", "voice note"] },
   tip:     { Ico: Lightbulb,     label: "Tip",        hue: HUE.gold,
              keys: ["set a tip", "advice", "send"] },
-  drills:  { Ico: ListChecks,    label: "Drills",     hue: HUE.purple,
+  drills:  { Ico: ListChecks,    label: "Drills",     hue: HUE.gold,
              keys: ["set drills", "assign", "practice", "homework", "exercises"] },
   player:  { Ico: UserPlus,      label: "Add player", hue: HUE.teal,
              keys: ["invite", "code", "new player", "join", "sign up"] },
-  group:   { Ico: Users,         label: "New group",  hue: HUE.brand,
+  group:   { Ico: Users,         label: "New group",  hue: HUE.teal,
              keys: ["groups", "clinic", "squad", "class", "team"] },
   /* Message was here; a coach opens Chat for that. Calling lessons off
      is the one thing they need in a hurry, so it took the slot: a
      calendar with an X, in red, one of the eight under Log a lesson. */
   weather: { Ico: CalendarX,     label: "Call off",   hue: HUE.red,
              keys: ["weather", "rain", "cancel", "rained off", "called off", "closed", "storm"] },
-  comp:    { Ico: Trophy,        label: "Competition", hue: HUE.orange,
+  comp:    { Ico: Trophy,        label: "Competition", hue: HUE.gold,
              keys: ["competitions", "tournament", "event", "match", "fixture", "ahead", "championship"] },
 };
 const QUICK_ORDER = ["attend", "capture", "tip", "drills", "player", "group", "weather", "comp"];
@@ -15845,12 +15850,16 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       half-width keys outweighed the faces under them. A chip is
                       the quiet key at 36 to the eye and 44 to a finger; the row
                       scrolls across rather than wrapping */}
-                  <div className="flex gap-2 overflow-x-auto" style={{ margin: "0 -24px", padding: "2px 24px 6px", scrollbarWidth: "none" }}>
+                  {/* THE CHIPS WRAP (28 November, the final hour): the one row scrolled across, so at 320
+                      "Saturday clinic" ran off the right edge of the screen — "why is nothing fitting". They
+                      take a second line where the first is full, and a name longer than the page is cut inside
+                      its own chip */}
+                  <div className="flex flex-wrap" style={{ columnGap: 8, rowGap: 10, paddingBottom: 2 }}>
                     {whoFilters.map((f) => {
                       const on = filterOn === f.key; const sel = SEL(t);
                       return (
-                        <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
-                                style={{ minHeight: 44, padding: "0 14px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
+                        <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="relative active:opacity-70"
+                                style={{ minHeight: 44, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", padding: "0 14px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
                                          background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
                                          boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
                       );
@@ -16997,7 +17006,10 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
         <div className="relative h-full">
           <LessonFeed lessons={shown} mediaFor={feedMedia} onNeed={onNeedMedia} showWho={showName} cfg={cfg} onDownload={onDownload}
                       view={view} setView={setView} onOpen={openRow}
-                      right={<button onClick={() => { haptic(6); pop(); }} aria-label={tr("Back")} className="flex items-center justify-center active:opacity-50" style={{ width: 36, height: 36 }}><ChevronLeft size={22} color={t.ink} strokeWidth={2.1} /></button>} />
+                      /* BACK IS A KEY ON THE PICTURE (28 November): the header's pill went when its controls became
+                         keys of their own, and this one was left a bare dark chevron on a dark clip */
+                      right={<button onClick={() => { haptic(6); pop(); }} aria-label={tr("Back")} className="flex items-center justify-center n-key"
+                                     style={{ width: 40, height: 40, borderRadius: 20, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronLeft size={22} color={t.ink} strokeWidth={2.4} style={{ marginLeft: -2 }} /></button>} />
         </div>
       ) : (
       /* "Cian Murphy" over a screen you reached from "Cian Murphy" told
