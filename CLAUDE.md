@@ -113,19 +113,28 @@ seeded data and no account.
     half where a face has no full small-capital table ("GOLf", "AbOUT
     NOSCA" in the container the website's pictures are taken in), and
     uppercase would change the words every reader and suite reads.
-  - **One deep key a screen.** The one action is the sport's deep lead
-    (`Button`, Log a lesson, the peek's Log). Every function key beside it
-    — the plus sheet's eight, the round keys of the peek, the player file,
-    the group page and the log — is Duolingo's paper key on its own ledge:
-    the white face, the warm ring (`KEY_RING` `#E2DACB`), a three-point
-    ledge (`TINT_LIP` `#DED5C4`), the word in the ink and the glyph in the
-    lead (`fillOf` → `{ face, fg, lip, ring, glyph }`; `roundOf` the same
-    as a disc with its word under it in the ink); what calls off is the
-    brick's on the same paper (`RED_KEY`). For an afternoon each function
-    was its own deep colour, and a screen had five deep keys — Register
-    and Message in Log's green beside Log, Tip a mustard face, golf's plus
-    four greens; the audit's 1–5 and the study's three hues settle it.
-    **Chosen is not the action**: `SEL` is the paper face in a ring and a
+  - **One deep key a screen; every other key filled.** The one action is
+    the sport's deep lead (`Button`, Log a lesson, the peek's Log). Every
+    function key beside it — the plus sheet's eight, the log's tiles — is
+    filled with its function's CLOTH tone, the word and the glyph in the
+    hue's own ink, on a ledge of the same hue (`fillOf` → `{ face: clothOf,
+    fg: onCloth, lip: clothLip, ring, glyph }`), the colour study's rule of
+    23 November ("I do want fulfilled buttons throughout … light colors
+    too that also match the same color family"; today, "a bit of colour …
+    not a rainbow"); a round key — the peek's, the player file's, the group
+    page's, the log's Video · Photo · Voice — is the founder's of 24
+    November, the hue's pale in a fine ring of its cloth with the glyph and
+    the word in the hue's ink (`roundOf`). `CLOTH_QUIET` caps the blues and
+    the reds and no two keys of a sport share a colour (`SETS`,
+    `SEPARATE`, measured on the cloth tones by `scripts/club-palette.py`;
+    `keys.cjs` (a2) reads the eight). The gold's cloth is a brass with a
+    dark word, never a mustard face; what calls off (Call off, Cancel) is
+    the brick's quiet key on the paper (`RED_KEY`). For an afternoon each
+    function was its own deep colour — five deep keys a screen, Register
+    and Message in Log's green beside Log, Tip a mustard face — and for an
+    hour that evening the white paper key with an ink word, which went back
+    on the founder's own words; the study's "other keys lighter" is the
+    cloth and the pale, never white. **Chosen is not the action**: `SEL` is the paper face in a ring and a
     ledge of the lead with the word in the lead (a chosen row of a list
     the word and its tick in the lead on the card's white; an area's tick
     the lead's disc with a white tick — it drew white on white), where it
@@ -194,9 +203,7 @@ seeded data and no account.
   ("Keys: deep and finished" — the function keys' deep colours, `SEL` as
   the deep lead, the monogram in the colour by name; "Type is editorial" —
   the serif at 40 and 25, the small-capital eyebrow, `TIME_LEAD` in the
-  serif); "No two keys of a sport the same colour" and every function
-  key's own colour in the club colours bullets (`keys.cjs` (a2) reads the
-  eight as the paper key now); the coach's home's Drifting row (under "The
+  serif); the coach's home's Drifting row (under "The
   coach's home is Today, the next day folded, then Actions" and "The one
   behaviour"); a text box on the soft foot; "a free hour and a blocked one
   keep the quiet figure" under "The time leads a row"; and "Gold as foil, in four
