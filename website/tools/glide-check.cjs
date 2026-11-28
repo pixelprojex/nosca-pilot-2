@@ -250,6 +250,7 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
   for (const w of [390, 1440]) {
     const ctx = await b.newContext({ viewport: { width: w, height: w >= 1000 ? 900 : 844 }, isMobile: w < 800, hasTouch: w < 800 });
     const page = await ctx.newPage();
+    await page.clock.setFixedTime(new Date(2026, 10, 28, 14, 7, 30));   /* one minute for the whole walk, or a phone read at 7:59 differs from one read at 7:58 */
     for (const pageName of ['index.html', 'features.html']) {
       await page.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await page.waitForTimeout(700);
       const n = await page.evaluate(() => document.querySelectorAll('.phone').length); const seen = [];
