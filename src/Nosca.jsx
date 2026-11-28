@@ -2642,7 +2642,7 @@ export function AboutRow({ tour = "home-about" }) {
     <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
       <button data-tour={tour} data-about-card="" data-about-row="" aria-label={tr("About Nosca")} onClick={() => { haptic(8); soft(); openAbout(); }}
               className="w-full flex items-center gap-3 text-left" style={{ minHeight: 56 }}>
-        <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{tr("About Nosca")}</span>
+        <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{tr("About Nosca")}</span>
         <ExternalLink size={16} color={t.faint} strokeWidth={2.2} />
       </button>
     </div>
@@ -12445,7 +12445,11 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
       {!ready ? (
         <div className="px-6"><Bone h={220} r={20} /></div>
       ) : lessons.length === 0 ? (
-        <EmptyHero className="px-6" sport={sport} tour="lessons-empty" action={emptyAction}>{tr("No lessons yet")}</EmptyHero>
+        <>
+          <EmptyHero className="px-6" sport={sport} tour="lessons-empty" action={emptyAction}>{tr("No lessons yet")}</EmptyHero>
+          {/* About Nosca is on every home, a new player's too (28 November) */}
+          <div className="px-6" style={{ marginTop: SPACE.section }}><AboutRow tour="lessons-about" /></div>
+        </>
       ) : (
         <>
           {/* the person's own next lesson stands over their lessons, as the
@@ -20578,7 +20582,7 @@ function Settings(props) {
                       className="relative w-full overflow-hidden flex items-center gap-3 text-left"
                       style={{ minHeight: 88, padding: "16px 14px 16px 18px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
                                transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
-                <Pinstripes at="top" />
+                <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="top" />
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={52} src={avatar} /></span>
                 <span className="relative flex-1 min-w-0">
                   {what && <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>}
