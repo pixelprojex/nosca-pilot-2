@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, ChevronDown, ArrowRight, ArrowUpRight } from "lucide-react";
-import { ThemeCtx, NEUTRAL, CLUB, tr, ui, serif, TYPE, MOTION, InstallGuide, INSTALL_CSS, haptic, openAbout, press3d, LIP, FOIL_LIGHT } from "../Nosca";
-import { RING_L, RING_R, BRAND } from "../lib/brandmark.jsx";
+import { ChevronDown, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ThemeCtx, NEUTRAL, CLUB, tr, ui, serif, TYPE, MOTION, InstallGuide, INSTALL_CSS, haptic, openAbout, press3d, LIP, FOIL_LIGHT, FOIL as FOIL_GOLD } from "../Nosca";
+import { RING_L, RING_R, BRAND, Mark } from "../lib/brandmark.jsx";
 import { registerSw } from "../lib/push";
 import { isStandalone, platformOf } from "../lib/install";
 
@@ -92,20 +92,64 @@ const face = { position: "absolute", inset: 0, overflow: "hidden", borderRadius:
    the press's own render of its ground (scripts/business-card.py's GREEN,
    CMYK 0.85/0.35/0.55/0.60), the olive the app's own CLUB.olive. */
 const CARD_GREEN = "#183D3A";
-/* each card lies still, its front up: the stripes, the mark and NOSCA in the
-   foil. It fans into its place on arrival (`--fan`, on the face, so the
-   card's own resting turn is never touched), and a sheen of light crosses
-   the foil once, as it does when a printed card is tilted under a lamp —
-   transform and opacity only, and the sheen's own style is off the card,
-   so what stays is the card */
+/* THE FOIL CATCHES THE LIGHT (28 November, the founder: "when you're
+   scrolling, the shine kind of changes on them, so that the gold is like
+   reflecting the light, because that's how they are in real life"). Over
+   each card's foil lies a bright copy of the foil and nothing else — the
+   pinstripes and their edges in one layer, the mark and the word in
+   another — seen only through a band of light. The band moves and the foil
+   copy holds still: the layer that carries the band slides one way and the
+   copy inside it the other way by as much, two transforms that cancel for
+   the gold and not for the light. The scroll drives them (CSS scroll-driven
+   animation, on the compositor, never a script listening to the scroll —
+   iOS holds a script back through a momentum scroll and the light would
+   jump); the two layers and the two cards run on slightly different
+   ranges, so the stripes, the mark and the word catch the light at
+   slightly different moments, as real foil does. Where a browser has no
+   scroll-driven animation the light crosses once, slowly, on arrival.
+   Under Reduce Motion there is no light at all. */
+const SHINE_FOIL = [[0, "#FFF3CC"], [0.5, "#FFFBEA"], [1, "#F7DE93"]];
+function FoilShine({ id, design, layer }) {
+  const shine = `url(#ins-shine-${id}-${layer})`;
+  return (
+    <div className={`ins-shine ins-shine-${layer} ins-shine-${id}`} aria-hidden="true">
+      <div className="ins-shine-in">
+        <svg viewBox={`0 0 ${CARD_W} ${CARD_H}`} width="100%" height="100%" style={{ display: "block" }} focusable="false">
+          <defs>
+            <linearGradient id={`ins-shine-${id}-${layer}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={CARD_W} y2={CARD_H}>
+              {SHINE_FOIL.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+            </linearGradient>
+          </defs>
+          {layer === "stripes" ? (
+            <g fill="none" stroke={shine}>
+              {design === "band"
+                ? BAND.map((d) => <path key={d} d={d} strokeWidth="0.45" />)
+                : (<>
+                    <path d="M39.85 0L84 30.52" strokeWidth="0.55" />
+                    <path d="M44.15 55L0 24.48" strokeWidth="0.55" />
+                    {STRIPES.map((d) => <path key={d} d={d} strokeWidth="0.45" />)}
+                  </>)}
+            </g>
+          ) : (<>
+            <g fill="none" stroke={shine} transform="translate(31 17.5) scale(0.55)" strokeWidth="2.75" strokeLinecap="round"><path d={RING_L} /><path d={RING_R} /></g>
+            <text x={CARD_W / 2 + TRACK / 2} y="36.72" textAnchor="middle" fill={shine} style={{ fontFamily: ui, fontSize: 3.53, fontWeight: 500, letterSpacing: TRACK }}>NOSCA</text>
+          </>)}
+        </svg>
+      </div>
+    </div>
+  );
+}
+/* each card lies still, its front up, on the paper as on a desk: a real
+   contact shadow — tight and dark where the card meets the paper, broad and
+   soft further out — under the card's own corners. It fans into its place
+   on arrival (`--fan`, on the face, so the card's own resting turn is
+   never touched) */
 function OneCard({ ground, id, design, style, fan, delay }) {
   const foil = `url(#ins-foil-${id})`;
   return (
     <div data-card={id} data-design={design} className="absolute" style={{ aspectRatio: `${CARD_W} / ${CARD_H}`, ...style }}>
-      {/* what the card rests on: a long, low shadow on its ground */}
-      <span aria-hidden="true" className="absolute" style={{ left: "6%", right: "6%", top: "22%", bottom: "2%", borderRadius: 12, boxShadow: "0 22px 34px -10px rgba(0,0,0,0.62), 0 6px 12px -4px rgba(0,0,0,0.4)" }} />
-      <div aria-hidden="true" className="ins-face" style={{ ...face, "--fan": fan, animationDelay: `${delay}ms`, boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.14)" }}>
-        <svg viewBox={`0 0 ${CARD_W} ${CARD_H}`} width="100%" height="100%" style={{ display: "block" }} focusable="false">
+      <div className="ins-face" style={{ ...face, "--fan": fan, animationDelay: `${delay}ms` }}>
+        <svg viewBox={`0 0 ${CARD_W} ${CARD_H}`} width="100%" height="100%" style={{ display: "block" }} focusable="false" aria-hidden="true">
           <defs>
             <linearGradient id={`ins-foil-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={CARD_W} y2={CARD_H}>
               {FOIL.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
@@ -126,14 +170,15 @@ function OneCard({ ground, id, design, style, fan, delay }) {
           <text data-tour="wordmark" x={CARD_W / 2 + TRACK / 2} y="36.72" textAnchor="middle" fill={foil}
                 style={{ fontFamily: ui, fontSize: 3.53, fontWeight: 500, letterSpacing: TRACK }}>NOSCA</text>
         </svg>
-        <span className="ins-sheen" style={{ animationDelay: `${delay + 420}ms` }} />
+        <FoilShine id={id} design={design} layer="stripes" />
+        <FoilShine id={id} design={design} layer="mark" />
       </div>
     </div>
   );
 }
-/* the two, resting on their ground: the deep green in front, the olive
-   behind with its mark in sight. The box is drawn at its full size from
-   the first frame, so nothing under it moves */
+/* the two, laid on the paper: the deep green in front, the olive behind
+   with its mark in sight. The box is drawn at its full size from the first
+   frame, so nothing under it moves */
 function InstallCard() {
   return (
     <div data-tour="install-card" role="img" aria-label={tr("The two Nosca cards: two woven rings and NOSCA in gold, one on deep green with gold pinstripes across its top and foot, one on olive green with gold pinstripes in two corners")}
@@ -141,43 +186,6 @@ function InstallCard() {
       <OneCard id="olive" ground={CLUB.olive} design="wedges" fan="-7deg" delay={120} style={{ left: 0, top: 0, width: "66%", transform: "rotate(-7deg)", zIndex: 1 }} />
       <OneCard id="green" ground={CARD_GREEN} design="band" fan="6deg" delay={200} style={{ right: 0, bottom: 0, width: "66%", transform: "rotate(3deg)", zIndex: 2 }} />
     </div>
-  );
-}
-
-/* THE HERO IS THE CARD (28 November, the evening). The founder, of the
-   photograph that led the page for an afternoon: "I don't really like that
-   photo at the top … maybe we actually don't need a photo up there." So
-   nothing is fetched and nothing is borrowed: the two cards rest on the
-   card's own ground — the deep bottle green, lit softly from the top left
-   as the print preview lights it, with the gold pinstripe wedges in two
-   opposing corners and the clear band between them where the cards lie —
-   and a hairline of foil where the ground meets the paper. */
-const GROUND = "#102B23", GROUND_TOP = "#163A30";
-/* the card's pinstripes as the page's ornament: a wedge of the card's own
-   hairlines at 45°, 8 apart, in its gold, closed by a stronger gold edge,
-   laid in a corner as they lie in the card's */
-const WEDGE_W = 150, WEDGE_H = 104;
-const WEDGE = (() => {
-  /* the stripes are the lines x + y = c, 8 apart across the stripes; the clip keeps them to the corner */
-  const out = [];
-  for (let c = 8; c < WEDGE_W; c += 8 * Math.SQRT2) out.push(`M0 ${c.toFixed(1)}L${c.toFixed(1)} 0`);
-  return out;
-})();
-function InsWedge({ corner = "tl" }) {
-  const id = `ins-wedge-${corner}`;
-  return (
-    <svg className={`ins-wedge ins-wedge-${corner}`} width={WEDGE_W} height={WEDGE_H} viewBox={`0 0 ${WEDGE_W} ${WEDGE_H}`} aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id={`${id}-foil`} x1="0" y1="0" x2="1" y2="1">
-          {FOIL.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
-        </linearGradient>
-        <clipPath id={`${id}-clip`}><path d={`M0 0H${WEDGE_W}L0 ${WEDGE_H}Z`} /></clipPath>
-      </defs>
-      <g clipPath={`url(#${id}-clip)`} stroke={`url(#${id}-foil)`} fill="none" strokeWidth="1">
-        {WEDGE.map((d) => <path key={d} d={d} opacity="0.7" />)}
-      </g>
-      <path d={`M${WEDGE_W} 0L0 ${WEDGE_H}`} stroke={`url(#${id}-foil)`} strokeWidth="1.5" fill="none" />
-    </svg>
   );
 }
 
@@ -189,86 +197,130 @@ function InsWedge({ corner = "tl" }) {
    paper's ivory, its direction in the foil's light gold and a hairline of
    the foil round it; the other two the paper's white key, a warm hairline
    round it, a short warm ledge under it and a long soft shadow. Each says
-   where it goes with its glyph at the right: down to the steps, on into
+   where it goes with its glyph at the right: down into the steps, on into
    the app, out to the website. */
-function Choice({ tour, lead, onClick, glyph: Glyph, children }) {
+function Choice({ tour, lead, onClick, glyph: Glyph, children, expanded, controls, turn }) {
   const lip = lead ? LIP(BRAND) : "#DCD3C2";
   const p = press3d(lip, 4, 3, lead ? "inset 0 1px 0 rgba(255,255,255,.07), 0 16px 28px -18px rgba(16,43,35,.7)" : "0 14px 28px -20px rgba(48,38,18,.34)");
   return (
     <button type="button" data-tour={tour} data-lead={lead ? "" : undefined} onClick={onClick} {...p.handlers} className="ins-choice"
+            aria-expanded={expanded} aria-controls={controls}
             style={{ background: lead ? BRAND : "#FFFFFF", color: lead ? PAPER : NEUTRAL.ink, border: `1px solid ${lead ? "rgba(194,162,76,.42)" : "#E4DCCD"}`, boxShadow: p.rest }}>
       <span className="min-w-0 text-left">{children}</span>
-      <Glyph size={20} strokeWidth={2.1} aria-hidden="true" style={{ flexShrink: 0, color: lead ? FOIL_LIGHT : GOLD_READ }} />
+      <Glyph size={20} strokeWidth={2.1} aria-hidden="true" className="ins-glyph" data-turned={turn ? "" : undefined} style={{ flexShrink: 0, color: lead ? FOIL_LIGHT : GOLD_READ }} />
     </button>
   );
 }
 
-/* THE PAGE'S OWN LOOK AND MOTION. Every animation is transform and
-   opacity, and fills `backwards`, so the element's own style is the
-   finished page — and all there ever is under Reduce Motion. The arrival:
-   the cards rise and fan into place on their ground, a sheen crosses their
-   foil, the wedges come up, then the words, the three choices and the
-   steps rise in their turn — all of it over inside a second and a half.
+/* THE GUIDE, IN PLACE: out of sight until Add to your phone is tapped,
+   then opening under the key — its rows grow from nothing to their
+   height while the words rise in — and the key's chevron turns. Closed,
+   it is not in the page at all (kept only while it closes); the key is the
+   way back to it */
+const FOLD_MS = 420;
+function Fold({ open, id, children }) {
+  const [kept, setKept] = useState(open);
+  useEffect(() => {
+    if (open) { setKept(true); return undefined; }
+    const x = setTimeout(() => setKept(false), FOLD_MS);
+    return () => clearTimeout(x);
+  }, [open]);
+  return (
+    <div id={id} className="ins-fold" data-open={open ? "" : undefined}>
+      <div aria-hidden={open ? undefined : true} className="ins-fold-in">{(open || kept) && children}</div>
+    </div>
+  );
+}
 
-   THE LAYOUT. On a phone: the ground across the top with the two cards
-   resting in its clear band, then the warm paper — the one sentence, the
-   three choices, the card's gold rule, and under it the guide: the title
-   and the steps. The three choices are on the first screen at 320 by 568,
-   and at 390 by 844 step one is too. From 720 wide (an iPad, a computer)
-   it is two halves: the ground the whole left half, the cards resting on
-   it, standing still; on the right the sentence, the choices and the
-   guide, hung from a fixed top, never centred on its own height
-   (centred, opening Change moved the very row just clicked out from under
-   the pointer). */
+/* THE PAGE'S OWN LOOK AND MOTION. Every arrival is transform and opacity
+   and fills `backwards`, so the element's own style is the finished page —
+   and all there ever is under Reduce Motion. The cards rise and fan into
+   place, then the sentence and the three choices rise in their turn, all
+   of it over inside a second and a half; after that only the scroll moves
+   the light on the foil.
+
+   THE LAYOUT (28 November, the founder: "Continue to simplify it … have
+   the same kind of color background as all the rest of it, so that the
+   business cards are just sitting on the background"). On a phone the
+   first screen is the two cards on the paper, the one sentence and the
+   three choices, nothing else; the guide unfolds under its key; and under
+   the first screen the paper goes on a little way to the woven mark in
+   gold, as a card's back ends, so there is a scroll for the light to move
+   with. From 720 wide (an iPad, a computer) it is two halves on the one
+   paper: the cards on the left, standing still, and the sentence, the
+   choices and the guide on the right, hung from a fixed top. */
 const PAPER = "#F8F5EE", WASH_WARM = "#EFEAE0", HAIR_WARM = "#E5DED0";
 /* the gold that is read — a numeral, Change — on the warm paper: 5.3:1 */
 const GOLD_READ = "#7A5D1C";
-const FOIL_LINE = "linear-gradient(90deg,rgba(194,162,76,0),#C2A24C 18%,#E6D08A 50%,#C2A24C 82%,rgba(194,162,76,0))";
 const PAGE_CSS = `
-@keyframes insRule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes insFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes insCardIn{from{opacity:0;transform:translateY(26px) scale(.965)}to{opacity:1;transform:none}}
 @keyframes insFan{from{transform:rotate(var(--fan,0deg))}to{transform:none}}
 @keyframes insPulse{0%{transform:scale(1)}38%{transform:scale(1.2)}100%{transform:scale(1)}}
-@keyframes insSheen{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(160%) skewX(-18deg)}}
+@keyframes insShineA{from{transform:translateX(-36%)}to{transform:translateX(74%)}}
+@keyframes insShineAIn{from{transform:translateX(36%)}to{transform:translateX(-74%)}}
+@keyframes insShineB{from{transform:translateX(-50%)}to{transform:translateX(62%)}}
+@keyframes insShineBIn{from{transform:translateX(50%)}to{transform:translateX(-62%)}}
 .calm *, .calm *::before, .calm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-.ins-page{background:${PAPER};--cw:min(286px, 74vw)}
-.ins-grid{display:flex;flex-direction:column;min-height:100dvh}
-.ins-x{position:absolute;z-index:3;right:8px;top:calc(env(safe-area-inset-top, 0px) + 6px);width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#F8F5EE}
-/* the hero: the cards resting on their ground, in the clear band between the two wedges */
-.ins-stage{position:relative;overflow:hidden;padding:calc(env(safe-area-inset-top, 0px) + 54px) 24px 34px}
-.ins-ground{position:absolute;inset:0;z-index:0;background:radial-gradient(130% 95% at 18% 0%,${GROUND_TOP} 0%,${GROUND} 62%)}
-.ins-ground::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:${FOIL_LINE}}
-.ins-wedge{position:absolute;z-index:0;width:${WEDGE_W}px;height:${WEDGE_H}px;opacity:.5;animation:insFadeIn 900ms ease-out 200ms backwards}
-.ins-wedge-tl{left:0;top:0}
-.ins-wedge-br{right:0;bottom:0;transform:rotate(180deg)}
+.ins-page{background:${PAPER};--cw:min(300px, 78vw)}
+.ins-grid{display:flex;flex-direction:column}
+.ins-first{min-height:100svh;display:flex;flex-direction:column}
+/* the hero: the two cards on the paper, in the middle of their own room */
+.ins-stage{position:relative;min-height:calc(env(safe-area-inset-top, 0px) + clamp(220px, 44svh, 400px));padding:calc(env(safe-area-inset-top, 0px) + 20px) 24px 8px;display:flex;align-items:center;justify-content:center}
 .ins-card{position:relative;z-index:1;width:var(--cw);animation:insCardIn 900ms cubic-bezier(.22,1,.36,1) 120ms backwards}
-.ins-face{animation:insFan 1000ms cubic-bezier(.22,1,.36,1) backwards}
-.ins-sheen{position:absolute;top:-10%;bottom:-10%;left:0;width:46%;pointer-events:none;transform:translateX(160%) skewX(-18deg);
-  background:linear-gradient(90deg,rgba(255,236,190,0),rgba(255,236,190,.28) 50%,rgba(255,236,190,0));animation:insSheen 900ms cubic-bezier(.45,0,.2,1) backwards}
+.ins-face{animation:insFan 1000ms cubic-bezier(.22,1,.36,1) backwards;
+  box-shadow:0 0 0 .5px rgba(30,24,10,.10),0 1px 1.5px rgba(30,24,10,.26),0 3px 6px -1px rgba(30,24,10,.16),0 22px 34px -14px rgba(40,30,10,.34)}
+/* the light on the foil: the band rides on .ins-shine, the bright foil inside it rides back the other way */
+.ins-shine{position:absolute;inset:0;pointer-events:none;transform:translateX(150%);
+  -webkit-mask-image:linear-gradient(102deg,transparent 32%,#000 47%,#000 53%,transparent 68%);mask-image:linear-gradient(102deg,transparent 32%,#000 47%,#000 53%,transparent 68%)}
+.ins-shine-in{position:absolute;inset:0;transform:translateX(-150%)}
+.ins-shine-mark{opacity:.95}
+.ins-shine-stripes{opacity:.8}
+/* the light crosses the cards over the first part of the scroll, while they are still in sight; the mark's layer and the
+   olive card run on a range a little behind the stripes', so each catches the light in its own moment */
+@supports (animation-timeline: scroll()){
+  .ins-shine{animation:insShineA linear both;animation-timeline:scroll(root block);animation-range:0px 260px}
+  .ins-shine .ins-shine-in{animation:insShineAIn linear both;animation-timeline:scroll(root block);animation-range:0px 260px}
+  .ins-shine-mark,.ins-shine-mark .ins-shine-in{animation-range:24px 300px}
+  .ins-shine-mark,.ins-shine-olive.ins-shine-stripes{animation-name:insShineB}
+  .ins-shine-mark .ins-shine-in,.ins-shine-olive.ins-shine-stripes .ins-shine-in{animation-name:insShineBIn}
+  .ins-shine-olive.ins-shine-mark{animation-name:insShineA}
+  .ins-shine-olive.ins-shine-mark .ins-shine-in{animation-name:insShineAIn}
+}
+@supports not (animation-timeline: scroll()){
+  /* no scroll-driven animation here: the light crosses once, slowly, on arrival, and leaves the card */
+  .ins-shine{animation:insShineA 2600ms cubic-bezier(.45,0,.25,1) 700ms backwards}
+  .ins-shine .ins-shine-in{animation:insShineAIn 2600ms cubic-bezier(.45,0,.25,1) 700ms backwards}
+  .ins-shine-mark{animation-delay:900ms}
+  .ins-shine-mark .ins-shine-in{animation-delay:900ms}
+}
+@media (prefers-reduced-motion: reduce){ .ins-shine{display:none} }
+.calm .ins-shine{display:none}
 .ins-lead{position:relative;z-index:1;padding:0 24px}
-.ins-what{margin-top:20px}
-.ins-choices{display:flex;flex-direction:column;gap:8px;margin-top:18px}
-.ins-choice{width:100%;min-height:56px;margin-bottom:4px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px 0 20px;
+.ins-what{margin-top:12px}
+.ins-choices{display:flex;flex-direction:column;gap:8px;margin-top:20px}
+.ins-choice{width:100%;min-height:56px;margin-bottom:4px;border-radius:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 18px 0 20px;scroll-margin-top:12px;
   font-family:${ui};font-size:17px;font-weight:600;letter-spacing:-.012em;line-height:1.2;transition:transform .15s cubic-bezier(.2,.7,.3,1),box-shadow .15s cubic-bezier(.2,.7,.3,1)}
-.ins-rule{margin:16px auto 14px;width:48px}
-.ins-main{padding:0 24px;scroll-margin-top:12px;outline:none;min-height:calc(100svh - 56px)}
-.ins-flash [data-ins-num]{animation:insPulse 640ms cubic-bezier(.22,1,.36,1)}
-.ins-foot{margin-top:auto;padding:16px 24px 0}
+.ins-glyph{transition:transform ${FOLD_MS}ms cubic-bezier(.22,1,.36,1)}
+.ins-glyph[data-turned]{transform:rotate(180deg)}
+.ins-fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows ${FOLD_MS}ms cubic-bezier(.22,1,.36,1)}
+.ins-fold[data-open]{grid-template-rows:1fr}
+.ins-fold-in{min-height:0;overflow:hidden}
+.ins-fold[data-open] .ins-fold-in{overflow:visible}
+.ins-main{padding:14px 2px 22px;outline:none}
+.ins-flash [data-ins-num]{animation:insPulse 640ms cubic-bezier(.22,1,.36,1) backwards}
+.ins-sign{display:flex;align-items:center;justify-content:center;min-height:36svh;padding:24px 0 calc(env(safe-area-inset-bottom, 0px) + 24px)}
 .ins-page [data-ins-num]{font-family:var(--ins-serif) !important;font-size:17px !important;font-weight:700 !important;color:${GOLD_READ} !important}
 .ins-page [data-tour="install-device"] > span:last-child{color:${GOLD_READ} !important}
-/* from 720 wide: the hero is the whole left half, standing still, and the page the right half */
+/* from 720 wide: the cards on the left half, standing still, and the page on the right half — the one paper */
 @media (min-width:720px) and (min-height:520px){
-  .ins-page{--cw:min(420px, 34vw)}
+  .ins-page{--cw:min(440px, 36vw)}
   .ins-grid{width:50vw;margin-left:50vw;align-items:center;padding:0 clamp(32px,5vw,80px)}
   .ins-grid > *{width:100%;max-width:440px}
-  .ins-x{right:20px;top:16px;color:#1C1C1E}
-  .ins-stage{position:fixed;left:0;top:0;bottom:0;width:50vw;max-width:none;padding:48px;display:flex;align-items:center;justify-content:center;z-index:1}
-  .ins-ground::after{left:auto;right:0;top:0;bottom:0;width:1px;height:auto;background:${FOIL_LINE.replace("90deg", "180deg")}}
-  .ins-wedge{width:${Math.round(WEDGE_W * 1.7)}px;height:${Math.round(WEDGE_H * 1.7)}px}
-  .ins-lead{padding:clamp(48px,11vh,120px) 0 0}
-  .ins-main{padding:0;scroll-margin-top:24px;min-height:0}
-  .ins-foot{margin-top:0;padding:24px 0 32px}
+  .ins-first{min-height:100dvh}
+  .ins-stage{position:fixed;left:0;top:0;bottom:0;width:50vw;min-height:0;padding:48px;z-index:1}
+  .ins-lead{padding:clamp(56px,28vh,260px) 0 0}
+  .ins-what{margin-top:0}
 }
 `;
 /* the app's own Reduce motion switch (Settings), kept on the phone; the
@@ -282,33 +334,42 @@ const rise = (delay) => ({ animation: `insRise 560ms ${MOTION.curve} ${delay}ms 
 
 export default function InstallPage({ onLeave }) {
   useEffect(() => { registerSw(); }, []);
-  /* the status bar takes the hero's own colour on a phone while the page is open, and the paper back after */
+  /* the status bar takes the paper on a phone while the page is open, and the white back after */
   useEffect(() => {
     const meta = typeof document !== "undefined" && document.querySelector('meta[name="theme-color"]');
     if (!meta || typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 719px)").matches) return undefined;
     const was = meta.getAttribute("content");
-    meta.setAttribute("content", GROUND_TOP);
+    meta.setAttribute("content", PAPER);
     return () => { if (was) meta.setAttribute("content", was); };
   }, []);
   /* into the app in this page (the gate's hand-over); on its own, a plain load of the app */
   const open = () => { haptic(10); if (onLeave) onLeave(); else window.location.assign("/"); };
   const about = () => { haptic(10); openAbout(); };
-  /* down to the steps: the guide comes up to the top of the screen and its numerals answer once, so the tap is seen to
-     land even where the steps were already in sight; the guide takes the focus for a screen reader */
-  const guide = useRef(null);
+  /* Add to your phone: the guide opens under the key and the key comes up to the top of the screen, so the steps are
+     in sight under it; tapped again it closes, and the key is the way back */
+  const key = useRef(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [flash, setFlash] = useState(0);
   useEffect(() => { if (!flash) return undefined; const x = setTimeout(() => setFlash(0), 900); return () => clearTimeout(x); }, [flash]);
   const toGuide = () => {
     haptic(10);
-    const el = guide.current;
-    if (!el) return;
-    let calm = appCalm();
-    try { calm = calm || window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* fine */ }
-    el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    try { el.focus({ preventScroll: true }); } catch (e) { /* fine */ }
+    const opening = !guideOpen;
+    setGuideOpen(opening);
+    if (!opening) return;
     setFlash(Date.now());
+    let calm = appCalm(), narrow = true;
+    try { calm = calm || window.matchMedia("(prefers-reduced-motion: reduce)").matches; narrow = window.matchMedia("(max-width: 719px)").matches; } catch (e) { /* fine */ }
+    /* once the fold has room under it: on a phone the key comes up to the top, the steps under it; on a wide screen the
+       page moves only as far as the steps need, and not at all where they are already in sight */
+    clearTimeout(scrollTimer.current);
+    scrollTimer.current = setTimeout(() => {
+      const el = narrow ? key.current && key.current.querySelector('[data-tour="install-add"]') : document.getElementById("ins-guide");
+      if (el) el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: narrow ? "start" : "nearest" });
+    }, calm ? 0 : Math.round(FOLD_MS * 0.45));
   };
-  /* once the app is on a Home Screen there is nothing left to add: the title goes */
+  const scrollTimer = useRef(null);
+  useEffect(() => () => clearTimeout(scrollTimer.current), []);
+  /* once the app is on a Home Screen there is nothing left to add */
   const [done, setDone] = useState(isStandalone);
   const standalone = isStandalone();
   const computer = platformOf() === "computer";
@@ -316,41 +377,37 @@ export default function InstallPage({ onLeave }) {
     <ThemeCtx.Provider value={PAGE}>
       <div className={`ins ins-page relative${appCalm() ? " calm" : ""}`} data-tour="install-page" style={{ minHeight: "100dvh", overflowX: "clip", "--ins-serif": serif }}>
         <style>{INSTALL_CSS}{PAGE_CSS}</style>
-        {/* the way out to the app — sign-up, or the app for a member */}
-        <button onClick={open} aria-label={tr("Close")} data-tour="install-close" className="ins-x active:opacity-60">
-          <X size={22} color="currentColor" strokeWidth={2.2} />
-        </button>
         <div className="ins-grid">
-          <div className="ins-left">
-            <div className="ins-stage" data-tour="install-ground">
-              <span className="ins-ground" aria-hidden="true" />
-              <InsWedge corner="tl" />
-              <InsWedge corner="br" />
+          <div className="ins-first">
+            <div className="ins-stage" data-tour="install-hero">
               <InstallCard />
             </div>
-            <div className="ins-lead">
+            <div className="ins-lead" ref={key}>
               {/* what Nosca is, for somebody who has only the card */}
               <p data-tour="install-what" className="ins-what text-center mx-auto" style={{ ...TYPE.body, color: PAGE.sub, textWrap: "balance", ...rise(260) }}>
                 {tr("One coaching app for lessons, video and drills.")}
               </p>
               <nav data-tour="install-three" aria-label={tr("Choose")} className="ins-choices" style={rise(320)}>
-                {!done && <Choice tour="install-add" lead onClick={toGuide} glyph={ChevronDown}>{computer ? tr("Add to your computer") : tr("Add to your phone")}</Choice>}
+                {!done && (
+                  <Choice tour="install-add" lead onClick={toGuide} glyph={ChevronDown} expanded={guideOpen} controls="ins-guide" turn={guideOpen}>
+                    {computer ? tr("Add to your computer") : tr("Add to your phone")}
+                  </Choice>
+                )}
+                <Fold open={guideOpen || done} id="ins-guide">
+                  <section tabIndex={-1} aria-label={tr("Add to Home Screen")} data-tour="install-guide" className={`ins-main${flash ? " ins-flash" : ""}`}>
+                    {!done && <h1 style={{ ...TYPE.screen, color: PAGE.ink, ...rise(40) }}>{tr("Add to Home Screen")}</h1>}
+                    <div style={rise(80)}>
+                      <InstallGuide dress="card" onDone={() => setDone(true)} />
+                    </div>
+                  </section>
+                </Fold>
                 <Choice tour="install-open" lead={done} onClick={open} glyph={ArrowRight}>{standalone ? tr("Open Nosca") : tr("Continue in the browser")}</Choice>
                 <Choice tour="install-about" onClick={about} glyph={ArrowUpRight}>{tr("About Nosca")}</Choice>
               </nav>
-              {/* the card's own rule, in its gold: the choices above it, the steps under it */}
-              <span aria-hidden="true" className="ins-rule block" style={{ height: 2, borderRadius: 2,
-                                                                           background: `linear-gradient(90deg, ${FOIL[0][1]}, ${FOIL[2][1]} 52%, ${CLUB.gold})`,
-                                                                           animation: `insRule 700ms ${MOTION.curve} 420ms backwards` }} />
             </div>
           </div>
-          <section ref={guide} tabIndex={-1} aria-label={tr("Add to Home Screen")} data-tour="install-guide" className={`ins-main${flash ? " ins-flash" : ""}`}>
-            {!done && <h1 style={{ ...TYPE.screen, color: PAGE.ink, ...rise(460) }}>{tr("Add to Home Screen")}</h1>}
-            <div style={rise(500)}>
-              <InstallGuide dress="card" wait={520} onDone={() => setDone(true)} />
-            </div>
-          </section>
-          <div className="ins-foot shrink-0" aria-hidden="true" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom, 16px))" }} />
+          {/* the paper goes on to the woven mark in gold, as the card's back ends: a scroll for the light to move with */}
+          <div className="ins-sign" aria-hidden="true"><Mark size={44} color={FOIL_GOLD} /></div>
         </div>
       </div>
     </ThemeCtx.Provider>
