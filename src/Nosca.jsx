@@ -10588,8 +10588,28 @@ function PersonRow({ face, faceName, name, src, group, sub, subTone = "faint", s
      the line reads "Tue 24 Nov" over "9:00 am", never "· 9:00 am" (a
      dot leading the second line read as a slip beside Accept · Decline) */
   const hang = !!parts && parts.every((part) => part.length <= FACT);
+  /* A FACT IS WHOLE WHILE IT FITS, AND NEVER RUNS OUT OF ITS ROW (28 November,
+     the final hour). A fact was nowrap, so one wider than the line — a
+     28-letter note beside a face at 320, "Bunker play before the medal" —
+     ran past the card and was cut. Each fact is a box of its own now, as a
+     lesson row's are (Facts): it moves whole to the next line when it cannot
+     sit beside the one before, and wraps inside itself, like words, only
+     where it cannot fit even a line of its own; its dot rides at its head, in
+     the strip the clip takes */
+  const factBox = { display: "inline-block", textIndent: 0, maxWidth: "100%", overflowWrap: "break-word" };
   const subNode = parts
-    ? parts.map((part, i) => <React.Fragment key={i}>{i ? " " : ""}<span className={part.length <= FACT ? "whitespace-nowrap" : undefined}>{i ? (hang ? <span style={{ display: "inline-block", width: SEP_HANG, whiteSpace: "pre", textIndent: 0 }}>{"· "}</span> : "· ") : ""}{part}</span></React.Fragment>)
+    ? parts.map((part, i) => {
+        const fact = part.length <= FACT;
+        return (
+          <React.Fragment key={i}>{i ? " " : ""}
+            {hang
+              ? <span style={{ ...factBox, maxWidth: i ? "100%" : `calc(100% - ${SEP_HANG})`, paddingLeft: i ? SEP_HANG : 0 }}>
+                  {i ? <span style={{ display: "inline-block", width: SEP_HANG, marginLeft: `-${SEP_HANG}`, whiteSpace: "pre" }}>{"· "}</span> : null}{part}
+                </span>
+              : <span style={fact ? factBox : undefined}>{i ? "· " : ""}{part}</span>}
+          </React.Fragment>
+        );
+      })
     : sub;
   const hangStyle = hang ? { marginLeft: `-${SEP_HANG}`, textIndent: SEP_HANG, clipPath: `inset(0 0 0 ${SEP_HANG})` } : null;
   /* a row that cannot be picked (the recurring sheet's "Already has one")
