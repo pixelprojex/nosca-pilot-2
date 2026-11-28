@@ -2750,11 +2750,9 @@ function HomeSkeleton() {
 
 /* ==================================================================
    SPLASH
-   The first thing anyone sees, so it carries the whole tone: deep
-   near-black, the mark drawing itself rather than appearing, and the
-   wordmark settling from wide to set. The accent is picked from one of
-   the six sports each time it opens — so it's alive across sessions
-   without ever being loud.
+   The first thing anyone sees, so it carries the whole tone: the
+   business card's deep ground, the mark drawing itself in gold rather
+   than appearing, and the wordmark settling from wide to set.
 ================================================================== */
 function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   /* the mark landing, the wordmark, then the lift away — each gets its
@@ -2774,15 +2772,9 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      same bottle green, so the six were indistinguishable at the one
      moment the app has your whole attention. CLAUDE.md's rule is that
      the brand colour is "the splash BEFORE a sport", and that the sport
-     tints the app inside a sport; this is inside one. Each sport's ink
-     is its own near-black and each accent its own, so the six openings
-     are six different rooms.
-
-     The mark and the wordmark stay paper on all six — the accent
-     carries the light (the pool, the ripples, the orbit, the linking
-     arc, the rule) and never a word, because the sport accents sit
-     between 4:1 and 5:1 on their own ink and small tracked type has no
-     business being the thing that tests it. */
+     tints the app inside a sport; this is inside one: each sport's
+     ground is its own deep lead, so the six openings are six rooms of
+     one house (below). */
   /* THE CARD, AND ITS GOLD (28 November, the moments). The founder, of
      this opening: "at the moment it's a very kind of grey, dull looking
      splash page", and of the whole app: "the epitome of luxury … have
@@ -14338,7 +14330,7 @@ const accentCard = (t, last = false) => {
 };
 /* THE CARD'S CORNER: the business card's pinstripe wedge, in the top-right
    corner of the day's one coloured card — the stripes at the card's 45°,
-   8 apart, a hairline of the foil at a third of its strength, inside the
+   8 apart, hairlines of the foil (the metal, since 28 November), inside the
    triangle the card's own wedge draws (its edge from the top-left of the
    corner to the foot of the right side, at the card's own slope),
    clipped by the card's corner. 66 by 46, so the wedge keeps to the
