@@ -4645,7 +4645,8 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
       <div className="flex items-center" style={{ marginTop: SPACE.block, marginBottom: SPACE.tight }}>
         <span className="flex-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Times")}</span>
         {(free.length > 0 || editing) && (
-          <button data-tour="editday-edit" onClick={() => { haptic(6); setEditing(!editing); setAdding(false); }} aria-pressed={editing} className="px-2 active:opacity-60"
+          <button data-tour="editday-edit" onClick={() => { haptic(6); setEditing(!editing); setAdding(false); }} aria-pressed={editing} className="px-2 -mr-2 active:opacity-60"
+                  /* the word ends where the tiles under it end; its 8px of reach stand past that edge */
                   style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>{editing ? tr("Done") : tr("Edit")}</button>
         )}
       </div>
