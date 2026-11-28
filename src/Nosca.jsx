@@ -7219,8 +7219,15 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
               name: a player has one, a coach knows their own — with the
               discs at the right of that line */}
           <div className="flex items-center gap-3" style={{ marginTop: 6 }}>
-            <button onClick={open} className="flex-1 min-w-0 text-left truncate active:opacity-80" style={{ ...TYPE.caption, color: "rgba(255,255,255,0.72)" }}>
-              {showWho && lesson.who ? `${lesson.who.split(" ")[0]} · ` : ""}{lesson.iso ? fmtDayYear(lesson.iso) : `${lesson.d} ${lesson.m}`}{importedByLine(lesson) ? ` · ${importedByLine(lesson)}` : ""}{lesson.type === "Group" ? ` · ${tr("Group")}` : ""}{stageOf(cfg, lesson) ? ` · ${stageOf(cfg, lesson)}` : ""}
+            {/* each fact kept whole (28 November, the final hour): at 320 the
+                three discs leave the line a hundred pixels and it read "Fri 27
+                Nov · HI…"; now a fact that does not fit takes the line under,
+                its dot riding at its head, never an ellipsis */}
+            <button onClick={open} className="flex-1 min-w-0 text-left active:opacity-80" style={{ ...TYPE.caption, color: "rgba(255,255,255,0.72)" }}>
+              {[showWho && lesson.who ? lesson.who.split(" ")[0] : null, lesson.iso ? fmtDayYear(lesson.iso) : `${lesson.d} ${lesson.m}`, importedByLine(lesson) || null,
+                lesson.type === "Group" ? tr("Group") : null, stageOf(cfg, lesson) || null].filter(Boolean).map((f, i) => (
+                <React.Fragment key={i}>{i > 0 && " "}<span style={{ whiteSpace: "nowrap" }}>{i > 0 && "· "}{f}</span></React.Fragment>
+              ))}
             </button>
             {onDownload && <DownloadDisc lesson={lesson} onTap={onDownload} size={40} dark />}
             {current && current.type === "video" && (
@@ -8242,10 +8249,15 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
                 const kids = b.group ? (b.forIds || []).map((id) => first(nameOf(id))).filter(Boolean).join(", ") : "";
                 const label = b.group ? [kids, b.groupName || b.who].filter(Boolean).join(" · ") : (first(nameOf(b.playerId)) || b.who);
                 return (
-                <div key={b.id} className="flex items-center gap-3 py-3" style={{ borderBottom: RULE.hair(t.ink) }}>
-                  <span className="shrink-0" style={{ width: 84, ...TYPE.caption, color: t.faint }}>{fmtDay(b.date)}</span>
-                  <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{label}</span>
-                  <span className="shrink-0" style={{ ...TYPE.small, color: b.status === "requested" ? CAUTION : t.sub }}>{b.time}</span>
+                /* the child's own row's form (28 November, the final hour): who at
+                   a name's 16/600, the day and the time on the grey line under it —
+                   it was the day in a faint 12px column, the name at 400 and the
+                   time at the right, three sizes on one line */
+                <div key={b.id} className="flex flex-col justify-center" style={{ minHeight: 60, paddingTop: 10, paddingBottom: 10 }}>
+                  <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, overflowWrap: "break-word" }}>{label}</span>
+                  <span className="block" style={{ ...TYPE.small, color: b.status === "requested" ? CAUTION : t.sub, marginTop: 2 }}>
+                    {fmtDay(b.date)} · {b.time}{b.status === "requested" ? ` · ${tr("Requested")}` : ""}
+                  </span>
                 </div>
                 );
               })}
