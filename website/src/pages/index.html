@@ -2,11 +2,11 @@
 title: Nosca · Coaching, linked.
 description: One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; opening to every coach in February 2027.
 world: green
-header: paper
+header: green
 preloadImage: assets/photo/loop-lake-mist-2-poster.webp
 -->
 
-<!-- ONE PAGE THAT BUILDS: the invitation (when it opens), what Nosca is, what a coach brings with them, what the coach
+<!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), what the coach
      does, what the player keeps, the six sports from the air, the name and the why, what it costs, and how to start.
      Light and dark grounds take turns; the card's language (the olive and the deep green, the gold pinstripes, the
      band, the gold rule, the woven mark) carries the moments. Nothing is pinned, no script runs on the scroll and
@@ -14,18 +14,8 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
      three statements that matter light word by word as they pass (data-light), and the loops are already playing
      when they are seen. -->
 
-<!-- 0. THE INVITATION. When Nosca opens, set as an engraved card: the month and never a day. -->
-<section class="g-paper lx" id="launch" data-header="paper" aria-label="When Nosca opens">
-  <div class="lx__in wrap">
-    <div class="lx__card">
-      <p class="lx__k">Opening to every coach</p>
-      <p class="lx__d">February 2027</p>
-    </div>
-  </div>
-</section>
-
-<!-- 1. WHAT IT IS. A still lake at sunrise, already moving; the name in the app's own title face; the app itself,
-     rising and turning square to the reader. The whole entrance is CSS that starts with the first paint. -->
+<!-- 1. WHAT IT IS. The lake at sunrise, already moving, and over it only the name, the one line and, in the corner,
+     the month Nosca opens to every coach (never a day). The whole entrance is CSS that starts with the first paint. -->
 <section class="g-green op" id="top" data-header="green" aria-labelledby="op-title">
   <!-- @include loop name="loop-lake-mist-2" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
   <div class="op__in wrap">
@@ -33,11 +23,8 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
       <p class="op__sig" aria-hidden="true"><span class="seal"><!-- @include mark --></span><span class="wordmark">Nosca</span></p>
       <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>Coaching,</span></span> <span class="ln" style="--li:1"><span>linked.</span></span></h1>
       <p class="op__p">One app for coach, player and parent.</p>
-      <a class="key key--paper op__key" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
     </div>
-    <div class="op__dev">
-      <!-- @include phone screens="coach-today-golf" alts="A golf coach's day in Nosca: the lessons in order, the one on now with Register on it" class="op__phone" attrs="data-arrive='none'" eager="1" -->
-    </div>
+    <p class="op__when"><span class="op__wk">Opening to every coach</span><span class="op__wd">February 2027</span></p>
   </div>
 </section>
 
@@ -70,7 +57,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
     </div>
     <figure class="fd__dev">
       <!-- @include phone film="feed-demo" screens="player-progress" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" alts="A player's progress in Nosca" class="fd__phone" attrs="style='--turn:12deg'" -->
-      <figcaption class="fd__cap"><span class="fd__live" aria-hidden="true"></span>The feed, as a player uses it.</figcaption>
+      <figcaption class="fd__cap">The feed, as a player uses it.</figcaption>
     </figure>
   </div>
 </section>
@@ -113,7 +100,6 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
   <div class="why__in wrap">
     <p class="why__q" data-light>A coach picks up the phone mid-lesson, does one thing in seconds and puts it&nbsp;down.</p>
     <p class="why__qs" data-rise>Every coach screen is judged against it.</p>
-    <span class="rule-gold rule-gold--hair why__rule" data-rule aria-hidden="true"></span>
     <p class="why__pcs" data-rise>Professional. Curated. Specialist.</p>
   </div>
 </section>
@@ -176,7 +162,7 @@ preloadImage: assets/photo/loop-lake-mist-2-poster.webp
       <p class="pi__p">In English, on iPhone, Android and computer.</p>
       <div class="keys pi__keys" data-rise>
         <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
-        <a class="key key--lg key--ghost" href="{{installUrl}}" rel="noopener">Add to Home Screen</a>
+        <a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a>
       </div>
       <!-- @if contactEmail --><p class="pi__contact">To reach us: <a href="mailto:{{contactEmail}}">{{contactEmail}}</a></p><!-- @endif -->
     </div>

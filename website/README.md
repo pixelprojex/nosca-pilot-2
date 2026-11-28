@@ -1,14 +1,13 @@
 # Nosca's website
 
 Two pages. **The home page** (`index.html`) is for shareholders, partners and any coach meeting Nosca for the first
-time, each part answering one question: **when** (an invitation card at the very top: opening to every coach in
-February 2027), **what it is** (a still lake at sunrise under the deep green, "Coaching, linked.", Open Nosca, and the
-coach's day in the app rising into place), **what the coach does** (on the deep green under the card's band), **what
+time, each part answering one question: **what it is, and when** (the lake at sunrise, already moving, and over it
+only the name, "Coaching, linked.", one line, and in its corner the month Nosca opens to every coach), **what the coach does** (on the deep green under the card's band), **what
 the player keeps** (the app's feed in use, played in a phone at a person's pace), **for which sports** (the six named
 once over a course from the air, then four of them from above with no words on them: a green, a clay court, a crew, a
 rider on a beach), **who made it and why** (the name on the card's white back, what we stand for on the olive under its
 wedges, and the player's record, the player's own), **what it costs** (three plans for coaches, free for players and
-parents) and **how to start** (the pilot, the two printed cards). **Features** (`features.html`) is its companion: every function
+parents) and **how to start** (the pilot, one Open Nosca with Add to Home Screen as a quiet link beside it, and the two printed cards). **Features** (`features.html`) is its companion: every function
 for the coach, the player and the parent, each in a line saying what it does, beside the app's own screen. Its grounds
 are ivory paper, the warmer ivory, the deep green under the first card's band and the olive under the second card's
 wedges; its headlines are the app's own title face; gold is a fine line, the seal and a few small capitals. The
