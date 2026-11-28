@@ -214,3 +214,6 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .pi__fbf .key:disabled{--key-bg:#EDE7DA;--key-fg:#8A8478;--key-lip:#EDE7DA;--key-ring:0 0 0 1px #E3DCCD;--lip:0px;cursor:default;pointer-events:none;transform:none}
 .pi__fbmsg{margin:0;font:500 15.5px/1.4 var(--display);color:var(--danger)}
 .pi__fbmsg:empty{display:none}
+
+/* the short paragraphs end on a full line, never one word */
+.piece__p,.cl__p{text-wrap:balance}
