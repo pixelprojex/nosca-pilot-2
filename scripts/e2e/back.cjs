@@ -90,7 +90,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       check("(e) opening the archive again starts at the top", fresh === 0, String(fresh));
 
       /* a filter and the feed, kept across a lesson */
-      await page.getByText("Filter", { exact: true }).first().click(); await page.waitForTimeout(500);
+      await page.locator('[data-tour="archive-filter-key"]').first().click(); await page.waitForTimeout(500);
       await page.locator("button", { hasText: /^Kind/ }).first().click(); await page.waitForTimeout(400);
       await page.locator("button", { hasText: /^Private$/ }).first().click(); await page.waitForTimeout(500);
       const filtered = /Private/.test(await text());
