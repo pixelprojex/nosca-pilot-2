@@ -12567,7 +12567,11 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
           are there, so no label is cut. */}
       {item.id && (onAnnotate || onCompare || onStudy) && (() => {
         const three = !!(onAnnotate && onCompare && onStudy);
-        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px" };
+        /* THREE WORDS OF THREE LENGTHS (28 November): in equal thirds "Mark it up" had 71 of the 82 it
+           needs at 320 and read "Mark it…". Each key is as wide as its word asks and they share what is
+           left, so all three are whole at 320; two keys stay equal halves */
+        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px",
+                      ...(three ? { flex: "1 1 auto" } : null) };
         return (
         <div className="flex gap-2 mt-3" data-tour="lesson-ways">
           {onAnnotate && (
@@ -16053,7 +16057,8 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
               <div className="mt-3" style={{ borderTop: hair }}>
                 {items.map((it) => (
                   <SwipeRow key={it.id} deleteLabel={tr("Remove")} onDelete={() => removeItem(it)}>
-                    <div className="flex items-center gap-3 px-1" style={{ minHeight: 54, borderBottom: hair, background: t.page }}>
+                    {/* on the page's one left edge (it stood 4 in), and 60 tall so the key's ledge clears the rule under it */}
+                    <div className="flex items-center gap-3" style={{ minHeight: 60, borderBottom: hair, background: t.page }}>
                       {(() => { const K = it.kind === "video" ? Play : it.kind === "voice" ? Mic : it.kind === "note" ? Edit3 : ImageIcon;
                         return <K size={15} color={t.sub} strokeWidth={1.8} />; })()}
                       <span className="flex-1 min-w-0">
@@ -22377,7 +22382,7 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
           </span>
           {failed.length > 0 && !moving.length && (
             <button onClick={async () => { haptic(8); setBusy(true); await onRetry(); setBusy(false); }} disabled={busy}
-                    data-tour="upload-retry" className="relative shrink-0 active:opacity-60 disabled:opacity-40"
+                    data-tour="upload-retry" className="relative shrink-0 n-key disabled:opacity-40"
                     /* the control's corner, not the one pill on the home, and a
                        finger's 44 past its 36 (it answered 30) */
                     style={{ minHeight: 36, padding: "0 14px", borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.caption, fontWeight: 600, color: t.ink }}>
