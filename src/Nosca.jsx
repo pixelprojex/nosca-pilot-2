@@ -8392,10 +8392,9 @@ function untilText(hoursFromNow) {
    draws, and a tick strokes through. Energetic in timing, restrained
    in colour — a moment of lift that still looks like the brand.
 ================================================================== */
-function Celebration({ label, sub, onDone, tone = "accent" }) {
+function Celebration({ label, sub, onDone }) {
   useEffect(() => { hapticSuccess(); const x = setTimeout(() => haptic(10), 380); return () => clearTimeout(x); }, []);
   const t = useT();
-  const colour = tone === "accent" ? t.accent : tone;
   useEffect(() => {
     hapticSuccess();
     swell();
@@ -8403,41 +8402,50 @@ function Celebration({ label, sub, onDone, tone = "accent" }) {
     return () => clearTimeout(x);
   }, [onDone]);
 
-  const R = 8.6, CIRC = 2 * Math.PI * R;
   const sparks = [[-42,-30],[40,-26],[-30,34],[34,32],[0,-48],[-52,4],[50,10]];
-
+  /* THE CARD, AS THE LOGGED BURST IS (28 November, the moments): the few
+     moments that earn a whole screen — joined, asked, called off — stand on
+     the sport's deep ground with the card's pinstripes, the mark completing
+     itself in the foil and the words in ivory, where they were the ivory
+     page with the mark in the accent. A call-off is the same moment — the
+     coach's call made and everyone told — so it is the gold too: its red
+     on the deep ground read salmon (the word says what happened). */
+  const light = FOIL;
+  const IVORY = "#F3ECDB";
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center" aria-live="polite"
-         style={{ zIndex: 70, background: `${t.page}F2`, opacity: 1,
+    <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden" aria-live="polite" data-celebration=""
+         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1,
                   animation: "celebFade 1750ms ease backwards" }}>
+      <Pinstripes w={124} h={84} d={BURST_STRIPES_TOP} at="top" opacity={0.55} />
+      <Pinstripes w={60} h={40} d={BURST_STRIPES_FOOT} at="bottom" opacity={0.42} />
       {/* halo pushing out from the mark */}
       <span className="absolute rounded-full" aria-hidden="true"
-            style={{ width: 150, height: 150, border: `1.5px solid ${colour}`,
+            style={{ width: 150, height: 150, border: `1.5px solid ${light}`,
                      animation: "haloOut 1100ms cubic-bezier(.2,.6,.3,1) 120ms both" }} />
       {sparks.map(([dx, dy], i) => (
         <span key={i} className="absolute rounded-full" aria-hidden="true"
-              style={{ width: 5, height: 5, background: colour, "--dx": `${dx}px`, "--dy": `${dy}px`,
+              style={{ width: 5, height: 5, background: FOIL_LIGHT, "--dx": `${dx}px`, "--dy": `${dy}px`,
                        animation: `spark 900ms cubic-bezier(.2,.6,.3,1) ${180 + i * 45}ms both` }} />
       ))}
 
       <svg width={128} height={80} viewBox="0 0 40 25" style={{ overflow: "visible",
              animation: "ringPop 620ms cubic-bezier(.22,1,.36,1) both" }}>
-        <path d={RING_L} fill="none" stroke={t.ink} strokeWidth={2.4} strokeLinecap="round" opacity={0.22} />
-        <path d={RING_R} fill="none" stroke={t.ink} strokeWidth={2.4} strokeLinecap="round" opacity={0.22} />
-        {/* the second ring closing is the mark completing itself */}
-        <path d={RING_R} fill="none" stroke={colour} strokeWidth={2.4} strokeLinecap="round"
+        <path d={RING_L} fill="none" stroke={IVORY} strokeWidth={2.4} strokeLinecap="round" opacity={0.26} />
+        <path d={RING_R} fill="none" stroke={IVORY} strokeWidth={2.4} strokeLinecap="round" opacity={0.26} />
+        {/* the second ring closing is the mark completing itself, in the foil */}
+        <path d={RING_R} fill="none" stroke={foilPaint()} strokeWidth={2.4} strokeLinecap="round"
               style={{ strokeDasharray: RING_LEN, strokeDashoffset: RING_LEN,
                        animation: "tickDraw 520ms cubic-bezier(.35,0,.15,1) 380ms both" }} />
         {/* the tick, struck through the middle */}
-        <path d="M15.4 12.9 L18.7 16.2 L25 9.6" fill="none" stroke={colour} strokeWidth={2.1}
+        <path d="M15.4 12.9 L18.7 16.2 L25 9.6" fill="none" stroke={IVORY} strokeWidth={2.1}
               strokeLinecap="round" strokeLinejoin="round"
               style={{ strokeDasharray: 16, strokeDashoffset: 16,
                        animation: "tickDraw 460ms cubic-bezier(.35,0,.15,1) 700ms both" }} />
       </svg>
 
-      <div className="mt-7 px-10 text-center" style={{ animation: "labelUp 620ms cubic-bezier(.34,1.56,.64,1) 880ms both" }}>
-        <div style={{ ...TYPE.screen, color: t.ink }}>{label}</div>
-        {sub && <div className="mt-2" style={{ fontFamily: ui, fontSize: 13.5, color: t.faint }}>{sub}</div>}
+      <div className="mt-7 px-10 text-center relative" style={{ animation: "streakUp 560ms cubic-bezier(.22,1,.36,1) 820ms both" }}>
+        <div style={{ ...TYPE.screen, color: "#FFFFFF" }}>{label}</div>
+        {sub && <div className="mt-2" style={{ ...TYPE.small, color: "rgba(243,236,219,0.84)" }}>{sub}</div>}
       </div>
     </div>
   );

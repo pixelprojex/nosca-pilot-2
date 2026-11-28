@@ -377,6 +377,14 @@ seeded data and no account.
     the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
     so it stays in its corner, its edge 15 clear of Ask for a rating's
     corner at 320 (it ran behind the key, the audit's item 36).
+  - **The Celebration is the same moment** (`Celebration`, the few that
+    earn a screen — Joined, Request sent, Called off): the sport's deep
+    ground, the burst's two wedges, the mark completing itself with its
+    second ring in the foil and the tick in ivory, gold sparks and a gold
+    halo, the words in white and ivory rising to rest — where it was the
+    ivory page with the mark in the accent, and a call-off's in red (on the
+    deep ground the brick's light tone read salmon; the word says what
+    happened). `coach-day.cjs` (c) reads its words.
   - **The Arrival code is the card**: the brand's green, 20px corners on
     the card's soft shadow, the pinstripes in two opposing corners (72 by
     48, off the code at 320), the code in ivory, a 44 by 1.5 rule of the
