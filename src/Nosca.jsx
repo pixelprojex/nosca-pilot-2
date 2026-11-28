@@ -14040,7 +14040,7 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
   const el = (side) => (side === "a" ? vA.current : vB.current);
   const note = (side, x) => { at.current = { ...at.current, [side]: x }; setTime((m) => (m[side] === x ? m : { ...m, [side]: x })); };
   const seekOne = (side, x) => { const v = el(side); if (!v) return; const y = Math.min(Math.max(0, x), dur[side] || 0); v.currentTime = y; note(side, y); };
-  const atEnd = (side) => { const v = el(side); return !!v && (v.ended || (dur[side] > 0 && v.currentTime >= dur[side] - COMPARE_FRAME / 2)); };
+  const atEnd = (side) => { const v = el(side); return !!v && (v.ended || (dur[side] > 0 && v.currentTime >= dur[side] - 0.03)); };
   const pauseBoth = () => {
     tied.current = null;
     ["a", "b"].forEach((s) => { const v = el(s); if (v) { v.pause(); if (v.readyState >= 1) note(s, v.currentTime); } });
@@ -14206,7 +14206,9 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
       </span>
     );
     return (
-      <div key={s} role="group" aria-label={`${nth} · ${lab}`} className="relative flex-1 min-w-0 min-h-0 flex flex-col justify-center" data-compare-pane={s} style={{ padding: 6, gap: 6 }}>
+      <div key={s} role="group" aria-label={`${nth} · ${lab}`} className="relative flex-1 min-w-0 flex flex-col justify-center" data-compare-pane={s}
+           /* a pane never gives up its own controls: under its least height the stage scrolls */
+           style={{ padding: 6, gap: 6, minHeight: sideBySide ? 268 : 218 }}>
         {/* the clip's name, over its picture: the key that changes this side */}
         <button onClick={() => openPick(s)} data-tour={`compare-${s}-change`} aria-label={`${tr("Change")} · ${nth} · ${lab}`}
                 className="shrink-0 flex items-center n-key" style={{ alignSelf: "flex-start", maxWidth: "100%", minHeight: 44, padding: "4px 8px 4px 12px", gap: 4, marginBottom: 3, borderRadius: 12, fontFamily: ui, fontSize: 13, fontWeight: 600, lineHeight: 1.25, textAlign: "left", ...WHITE_KEY }}>
@@ -14293,19 +14295,20 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
               <div className="flex items-start gap-2" data-tour="compare-actions">
                 <div className="flex-1 min-w-0">
                   <Button tour="compare-both" onClick={toggleBoth} disabled={!ready}>
-                    <span className="inline-flex items-center justify-center gap-2" data-on={bothOn ? "1" : "0"}>
+                    <span className="inline-flex items-center justify-center gap-2" data-on={bothOn ? "1" : "0"} style={{ whiteSpace: "nowrap" }}>
                       {bothOn ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
                       {bothOn ? tr("Pause both") : tr("Play both")}
                     </span>
                   </Button>
                 </div>
                 <button onClick={toggleSlow} data-tour="compare-slow" aria-pressed={slow} aria-label={tr("Half speed")}
-                        className="shrink-0 flex items-center justify-center n-key" style={{ width: 52, height: 52, borderRadius: R.control, ...keyPick(t, slow), ...TYPE.body, fontWeight: 700 }}>½×</button>
-                <button onClick={swap} data-tour="compare-swap" className="shrink-0 flex items-center justify-center gap-2 n-key" style={{ ...quiet, height: 52, padding: "0 14px" }}>
+                        /* a point taller than the Button's face, so the three ledges end on one line (its lip is 4, a key's 3) */
+                        className="shrink-0 flex items-center justify-center n-key" style={{ width: 52, height: 49 + LIP_H, borderRadius: R.control, ...keyPick(t, slow), ...TYPE.body, fontWeight: 700 }}>½×</button>
+                <button onClick={swap} data-tour="compare-swap" className="shrink-0 flex items-center justify-center gap-2 n-key" style={{ ...quiet, height: 49 + LIP_H, padding: "0 12px" }}>
                   <ArrowLeftRight size={16} color={t.ink} strokeWidth={2.2} />{tr("Swap")}
                 </button>
               </div>
-              {onSave && <div className="mt-1"><Button tour="compare-save" tone="quiet" onClick={saveNow} disabled={!ready}>{tr("Save")}</Button></div>}
+              {onSave && <div className="mt-2"><Button tour="compare-save" tone="quiet" onClick={saveNow} disabled={!ready}>{tr("Save")}</Button></div>}
             </div>
           </div>
         )}
