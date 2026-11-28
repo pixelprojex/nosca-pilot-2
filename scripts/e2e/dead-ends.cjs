@@ -113,12 +113,16 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
 
       /* the screens to sweep: home, every tab, and the two header doors */
       const doors = [["home", []], ...(await page.evaluate(() => Array.from(document.querySelectorAll('[data-tour^="tab-"]')).map((t) => [t.getAttribute("data-tour"), [`[data-tour="${t.getAttribute("data-tour")}"]`]]))),
-                     ["you", ['[aria-label="Your profile"]']], ["alerts", ['[aria-label="Alerts"]']], ["quick", ['[data-tour="quick"]']]];
+                     ["you", ['[aria-label="Your profile"]']], ["alerts", ['[aria-label="Alerts"]']], ["quick", ['[data-tour="quick"]']],
+                     /* Settings is a first page of categories (28 November): each category's own page is a door, reached
+                        through the switcher's Settings where there is one (a step marked ? is passed by where it is not
+                        there), so every row Settings holds is still tapped; Notifications is its own screen */
+                     ...["coaching", "lessons", "general", "storage", "account", "help"].map((id) => [`you:${id}`, ['[aria-label="Your profile"]', '?[data-tour="sheet-settings"]', `[data-category="${id}"]`]])];
       const seenScreens = new Set();
       for (const [name, steps] of doors) {
         await home();
         let ok = true;
-        for (const sel of steps) { const el = page.locator(sel).first(); if (!(await el.count())) { ok = false; break; } await el.dispatchEvent("click"); await page.waitForTimeout(700); }
+        for (const step of steps) { const sel = step.replace(/^\?/, ""); const el = page.locator(sel).first(); if (!(await el.count())) { if (step !== sel) continue; ok = false; break; } await el.dispatchEvent("click"); await page.waitForTimeout(700); }
         if (!ok) continue;
         const key = (await state()).text.slice(0, 160); if (seenScreens.has(key)) continue; seenScreens.add(key);
         const controls = (await visible()).map((c, _, all) => ({ ...c, nth: all.slice(0, c.i).filter((o) => o.label === c.label).length }));
@@ -133,7 +137,7 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
           /* back to this exact screen before every tap, so each control is judged on its own */
           db.prefs = JSON.parse(JSON.stringify(prefsBefore));
           await home();
-          for (const sel of steps) { const el = page.locator(sel).first(); if (await el.count()) { await el.dispatchEvent("click"); await page.waitForTimeout(600); } }
+          for (const step of steps) { const el = page.locator(step.replace(/^\?/, "")).first(); if (await el.count()) { await el.dispatchEvent("click"); await page.waitForTimeout(600); } }
           const before = await state();
           const hit = await tapOne({ label: c.label, nth: c.nth }); if (!hit || hit.skipped) continue;
           const lab = hit.lab;
