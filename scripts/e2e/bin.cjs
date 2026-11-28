@@ -1,0 +1,262 @@
+/* RECENTLY DELETED. A person deletes a lesson they did not teach — from
+   its page, by a swipe on the list, or several by Select — and it leaves
+   THEIR app (the list, the feed) for Recently deleted, thirty days, where
+   it is restored or deleted now. It rides on their own preferences row
+   (`binned`), the lesson row and the coach's record are never touched and
+   nobody is told; a parent does the same on a child's lesson; a project
+   without the column keeps it on the phone; nothing is cut at 320.
+   Usage: node bin.cjs <distDir> <port> <outDir> */
+const path = require("path"), fs = require("fs");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const M = require("./mock.cjs");
+const [distDir, portArg, outDir] = process.argv.slice(2);
+const PORT = Number(portArg || 5400), BASE = `http://localhost:${PORT}`;
+fs.mkdirSync(outDir, { recursive: true });
+
+const IDS = { coach: "00000000-0000-4000-8000-00000000c0ac", adult: "00000000-0000-4000-8000-0000000adu17", parent: "00000000-0000-4000-8000-00000000pa7e", junior: "00000000-0000-4000-8000-0000000jun10", long: "00000000-0000-4000-8000-00000000l0n9" };
+const FAM = "00000000-0000-4000-8000-0000000fa111";
+const L = { a: "1e000000-0000-4000-8000-00000000000a", b: "1e000000-0000-4000-8000-00000000000b", c: "1e000000-0000-4000-8000-00000000000c", d: "1e000000-0000-4000-8000-00000000000d", k: "1e000000-0000-4000-8000-00000000000e", k2: "1e000000-0000-4000-8000-00000000000f", n: "1e000000-0000-4000-8000-000000000010" };
+
+function freshDb() {
+  const db = M.emptyDb();
+  const person = (key, email, prof) => { M.addUser(db, { id: IDS[key], email }); return M.addProfile(db, { id: IDS[key], ...prof }); };
+  person("coach", "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
+  person("adult", "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04" });
+  M.addFamily(db, { id: FAM, createdBy: IDS.parent });
+  person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
+  person("junior", "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2013-09-09" });
+  person("long", "long@t.ie", { role: "player", name: "Maximiliano Ó Súilleabháin", type: "adult", coachId: IDS.coach, dob: "1988-01-01" });
+  M.addLesson(db, { id: L.a, coachId: IDS.coach, playerId: IDS.adult, date: "2026-11-20", focus: "Short game", subs: ["HI 16.4"], notes: "Keep it low.", unread: false });
+  M.addLesson(db, { id: L.b, coachId: IDS.coach, playerId: IDS.adult, date: "2026-11-13", focus: "Driving", subs: ["HI 16.6"], notes: "Tee it higher.", unread: false });
+  M.addLesson(db, { id: L.c, coachId: IDS.coach, playerId: IDS.adult, date: "2026-11-06", focus: "Putting", subs: ["HI 16.8"], notes: "Eyes over the ball.", unread: false });
+  M.addLesson(db, { id: L.d, coachId: IDS.coach, playerId: IDS.adult, date: "2026-10-30", focus: "Bunker play", subs: ["HI 17.0"], notes: "Open the face.", unread: false });
+  M.addLesson(db, { id: L.k, coachId: IDS.coach, playerId: IDS.junior, date: "2026-11-21", focus: "Chipping", subs: [], notes: "Soft hands.", unread: false });
+  M.addLesson(db, { id: L.k2, coachId: IDS.coach, playerId: IDS.junior, date: "2026-11-14", focus: "Full swing", subs: [], notes: "Turn through.", unread: false });
+  M.addLesson(db, { id: L.n, coachId: IDS.coach, playerId: IDS.long, date: "2026-11-19", focus: "Short game · Putting · Course management", subs: [], notes: "A long one.", unread: false });
+  /* the lists, so a row is there to swipe and to pick: Settings › Default view */
+  [IDS.adult, IDS.parent, IDS.junior, IDS.long].forEach((id) => M.setPrefs(db, id, { default_view: "list" }));
+  return db;
+}
+
+const { check, results, summary } = M.checker("bin");
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
+
+(async () => {
+  const server = await M.startServer(distDir, PORT);
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const errors = [];
+  const boot = async (db, role, width = 390) => {
+    const u = Object.values(db.users).find((x) => x.id === IDS[role]);
+    const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); await M.attach(page, db);
+    page.on("pageerror", (e) => errors.push(`${role}: ${String(e.message || e)}`));
+    await M.injectSession(page, M.session(u, db));
+    await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
+    const shot = (name) => page.screenshot({ path: path.join(outDir, `${name}.png`) });
+    return { ctx, page, text: () => M.rootText(page), shot };
+  };
+  const { tap } = M;
+  const rows = (page) => page.locator('[data-tour="lessons-row"]');
+  const focusOf = async (page, sel = '[data-tour="lessons-row"]') => page.evaluate((q) => [...document.querySelectorAll(`${q} [data-focus]`)].map((e) => e.textContent.replace(/\s+/g, " ").trim()), sel);
+  const binOf = (db, id) => ((db.prefs[id] || {}).binned) || null;
+  const swipeAway = async (page, sel) => {
+    const ok = await page.evaluate(async (q) => {
+      const row = document.querySelector(q); if (!row) return false;
+      const r = row.getBoundingClientRect(); const y = r.top + r.height / 2;
+      const fire = (type, x) => row.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: 7, pointerType: "touch", isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1 }));
+      const x0 = r.right - 16, travel = r.width * 0.8;
+      fire("pointerdown", x0);
+      for (let i = 1; i <= 16; i++) { fire("pointermove", x0 - (travel * i) / 16); await new Promise((res) => setTimeout(res, 16)); }
+      fire("pointerup", x0 - travel);
+      return true;
+    }, sel);
+    await page.waitForTimeout(1100);
+    return ok;
+  };
+  /* nothing runs off the page, and no row's words are clipped */
+  const fits = (page) => page.evaluate(() => {
+    const w = document.documentElement.clientWidth; const bad = [];
+    document.querySelectorAll('[data-tour="binned-row"], [data-tour="lessons-pick-row"], [data-tour="lessons-row"], [data-tour="lessons-binned"], [data-tour="lessons-delete-selected"], [data-tour="lesson-delete"], [data-tour="binned-restore"], [data-tour="lessons-select"]').forEach((el) => {
+      const r = el.getBoundingClientRect(); if (r.width && (r.left < -0.5 || r.right > w + 0.5)) bad.push(`${el.getAttribute("data-tour")} ${Math.round(r.left)}–${Math.round(r.right)} of ${w}`);
+      el.querySelectorAll("[data-focus], [data-sub], [data-row-label]").forEach((x) => { if (x.scrollWidth > x.clientWidth + 1) bad.push(`${el.getAttribute("data-tour")} cut: ${x.textContent.slice(0, 30)}`); });
+    });
+    return bad;
+  });
+
+  try {
+    const db = freshDb();
+    const lessonsBefore = db.lessons.length;
+    /* ---------- a player deletes from the lesson's page ---------- */
+    {
+      const { ctx, page, text, shot } = await boot(db, "adult");
+      check("(a) the player's Lessons list carries four rows and no Recently deleted door yet", (await rows(page).count()) === 4 && (await page.locator('[data-tour="lessons-binned"]').count()) === 0, String(await rows(page).count()));
+      await rows(page).first().locator("button").first().click(); await page.waitForTimeout(1100);
+      const del = page.locator('[data-tour="lesson-delete"]');
+      check("(b) the lesson page ends on a quiet red Delete", (await del.count()) === 1 && /^Delete$/.test(M.norm(await del.innerText())), await text());
+      await del.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+      await shot("01-lesson-delete");
+      await del.click(); await page.waitForTimeout(900);
+      const sheet = page.locator('[data-tour="lesson-delete-sheet"]');
+      const st = M.norm(await sheet.innerText().catch(() => ""));
+      check("(c) the sheet: Delete lesson · In Recently deleted for 30 days · Delete · Keep it", /Delete lesson/.test(st) && /In Recently deleted for 30 days/.test(st) && /Keep it/.test(st) && (await page.locator('[data-tour="lesson-delete-go"]').count()) === 1, st);
+      await shot("02-delete-sheet");
+      await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(500);
+      const t1 = await text();
+      check("(d) Delete: back on the list, the toast says Deleted · In Recently deleted for 30 days", /Deleted/.test(t1) && /In Recently deleted for 30 days/.test(t1) && (await page.locator('[data-tour="lesson-delete"]').count()) === 0, t1.slice(-200));
+      await page.waitForTimeout(1900);
+      const f1 = await focusOf(page);
+      check("(e) the lesson is gone from the list: three rows, no Short game", f1.length === 3 && !f1.includes("Short game"), f1.join(" | "));
+      const b1 = binOf(db, IDS.adult);
+      check("(f) it rides on the player's own preferences row: binned [{ id, at }]", Array.isArray(b1) && b1.length === 1 && b1[0].id === L.a && !!b1[0].at && !b1[0].gone, JSON.stringify(b1));
+      check("(g) the lesson row is untouched, nothing was deleted from the database and nobody was told", db.lessons.length === lessonsBefore && db.lessons.some((l) => l.id === L.a) && !db.deletes.some((d) => d.table === "lessons") && db.notifications.length === 0, `${db.lessons.length} lessons, ${db.notifications.length} notices`);
+      const door = page.locator('[data-tour="lessons-binned"]');
+      check("(h) Recently deleted is a door under the list, carrying 1", (await door.count()) === 1 && /Recently deleted\s*1/.test(M.norm(await door.innerText())), await door.innerText().catch(() => ""));
+      /* the feed */
+      await page.locator('[data-tour="log-view"] button', { hasText: "Feed" }).first().click(); await page.waitForTimeout(1500);
+      const tf = await text();
+      check("(i) the feed runs over three lessons, the deleted one not among them", !/Short game/.test(tf) && /Driving/.test(tf), tf.slice(0, 200));
+      await page.locator('[data-tour="log-view"] button', { hasText: "List" }).first().click(); await page.waitForTimeout(1200);
+      /* Recently deleted */
+      await door.click(); await page.waitForTimeout(1000);
+      const brow = page.locator('[data-tour="binned-row"]');
+      const want = `Deleted ${dayOf(new Date(db.now()))} · 30 days left`;
+      const sub = await page.evaluate(() => { const e = document.querySelector('[data-tour="binned-row"] [data-sub]'); return e ? e.textContent.replace(/\s+/g, " ").trim() : ""; });
+      check(`(j) Recently deleted: the lesson's row, "${want}", Restore in the sport's colour`, (await brow.count()) === 1 && sub === want && /Short game/.test(await brow.innerText()) && (await page.locator('[data-tour="binned-restore"]').count()) === 1, `${sub} | ${M.norm(await text()).slice(0, 160)}`);
+      await shot("03-recently-deleted");
+      await page.locator('[data-tour="binned-restore"]').click(); await page.waitForTimeout(600);
+      const t2 = await text();
+      check("(k) Restore: the row goes, Nothing deleted, the toast says Restored", (await brow.count()) === 0 && /Nothing deleted/.test(t2) && /Restored/.test(t2), t2.slice(-160));
+      check("(k2) …and the preferences row carries an empty list", JSON.stringify(binOf(db, IDS.adult)) === "[]", JSON.stringify(binOf(db, IDS.adult)));
+      await page.waitForTimeout(1500);
+      await tap(page, '[aria-label="Back"]', 900);
+      const f2 = await focusOf(page);
+      check("(l) back on the list the lesson is back, four rows, the door gone", f2.length === 4 && f2.includes("Short game") && (await page.locator('[data-tour="lessons-binned"]').count()) === 0, f2.join(" | "));
+
+      /* ---------- a swipe on the list ---------- */
+      await swipeAway(page, '[data-tour="lessons-row"]');
+      const f3 = await focusOf(page);
+      check("(m) a swipe on a row deletes it with no sheet: three rows, the first gone, the door back", f3.length === 3 && !f3.includes(f2[0]) && (await page.locator('[data-tour="lessons-binned"]').count()) === 1 && (await page.locator('[data-tour="lesson-delete-sheet"]').count()) === 0, f3.join(" | "));
+      /* put it back for Select */
+      await page.locator('[data-tour="lessons-binned"]').click(); await page.waitForTimeout(900);
+      await page.locator('[data-tour="binned-restore"]').click(); await page.waitForTimeout(2200);
+      await tap(page, '[aria-label="Back"]', 900);
+
+      /* ---------- Select ---------- */
+      const sel = page.locator('[data-tour="lessons-select"]');
+      check("(n) Select stands top right of the list", (await sel.count()) === 1 && /^Select$/.test(M.norm(await sel.innerText())), "");
+      await sel.click(); await page.waitForTimeout(600);
+      const key = page.locator('[data-tour="lessons-delete-selected"]');
+      const picks = page.locator('[data-tour="lessons-pick-row"]');
+      check("(o) picking: every row leads with a tick box, the header reads Done, the red key is asleep", (await picks.count()) === 4 && (await page.locator('[data-tour="lessons-pick-row"] [data-tick-box="off"]').count()) === 4 && /^Done$/.test(M.norm(await sel.innerText())) && (await key.isDisabled()), M.norm(await sel.innerText()));
+      await picks.nth(1).locator("button").first().click(); await picks.nth(2).locator("button").first().click(); await page.waitForTimeout(400);
+      check("(p) two ticked: the key reads Delete 2 and is awake", (await page.locator('[data-tour="lessons-pick-row"] [data-tick-box="on"]').count()) === 2 && /^Delete 2$/.test(M.norm(await key.innerText())) && !(await key.isDisabled()), M.norm(await key.innerText()));
+      await shot("04-select");
+      await key.click(); await page.waitForTimeout(900);
+      const st2 = M.norm(await page.locator('[data-tour="lesson-delete-sheet"]').innerText().catch(() => ""));
+      check("(q) the same sheet, for both: Delete 2 lessons", /Delete 2 lessons/.test(st2) && /In Recently deleted for 30 days/.test(st2), st2);
+      await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(2400);
+      const f4 = await focusOf(page);
+      const b4 = binOf(db, IDS.adult) || [];
+      check("(r) both go together: two rows left, picking over, the door carries 2, the row holds both ids", f4.length === 2 && (await picks.count()) === 0 && /Recently deleted\s*2/.test(M.norm(await page.locator('[data-tour="lessons-binned"]').innerText())) && b4.length === 2 && b4.every((b) => [L.b, L.c].includes(b.id)), `${f4.join(" | ")} ${JSON.stringify(b4)}`);
+
+      /* ---------- delete now ---------- */
+      await page.locator('[data-tour="lessons-binned"]').click(); await page.waitForTimeout(900);
+      check("(s) Recently deleted lists both, with Restore all at the foot", (await page.locator('[data-tour="binned-row"]').count()) === 2 && (await page.locator('[data-tour="binned-restore-all"]').count()) === 1, "");
+      const goneFocus = (await focusOf(page, '[data-tour="binned-row"]'))[0];
+      await swipeAway(page, '[data-tour="binned-row"]');
+      const b5 = binOf(db, IDS.adult) || [];
+      check("(t) a swipe is Delete now: one row left, and the entry is marked gone for good", (await page.locator('[data-tour="binned-row"]').count()) === 1 && b5.filter((b) => b.gone).length === 1 && b5.length === 2, JSON.stringify(b5));
+      await tap(page, '[aria-label="Back"]', 900);
+      const f5 = await focusOf(page);
+      check("(u) the one deleted for good stays out of the list, and the door carries 1", f5.length === 2 && !f5.includes(goneFocus) && /Recently deleted\s*1/.test(M.norm(await page.locator('[data-tour="lessons-binned"]').innerText())), f5.join(" | "));
+      /* Settings › Storage */
+      await tap(page, '[data-tour="profile-pill"], [aria-label="Your profile"]', 800);
+      if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
+      await M.toSetting(page, "settings-binned");
+      const srow = page.locator('[data-tour="settings-binned"]');
+      const stxt = M.norm(await srow.innerText().catch(() => ""));
+      check("(v) Settings › Storage carries Recently deleted with its count", (await srow.count()) === 1 && /Recently deleted/.test(stxt) && /1/.test(stxt), stxt);
+      await srow.click().catch(() => {}); await page.waitForTimeout(900);
+      check("(v2) …and it opens the same screen", (await page.locator('[data-tour="binned-row"]').count()) === 1, await text());
+      await ctx.close();
+    }
+
+    /* ---------- the coach still has every lesson ---------- */
+    {
+      const { ctx, page, text } = await boot(db, "coach");
+      await tap(page, '[data-tour="today-archive"]', 1200);
+      const all = await page.evaluate(() => [...document.querySelectorAll("[data-focus]")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+      check("(w) the coach's All lessons still holds all seven, the player's deleted ones among them", all.length === lessonsBefore && ["Short game", "Driving", "Putting", "Bunker play"].every((f) => all.includes(f)) && db.lessons.length === lessonsBefore, `${all.length}: ${all.join(" | ")}`);
+      check("(w2) …and the coach was told nothing", db.notifications.length === 0 && !/Recently deleted/.test(await text()), String(db.notifications.length));
+      await ctx.close();
+    }
+
+    /* ---------- a parent on a child's lesson ---------- */
+    {
+      const { ctx, page, text, shot } = await boot(db, "parent");
+      await tap(page, '[aria-label="Lessons"]', 1200);
+      const f0 = await focusOf(page);
+      check("(x) a parent's Lessons are the child's: two rows", f0.length === 2 && f0.includes("Chipping"), f0.join(" | "));
+      await rows(page).first().locator("button").first().click(); await page.waitForTimeout(1100);
+      await page.locator('[data-tour="lesson-delete"]').click(); await page.waitForTimeout(800);
+      await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(2300);
+      const f1 = await focusOf(page);
+      const bp = binOf(db, IDS.parent) || [];
+      check("(y) the parent deletes the child's lesson from its page: it leaves the parent's list for the parent's own bin", f1.length === 1 && !f1.includes(f0[0]) && bp.length === 1 && bp[0].id === L.k && !binOf(db, IDS.junior), `${f1.join(" | ")} ${JSON.stringify(bp)}`);
+      await shot("05-parent-list");
+      await ctx.close();
+      const kid = await boot(db, "junior");
+      const fk = await focusOf(kid.page);
+      check("(z) the child's own app still has both lessons", fk.length === 2 && fk.includes("Chipping"), fk.join(" | "));
+      await kid.ctx.close();
+    }
+
+    /* ---------- a project whose SQL has not been re-run ---------- */
+    {
+      const db2 = freshDb(); db2.missingColumns = { preferences: ["binned"] };
+      const { ctx, page, text } = await boot(db2, "adult");
+      await rows(page).first().locator("button").first().click(); await page.waitForTimeout(1100);
+      await page.locator('[data-tour="lesson-delete"]').click(); await page.waitForTimeout(800);
+      await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(2600);
+      const f1 = await focusOf(page);
+      const kept = await page.evaluate((id) => localStorage.getItem(`nosca.binned.${id}`), IDS.adult);
+      check("(aa) without the column the delete still works: three rows, the door there, kept on the phone", f1.length === 3 && (await page.locator('[data-tour="lessons-binned"]').count()) === 1 && /"id":"1e000000/.test(kept || ""), `${f1.length} ${kept}`);
+      check("(ab) …the refused write was the column's", db2.posts.some((p) => p.table === "preferences" && p.refused), "");
+      await page.reload({ waitUntil: "networkidle" }); await M.settle(page);
+      const f2 = await focusOf(page);
+      check("(ac) …and it holds through a fresh open of the app", f2.length === 3 && (await page.locator('[data-tour="lessons-binned"]').count()) === 1, String(f2.length));
+      await page.locator('[data-tour="lessons-binned"]').click(); await page.waitForTimeout(900);
+      await page.locator('[data-tour="binned-restore"]').click(); await page.waitForTimeout(2200);
+      await tap(page, '[aria-label="Back"]', 900);
+      check("(ad) …Restore brings it back there too", (await focusOf(page)).length === 4, "");
+      await ctx.close();
+    }
+
+    /* ---------- nothing cut at 320 ---------- */
+    {
+      const db3 = freshDb();
+      const { ctx, page, shot } = await boot(db3, "long", 320);
+      await rows(page).first().locator("button").first().click(); await page.waitForTimeout(1100);
+      await page.locator('[data-tour="lesson-delete"]').scrollIntoViewIfNeeded();
+      const bad0 = await fits(page);
+      await page.locator('[data-tour="lesson-delete"]').click(); await page.waitForTimeout(800);
+      await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(2300);
+      const bad1 = await fits(page);
+      await page.locator('[data-tour="lessons-binned"]').click(); await page.waitForTimeout(900);
+      const bad2 = await fits(page);
+      const sub = await page.evaluate(() => { const e = document.querySelector('[data-tour="binned-row"] [data-sub]'); return e ? e.textContent.replace(/\s+/g, " ").trim() : ""; });
+      await shot("06-binned-320");
+      check("(ae) at 320 nothing runs off the page or is cut: the lesson page's Delete, the door, the binned row whole with Restore", bad0.length + bad1.length + bad2.length === 0 && /^Deleted .* · 30 days left$/.test(sub), [...bad0, ...bad1, ...bad2, sub].join(" | "));
+      await ctx.close();
+    }
+
+    check("(zz) no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));
+  } catch (e) {
+    check("(x) the suite ran to the end", false, String(e && e.stack || e).slice(0, 500));
+  } finally {
+    summary();
+    fs.writeFileSync(path.join(outDir, "results.json"), JSON.stringify(results, null, 2));
+    await browser.close(); M.stopServer(server); process.exit(0);
+  }
+})();

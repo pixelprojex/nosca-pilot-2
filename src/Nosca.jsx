@@ -189,6 +189,23 @@ const FaceCtx = createContext(null);
    it through props. "Starred", never "favourite": a coach favouriting
    clips of children reads wrong, and the founder said so. */
 const StarCtx = createContext({ ids: [], has: () => false, toggle: null });
+/* RECENTLY DELETED (28 November; the founder, of the pilot: "Players can't
+   delete lessons. They should be able to. Should be able to select to
+   delete and then [they] go into recently deleted."). A lesson a person
+   did NOT teach — a player's, a parent's on a child's, a coach's on one
+   they took, a clip or a practice they sent — leaves THEIR app and sits in
+   Recently deleted for BIN_DAYS; the lesson row and the coach's record are
+   never touched and nobody is told. It rides on their own preferences row
+   as `binned`, [{ id, at, gone? }] (the device until the SQL is re-run, as
+   a star does), and Nosca takes the binned ones out of `data.lessons`
+   itself, so every list, the feed, Saved, the search and Progress follow
+   without being told. `list` is what Recently deleted draws: the lesson,
+   when it went, the days left. `can(l)`: may this person bin it at all —
+   never a lesson they taught, which keeps the coach's own real Delete. */
+const BIN_DAYS = 30;
+const BinCtx = createContext({ list: [], can: () => false, bin: null, restore: null, purge: null, ask: null });
+const binClean = (v) => (Array.isArray(v) ? v.filter((b) => b && b.id != null).map((b) => ({ id: b.id, at: b.at || null, ...(b.gone ? { gone: true } : {}) })) : []);
+const binDaysLeft = (at, now = Date.now()) => { const ms = at ? now - new Date(at).getTime() : 0; return Math.max(0, BIN_DAYS - Math.floor((isNaN(ms) ? 0 : Math.max(0, ms)) / 86400000)); };
 /* THE IMPORT, as a lesson page reads it: who is looking (an importer reads
    "Imported", anyone else "Imported by Cian Murphy") and, for whoever may
    remove the import, the one lesson's Remove. Provided by Nosca. */
@@ -6801,7 +6818,7 @@ function DownloadSheetBody({ lesson, onOpen, onUpdate, onShare, onRemove, onCanc
   );
 }
 
-function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first, index = 0, sport, facts, dot = false }) {
+function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first, index = 0, sport, facts, dot = false, lead = null, trail, pressed }) {
   const t = useT();
   const live = useLive();
   const star = useContext(StarCtx); const isStar = star.has(l.id);
@@ -6823,6 +6840,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
      line ("Cian Murphy · Sun 22 …" in Saved at 390, "Short game · Pu…"
      at 320) */
   const areas = String(l.focus || "").split(" · ");
+  const Main = onOpen ? "button" : "div";
   return (
     /* the row opens the lesson; the disc at its right corner saves it as
        a file — two controls, so the row is a div and not one button */
@@ -6830,9 +6848,13 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
     <div className="flex items-center gap-2"
          style={{ minHeight: 64,
                   animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(index, 5) * 22}ms backwards` }}>
-      <button data-tour={first ? "log-row" : undefined} onClick={() => { haptic(8); soft(); onOpen(l); }}
-              className="flex-1 min-w-0 flex items-center gap-3.5 text-left active:opacity-50"
+      {/* `lead`: what stands before the poster (Select's tick box); `trail`: what
+          takes the disc's and the chevron's place (Recently deleted's Restore);
+          with nothing to open the row is not a button */}
+      <Main data-tour={first ? "log-row" : undefined} aria-pressed={pressed} onClick={onOpen ? () => { haptic(8); soft(); onOpen(l); } : undefined}
+              className={`flex-1 min-w-0 flex items-center gap-3.5 text-left ${onOpen ? "active:opacity-50" : ""}`}
               style={{ paddingTop: 8, paddingBottom: 8 }}>
+        {lead}
         {/* A STARRED ROW CARRIES ITS STAR ON THE POSTER'S CORNER (28 November):
             a column of its own beside the words took 27 of them, and at 320 a
             starred row gave its areas 95 — under the 106 "Showjumping" needs,
@@ -6863,9 +6885,9 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
           </span>
           <Facts parts={sub} attrs={{ "data-sub": "" }} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
         </span>
-        {!onDownload && <ChevronRight size={14} color={t.trace || t.faint} />}
-      </button>
-      {onDownload && <DownloadDisc lesson={l} onTap={onDownload} size={38} />}
+        {trail === undefined && !onDownload && <ChevronRight size={14} color={t.trace || t.faint} />}
+      </Main>
+      {trail === undefined ? (onDownload && <DownloadDisc lesson={l} onTap={onDownload} size={38} />) : trail}
     </div>
   );
 }
@@ -12396,6 +12418,23 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
   const ready = useLoad();
   /* the list a page at a time, as the archive is: an imported chat alone can be hundreds of lessons */
   const [shownCount, setShownCount] = useKept("shown", ARCHIVE_PAGE);
+  /* DELETE, FROM THE LIST (28 November, the founder: "select to delete and
+     then [they] go into recently deleted"): a swipe on a row deletes that
+     one, as every swipe row in the app goes; Select turns each row into a
+     tick and puts one red key at the foot, which asks once for them all.
+     Recently deleted is the door under the list while anything is in it. */
+  const bin = useContext(BinCtx);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const canPick = !!bin.ask && lessons.some((l) => bin.can(l));
+  const pickedHere = lessons.filter((l) => picked.has(String(l.id)));
+  const togglePick = (l) => setPicked((p) => { const n = new Set(p); const k = String(l.id); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const endPicking = () => { setPicking(false); setPicked(new Set()); };
+  const binDoor = bin.list.length > 0 && (
+    <div className="px-6" style={{ paddingBottom: SPACE.row }}><div className="nsc-list">
+      <HomeRow boxed tour="lessons-binned" label={tr("Recently deleted")} value={String(bin.list.length)} onPress={() => push("binned")} />
+    </div></div>
+  );
 
   /* Immersive is a different animal — it owns the screen, so it is not
      a segment inside this one. */
@@ -12436,7 +12475,12 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
     : (l, i) => { const own = (ownMedia && ownMedia[i]) || []; return own[0] || ((l.videos || 0) > 0 ? { type: "sim" } : null); };
   const needFor = (l) => (liveMedia && onNeedMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0) ? () => onNeedMedia(l) : null;
   return (
-    <Screen title={tr("Lessons")} right={right}>
+    <Screen title={tr("Lessons")} right={right}
+            /* Select, top right of the list: there only while there is a lesson to pick; Done while picking */
+            action={ready && canPick ? (
+              <button data-tour="lessons-select" aria-pressed={picking} onClick={() => { haptic(6); if (picking) endPicking(); else setPicking(true); }} className="active:opacity-40"
+                      style={{ minHeight: 44, minWidth: 44, paddingLeft: 8, fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.accent, textAlign: "right" }}>{picking ? tr("Done") : tr("Select")}</button>
+            ) : null}>
       {/* the two views — the feed and this list; nothing to switch until there is a lesson */}
       {lessons.length > 0 && prefs && (<div className="px-6 pt-1 mb-4">
         <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
@@ -12447,6 +12491,8 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
       ) : lessons.length === 0 ? (
         <>
           <EmptyHero className="px-6" sport={sport} tour="lessons-empty" action={emptyAction}>{tr("No lessons yet")}</EmptyHero>
+          {/* every lesson deleted: the way back to them is still here */}
+          {binDoor && <div style={{ marginTop: SPACE.section }}>{binDoor}</div>}
           {/* About Nosca is on every home, a new player's too (28 November) */}
           <div className="px-6" style={{ marginTop: SPACE.section }}><AboutRow tour="lessons-about" /></div>
         </>
@@ -12459,10 +12505,28 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
           {/* the starred ones, as a section of their own — a row that is
               there only while something is starred */}
           <div className="px-6 pb-4"><div className="nsc-list">
-            {lessons.slice(0, shownCount).map((l, i) => (
-              <LessonRow key={l.id ?? i} lesson={l} index={i} first={i === 0} poster={posterFor(l, i)} need={needFor(l)} sport={sport}
-                         showWho={showWho} onOpen={(x) => push(`lesson:${x.id}`)} onDownload={onDownload} />
-            ))}
+            {lessons.slice(0, shownCount).map((l, i) => {
+              const may = canPick && bin.can(l);
+              /* picking: the row is its tick — a tap picks it, nothing opens, nothing downloads */
+              if (picking) {
+                const on = picked.has(String(l.id));
+                return (
+                  <div key={l.id ?? i} data-tour="lessons-pick-row" data-picked={on ? "" : undefined} style={{ opacity: may ? 1 : 0.45 }}>
+                    <LessonRow lesson={l} index={i} poster={posterFor(l, i)} need={needFor(l)} sport={sport} showWho={showWho}
+                               lead={<TickBox on={on} />} pressed={on} trail={null} onOpen={may ? togglePick : null} />
+                  </div>
+                );
+              }
+              const row = <LessonRow lesson={l} index={i} first={i === 0} poster={posterFor(l, i)} need={needFor(l)} sport={sport}
+                                     showWho={showWho} onOpen={(x) => push(`lesson:${x.id}`)} onDownload={onDownload} />;
+              if (!may || !bin.bin) return <React.Fragment key={l.id ?? i}>{row}</React.Fragment>;
+              /* a row that can be let go of: the iPhone's swipe, into Recently deleted */
+              return (
+                <SwipeRow key={l.id ?? i} label={l.focus} deleteLabel={tr("Delete")} onDelete={() => bin.bin([l])}>
+                  <div data-tour="lessons-row">{row}</div>
+                </SwipeRow>
+              );
+            })}
           </div></div>
           {lessons.length > shownCount && (
             <div className="px-6 pb-6">
@@ -12472,10 +12536,18 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
               </button>
             </div>
           )}
+          {binDoor}
           {/* the website, at the foot of a player's lessons (28 November): the
               coach's home's slim row, About Nosca and nothing else, where an
               olive card stood under the Next card as a second coloured block */}
           <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutRow tour="lessons-about" /></div>
+          {/* picking: the one red key across the foot, asleep until something is ticked */}
+          {picking && (
+            <div className="sticky bottom-0 px-6" data-tour="lessons-pick-foot" style={{ paddingTop: 10, paddingBottom: 10, background: t.page, borderTop: `1px solid ${t.hair}`, zIndex: 5 }}>
+              <Button tone="dangerQuiet" tour="lessons-delete-selected" disabled={!pickedHere.length}
+                      onClick={() => bin.ask(pickedHere, endPicking)}>{pickedHere.length ? `${tr("Delete")} ${pickedHere.length}` : tr("Delete")}</Button>
+            </div>
+          )}
         </>
       )}
     </Screen>
@@ -12865,6 +12937,8 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
   const star = useContext(StarCtx); const isStar = star.has(lesson.id);
   const dl = useContext(DownloadCtx); const dlState = dl.state(lesson.id);
   const imp = useContext(ImportCtx); const importLine = importLineFor(lesson, imp.meId);
+  /* a lesson the person did not teach can leave their own app: Recently deleted */
+  const bin = useContext(BinCtx); const mayBin = role !== "coach" && !!bin.ask && bin.can(lesson);
   const starPop = usePop(isStar);
   const [a, setA] = useKept("clip", 0);   // the clip on the stage survives a Back from Study, Mark it up or Compare
   const [menu, setMenu] = useState(false);
@@ -13096,6 +13170,9 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 </button>
               );
             })()}
+            {/* DELETE, for whoever did not teach it: the quiet red key at the foot.
+                It leaves their app for Recently deleted; the coach's record stays */}
+            {mayBin && <div style={{ marginTop: SPACE.row }}><Button tone="dangerQuiet" tour="lesson-delete" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>}
           </div>
           {/* the last control clears the tab bar */}
           <div style={{ height: SPACE.section + 62 }} />
@@ -20326,7 +20403,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -20394,7 +20471,9 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
     ] },
     { id: "storage", title: tr("Storage"), tour: "settings-storage", sections: [
       [live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
-       { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] }],
+       { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] },
+       /* Recently deleted: there only while something is in it */
+       binnedCount > 0 && { label: tr("Recently deleted"), value: String(binnedCount), tour: "settings-binned", onTap: () => push("binned"), keys: ["deleted", "bin", "trash", "restore", "recover"] }],
     ] },
     { id: "account", title: tr("Account & Privacy"), tour: "settings-account", sections: [
       /* the sign-in, as the profile's own card carries it — Settings is where
@@ -22934,6 +23013,61 @@ function LessonDeleteBody({ lesson, mediaCount = 0, onConfirm, say, close }) {
   );
 }
 
+/* DELETE, FOR WHOEVER DID NOT TEACH IT: one line saying where it goes,
+   the one red confirm, and the way back. Nothing is taken from the coach. */
+function LessonBinBody({ n = 1, onConfirm, close }) {
+  const t = useT();
+  return (
+    <div data-tour="lesson-delete-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{n > 1 ? `${tr("Delete")} ${n} ${tr("lessons")}` : tr("Delete lesson")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{`${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`}</p>
+      <Button tone="danger" tour="lesson-delete-go" onClick={onConfirm}>{tr("Delete")}</Button>
+      <button onClick={() => { haptic(6); close(); }} className="w-full mt-2.5 active:opacity-60"
+              style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Keep it")}</button>
+    </div>
+  );
+}
+
+/* RECENTLY DELETED: what the person took out of their own lessons, for
+   thirty days — the lesson's own row, when it went and the days left,
+   Restore as the row's text action, a swipe to delete it now (for good),
+   Restore all past one row. Nothing here opens: a lesson is restored first. */
+function RecentlyDeleted({ pop, sport, liveMedia, onNeedMedia, done }) {
+  const t = useT();
+  const bin = useContext(BinCtx);
+  const items = bin.list || [];
+  const posterFor = liveMedia
+    ? (l) => { const m = liveMedia[l.id]; return m && m.length ? m[0] : null; }
+    : (l) => ((l.videos || 0) > 0 ? { type: "sim" } : null);
+  const needFor = (l) => (liveMedia && onNeedMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0) ? () => onNeedMedia(l) : null;
+  const restore = (ls) => { const n = bin.restore(ls); if (n && done) done(tr("Restored"), n > 1 ? `${n} ${tr("lessons")}` : ((ls[0] && ls[0].focus) || undefined)); };
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Recently deleted")} onBack={pop}>
+        <div className="px-6 pb-2">
+          {items.length === 0 ? <EmptyLine tour="binned-empty">{tr("Nothing deleted")}</EmptyLine> : (
+            <div className="nsc-list mb-6" data-tour="binned-list">
+              {items.map(({ lesson: l, at, left }, i) => (
+                <SwipeRow key={l.id} label={l.focus} deleteLabel={tr("Delete now")} onDelete={() => bin.purge([l])}>
+                  <div data-tour="binned-row" data-left={left}>
+                    <LessonRow lesson={l} index={i} poster={posterFor(l)} need={needFor(l)} sport={sport}
+                               facts={[at ? `${tr("Deleted")} ${fmtDayYear(new Date(at))}` : tr("Deleted"), `${left} ${left === 1 ? tr("day left") : tr("days left")}`]}
+                               trail={<span className="shrink-0 flex items-center" style={{ minHeight: 44 }}><TextBtn tour="binned-restore" color={t.accent} quiet onClick={() => { haptic(8); restore([l]); }}>{tr("Restore")}</TextBtn></span>} />
+                  </div>
+                </SwipeRow>
+              ))}
+            </div>
+          )}
+          {items.length > 1 && (
+            <button data-tour="binned-restore-all" onClick={() => { haptic(8); restore(items.map((x) => x.lesson)); }} className="w-full mb-6 n-key"
+                    style={{ minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Restore all")}</button>
+          )}
+        </div>
+      </Screen>
+    </SwipeBack>
+  );
+}
+
 /* ==================================================================
    SHELL
 ================================================================== */
@@ -22950,12 +23084,28 @@ function useTypefaces() {
   }, []);
 }
 
-export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoinCoach, onProfileChanged, showcase, invite, onInviteUsed } = {}) {
+export default function Nosca({ demo: demoProp, account, onSignOut, data: allData, onJoinCoach, onProfileChanged, showcase, invite, onInviteUsed } = {}) {
   /* A real account gates every seed generator. The answer travels by
      context (LiveCtx, below) so nothing can draw invented history even
      on the first paint, and so a nested showcase instance keeps its own
      answer rather than flipping its host's. */
   const live = !!account;
+  /* RECENTLY DELETED, AT THE ONE CHOKE POINT (see BinCtx). The lessons a
+     person binned are taken out of `data.lessons` here, before anything
+     reads it — so `data` below is the hook's own object with those rows
+     gone, and `allData.lessons` still holds them for Recently deleted. A
+     lesson the person taught is never hidden, whatever the list says. */
+  const binKey = account ? `nosca.binned.${account.id}` : null;
+  const [binned, setBinned] = useState(() => { if (!binKey) return []; try { return binClean(JSON.parse(localStorage.getItem(binKey) || "[]")); } catch (e) { return []; } });
+  const binnedIds = useMemo(() => new Set(binned.map((b) => String(b.id))), [binned]);
+  const myId = account ? account.id : null;
+  const allLessons = allData ? allData.lessons : null;
+  const shownLessons = useMemo(() => {
+    if (!allLessons || !binnedIds.size) return allLessons;
+    const out = allLessons.filter((l) => !(l && binnedIds.has(String(l.id)) && !(myId && l.coachId === myId)));
+    return out.length === allLessons.length ? allLessons : out;
+  }, [allLessons, binnedIds, myId]);
+  const data = useMemo(() => (allData && shownLessons !== allData.lessons ? { ...allData, lessons: shownLessons } : allData), [allData, shownLessons]);
   /* `showcase` renders one state of the product — inert, seeded, at
      390×780 — for the walkthrough. Everything it names arrives as lazy
      initial state, so the frame paints the right screen on its first
@@ -23132,6 +23282,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       askForReview: p.ask_for_review ?? PREF_DEFAULTS.askForReview,
     });
     if (Array.isArray(p.starred)) setStarred(p.starred);
+    /* Recently deleted: the row wins whenever it carries the list (null
+       until the first one, or where the column is not there yet — then
+       the phone's own copy stands), and the phone's copy follows it */
+    if (Array.isArray(p.binned)) {
+      const row = binClean(p.binned);
+      setBinned((cur) => (JSON.stringify(cur) === JSON.stringify(row) ? cur : row));
+      if (binKey) { try { localStorage.setItem(binKey, JSON.stringify(row)); } catch (e) { /* private mode */ } }
+    }
     /* A coach's own saved drills ARE the library for that sport: every
        change writes the whole list (writeLibrary), so the stored list
        replaces what the phone holds rather than being merged into it —
@@ -23890,6 +24048,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
      been re-run, the device until then */
   const starKey = account ? `nosca.starred.${account.id}` : null;
   const [starred, setStarred] = useState(() => { if (!starKey) return []; try { const v = JSON.parse(localStorage.getItem(starKey) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } });
+  /* the lessons the Delete sheet is asking about, and what follows a yes */
+  const [binAsk, setBinAsk] = useState(null);
   const [swatch, setSwatch] = useState(SWATCHES[0]);
   const [brandName, setBrandName] = useState(account && account.club ? account.club : clubName);
   /* the club is the profile's: a save from Personal details or Branding
@@ -25247,6 +25407,46 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     if (data && data.savePrefs) data.savePrefs({ starred: next });
   };
   const starCtx = useMemo(() => ({ ids: starred, has: (id) => id != null && starred.includes(id), toggle: toggleStar }), [starred, data]);
+  /* RECENTLY DELETED: the three writes, each the whole list — state, the
+     phone's copy, and the person's own preferences row where it takes it */
+  const writeBin = (next) => {
+    setBinned(next);
+    if (binKey) { try { localStorage.setItem(binKey, JSON.stringify(next)); } catch (e) { /* private mode */ } }
+    if (allData && allData.savePrefs) allData.savePrefs({ binned: next });
+  };
+  const idsOf = (xs) => [...new Set((Array.isArray(xs) ? xs : [xs]).map((x) => (x && typeof x === "object" ? x.id : x)).filter((x) => x != null).map(String))];
+  /* never a lesson the person taught: that one has the coach's own Delete */
+  const canBin = (l) => !!l && l.id != null && !(role === "coach" && (!account || !l.coachId || l.coachId === account.id));
+  const binLessons = (xs) => {
+    const ids = idsOf(xs).filter((id) => !binnedIds.has(id)); if (!ids.length) return 0;
+    const at = new Date().toISOString();
+    /* the id as the lesson carries it (a seed's is a number), so a restore finds it again */
+    const raw = new Map([...(allLessons || []), ...(Array.isArray(xs) ? xs : [xs]).filter((x) => x && typeof x === "object")].map((l) => [String(l.id), l.id]));
+    writeBin([...ids.map((id) => ({ id: raw.has(id) ? raw.get(id) : id, at })), ...binned]);
+    return ids.length;
+  };
+  const restoreLessons = (xs) => { const ids = new Set(idsOf(xs)); const next = binned.filter((b) => !ids.has(String(b.id))); if (next.length !== binned.length) writeBin(next); return binned.length - next.length; };
+  const purgeLessons = (xs) => {
+    const ids = new Set(idsOf(xs)); let n = 0;
+    const next = binned.map((b) => (ids.has(String(b.id)) && !b.gone ? (n++, { ...b, gone: true }) : b));
+    if (n) writeBin(next);
+    /* deleted for good: its copy on the phone goes with it */
+    ids.forEach((id) => { const b = binned.find((x) => String(x.id) === id); if (b && downloads.state && downloads.state(b.id) && downloads.remove) downloads.remove(b.id); });
+    return n;
+  };
+  /* what Recently deleted lists: binned, not gone, inside the thirty days,
+     and still a lesson the person can read — newest first */
+  const binList = useMemo(() => {
+    /* the harness has no account: its bin is this sitting's, over the seeded lessons */
+    const pool = allLessons || (conn && !freshAccount && conn.seeded ? SPORTS[conn.sport].lessons : []);
+    const by = new Map(pool.map((l) => [String(l.id), l]));
+    return binned.filter((b) => !b.gone && binDaysLeft(b.at) > 0 && by.has(String(b.id)))
+      .map((b) => ({ lesson: by.get(String(b.id)), at: b.at, left: binDaysLeft(b.at) }))
+      .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  }, [binned, allLessons]);
+  const askBin = (xs, after) => { const ls = (Array.isArray(xs) ? xs : [xs]).filter(Boolean); if (!ls.length) return; setBinAsk({ lessons: ls, after: after || null }); setSheet("lessonBin"); };
+  const binNow = (xs) => { const n = binLessons(xs); if (n) done(tr("Deleted"), `${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`); return n; };
+  const binCtx = useMemo(() => ({ list: binList, can: canBin, bin: binNow, restore: restoreLessons, purge: purgeLessons, ask: askBin }), [binList, binned, role, account, allData]);
   const togglePractice = (id) => {
     if (data) {                                   // real account: persist it
       const cur = (data.drills || []).find((d) => d.id === id);
@@ -25390,7 +25590,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       return mineOnly(data.lessons);
     }
     if (!conn || freshAccount) return [];
-    const seed = conn.seeded ? SPORTS[conn.sport].lessons : [];
+    /* the harness's bin is this sitting's: what was deleted leaves the seeded list */
+    const seed = (conn.seeded ? SPORTS[conn.sport].lessons : []).filter((l) => !binnedIds.has(String(l.id)));
     if (published && role === "player") return [{ id: 999, focus: published.focus, subs: published.subs, d: "24", m: "Jul", type: published.type === "group" ? "Group" : "Private", videos: published.videos.length, unread: true }, ...seed];
     return seed;
   })();
@@ -25755,6 +25956,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     drillCount: role === "coach" ? 0 : (myPractice || []).length,
     libraryCount: role === "coach" ? myLibrary.length : 0, tipCount: role === "coach" ? myTipPrompts.length : 0,
     downloadsSub: downloads.totals.count ? `${downloads.totals.count} ${downloads.totals.count === 1 ? tr("lesson") : tr("lessons")} · ${fmtBytes(downloads.totals.bytes)}` : null,
+    binnedCount: binList.length,
     calendarSub: (() => { const n = data ? calendarEvents().length : 0; return n ? `${n} ${n === 1 ? tr("lesson") : tr("lessons")}` : null; })(),
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
@@ -26286,7 +26488,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       ? (() => { const seen = new Set(archive.map((l) => l.id)); return [...archive, ...mineOnly(data.lessons).filter((l) => !seen.has(l.id))]; })()
       : role === "coach" ? archive : playerLessons;
     const starredList = mine.filter((l) => starCtx.has(l.id));
-    const dlLessons = downloads.list.map((x) => x.lesson || (x.record && x.record.lesson)).filter(Boolean);
+    /* a lesson in Recently deleted is out of Saved too, its copy on the phone kept until it is deleted for good */
+    const dlLessons = downloads.list.map((x) => x.lesson || (x.record && x.record.lesson)).filter((l) => l && !(binnedIds.has(String(l.id)) && canBin(l)));
     const nSaved = downloads.totals.count;
     const isParent = !!(account && account.accountType === "parent");
     const facts = (l) => {
@@ -26311,6 +26514,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                                    style={{ minHeight: 46, borderRadius: R.control, ...redKey(theme), ...TYPE.small, fontWeight: 600 }}>{tr("Remove all")}</button>
                          ) : null}
                          pop={pop} push={push} say={say} />;
+  } else if (screen === "binned") {
+    body = <RecentlyDeleted pop={pop} sport={role === "coach" ? coachSport : sport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} done={done} />;
   } else if (screen === "groups") {
     body = <MyGroups groups={myGroupsForMe} cfg={cfg} nouns={cfg.nouns} pop={pop} push={push} say={say} />;
   } else if (screen.startsWith("mygroup:")) {
@@ -26508,7 +26713,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     );
   } else {
     /* a downloaded lesson opens even when the list no longer carries it */
-    const playerLessonsPlus = data ? [...playerLessons, ...downloads.list.filter((x) => x.status === "saved" && x.record && x.record.lesson && !playerLessons.some((l) => String(l.id) === x.id)).map((x) => x.record.lesson)] : playerLessons;
+    const playerLessonsPlus = data ? [...playerLessons, ...downloads.list.filter((x) => x.status === "saved" && x.record && x.record.lesson && !binnedIds.has(String(x.id)) && !playerLessons.some((l) => String(l.id) === x.id)).map((x) => x.record.lesson)] : playerLessons;
     const shared = { cfg, conn, lessons: playerLessonsPlus, go, fresh: published, saved: mySaved, juvenile };
     /* The walkthrough shows the no-coach screen as a state of its own;
        a real account reaches it through the gate above. */
@@ -26532,7 +26737,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   }
 
   return (
-    <FaceCtx.Provider value={faces}><StarCtx.Provider value={starCtx}><DownloadCtx.Provider value={downloadCtx}><NavCtx.Provider value={navCtx}><LiveCtx.Provider value={live}><BleedCtx.Provider value={setFeedUp}><NoticeCtx.Provider value={say}><CalendarCtx.Provider value={calendar}><ThemeCtx.Provider value={theme}><LangCtx.Provider value={L}><ImportCtx.Provider value={importCtx}>
+    <FaceCtx.Provider value={faces}><StarCtx.Provider value={starCtx}><BinCtx.Provider value={binCtx}><DownloadCtx.Provider value={downloadCtx}><NavCtx.Provider value={navCtx}><LiveCtx.Provider value={live}><BleedCtx.Provider value={setFeedUp}><NoticeCtx.Provider value={say}><CalendarCtx.Provider value={calendar}><ThemeCtx.Provider value={theme}><LangCtx.Provider value={L}><ImportCtx.Provider value={importCtx}>
       <ShimmerCSS />
       <FoilStyle />
       {/* In demo mode the app sits on a dark stage under a wordmark, as
@@ -27221,6 +27426,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                                           mediaCount={editLesson.media ?? editLesson.videos ?? 0}
                                           onConfirm={async () => { const r = await data.deleteLesson(editLesson.id); if (!(r && r.error)) { setEditLesson(null); pop(); } return r; }}
                                           close={() => { setEditLesson(null); setSheet(null); }} />
+              : sheet === "lessonBin" && binAsk ? <LessonBinBody n={binAsk.lessons.length} close={() => { setSheet(null); setBinAsk(null); }}
+                                          onConfirm={() => { const a = binAsk; setSheet(null); setBinAsk(null); binNow(a.lessons); if (a.after) a.after(); }} />
               : sheet === "broadcast" ? <BroadcastBody nouns={cfg.nouns} say={say} done={done} close={() => { setSheet(null); setMessageGroup(null); }}
                                                      group={messageGroup ? messageGroup.name : null}
                                                      members={messageGroup ? membersOnRoster(messageGroup, roster) : []}
@@ -27294,7 +27501,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
           <Toast msg={toast} />
         </div>
       </div>
-    </ImportCtx.Provider></LangCtx.Provider></ThemeCtx.Provider></CalendarCtx.Provider></NoticeCtx.Provider></BleedCtx.Provider></LiveCtx.Provider></NavCtx.Provider></DownloadCtx.Provider></StarCtx.Provider></FaceCtx.Provider>
+    </ImportCtx.Provider></LangCtx.Provider></ThemeCtx.Provider></CalendarCtx.Provider></NoticeCtx.Provider></BleedCtx.Provider></LiveCtx.Provider></NavCtx.Provider></DownloadCtx.Provider></BinCtx.Provider></StarCtx.Provider></FaceCtx.Provider>
   );
 }
 
