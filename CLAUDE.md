@@ -320,7 +320,8 @@ seeded data and no account.
     capsule's element stays for the walkthrough's alignment); the sheet
     has 28px corners and a grabber that reads; the switch (`Segmented`) is
     a white thumb on the warm track, the chosen word in the ink.
-  - **Moments on the deep ground.** The Logged burst is the sport's deep
+  - **Moments on the deep ground** (the Logged burst's part reverted late
+    that night: it is main's ivory page again, the moments bullet). The Logged burst is the sport's deep
     ground with the gold pinstripes in two opposing corners, Logged in
     white, the medal's gold rim, the tally in the serif in the light foil
     and Log next the paper key (`data-burst`); Settings' profile row is
@@ -366,10 +367,9 @@ seeded data and no account.
     icon's); inside one, the sport's lead taken toward black (`deepOf`,
     the next lesson's card and the burst's ground) — a deep fairway, a
     deep claret, never the near-black ink and never a grey, which is what
-    the founder saw. The card's pinstripes stand in two opposing corners
-    from the first frame (`SPLASH_STRIPES`: 42% of the width, 220 at
-    most, at the card's slope, 11 apart, one hairline of the foil on each
-    wedge's edge, clear of Made in Ireland at 320); the rings and the
+    the founder saw. Nothing else is drawn at rest — the pinstripe wedges
+    stood in two corners for an evening and went the same night ("quite
+    simple … not too much going on"); the rings and the
     link are the foil (`nsc-splash-foil`: the stops repeated every 60 of
     the mark's 40 units, so a run that moves them one period carries the
     light across the mark and lays the next highlight where the last one
@@ -386,29 +386,24 @@ seeded data and no account.
     lead a little toward white; for the brand `#2A7560`), so the middle
     glows in its colour where the cloth tone on near-black greyed it; the
     ripples and the orbit are hairlines of the gold. The splash keeps a
-    solid background, which the shell reads to set the status bar.
-    `splash.cjs` (j).
-  - **The Logged burst is the medal moment**: the disc in the sport's lead
-    with its rim in the foil (above), set down and resting (`medalIn`, no
-    bounce past rest — it was a stamp that overshot, and the line under it
-    a tally that did); one line in the serif, "Cian ·
-    Chipping" (`data-burst-line`; a group's name for a group), stepping
-    down from 24 to fit its width (18 at the least, past which it wraps,
-    balanced), so three facts stay one line at 320 rather than a second
-    line opening on its dot — where it was the name over the focus in two
-    small lines of the system face;
-    the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
-    so it stays in its corner, its edge 15 clear of Ask for a rating's
-    corner at 320 (it ran behind the key, the audit's item 36).
-  - **The Celebration is the same moment** (`Celebration`, the few that
-    earn a screen — Joined, Request sent, Called off): the sport's deep
-    ground, the burst's two wedges, the mark completing itself — its first
-    ring in the foil, the second closing over a faint track until the whole
-    mark is gold — and the tick in ivory, gold sparks and a gold
-    halo, the words in white and ivory rising to rest — where it was the
-    ivory page with the mark in the accent, and a call-off's in red (on the
-    deep ground the brick's light tone read salmon; the word says what
-    happened). `coach-day.cjs` (c) reads its words.
+    solid background, which the shell reads to set the status bar. **Bolder
+    (late that night, the founder: "a little bit thicker … make everything a
+    little bit more bold … it is still a sporting app")**: the rings and the
+    link 2.6 of the mark's 40 units (2, then 12.5px on the screen for 9.6;
+    the eye between the rings still 2.6 units open), the word 600 (500),
+    the line under the rule 600, the rule 2 tall (1). `splash.cjs` (c),
+    (e), (j).
+  - **The Logged burst and the Celebration are main's again** (late
+    that night). For an evening the burst was the card — the deep ground,
+    the wedges, a foil rim, one serif line — and the Celebration the same,
+    the call-off in gold; the founder: "bring back the old logged and
+    called off page … now they are a bit over the top and a bit tacky …
+    for the called off, I like the way we had it in red because it was
+    being called off". So both are the versions main carries (the white
+    page, now the ivory; the medal's fine flat `FOIL` rim; Called off in
+    `DANGER`), changed only in taking the evening's tokens and type — the
+    day's tally a big figure in the serif. `keys.cjs` (k), `rating.cjs`,
+    `coach-day.cjs` (c).
   - **The Arrival code is the card**: the brand's green, 20px corners on
     the card's soft shadow, the pinstripes in two opposing corners (72 by
     48, off the code at 320), the code in ivory, a 44 by 1.5 rule of the
@@ -846,9 +841,7 @@ seeded data and no account.
     pinstripes (`CardFoil`: the stripes are a mask over the foil, 66 by 46
     at the card's slope, 8 apart, in the corner, behind the words, taking
     no tap, `aria-hidden` — at 96 by 64 it ran over Register at 360 and
-    375, `narrow.cjs` (c3), (c4)); the Logged burst's medal rim (a 2px
-    ring 5 in from the disc's edge, its light crossing once as the medal
-    lands, `foilSweep`); a filled star (the lesson page's, a starred row's
+    375, `narrow.cjs` (c3), (c4)); a filled star (the lesson page's, a starred row's
     badge and the coach profile's picked stars in the paper foil, the
     feed's in the bright); the chosen tab's
     mark (18 by 3, the paper foil on `FOIL`); the header's mark on a root
@@ -858,7 +851,8 @@ seeded data and no account.
     eyebrow on a deep ground (Now · Next · In 25 min), the lit rows'
     chevrons (`foilOn`: 4.65:1 on squash's sienna, the lowest lead; a
     coach's own colour that would carry it under 4.5 keeps white) and the
-    burst's tally keep the flat `FOIL_LIGHT` — words are never the metal.
+    Logged burst's medal rim (main's fine ring of `FOIL`, 5 in) keep the
+    flat gold — words are never the metal.
     An outline star (Ask for a rating), a tip and a trophy keep `STAR` and
     the gold's ink; and where a line is 2px or less and reads the same either
     way, the gold stays the flat `FOIL` the visual render and One object
