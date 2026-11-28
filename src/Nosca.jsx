@@ -34,8 +34,8 @@ export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual 
        the rules between its rows at 1.5, the glyphs at the app's one stroke —
        the founder found the hairlines faint beside the type's weight */
     .nsc-list { border: none !important; background: var(--surface, #fff); border-radius: 20px; overflow: hidden;
-                box-shadow: 0 0 0 1.5px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
-    .nsc-list > * { background: transparent; border: 0 !important; border-bottom: 1.5px solid var(--row-rule, #EDE6DA) !important; border-radius: 0 !important;
+                box-shadow: 0 0 0 1.5px var(--card-line, #E2E2E7), var(--card-shadow, 0 2px 0 1.5px #E2E2E7); }
+    .nsc-list > * { background: transparent; border: 0 !important; border-bottom: 1.5px solid var(--row-rule, #EBEBF0) !important; border-radius: 0 !important;
                     box-shadow: none !important; margin: 0 !important; padding-left: 16px !important; padding-right: 16px !important;
                     transition: background-color .2s cubic-bezier(.2,.7,.3,1);
                     animation: rowIn .28s cubic-bezier(.2,.8,.2,1) backwards; }
@@ -44,19 +44,19 @@ export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual 
     .nsc-list > *:nth-child(4) { animation-delay: 90ms; } .nsc-list > *:nth-child(5) { animation-delay: 120ms; }
     .nsc-list > *:nth-child(n+6) { animation-delay: 140ms; }
     /* a row that is one button darkens a shade under the finger, as a row of a card does (the one press, data-down) */
-    .nsc-list > button[data-down]:not(:disabled) { background-color: rgba(70,54,22,0.055); transition: none; opacity: 1; }
+    .nsc-list > button[data-down]:not(:disabled) { background-color: rgba(60,60,67,0.06); transition: none; opacity: 1; }
     .nsc-list > *:last-child { border-bottom: 0 !important; }
     /* SETTINGS IN GROUPS: the same white card, the rows on its hairlines */
     .nsc-group { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden;
-                 box-shadow: 0 0 0 1.5px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
+                 box-shadow: 0 0 0 1.5px var(--card-line, #E2E2E7), var(--card-shadow, 0 2px 0 1.5px #E2E2E7); }
     .nsc-group > * { background: transparent; padding-left: 16px !important; padding-right: 16px !important;
-                     border-bottom: 1.5px solid var(--row-rule, #EDE6DA) !important; border-radius: 0; }
+                     border-bottom: 1.5px solid var(--row-rule, #EBEBF0) !important; border-radius: 0; }
     .nsc-group > *:last-child { border-bottom: 0 !important; }
     .nsc-group > .nsc-flush { padding: 0 !important; }
     /* THE MESSENGER'S LIST (21 November): Apple Messages and WhatsApp — no
        card round a row, a fine separator that starts where the words do */
     .nsc-plain > * { position: relative; }
-    .nsc-plain > *::after { content: ""; position: absolute; left: var(--sep-in, 70px); right: 0; bottom: 0; height: 1.5px; background: var(--row-rule, #EDE6DA); }
+    .nsc-plain > *::after { content: ""; position: absolute; left: var(--sep-in, 70px); right: 0; bottom: 0; height: 1.5px; background: var(--row-rule, #EBEBF0); }
     .nsc-plain > *:last-child::after { display: none; }
     /* a swipeable row pads its sliding surface, not the box, so the
        red action behind it never peeks out at the edges */
@@ -498,24 +498,32 @@ export const HAIR = (ink, a = 0.09) => `${ink}${Math.round(a * 255).toString(16)
    ink #1D1B17, sub #5D5950 (7.0:1), faint #6C685E (5.6:1), trace #B2ADA3,
    hair #ECE9E2, wash #F4F2ED, edge #E4E0D7, its ledge #D9D4C9, a tick
    box's ring #8B867B (3.6:1). */
-export const EDGE = (t) => (darkPage(t) ? HAIR(t.mark || t.accent || t.ink, 0.72) : "#E2DACB");
+export const EDGE = (t) => (darkPage(t) ? HAIR(t.mark || t.accent || t.ink, 0.72) : "#E2E2E7");
 /* a control whose outline is all it has (a tick box) keeps a line that reads 3:1 */
-export const LINE_STRONG = "#8B867B";
+export const LINE_STRONG = "#8E8E93";
 /* THE GROUND (28 November, the visual render — the members' club). The
    page is warm ivory, the business card's paper, and every card on it is
    white on a fine warm hairline with a soft, long shadow: depth from
    light, never from a coloured ledge under content. The wash (a field, a
    track) and the hairlines lean the same warm way. White on the page read
    as a form; pastel cards on ledges read cheap. */
-export const PAPER = "#FFFFFF", WASH = "#F1EEE8", HAIRLINE = "#E7E0D2";  // white, as the founder has asked many times (28 Nov evening): the ivory read cream
-export const CARD_LINE = "#E6DFD1", ROW_RULE = "#EEE8DC";
-export const CARD_SHADOW = "0 2px 0 1.5px #E9E3D8";  // Duolingo's card again (28 Nov, 20:35): a crisp ledge, never a blurred shadow
+/* EVERY NEUTRAL IS NEUTRAL (28 November, the final hour). The founder, of a
+   page already #FFFFFF: "the background could be closer to white" — it was
+   the warm tints on it that still read cream: a beige wash, ivory fields and
+   faces, a sand line round every card and key, the tab bar's ivory glass.
+   They are the white look's own greys again (21 November): the wash #F2F2F7,
+   the hairline #EBEBF0, a card's line and its ledge #E2E2E7, a key's ring
+   #DCDCE1 on a ledge #D2D2D8, a field #F7F7FA. Nothing on a page is beige or
+   ivory; warmth is the gold, the serif and the club colours. */
+export const PAPER = "#FFFFFF", WASH = "#F2F2F7", HAIRLINE = "#EBEBF0";
+export const CARD_LINE = "#E2E2E7", ROW_RULE = "#EBEBF0";
+export const CARD_SHADOW = "0 2px 0 1.5px #E2E2E7";  // Duolingo's card (28 Nov, 20:35): a crisp ledge of the card's own line, never a blurred shadow
 /* A FIELD IS RECESSED, NEVER RAISED (28 November, the evening — the audit):
    the paper a step warmer than white, the card's line round it and a faint
    shadow inside its top edge, as a field pressed into the page is; it stood on
    a ledge like a key, a beige slab that read as something to press */
-export const FIELD_FACE = { background: "#FBF8F2", boxShadow: `inset 0 0 0 1.5px ${"#E6DFD1"}, inset 0 1px 3px rgba(60,46,20,0.07)` };
-export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${"#E9E3D8"}, 0 2px 0 1.5px ${"#E9E3D8"}` };
+export const FIELD_FACE = { background: "#F7F7FA", boxShadow: `inset 0 0 0 1.5px ${"#E2E2E7"}, inset 0 1px 2px rgba(24,24,32,0.05)` };
+export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${"#E2E2E7"}, 0 2px 0 1.5px ${"#E2E2E7"}` };
 /* THE CLUB COLOURS (22 November, the colour study). The founder, three
    times in a day: of ten bright hues, "way too colourful. Not cohesive
    or classy"; of everything in the sport's one green, "I do want
@@ -792,7 +800,7 @@ const darkPage = (t) => { const [r, g, b] = rgbOf(t.page || "#FEFEFE"); return (
 /* under a strong face (the accent, the ink, red): the face a third deeper */
 export const LIP = (c) => MIX(c, "#000000", 0.3);
 /* under a soft face (the wash): the wash with a fifth of the sport's mark */
-export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#DAD1C1");
+export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#D9D9DE");
 /* THE TINT: a saturated fill of the sport's own colour for every key that
    is not the one action (the founder, 18 November: "the saturated colors
    for the buttons … a lot of the buttons on the Nosca app are like white
@@ -830,9 +838,9 @@ export const TINT = (t) => (darkPage(t) ? MIX(t.surface, t.accent, 0.12) : "#FFF
    with no fill, whose outline is the only thing that says where it is.
    It was the sport's edge for three days — a white key with a green rule
    round it, the very thing the founder asked to have filled. */
-export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : "#D2C8B5");
+export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : "#D2D2D8");
 /* the stone key's fine ring, Lares's inset line of its ledge at 60% */
-export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#DCD3C3");
+export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#DCDCE1");
 /* CHOSEN (21 November): Duolingo's chosen answer — the sport's colour faint
    on the face, its ring and its ledge, the word in the sport's colour —
    where a chosen key was the ink, black among white keys */
@@ -968,7 +976,7 @@ const BAND_TO_PLAN = { "Just starting out": "solo", "Under 20": "solo", "20 to 6
    its mark are the brand colour — the one anchor Nosca has before a
    sport tints anything — and its text stays ink. */
 export const NEUTRAL = {
-  ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3",
+  ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2",
   hair: HAIRLINE, page: "#FFFFFF", surface: "#FFFFFF",
   wash: WASH, mark: BRAND_COLOUR, accent: BRAND_COLOUR, onAccent: BRAND_PAPER,
   club: CLUB_SETS.brand,
@@ -1010,7 +1018,7 @@ export const SPORTS = {
   golf: {
     noun: "player", nouns: "players",
     label: "Golf", tagline: "Full swing, short game, on course",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+    theme: { ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2", hair: HAIRLINE,
              page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#285937", accent: "#285937", onAccent: "#FFFFFF", club: CLUB_SETS.golf },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
@@ -1089,7 +1097,7 @@ export const SPORTS = {
   tennis: {
     noun: "player", nouns: "players",
     label: "Tennis", tagline: "Serve, return, rally, net",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+    theme: { ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2", hair: HAIRLINE,
              page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#125856", accent: "#125856", onAccent: "#FFFFFF", club: CLUB_SETS.tennis },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
@@ -1172,7 +1180,7 @@ export const SPORTS = {
   rowing: {
     noun: "rower", nouns: "rowers",
     label: "Rowing", tagline: "Technique, rhythm, racing, erg",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+    theme: { ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2", hair: HAIRLINE,
              page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#264A70", accent: "#264A70", onAccent: "#FFFFFF", club: CLUB_SETS.rowing },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
@@ -1261,7 +1269,7 @@ export const SPORTS = {
   squash: {
     noun: "player", nouns: "players",
     label: "Squash", tagline: "Drives, volleys, front court, movement",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+    theme: { ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2", hair: HAIRLINE,
              page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#844925", accent: "#844925", onAccent: "#FFFFFF", club: CLUB_SETS.squash },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
@@ -1338,7 +1346,7 @@ export const SPORTS = {
   padel: {
     noun: "player", nouns: "players",
     label: "Padel", tagline: "Net game, overheads, walls",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+    theme: { ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2", hair: HAIRLINE,
              page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#4D3566", accent: "#4D3566", onAccent: "#FFFFFF", club: CLUB_SETS.padel },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
@@ -1415,7 +1423,7 @@ export const SPORTS = {
   equestrian: {
     noun: "rider", nouns: "riders",
     label: "Equestrian", tagline: "Flatwork, poles, jumping, cross-country",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+    theme: { ink: "#1C1C1E", sub: "#5F5F65", faint: "#6E6E73", trace: "#AEAEB2", hair: HAIRLINE,
              page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#6B2935", accent: "#6B2935", onAccent: "#FFFFFF", club: CLUB_SETS.equestrian },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
@@ -1719,7 +1727,10 @@ export const TYPE = {
      22 in the system face at 700; those two stay what they were for what
      borrows their size and is no heading — the lesson's note and the
      coach's reply at 20, the tip's title, a name in a row, a figure */
-  head:     { fontFamily: serif,   fontSize: 24, lineHeight: 1.18, letterSpacing: "-0.008em", fontWeight: 700, ...SOFT },
+  /* INTO THE CALMED LADDER (28 November, the final hour): 20/600 under the
+     screen's 30/620. It had stayed 24/700 when the title was calmed, so every
+     section's head and every sheet's title was heavier than the H1 over it */
+  head:     { fontFamily: serif,   fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.008em", fontWeight: 600, ...SOFT },
   title:    { fontFamily: display, fontSize: 21, lineHeight: 1.22, letterSpacing: "-0.012em", fontWeight: 620 },
   section:  { fontFamily: display, fontSize: 19, lineHeight: 1.26, letterSpacing: "-0.01em", fontWeight: 600 },
   /* heading sits 1px above body deliberately: the contrast is family
@@ -1852,7 +1863,13 @@ export const ELEV = SHADE(NEUTRAL.ink);
    (no audio files to host), and only fires at a handful of meaningful
    moments rather than on every tap — that restraint is the point.
 ================================================================== */
-let SOUND_ON = true;
+/* SOUND IS OFF UNTIL SOMEBODY SWITCHES IT ON (28 November, the founder: "get
+   rid of the noise for when you click things"). Nothing plays — the tap's
+   tone, the chime, the swell — unless the person has turned Sound on in
+   Settings themselves, and the stored key is a new one (`nosca.ui.soundOn`):
+   the old `nosca.ui.sound` held "true" on every phone, the default written
+   back, never a choice. Haptics are untouched. */
+let SOUND_ON = false;
 const setSoundOn = (v) => { SOUND_ON = v; };
 let audioCtx = null;
 function ctx() {
@@ -2664,11 +2681,11 @@ const ShimmerCSS = () => (
        the one action, cards and the sheet; a row of content sits on the
        wash, so a screen reads as paper with a few objects on it). The
        transparent border keeps the old width, so nothing moves. */
-${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
+${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--card-line, #E2E2E7), var(--card-shadow, 0 2px 0 1.5px #E2E2E7); }
     /* a row's rule inside a card is the card's own ring, never a grey line on the colour */
-    .nsc-day:not(.nsc-chips) > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
+    .nsc-day:not(.nsc-chips) > * { border-bottom-color: var(--row-rule, #EBEBF0) !important; }
     .nsc-day.nsc-rows > * { padding-left: 16px; padding-right: 16px; }
-    [data-card] > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
+    [data-card] > * { border-bottom-color: var(--row-rule, #EBEBF0) !important; }
     @keyframes rowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
     @keyframes ruleIn{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
 
@@ -9355,8 +9372,8 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
           </defs>
           {/* over the feed the glass goes nearly solid: a clip running
               under a translucent bar made the labels unreadable */}
-          <path d={D} fill={solid ? (dark ? "rgba(20,25,27,0.96)" : "rgba(252,250,245,0.96)") : (dark ? "rgba(20,25,27,0.84)" : "rgba(252,250,245,0.82)")}
-                stroke="rgba(98,80,44,0.14)" strokeWidth="1" filter={`url(#${clipId}-sh)`} />
+          <path d={D} fill={solid ? (dark ? "rgba(20,25,27,0.96)" : "rgba(255,255,255,0.97)") : (dark ? "rgba(20,25,27,0.84)" : "rgba(255,255,255,0.88)")}
+                stroke="rgba(60,60,67,0.14)" strokeWidth="1" filter={`url(#${clipId}-sh)`} />
           {/* a faint wash of the sport, so the bar carries a hint of it
               without losing the glass */}
           {dark && <path d={D} fill={theme.mark} opacity={0.09} />}
@@ -9456,6 +9473,15 @@ const HEADER_MARK = { size: 36, weight: 3 };
 function Screen({ title, meta, onBack, right, action, children, large = true, bare, fill, hero, heroH = 0 }) {
   const t = useT();
   const nav = useContext(NavCtx);
+  /* THE COMPACT TITLE IS WHOLE AT 320 (28 November, the final hour). The
+     glyphs' capsule took the room the pill's first name had given back, and
+     a scrolled tab read "Dia…" between the mark and the keys. At 350 and
+     under the row gives from its air, never from a control: the mark stands
+     6 in, the capsule's stops are 31 (HeaderKeys), the pill is the face and
+     a closer chevron, the keys stand 4 apart and 6 from the edge — and the
+     title has 78 at 18, which every tab's name fits. Each control still
+     answers 44 tall to a finger through its reach. */
+  const narrow = useNarrow();
   const body = useRef(null);
   const seen = useRef(null);
   if (seen.current === null) { seen.current = !!nav.key && nav.key !== "sc" && SCREEN_SEEN.has(nav.key); if (nav.key && nav.key !== "sc") SCREEN_SEEN.add(nav.key); }
@@ -9507,7 +9533,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           ) : (
             /* the mark, small, in the corner a root screen leaves empty: the
                one piece of branding inside the app, in the sport's own tone */
-            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: 50, height: 41, paddingLeft: 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.photo ? foilPaint() : foilPaint(true)} /></span>
+            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: narrow ? 44 : 50, height: 41, paddingLeft: narrow ? 6 : 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.photo ? foilPaint() : foilPaint(true)} /></span>
           )}
           {/* the title is never cut: at 320 the pill on the right drops its
               name (`useNarrow`) rather than the title its letters; `truncate`
@@ -9516,9 +9542,9 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
               line held to 1.1 cut the tail off the y of "Diary" inside the clip
               `truncate` draws (28 November) */}
           <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate px-1.5"
-                style={{ ...TYPE.head, fontSize: 20, lineHeight: SERIF_LINE, color: ht.ink,
+                style={{ ...TYPE.head, fontSize: 18, lineHeight: SERIF_LINE, color: ht.ink,
                          opacity: shrunk ? 1 : 0, transition: "opacity 180ms" }}>{title}</span>
-          <span className="flex items-center justify-end gap-1.5 pr-2.5" style={{ minWidth: 41, "--hit-gap": "6px" }}>{right}</span>
+          <span className="flex items-center justify-end" style={{ minWidth: 41, gap: narrow ? 4 : 6, paddingRight: narrow ? 6 : 10, "--hit-gap": narrow ? "4px" : "6px" }}>{right}</span>
         </div>
       </div>
       </ThemeCtx.Provider>
@@ -9646,12 +9672,12 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
        Duolingo's picked answer, where it was a white face on the grey — the
        one switch on every list (List · Feed, List · Calendar) now says which
        side is on at a glance */
-    <div data-tour={tour} className="relative flex p-1" style={{ borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(98,80,44,0.08)" }}>
+    <div data-tour={tour} className="relative flex p-1" style={{ borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(60,60,67,0.08)" }}>
       {/* one thumb that glides to the chosen option, rather than a
           surface that jumps from one to the next */}
       <span aria-hidden="true" className="absolute" data-lip="" data-thumb=""
             style={{ top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: 10,
-                     background: "#FFFFFF", boxShadow: "0 0 0 0.5px rgba(98,80,44,0.16), 0 1px 2px rgba(60,46,20,0.10), 0 4px 10px -3px rgba(60,46,20,0.18)", transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
+                     background: "#FFFFFF", boxShadow: "0 0 0 0.5px rgba(60,60,67,0.16), 0 1px 2px rgba(24,24,32,0.10), 0 4px 10px -3px rgba(24,24,32,0.18)", transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
       {options.map((o) => {
         const on = value === o;
         return (
@@ -9675,7 +9701,7 @@ function ViewToggle({ value, onChange, tour }) {
   const idx = Math.max(0, opts.findIndex(([k]) => tr(k) === value));
   const sel = SEL(t);
   return (
-    <div data-tour={tour} data-view-toggle="" className="relative flex shrink-0 p-1" style={{ width: 92, borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(98,80,44,0.08)" }}>
+    <div data-tour={tour} data-view-toggle="" className="relative flex shrink-0 p-1" style={{ width: 92, borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(60,60,67,0.08)" }}>
       <span aria-hidden="true" className="absolute" data-thumb="" style={{ top: 4, bottom: 4, left: 4, width: "calc((100% - 8px) / 2)", transform: `translateX(${idx * 100}%)`, borderRadius: 10,
                      background: sel.face, boxShadow: lipOf(sel.lip, 2), transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
       {opts.map(([k, G], i) => {
@@ -9694,7 +9720,7 @@ function Toggle({ on, onChange }) {
   const t = useT();
   return (
     <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} className="rounded-full shrink-0 relative"
-            style={{ width: 50, height: 30, background: on ? t.accent : "#DCD8CF", transition: "background 280ms cubic-bezier(.22,1,.36,1)" }}>
+            style={{ width: 50, height: 30, background: on ? t.accent : "#D9D9DE", transition: "background 280ms cubic-bezier(.22,1,.36,1)" }}>
       <span className="absolute rounded-full" style={{ width: 26, height: 26, top: 2, left: on ? 22 : 2, background: "#fff",
                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)", transition: "left 200ms cubic-bezier(.32,.72,0,1)" }} />
     </button>
@@ -10610,18 +10636,50 @@ function PersonRow({ face, faceName, name, src, group, sub, subTone = "faint", s
      the line reads "Tue 24 Nov" over "9:00 am", never "· 9:00 am" (a
      dot leading the second line read as a slip beside Accept · Decline) */
   const hang = !!parts && parts.every((part) => part.length <= FACT);
+  /* A FACT IS WHOLE WHILE IT FITS, AND NEVER RUNS OUT OF ITS ROW (28 November,
+     the final hour). A fact was nowrap, so one wider than the line — a
+     28-letter note beside a face at 320, "Bunker play before the medal" —
+     ran past the card and was cut. Each fact is a box of its own now, as a
+     lesson row's are (Facts): it moves whole to the next line when it cannot
+     sit beside the one before, and wraps inside itself, like words, only
+     where it cannot fit even a line of its own; its dot rides at its head, in
+     the strip the clip takes */
+  const factBox = { display: "inline-block", textIndent: 0, maxWidth: "100%", overflowWrap: "break-word" };
   const subNode = parts
-    ? parts.map((part, i) => <React.Fragment key={i}>{i ? " " : ""}<span className={part.length <= FACT ? "whitespace-nowrap" : undefined}>{i ? (hang ? <span style={{ display: "inline-block", width: SEP_HANG, whiteSpace: "pre", textIndent: 0 }}>{"· "}</span> : "· ") : ""}{part}</span></React.Fragment>)
+    ? parts.map((part, i) => {
+        const fact = part.length <= FACT;
+        return (
+          <React.Fragment key={i}>{i ? " " : ""}
+            {hang
+              ? <span style={{ ...factBox, maxWidth: i ? "100%" : `calc(100% - ${SEP_HANG})`, paddingLeft: i ? SEP_HANG : 0 }}>
+                  {i ? <span style={{ display: "inline-block", width: SEP_HANG, marginLeft: `-${SEP_HANG}`, whiteSpace: "pre" }}>{"· "}</span> : null}{part}
+                </span>
+              : <span style={fact ? factBox : undefined}>{i ? "· " : ""}{part}</span>}
+          </React.Fragment>
+        );
+      })
     : sub;
   const hangStyle = hang ? { marginLeft: `-${SEP_HANG}`, textIndent: SEP_HANG, clipPath: `inset(0 0 0 ${SEP_HANG})` } : null;
   /* a row that cannot be picked (the recurring sheet's "Already has one")
      fades its face and its words, never its box: the edge stays the sport's */
   const dim = muted ? { opacity: 0.45 } : undefined;
   const faceNode = face || <Avatar name={faceName || name} size={PERSON_FACE} src={src} group={group} />;
+  /* THE ROW HOLDS ITS OWN AIR (28 November, the final hour). Its height was a
+     minimum and nothing else, so whatever outgrew it touched the box: a name
+     on three lines ran from the card's top rule to its bottom one, and a pair
+     of keys that dropped under the name left the face on the card's top edge
+     and the keys' ledge on the rule beneath (Today's Actions, Join requests,
+     the bell). The row pads itself now — as much as its resting height
+     already showed round a 44 face, so no row at rest moves, and 12 where it
+     carries keys, whose ledge needs the room — and a pair that drops sits 8
+     under the words. A caller's own py-/pt-/pb- class or style still wins. */
+  const ownPad = /(^|\s)p[ytb]-/.test(className);
+  const padY = ownPad ? null : actions ? 12 : Math.max(0, Math.min(9, (minHeight - PERSON_FACE - 2) / 2));
+  const air = padY == null ? null : { paddingTop: padY, paddingBottom: padY };
   return (
     <Tag data-tour={tour} data-person-row="" data-bold={bold ? "1" : undefined} onClick={onTap} {...(attrs || {})}
          className={`w-full flex items-center gap-3.5 text-left ${actions ? "flex-wrap" : ""} ${onTap ? "active:opacity-50" : ""} ${className}`}
-         style={{ minHeight, ...style }}>
+         style={{ minHeight, ...air, ...(actions ? { rowGap: 8 } : null), ...style }}>
       {/* the face is looked up by the whole name (FaceCtx keys on it, and
           two letters are its initials) even where the label is a first
           name alone, as the family's child row is */}
@@ -10774,7 +10832,7 @@ const faceTone = (t, name) => {
   /* one colour for every monogram (28 November, the evening — three hues a
      screen): the ivory disc in the card's line, the initials in the serif in
      the sport's lead, where seven people were seven colours down a list */
-  return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: "#FBF8F2", ring: CARD_LINE, fg: t.accent, mono: true };
+  return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: "#F5F5F8", ring: CARD_LINE, fg: t.accent, mono: true };
 };
 /* NO GLYPH LEADS A ROW OF WORDS (23 November). From 21 November every
    Settings row, every door (All lessons, Progress, All drills), the home's
@@ -10837,7 +10895,7 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
      face, at the bold stroke, 44 tall to a finger through the reach */
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative flex items-center justify-center active:opacity-50"
-            style={{ width: 33, height: "100%" }}>
+            style={{ width: "var(--stop, 33px)", height: "100%" }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <C size={21} color={t.ink} strokeWidth={2.4} />
       {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
@@ -10851,8 +10909,8 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
    bell's requests, the Diary's agenda-ask and Join requests read them; the
    Calendar view's request block (cal-ask) draws the same two across its foot */
 const ACCEPT_KEY = (t) => ({ "--key-lip": LIP(t.accent), height: 40, padding: "0 14px", borderRadius: 12, background: t.accent, border: `${EDGE_W}px solid ${t.accent}`,
-  fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.onAccent, whiteSpace: "nowrap" });
-const DECLINE_KEY = (t) => ({ ...redKey(t), height: 40, padding: "0 14px", borderRadius: 12, fontFamily: ui, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" });
+  fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.onAccent, whiteSpace: "nowrap" });
+const DECLINE_KEY = (t) => ({ ...redKey(t), height: 40, padding: "0 14px", borderRadius: 12, fontFamily: ui, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" });
 function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
   const t = useT();
   return (
@@ -10867,9 +10925,11 @@ function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
 const HEADER_KEY_H = 40;
 const HeaderKeys = ({ children }) => {
   const t = useT();
+  /* at 350 and under each stop is 31 (33 above it): the six points go to the compact title, which was cut at 320 */
+  const narrow = useNarrow();
   return (
     <span data-header-keys="" className="relative inline-flex items-center shrink-0"
-          style={{ height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
+          style={{ "--stop": narrow ? "31px" : "33px", height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
                    /* 2 between the stops, each reaching 1 into it, so no two glyphs share an edge a
                       finger's pixel could fall on either side of */
                    boxShadow: `0 3px 0 ${TINT_LIP(t)}`, gap: 2, "--hit-gap": "2px" }}>
@@ -11687,14 +11747,14 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
      chevron still say it opens something; the name was the one thing
      in the header row that could give, and the title gave instead */
   return (
-    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-1.5 rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, paddingLeft: 4, paddingRight: 9,
+    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, gap: narrow ? 3 : 6, paddingLeft: 4, paddingRight: narrow ? 6 : 9,
                     /* the paper key's own face, ring and ledge — the glyphs' capsule beside it
                        (HeaderKeys) in its height, corner, ring and ledge exactly */
                     background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <Avatar name={name} size={29} tint={tint} src={src} group={group} />
-      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink, maxWidth: 96 }}>{word}</span>}
-      <ChevronDown size={15} color={t.ink} strokeWidth={2.4} />
+      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.ink, maxWidth: 96 }}>{word}</span>}
+      <ChevronDown size={narrow ? 13 : 15} color={t.ink} strokeWidth={2.4} />
     </button>
   );
 }
@@ -19555,7 +19615,7 @@ function ThreadBubble({ m, mine, end, live }) {
       <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : "#FFFFFF", border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
                                           /* nothing of content stands on a ledge (28 November, the evening — the audit): mine the colour flat,
                                              theirs the card's white on its warm line with the card's soft fall of light */
-                                          boxShadow: mine ? "none" : `0 0 0 1.5px ${CARD_LINE}, 0 1px 2px rgba(60,46,20,0.06), 0 8px 18px -12px rgba(60,46,20,0.22)`, marginBottom: 2 }}>
+                                          boxShadow: mine ? "none" : `0 0 0 1.5px ${CARD_LINE}, 0 1px 2px rgba(24,24,32,0.06), 0 8px 18px -12px rgba(24,24,32,0.22)`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
@@ -22601,7 +22661,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const [assignFocus, setAssignFocus] = useState(null);
   const [tipFor, setTipFor] = useState(null);
   const [toast, setToast] = useState(null);
-  const [soundState, setSoundState] = useDeviceSetting("sound", true);
+  const [soundState, setSoundState] = useDeviceSetting("soundOn", false);
   const [signupName, setSignupName] = useState("");
   const [signupCoach, setSignupCoach] = useState(null);
   const [signupRole, setSignupRole] = useState("coach");
