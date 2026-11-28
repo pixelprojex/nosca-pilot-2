@@ -3256,8 +3256,13 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
           with lessons — the isolated day the sport's colour on its own deep
           ledge, today the sport's pale. It was plain figures over a disc,
           Apple Calendar's week, and the Diary read as it always had. */}
-      <div className="flex overflow-x-auto px-6 pt-1 pb-6" style={{ scrollbarWidth: "none", gap: 4 }}>
-        {days.slice(0, 10).map((day) => {
+      {/* SEVEN DAYS, EVERY ONE WHOLE (28 November, the final hour): the strip was ten 50px keys
+          in a row that scrolled, and at 390 its seventh ran under the screen's right edge, cut, on
+          every Diary — the coach's, a player's, a parent's. It is the week's seven days across the
+          gutters as the home's This week lays them, each key a seventh of the line; the days after
+          are the list's own scroll. */}
+      <div className="grid px-6 pt-1 pb-6" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4 }}>
+        {days.slice(0, 7).map((day) => {
           const on = focus && focus.m === day.m && focus.d === day.d;
           const isToday = day.m === T.m && day.d === T.d;
           const any = isCoach ? day.booked.length > 0 : day.mine.length > 0;
@@ -3270,8 +3275,8 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
           return (
             <button key={key(day.m, day.d)} aria-pressed={!!on} data-today={isToday ? "1" : undefined}
                     onClick={() => { haptic(7); soft(); setFocus(on ? null : { m: day.m, d: day.d }); }}
-                    className={`shrink-0 flex flex-col items-center justify-center ${keyed ? "n-key" : "active:opacity-60"}`}
-                    style={{ width: 50, height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
+                    className={`min-w-0 flex flex-col items-center justify-center ${keyed ? "n-key" : "active:opacity-60"}`}
+                    style={{ height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
                              border: `${on ? EDGE_W : 2}px solid ${on ? SEL(t).ring : isToday ? FOIL : "transparent"}` }}>
               <span style={{ ...TYPE.caption, fontWeight: 600, color: on ? SEL(t).fg : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
               {/* the figure's own 18/620, as the home's week reads its days (it was 19/700, the heaviest figure on the page) */}
