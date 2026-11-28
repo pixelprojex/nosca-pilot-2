@@ -3274,7 +3274,8 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                     style={{ width: 50, height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
                              border: `${on ? EDGE_W : 2}px solid ${on ? SEL(t).ring : isToday ? FOIL : "transparent"}` }}>
               <span style={{ ...TYPE.caption, fontWeight: 600, color: on ? SEL(t).fg : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
-              <span style={{ ...TYPE.figureSm, fontSize: 19, fontWeight: 700, lineHeight: 1.15, color: on ? SEL(t).fg : t.ink }}>{day.d}</span>
+              {/* the figure's own 18/620, as the home's week reads its days (it was 19/700, the heaviest figure on the page) */}
+              <span style={{ ...TYPE.figureSm, lineHeight: 1.15, color: on ? SEL(t).fg : t.ink }}>{day.d}</span>
               <span className="rounded-full" style={{ width: 5, height: 5, marginTop: 3, background: any ? t.accent : "transparent" }} />
             </button>
           );
