@@ -7420,7 +7420,7 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
           never narrower than two short words. The row itself lets taps
           through to the picture; only the controls take them. */}
       <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: 12, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
-        <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: feedNarrow ? 100 : 108, marginTop: 2, pointerEvents: "auto" }}>
+        <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: 100, marginTop: 2, pointerEvents: "auto" }}>
           <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
         </div>
