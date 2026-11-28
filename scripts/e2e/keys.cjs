@@ -68,12 +68,15 @@ const oklab = (rgb) => {
 const dE = (x, y) => { const p = oklab(x), q = oklab(y); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
 const FOIL = "rgb(194, 162, 76)", FOIL_LIGHT = "rgb(230, 208, 138)";
 /* the gold on the day's card: the pinstripe wedge in its corner and the eyebrow's colour */
+/* since 28 November (the moments) the wedge is the foil — the card's gold as a gradient with its light in it — seen through
+   a mask of the stripes, so its light can travel with the scroll */
 const foilOf = (page) => page.evaluate(() => {
   const c = document.querySelector("[data-next-card]"); if (!c) return null;
-  const svg = c.querySelector("svg[data-foil]"), path = svg && svg.querySelector("path"), eb = c.querySelector("[data-foil-word]");
-  const cr = c.getBoundingClientRect(), sr = svg ? svg.getBoundingClientRect() : null;
-  return { wedge: !!svg, stroke: path ? getComputedStyle(path).stroke : null, opacity: path ? Number(getComputedStyle(path).strokeOpacity) : 0, hidden: svg ? svg.getAttribute("aria-hidden") : null,
-           taps: svg ? getComputedStyle(svg).pointerEvents : null, corner: sr ? cr.right - sr.right >= 0 && cr.right - sr.right <= 2 && sr.top - cr.top >= 0 && sr.top - cr.top <= 2 : false, clip: getComputedStyle(c).overflow,
+  const w = c.querySelector("[data-foil]"), eb = c.querySelector("[data-foil-word]");
+  const cr = c.getBoundingClientRect(), sr = w ? w.getBoundingClientRect() : null, ws = w ? getComputedStyle(w) : null;
+  return { wedge: !!w, metal: ws ? /linear-gradient/.test(ws.backgroundImage) && ws.backgroundImage.includes("rgb(194, 162, 76)") : false,
+           mask: ws ? /url\(/.test(ws.maskImage || ws.webkitMaskImage || "") : false, opacity: ws ? Number(ws.opacity) : 0, hidden: w ? w.getAttribute("aria-hidden") : null,
+           taps: ws ? ws.pointerEvents : null, corner: sr ? cr.right - sr.right >= 0 && cr.right - sr.right <= 2 && sr.top - cr.top >= 0 && sr.top - cr.top <= 2 : false, clip: getComputedStyle(c).overflow,
            eyebrow: eb ? getComputedStyle(eb).color : null, bg: getComputedStyle(c).backgroundColor };
 });
 /* the plus sheet's eight filled keys: their faces */
@@ -177,7 +180,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const foil = await foilOf(page);
       /* over the photograph the foil is drawn at its strength, as the card's own is (28 November) */
       check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold at its strength on the deep ground, clipped by the corner, taking no tap and saying nothing",
-        !!foil && foil.wedge && foil.stroke === FOIL && foil.opacity > 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
+        !!foil && foil.wedge && foil.metal && foil.mask && foil.opacity > 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
       check("(c1) …and its eyebrow is the light foil, 4.5:1 and over on the card, while the name stays white",
         !!foil && foil.eyebrow === FOIL_LIGHT && contrast(foil.eyebrow, foil.bg) >= 4.5 && card.fg === "rgb(255, 255, 255)", JSON.stringify({ foil, name: card.fg }));
     }
@@ -253,10 +256,14 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const area = page.getByRole("button", { name: "Chipping", exact: true });
       if (await area.count()) { await area.first().click(); await page.waitForTimeout(300); }
       await page.getByRole("button", { name: "Log it", exact: true }).click(); await page.waitForTimeout(1700);
-      const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-foil]'); return d ? { shadow: getComputedStyle(d).boxShadow, bg: getComputedStyle(d).backgroundColor } : null; });
+      /* since 28 November (the moments) the rim is the foil: a ring of the card's gold as a metal, 5 in from the disc's edge */
+      const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-medal]'), r = d && d.querySelector("[data-foil]"); if (!d || !r) return null;
+        const db = d.getBoundingClientRect(), rb = r.getBoundingClientRect(), rs = getComputedStyle(r);
+        return { bg: getComputedStyle(d).backgroundColor, metal: /linear-gradient/.test(rs.backgroundImage) && rs.backgroundImage.includes("rgb(194, 162, 76)"), ring: /radial-gradient/.test(rs.maskImage || rs.webkitMaskImage || ""),
+                 inset: Math.round((db.width - rb.width) / 2), d: Math.round(db.width) }; });
       await shot("k-burst");
-      check("(k) the Logged burst's tick sits in the accent's disc with a fine ring of the card's gold set in from its edge",
-        !!disc && disc.bg === ACCENT && disc.shadow.includes(`${FOIL} 0px 0px 0px 6.5px inset`) && disc.shadow.includes(`${ACCENT} 0px 0px 0px 5px inset`), JSON.stringify(disc));
+      check("(k) the Logged burst's tick sits in the accent's disc with a fine ring of the card's foil set in from its edge",
+        !!disc && disc.bg === ACCENT && disc.metal && disc.ring && disc.inset === 5, JSON.stringify(disc));
     }
 
     await ctx.close();
@@ -327,12 +334,15 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const door = await p4.evaluate(() => {
         const mark = document.querySelector("[data-foil] svg"), rule = document.querySelector("[data-foil-rule]");
         const name = [...document.querySelectorAll("span")].find((x) => x.textContent.trim() === "NOSCA" && !x.children.length);
-        return { strokes: mark ? [...mark.querySelectorAll("path")].map((p) => p.getAttribute("stroke")) : [], rule: rule ? { bg: getComputedStyle(rule).backgroundColor, w: rule.getBoundingClientRect().width, h: rule.getBoundingClientRect().height } : null,
+        const g = document.getElementById("nsc-foil");
+        return { strokes: mark ? [...mark.querySelectorAll("path")].map((p) => p.getAttribute("stroke")) : [], foil: g ? [...g.querySelectorAll("stop")].map((x) => x.getAttribute("stop-color")) : [],
+                 rule: rule ? { bg: getComputedStyle(rule).backgroundColor, metal: /linear-gradient/.test(getComputedStyle(rule).backgroundImage), w: rule.getBoundingClientRect().width, h: rule.getBoundingClientRect().height } : null,
                  name: name ? getComputedStyle(name).color : null, create: /Create account/.test(document.body.innerText) };
       });
       await p4.screenshot({ path: path.join(outDir, "l-landing.png") });
-      check("(l) the sign-in page's mark is the card's gold, with one fine gold rule under the name, and the name stays the ink",
-        door.create && door.strokes.length === 2 && door.strokes.every((x) => String(x).toUpperCase() === "#C2A24C") && !!door.rule && door.rule.bg === FOIL && door.rule.h === 1 && door.rule.w === 56 && !!door.name && door.name !== FOIL, JSON.stringify(door));
+      /* since 28 November (the moments) the mark and the rule are the foil: the card's gold as a metal, its stops round #C2A24C */
+      check("(l) the sign-in page's mark is the card's foil, with one fine rule of it under the name, and the name stays the ink",
+        door.create && door.strokes.length === 2 && door.strokes.every((x) => x === "url(#nsc-foil)") && door.foil.map((x) => x.toUpperCase()).includes("#C2A24C") && !!door.rule && door.rule.bg === FOIL && door.rule.metal && door.rule.h === 1 && door.rule.w === 56 && !!door.name && door.name !== FOIL, JSON.stringify(door));
       await c4.close();
     }
     check("no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

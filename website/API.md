@@ -1,5 +1,47 @@
 # Nosca's website: the foundation's contract
 
+> **Since the render of 28 November nothing on a page waits for a script to be seen.** Every piece stands whole in
+> its place from the first paint, on every device, and no class a script adds ever shows, hides or moves one: on an
+> iPhone a script's IntersectionObserver callbacks and animation frames can wait until a flick has stopped, and every
+> piece that waited on them jumped into the frame then (the founder, on his phone: "every time I stop, things kind of
+> like jump into the frame"). So:
+>
+> - **What moves with the scroll, the browser moves itself**: CSS scroll-driven animation (`animation-timeline`), inside
+>   `@supports (animation-timeline: view())`, transform only, on keyframes that name every value (never `none`), eased by
+>   `cubic-bezier` (never `linear()`, which takes WebKit's threaded path off the compositor). A piece moves only while
+>   it crosses the foot of the screen (`animation-range: entry 0% entry 100%` on a named view timeline set on a box that
+>   does not move itself) and is whole in its place whenever it is wholly on the screen. What uses it (site.css 15b): a
+>   headline written in lines (`data-lines`, each line `<span class="ln"><span>…</span></span>`: the outer span the mask
+>   and the timeline, the inner one rises); every `.phone` but one marked `data-arrive="none"` (its `.phone__body` comes up
+>   tilted back and stands square; `--turn` its first turn); a `figure.photo` that is not `.plx` (its picture settles in
+>   its frame); the band (`.band__top` and `.band__foot` are still windows over `.band__win`, which moves, over
+>   `.band__lay`, which moves against it, so the gold is laid in place, over `entry 0% cover 35%`); a printed card's turn
+>   (`.bcard[data-card-turn]`, the second a little after the first); and the pictures behind the parts (`.bgv>video`,
+>   `.plx` pictures, a tile's loop), which drift across `cover 0% cover 100%`. Where the browser cannot tie an animation
+>   to the scroll, nothing moves. `data-rise`, `data-rule`, `data-pins`, `data-draw` and `data-weave` are kept as
+>   markers and move nothing now.
+> - **The opening alone has an entrance as the page loads** (index.css: `rise`, `line`, `op-zoom`, `op-phone`, keyed on
+>   `html.glide` with a `backwards` fill), and the launch card its `lx-in`.
+> - **`src/js/live.js`** (no library) only plays the loops (each set playing two screens before it reaches the screen,
+>   resting only past three; its poster is its own first frame, so it is never blank), keeps the phones' clocks (below),
+>   glides a link to its part under the header (`Site.toHash`) and sinks a key under the finger. The header is the
+>   ground the page names in its front matter and does not change as the page scrolls; no anchor is marked by a script.
+> - **Every phone is an iPhone's screen**: `build.mjs` draws its status bar as HTML over the picture (`STATUS_BAR`:
+>   `.phone__bar`, the time `[data-clock]`, the signal, the Wi-Fi and the battery), and every still and the feed film
+>   carry the bar's 54 points blank above the app (`tools/lib.cjs`, `BAR`), so the app starts under it and nothing of it
+>   meets the island. `live.js` sets the visitor's own time in the iPhone's form (the hour and the minutes, no am or pm,
+>   12 or 24 hours as Intl has it for the locale) from one timer for the page that wakes on the minute; without a
+>   script the bars read 9:41.
+> - `tools/glide-check.cjs` proves it: an iPhone's momentum scroll simulated (the callbacks held through each fling,
+>   let go at its stop: nothing may change then), every piece wholly on the screen whole and in its place mid-fling and
+>   at the stop, no shift while the pictures load late, and the clocks. `tools/frames.cjs` is the frame meter.
+> - Also new in the render: the `.g-olive` ground (the olive card's); `{{home}}` ('' on the home page, `index.html` on
+>   any other, so a shared partial's `{{home}}#pricing` works from both); `engine: gsap` in a page's front matter loads
+>   the old engine instead (the kit page alone, `html.old-engine`, which also scopes the old engine's waiting states;
+>   a release ships neither `site.js` nor `vendor/`); `features.html` (and `features.css`), the companion page; on the
+>   home page the launch card (`.lx`), the sports from the air (`.sx`), the why on the olive (`.why`), the player's
+>   record (`.cl`) and Pricing (`.px`). Everything below about `site.js` and arrivals describes the kit's old engine.
+>
 > **Since 28 November the site is one page and has one mode.** `index.html` is the whole site (the opening, the
 > product, the six sports, the story, the pilot); `product.html`, `story.html` and `partners.html` are three-line
 > pages (`raw: 1`, no shell) that send to `index.html#product`, `#story` and the top. Nothing is pinned and nothing is

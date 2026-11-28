@@ -145,6 +145,7 @@ html:not(.motion) .only-motion{display:none!important}
 .g-paper{--bg:var(--ground-paper)} .g-rest,.g-wash,.g-table{--bg:var(--ground-rest)}
 .g-paper,.g-rest,.g-wash,.g-table{--fg:var(--ink);--fg-2:#57554F;--fg-3:#6B6A64;--fg-dim:#9A958A;--line:#E3DCCD;--rule:var(--gold-line);--gold-text:var(--gold-text-on-white);--focus:var(--ink)}
 .g-rest,.g-wash,.g-table{--fg-dim:#958F82;--line:#D9CFBC}
+.g-olive{--bg:var(--olive);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green);background:var(--bg);color:var(--fg)}
 .g-green,.g-world{--bg:var(--ground-green);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green)}
 .c-2{color:var(--fg-2)} .c-3{color:var(--fg-3)}
 
@@ -211,7 +212,7 @@ p{text-wrap:pretty}
 /* the mark in gold, as on the card: the line gold on white, the pinstripe gold on the green */
 .mark--gold,.weave--gold{color:var(--rule)}
 .weave{display:block;width:var(--mark-w,48px);height:auto;overflow:visible;flex:none}
-html.motion [data-draw]:not(.is-in):not(.is-set) path,html.glide [data-draw]:not(.is-in) path{stroke-dasharray:1;stroke-dashoffset:1}
+html.motion [data-draw]:not(.is-in):not(.is-set) path,html.old-engine.glide [data-draw]:not(.is-in) path{stroke-dasharray:1;stroke-dashoffset:1}
 /* the quiet motif: very large, very faint rings behind a section */
 .ringsbg{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
 .ringsbg .mark{position:absolute;width:var(--rings-w,min(150vw,1500px));max-width:none;left:50%;top:50%;margin:calc(var(--rings-w,min(150vw,1500px))*-.3125) 0 0 calc(var(--rings-w,min(150vw,1500px))*-.5);color:currentColor;opacity:var(--rings-o,.06)}
@@ -228,8 +229,8 @@ html.motion [data-draw]:not(.is-in):not(.is-set) path,html.glide [data-draw]:not
 .pins--band{--pins-w:clamp(210px,54vw,640px);--pin-sw:.24}
 @media (min-width:520px){.pins--band{--pin-sw:.16}}
 @media (min-width:1000px){.pins--band{--pin-sw:.1}}
-html.motion [data-pins]:not(.is-in) path,html.motion [data-stripes]:not(.is-set) path,html.glide [data-pins]:not(.is-in) path,html.glide [data-stripes]:not(.is-in) path{stroke-dasharray:1;stroke-dashoffset:1}
-html.motion [data-rule]:not(.is-set),html.glide [data-rule]:not(.is-set){transform:scaleX(0)}
+html.motion [data-pins]:not(.is-in) path,html.motion [data-stripes]:not(.is-set) path,html.old-engine.glide [data-pins]:not(.is-in) path{stroke-dasharray:1;stroke-dashoffset:1}
+html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-set){transform:scaleX(0)}
 
 /* one quiet pass of light across the card as it tilts. Moved by site.js (transform only); never a glow. */
 .sheen{position:absolute;inset:-30% -80%;z-index:3;pointer-events:none;opacity:0;
@@ -282,6 +283,9 @@ html.motion [data-rule]:not(.is-set),html.glide [data-rule]:not(.is-set){transfo
 .hdr__menu[aria-expanded="true"] i:first-child{transform:rotate(45deg)} .hdr__menu[aria-expanded="true"] i:last-child{transform:rotate(-45deg)}
 /* what it stands on */
 .hdr[data-theme="rest"]{background:var(--ground-rest)}
+.hdr[data-theme="olive"]{color:var(--on-green);background:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr[data-theme="olive"] .hdr__mark{color:var(--gold-pin)}
+.hdr[data-theme="olive"] .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#3E4820}
 .hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);background:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__mark,.hdr[data-theme="dark"] .hdr__mark,.hdr[data-theme="world"] .hdr__mark,.hdr.is-menu .hdr__mark{color:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__key,.hdr[data-theme="dark"] .hdr__key,.hdr[data-theme="world"] .hdr__key,.hdr.is-menu .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
@@ -312,26 +316,18 @@ html.motion [data-rule]:not(.is-set),html.glide [data-rule]:not(.is-set){transfo
 @media (min-width:720px){.menu{display:none!important}}
 
 /* ───────────── 9. footer ─────────────
-   A colophon on the deep green, set as the back page of a printed programme and centred on one axis: the mark as a
-   seal and NOSCA under it, the two lines that say what it is, a pointed gold rule, the way in in small capitals, the
-   six sports, and the small print. */
-.foot{position:relative;z-index:1;padding:clamp(64px,9vw,128px) 0 max(30px,env(safe-area-inset-bottom));text-align:center}
-.foot__in{display:flex;flex-direction:column;align-items:center}
-.foot__lock{display:inline-flex;flex-direction:column;align-items:center;gap:14px;padding:6px;color:var(--gold-pin);text-decoration:none;-webkit-tap-highlight-color:transparent}
-.foot__seal{--seal:64px;--seal-c:var(--gold-pin)}
-.foot__word{font-size:12px;letter-spacing:.42em;color:var(--gold-text-on-green)}
-.foot__tag{margin-top:clamp(28px,3.4vw,40px);font:700 clamp(36px,4vw,56px)/1 var(--title);letter-spacing:0;font-synthesis:none;color:var(--on-green)}
-.foot__name{margin-top:12px;font-size:16.5px;line-height:1.45;color:var(--on-green-2)}
-.foot__rule{width:min(240px,60%);margin:clamp(24px,3.6vw,44px) 0 clamp(10px,1.6vw,20px)}
-.foot__nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(6px,2vw,26px)}
-.foot__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--on-green);white-space:nowrap}
+   Quiet, as the back of the card is: the mark in its seal, one row of the ways in, one line of small print. */
+.foot{position:relative;z-index:1;padding:clamp(56px,7vw,96px) 0 max(28px,env(safe-area-inset-bottom));text-align:center;box-shadow:inset 0 1px 0 rgba(205,176,101,.32)}
+.foot__in{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,2.4vw,28px)}
+.foot__lock{display:inline-flex;padding:6px;color:var(--gold-pin);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.foot__seal{--seal:56px;--seal-c:var(--gold-pin)}
+.foot__nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(4px,2vw,24px)}
+.foot__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--on-green)}
 .foot__nav a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:10px;height:1px;background:var(--gold-pin);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
 @media (hover:hover){.foot__nav a:hover::after{transform:scaleX(1)}}
-.foot__sports{margin-top:clamp(18px,2vw,26px);font:600 12px/1.9 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--on-green-2)}
-.foot__sports>span{display:block;white-space:nowrap}
-@media (min-width:720px){.foot__sports>span{display:inline}.foot__sports>span+span::before{content:"·";padding:0 .9em 0 .7em}}
-.foot__small{display:grid;gap:4px;width:100%;margin-top:clamp(32px,5vw,64px);padding-top:20px;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--on-green-2)}
-@media (min-width:900px){.foot__small{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 32px}}
+.foot__small{font-size:13px;line-height:1.5;color:var(--on-green-2)}
+.foot__note::before{content:"\00a0·\00a0"}
+@media (max-width:519px){.foot__note{display:block}.foot__note::before{content:none}.foot__nav{gap:0}.foot__nav a{padding:0 7px;font-size:12px;letter-spacing:.12em}.foot__nav a::after{left:7px;right:calc(7px + .12em)}}
 
 /* ───────────── 10. the film reel: what the scroll-driven pieces stand on ─────────────
    Everything here lays the FINISHED page out first (a plain column: every caption, every picture) and turns
@@ -432,7 +428,7 @@ html:not(.motion) .film__stage>.photo--bleed,html:not(.motion) .film__stage>.vid
 /* a headline that fills with ink line by line as the scroll passes (Site.inkFill) */
 .ink-line{position:relative;display:block}
 .ink-fill{position:absolute;left:0;top:0;right:0;color:var(--ink-full,var(--fg));pointer-events:none;-webkit-user-select:none;user-select:none;clip-path:inset(-12% 100% -24% 0%)}
-html.motion [data-ink].is-set,html.glide [data-ink]:not(.is-in){color:var(--fg-dim)}
+html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color:var(--fg-dim)}
 [data-ink="gold"]{--ink-full:var(--gold-text)}
 /* layers at different depths (Site.depth): the container is the reference, [data-z] children move */
 [data-depth]{position:relative}
@@ -449,6 +445,19 @@ html.motion [data-ink].is-set,html.glide [data-ink]:not(.is-in){color:var(--fg-d
 .phone__screen>.screen.is-on{opacity:1;visibility:visible}
 .phone__screen>video.screen{object-fit:cover}
 .phone__island{position:absolute;z-index:2;top:5.5em;left:50%;width:27em;height:7.6em;margin-left:-13.5em;border-radius:4em;background:#060607}
+/* the status bar, as an iPhone draws it (1pt of the 390-point screen is .241em of the phone): 54 points across the
+   screen's top, centred on the island; the time in the left ear (17-point semibold, the phone's own face where it has
+   one), the signal, the Wi-Fi and the battery in the right, in the screen's own ink. HTML over the picture (build.mjs,
+   STATUS_BAR); the stills and the film carry the bar blank. The time's box is in its own ems (its font is 4.1 of the
+   phone's): 8.244em is the left ear's 33.8 of the phone's. */
+.phone__bar{position:absolute;z-index:2;left:3em;right:3em;top:3em;height:12.6em;pointer-events:none;color:#000;-webkit-user-select:none;user-select:none}
+.phone__time{position:absolute;left:0;top:0;bottom:0;width:8.244em;display:flex;align-items:center;justify-content:center;
+  font:600 4.1em/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Instrument Sans",system-ui,sans-serif;letter-spacing:-.012em;font-synthesis:none;white-space:nowrap}
+.phone__sys{position:absolute;right:0;top:0;bottom:0;width:32.8em;display:flex;align-items:center;justify-content:center;gap:1.35em}
+.phone__sys svg{display:block;height:2.66em;width:auto;fill:currentColor;overflow:visible}
+.phone__sig{width:4.1em}.phone__wifi{width:3.71em}.phone__batt{width:6.15em;height:2.9em!important}
+.phone__batt-case{fill:none;stroke:currentColor;stroke-opacity:.36;stroke-width:1}
+.phone__batt-cap{opacity:.4}
 .phone__sheen{position:absolute;z-index:3;inset:3em;border-radius:13.5em;overflow:hidden;pointer-events:none}
 .phone__sheen>b{position:absolute;inset:-20% -90%;opacity:0;background:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.18) 48%,rgba(255,255,255,.32) 50%,rgba(255,255,255,.1) 53%,rgba(255,255,255,0) 58%)}
 .phone__floor{position:absolute;z-index:-1;left:4%;right:4%;bottom:-5.5%;height:9%;pointer-events:none;background:radial-gradient(closest-side,rgba(12,16,10,.3),rgba(12,16,10,.12) 55%,rgba(12,16,10,0))}
@@ -572,21 +581,75 @@ html.motion [data-reveal-group]>*{opacity:0}
 html.motion [data-reveal-group].is-set>*,html.motion [data-reveal-group].is-in>*{opacity:1}
 html.motion [data-lit]:not(.is-set){opacity:.2}
 html.motion [data-rise]:not(.is-set){opacity:0}
-/* glide (a phone's own scroll): the same waiting states, each released once its piece has played */
-html.glide [data-reveal]{opacity:0}
-html.glide [data-reveal].is-set,html.glide [data-reveal].is-in{opacity:1}
-html.glide [data-reveal-group]>*{opacity:0}
-html.glide [data-reveal-group].is-set>*,html.glide [data-reveal-group].is-in>*{opacity:1}
-html.glide [data-lit]:not(.is-set):not(.is-in){opacity:.2}
-html.glide [data-rise]:not(.is-set):not(.is-in){opacity:0}
+/* the old engine's glide (the kit page alone, html.old-engine): the same waiting states, each released once its piece
+   has played. No page of the site waits on a script to be seen (15b). */
+html.old-engine.glide [data-reveal]{opacity:0}
+html.old-engine.glide [data-reveal].is-set,html.old-engine.glide [data-reveal].is-in{opacity:1}
+html.old-engine.glide [data-reveal-group]>*{opacity:0}
+html.old-engine.glide [data-reveal-group].is-set>*,html.old-engine.glide [data-reveal-group].is-in>*{opacity:1}
+html.old-engine.glide [data-lit]:not(.is-set):not(.is-in){opacity:.2}
+html.old-engine.glide [data-rise]:not(.is-set):not(.is-in){opacity:0}
 /* a picture below the fold waits a little low and a little small, and comes to rest as it arrives. The individual
    transform properties compose with whatever transform the picture wears, and the compositor carries them. */
-html.glide .g-wait{opacity:0;translate:0 32px;scale:.975;transition:opacity .7s cubic-bezier(.22,.7,.2,1),translate 1s cubic-bezier(.16,.84,.24,1),scale 1s cubic-bezier(.16,.84,.24,1)}
-html.glide .g-wait.g-in{opacity:1;translate:0 0;scale:1}
-html.glide .g-wait.g-now{transition:none}
+html.old-engine.glide .g-wait{opacity:0;translate:0 32px;scale:.975;transition:opacity .7s cubic-bezier(.22,.7,.2,1),translate 1s cubic-bezier(.16,.84,.24,1),scale 1s cubic-bezier(.16,.84,.24,1)}
+html.old-engine.glide .g-wait.g-in{opacity:1;translate:0 0;scale:1}
+html.old-engine.glide .g-wait.g-now{transition:none}
 .split-line{display:block}
 .split-line-mask{padding:.1em .08em .2em;margin:-.1em -.08em -.2em}
 html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
+
+/* ───────────── 15b. alive, and never waiting ─────────────
+   Nothing on a page waits for a script to be seen: every piece stands whole in its place from the first paint, on
+   every device, and no class a script adds ever shows or moves one (on an iPhone a script's observers and frames can
+   wait until a flick has stopped, and whatever waited on them jumped into the frame then). The only movement tied to
+   the scroll is the browser's own (scroll-driven animation, which it runs on the compositor), inside @supports: a
+   piece moves only while it crosses the foot of the screen and is whole in its place whenever it is wholly on the
+   screen (the band's gold a little longer, the pictures behind the parts all the way across), so
+   nothing is left to play when the scroll stops, and where the browser cannot tie an animation to the scroll nothing
+   moves at all. Transform only, on keyframes that name every value (never `none`), eased by cubic-bezier (never
+   linear(), which takes WebKit off its compositor). The opening alone has an entrance of its own as the page loads
+   (index.css: rise, line). */
+:root{--arrive:cubic-bezier(.16,1,.3,1);--sd-ease:cubic-bezier(.25,.6,.3,1)}
+@keyframes rise{from{opacity:0;transform:translate3d(0,56px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes line{from{transform:translate3d(0,118%,0)}to{transform:translate3d(0,0,0)}}
+.ln{display:block;overflow:hidden;padding:.1em .04em .18em;margin:-.1em -.04em -.18em}
+.ln>span{display:block}
+/* the deep green card's band: a still window (.band__top, .band__foot) over a moving one (.band__win) over the stripes
+   (.band__lay), which move against it, so the gold is laid across the part in place */
+.band{position:absolute;inset:0;pointer-events:none}
+.band__top,.band__foot{position:absolute;left:0;width:100%;height:var(--band-h)}
+.band__top{top:0}.band__foot{bottom:0}
+.band__win,.band__lay,.band__lay>svg{display:block;width:100%;height:100%}
+.band__win{overflow:hidden}
+.band path{fill:none;stroke:var(--gold-pin);stroke-opacity:.85;stroke-width:1;vector-effect:non-scaling-stroke}
+@supports (animation-timeline:view()){
+  /* a headline's lines rise out of their own line as it comes up the screen */
+  html.glide [data-lines] .ln{view-timeline:--ln block}
+  html.glide [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
+  @keyframes sd-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
+  /* a phone comes up tilted back and stands square to the reader */
+  html.glide .phone:not([data-arrive="none"]){view-timeline:--phone block}
+  html.glide .phone:not([data-arrive="none"])>.phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
+  @keyframes sd-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
+  /* a photograph settles in its frame (the frame stands still) */
+  html.glide figure.photo:not(.plx){view-timeline:--pic block}
+  html.glide figure.photo:not(.plx)>img,html.glide figure.photo:not(.plx)>picture>img{animation:sd-settle both var(--sd-ease);animation-timeline:--pic;animation-range:entry 0% entry 100%}
+  @keyframes sd-settle{from{transform:scale(1.1)}to{transform:scale(1)}}
+  /* the band lays its gold from the left along the top, from the right along the foot */
+  html.glide .band__top,html.glide .band__foot{view-timeline:--band block}
+  html.glide .band__top .band__win,html.glide .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  html.glide .band__top .band__lay,html.glide .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  @keyframes sd-from-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
+  @keyframes sd-from-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
+  /* the printed cards turn over once as they come up the screen, the second a little after the first */
+  html.glide .bcard[data-card-turn]{view-timeline:--card block}
+  html.glide .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
+  html.glide .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
+  @keyframes sd-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
+  /* the pictures behind the parts drift a little slower than the page, all the way across the screen */
+  html.glide .bgv>video,html.glide .plx>img,html.glide .plx>picture>img,html.glide .sx__pic>video{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
+  @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.14)}to{transform:translate3d(0,6%,0) scale(1.14)}}
+}
 
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}

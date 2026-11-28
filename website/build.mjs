@@ -68,8 +68,11 @@ function edgeBand(where) {
     /* top: from the band's inner edge (y = 15) up; foot: from its inner edge (y = 0) down */
     out.push(where === 'top' ? `M${f2(c - a)} ${f2(a)}L${f2(c - b)} ${f2(b)}` : `M${f2(c - a)} ${f2(H - a)}L${f2(c - b)} ${f2(H - b)}`);
   }
-  return `<svg class="band__${where}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
-    out.map((d) => `<path pathLength="1" d="${d}"/>`).join('') + '</svg>';
+  /* the strip is a window (.band__top / .band__foot) with the stripes laid inside it (.band__lay): on arrival the window
+     slides across while the stripes inside it hold still, so the gold is laid from one side by two transforms on the
+     compositor (eighty-odd stroke draws were a style and a paint every frame) */
+  return `<span class="band__${where}"><span class="band__lay"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
+    out.map((d) => `<path d="${d}"/>`).join('') + '</svg></span></span>';
 }
 
 /* an image sequence's manifest (assets/seq/<name>/manifest.json, written by the capture tools) */
@@ -132,7 +135,7 @@ const GEN = {
     const focus = a.focus || e.focus;
     const lqip = /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(e.lqip || '') ? e.lqip : '';
     const fig = `<figure class="vid${a.class ? ' ' + a.class : ''}" style="--ar:${w}/${h};${focus ? `--focus:${esc(focus)};` : ''}${tone ? `--tone:${tone};` : ''}${lqip ? `--lqip:url(${lqip});` : ''}"${a.attrs ? ' ' + a.attrs : ''}>` +
-      `<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'} preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}" src="${dir}${e.file}"${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}></video></figure>`;
+      `<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}" src="${dir}${e.file}"${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}></video></figure>`;
     return credit ? `<div class="photo-wrap">${fig}${credit}</div>` : fig;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
@@ -184,13 +187,23 @@ const GEN = {
       `<video class="screen is-on" data-video muted playsinline loop preload="metadata" width="600" height="1298" poster="assets/${a.film}-poster.webp" src="assets/${a.film}.mp4"${a.alt ? ` aria-label="${esc(a.alt)}"` : ' aria-hidden="true"'}></video>` : '';
     if (film) return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''} data-phone>` +
       `<div class="phone__body"><div class="phone__screen" style="background:#0B0F10 url(assets/${a.film}-poster.webp) center/cover">${film}</div>` +
-      `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div>`;
+      STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div>`;
     const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp" width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>`).join('');
     return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''}${a.settle ? ` data-phone="${esc(a.settle)}"` : ' data-phone'}>` +
       `<div class="phone__body"><div class="phone__screen"${names.length + (seq ? 1 : 0) > 1 || a.mode ? ` data-screens="${esc(a.mode || 'fade')}"` : ''}${a.autoplay ? ` data-autoplay="${esc(a.autoplay)}"` : ''}>${imgs}</div>` +
-      `<i class="phone__island" aria-hidden="true"></i><i class="phone__sheen" aria-hidden="true"><b></b></i></div><i class="phone__floor" aria-hidden="true"></i></div>`;
+      STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i><i class="phone__sheen" aria-hidden="true"><b></b></i></div><i class="phone__floor" aria-hidden="true"></i></div>`;
   }
 };
+
+/* THE PHONE'S STATUS BAR, as an iPhone draws it: the time in the left ear, the signal, the Wi-Fi and the battery in
+   the right, the island between them, in the screen's own ink over the blank bar the stills and the film carry above
+   the app (tools/lib.cjs, BAR). HTML over the picture, never in it: live.js sets the visitor's own time in the
+   iPhone's own form, and without a script it reads 9:41. */
+const STATUS_BAR = '<span class="phone__bar" aria-hidden="true"><b class="phone__time" data-clock>9:41</b><span class="phone__sys">' +
+  '<svg class="phone__sig" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="4.6" y="5" width="3" height="6" rx=".8"/><rect x="9.2" y="2.6" width="3" height="8.4" rx=".8"/><rect x="13.8" y="0" width="3" height="11" rx=".8"/></svg>' +
+  '<svg class="phone__wifi" viewBox="0 0 15.4 11"><path d="M7.7 2.3c2.2 0 4.3.8 5.9 2.3l1.2-1.3A10.3 10.3 0 0 0 7.7.5 10.3 10.3 0 0 0 .6 3.3l1.2 1.3a8.5 8.5 0 0 1 5.9-2.3Zm0 3.4c1.3 0 2.5.5 3.5 1.3l1.2-1.3a6.8 6.8 0 0 0-9.4 0L4.2 7a5.1 5.1 0 0 1 3.5-1.3ZM7.7 11l2.4-2.5a3.5 3.5 0 0 0-4.8 0Z"/></svg>' +
+  '<svg class="phone__batt" viewBox="0 0 25.5 12"><rect class="phone__batt-case" x=".5" y=".5" width="22" height="11" rx="3.4"/><rect x="2" y="2" width="16.4" height="8" rx="2"/><path class="phone__batt-cap" d="M24 4.1v3.8c.8-.3 1.4-1.1 1.4-1.9s-.6-1.6-1.4-1.9Z"/></svg>' +
+  '</span></span>';
 
 /* ---------- the template language: includes, variables, conditions ---------- */
 function attrsOf(str) {
@@ -259,8 +272,10 @@ function build() {
   const t0 = Date.now();
   const config = JSON.parse(read(path.join(ROOT, 'site.config.json')));
   copyDir(path.join(SRC, 'css'), path.join(DIST, 'css'), (n) => n.endsWith('.css') && shown(n));
-  copyDir(path.join(SRC, 'js'), path.join(DIST, 'js'), (n) => n.endsWith('.js') && shown(n));
-  copyDir(path.join(ROOT, 'vendor'), path.join(DIST, 'vendor'), (n) => /\.(js|css)$/.test(n));
+  /* the pages run on live.js; the old engine (site.js on GSAP and SplitText, in vendor/) is the kit's alone, so a
+     release, which leaves the kit out, ships neither */
+  copyDir(path.join(SRC, 'js'), path.join(DIST, 'js'), (n) => n.endsWith('.js') && shown(n) && !(RELEASE && n === 'site.js'));
+  if (!RELEASE) copyDir(path.join(ROOT, 'vendor'), path.join(DIST, 'vendor'), (n) => /\.(js|css)$/.test(n));
   copyDir(path.join(ROOT, 'fonts'), path.join(DIST, 'fonts'), (n) => /\.(woff2|txt)$/.test(n));
   copyDir(path.join(ROOT, 'assets'), path.join(DIST, 'assets'), (n) => !/\.(json|md|py|cjs)$/.test(n) && shown(n));
 
@@ -278,9 +293,17 @@ function build() {
       header: 'paper',
       ...meta,
       page, world,
+      /* the home page's own parts are '#part' on it, 'index.html#part' from any other page */
+      home: page === 'index' ? '' : 'index.html',
       theme: meta.theme || (/^(dark|world|green)$/.test(meta.header || '') ? WORLD[world] : meta.header === 'rest' ? '#F2ECE0' : '#FAF7F0'),
       worldColor: WORLD[world],
       pageCss: exists(path.join(SRC, 'css', page + '.css')) ? `<link rel="stylesheet" href="css/${page}.css">` : '',
+      /* engine: gsap — the kit page alone, which still shows the old engine's film and vignette (html.old-engine scopes
+         its waiting states, so no page of the site ever waits on a script to be seen) */
+      engineClass: meta.engine === 'gsap' ? ' old-engine' : '',
+      engine: meta.engine === 'gsap'
+        ? ['vendor/gsap.min.js', 'vendor/SplitText.min.js', 'js/site.js'].map((u) => `<script defer src="${u}"></script>`).join('\n')
+        : '<script defer src="js/live.js"></script>',
       pageJs: exists(path.join(SRC, 'js', page + '.js')) ? `<script defer src="js/${page}.js"></script>` : '',
       preloadImage: meta.preloadImage && exists(path.join(ROOT, meta.preloadImage)) ? `<link rel="preload" as="image" href="${esc(meta.preloadImage)}" fetchpriority="high">` : '',
       /* preload: InstrumentSerif-Italic, … — a font the page's first screen sets large, fetched with the two the shell always preloads */

@@ -1,0 +1,66 @@
+/* Features: the companion page, in the home page's language. Three chapters, each opened on one of the cards'
+   grounds (the deep green under its band, the olive under its wedges), then the app's own screens as cards on the
+   warmer ivory, three across on a desk, and a programme's list of the rest. */
+:root{
+  --t-h2:clamp(46px,14.4vw,76px);
+  --t-lede:clamp(18px,1.45vw,21px);
+  --sec:clamp(72px,10vw,150px);
+  --g:clamp(16px,2vw,28px);
+}
+@media (min-width:900px){:root{--t-h2:clamp(56px,6.4vw,90px)}}
+.fx-top,.fx-open,.fx-list,.fx-end{scroll-margin-top:var(--hdr-h)}
+.fx-h,.fx-open__h,.fx-card h3,.fx-end__h{font-family:var(--title);font-weight:700;font-synthesis:none;margin:0}
+
+.fx-top{padding:calc(var(--hdr-h) + clamp(56px,8vw,120px)) 0 clamp(56px,7vw,104px)}
+.fx-k{font:600 12px/1.4 var(--display);letter-spacing:.3em;text-transform:uppercase;color:var(--gold-text)}
+.fx-h{margin-top:18px;font-size:clamp(60px,18vw,150px);line-height:.92;letter-spacing:-.004em;color:var(--ink)}
+.fx-p{margin-top:clamp(18px,2vw,26px);max-width:24em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2)}
+.fx-jump{display:flex;flex-wrap:wrap;gap:0 clamp(6px,2vw,22px);margin:clamp(24px,3vw,36px) 0 0 -10px}
+.fx-jump a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.fx-jump a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:10px;height:1.5px;background:var(--gold-line);transform-origin:0 50%;transition:transform .5s var(--ease)}
+@media (hover:hover){.fx-jump a:not(:hover)::after{transform:scaleX(.3)}}
+
+/* a chapter opens on a card's ground */
+.fx-open{position:relative;overflow:hidden;padding-block:calc(var(--sec) + var(--band-h)) calc(var(--sec) * .8 + var(--band-h));color:var(--on-green);--band-h:clamp(40px,6vw,84px)}
+.fx-pins{--pins-w:clamp(160px,38vw,480px);--pin-sw:.2}
+.fx-open__in{position:relative}
+.fx-open__k{font:italic 400 clamp(22px,2vw,28px)/1 var(--serif);font-synthesis:none;color:var(--gold-text-on-green)}
+.fx-open__h{margin-top:12px;font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
+.fx-open__p{margin-top:clamp(16px,1.8vw,24px);max-width:24em;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
+
+/* the functions: the app's own screens, each standing on the ground under a fine rule, as a programme lists its
+   pieces (no box, no shadow): one column of rows on a phone, two across on a tablet (an odd last one across both),
+   three across on a desk, the player's four in one row */
+.fx-list{padding-block:clamp(40px,5vw,80px) var(--sec)}
+.fx-grid{display:grid;column-gap:clamp(20px,2.6vw,40px)}
+.fx-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,2.4vw,28px);padding:clamp(22px,2.6vw,30px) 0;border-top:1px solid var(--line)}
+.fx-phone{--phone-w:clamp(112px,30vw,150px)}
+.fx-card h3{font-size:clamp(26px,6.6vw,34px);line-height:1;color:var(--ink)}
+.fx-card p{margin-top:10px;font-size:16px;line-height:1.45;color:var(--fg-2);text-wrap:pretty}
+@media (min-width:640px){
+  .fx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fx-grid>.fx-card:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media (min-width:1000px){
+  .fx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fx-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fx-grid>.fx-card:last-child:nth-child(odd){grid-column:auto}
+  .fx-card{grid-template-columns:1fr;justify-items:center;align-content:start;text-align:center;padding:clamp(34px,3vw,44px) 0 clamp(26px,2.4vw,34px)}
+  .fx-phone{--phone-w:clamp(176px,13.6vw,214px)}
+  .fx-card p{max-width:19em;margin-inline:auto}
+}
+/* the rest, as a programme lists it */
+.fx-also{margin-top:clamp(36px,4.4vw,60px)}
+.fx-also__k{font:italic 400 clamp(22px,2vw,28px)/1 var(--serif);font-synthesis:none;color:var(--fg-2)}
+.fx-also ul{display:grid;margin-top:14px;column-gap:var(--g);border-top:1px solid var(--line)}
+.fx-also li{padding:14px 0 15px;border-bottom:1px solid var(--line);font-size:16.5px;line-height:1.45;color:var(--fg)}
+.fx-also b{display:block;margin-bottom:4px;font:600 12px/1.4 var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text)}
+@media (min-width:900px){.fx-also ul{grid-template-columns:repeat(3,minmax(0,1fr))}.fx-also li{padding:20px 0 22px}}
+
+/* the way in */
+.fx-end{padding-block:var(--sec)}
+.fx-end__in{display:grid;justify-items:center;text-align:center}
+.fx-end__seal{--seal:64px;--seal-c:var(--gold-line)}
+.fx-end__h{max-width:11em;margin-top:clamp(24px,3vw,36px);font-size:clamp(40px,8vw,84px);line-height:1;color:var(--ink);text-wrap:balance}
+.fx-end__p{margin-top:16px;font:italic 400 clamp(18px,1.6vw,22px)/1.4 var(--serif);font-synthesis:none;color:var(--fg-2)}
+.fx-end .keys{margin-top:clamp(28px,3vw,40px)}

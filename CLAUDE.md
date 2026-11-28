@@ -41,6 +41,12 @@ three small items, the full verification, merge, and a dated summary in
 `docs/cycles/` that the next run reads first. Steer it with an issue
 titled "Cycle".
 
+The launch's decisions live in `docs/launch/DECISIONS.md`. When the founder decides anything about
+the launch, the prices or the marketing, write it there in the same session and update the Launch Book
+(https://claude.ai/artifact/2sK2tixQYUDmK3zG5yqDrt). The weekly task "Nosca weekly social post" (Fridays)
+keeps the Launch Book in line with that file and adds the week's post to the Nosca Social Kit
+(https://claude.ai/artifact/KoBjGQYD7vNcm7iSrUsh9Z).
+
 A deploy reaches a phone only when the app is fully relaunched: a
 home-screen app that is merely backgrounded resumes the bundle it was
 opened with. So the build stamps its time into the bundle and into
@@ -346,6 +352,81 @@ seeded data and no account.
   card's white back and reads it; sign-up, sign-in, arrival and the app
   before a sport take `NEUTRAL_PAPER`, the same on the ivory.
 
+- **The moments: the card, in gold that shines (28 November, the
+  evening).** The founder: "the epitome of luxury … don't do too much with
+  the colours … not a rainbow … a bit of colour … keep the Duolingo-style
+  buttons"; "the splash page … at the moment it's a very kind of grey,
+  dull looking splash page"; "have some gold elements throughout, or brass
+  elements that reflect what is on the card, so they're actually shiny".
+  The design study's word for these: the splash is the one signature
+  moment, quiet everywhere else; gold only as foil, a hairline or a
+  medal's rim. So:
+  - **The splash is the business card's front.** Before a sport its
+    ground is the brand's green (`BRAND`, the launch screen's and the
+    icon's); inside one, the sport's lead taken toward black (`deepOf`,
+    the next lesson's card and the burst's ground) — a deep fairway, a
+    deep claret, never the near-black ink and never a grey, which is what
+    the founder saw. The card's pinstripes stand in two opposing corners
+    from the first frame (`SPLASH_STRIPES`: 42% of the width, 220 at
+    most, at the card's slope, 11 apart, one hairline of the foil on each
+    wedge's edge, clear of Made in Ireland at 320); the rings and the
+    link are the foil (`nsc-splash-foil`: the stops repeated every 60 of
+    the mark's 40 units, so a run that moves them one period carries the
+    light across the mark and lays the next highlight where the last one
+    rested — no jump at either end); the light crosses twice, while the
+    rings draw and slide together and while the word comes in, then
+    rests on the right ring, where the card's own catches it — SMIL on
+    the gradient (`animateTransform`, the mark's clock reset on mount),
+    not a CSS animation, so the sixteen animations `splash.cjs` (b) holds
+    are untouched; under Reduce Motion (the phone's, or Settings', passed
+    as `calm`) there is no run and the light rests. The rule is the foil
+    with its light in the middle, the word ivory (`#F3ECDB`: gold words
+    read as costume), the line under the rule ivory at 0.82, Made in
+    Ireland at 0.36; the pool is the ground's own colour lit (the sport's
+    lead a little toward white; for the brand `#2A7560`), so the middle
+    glows in its colour where the cloth tone on near-black greyed it; the
+    ripples and the orbit are hairlines of the gold. The splash keeps a
+    solid background, which the shell reads to set the status bar.
+    `splash.cjs` (j).
+  - **The Logged burst is the medal moment**: the disc in the sport's lead
+    with its rim in the foil (above), set down and resting (`medalIn`, no
+    bounce past rest — it was a stamp that overshot, and the line under it
+    a tally that did); one line in the serif, "Cian ·
+    Chipping" (`data-burst-line`; a group's name for a group), stepping
+    down from 24 to fit its width (18 at the least, past which it wraps,
+    balanced), so three facts stay one line at 320 rather than a second
+    line opening on its dot — where it was the name over the focus in two
+    small lines of the system face;
+    the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
+    so it stays in its corner, its edge 15 clear of Ask for a rating's
+    corner at 320 (it ran behind the key, the audit's item 36).
+  - **The Celebration is the same moment** (`Celebration`, the few that
+    earn a screen — Joined, Request sent, Called off): the sport's deep
+    ground, the burst's two wedges, the mark completing itself — its first
+    ring in the foil, the second closing over a faint track until the whole
+    mark is gold — and the tick in ivory, gold sparks and a gold
+    halo, the words in white and ivory rising to rest — where it was the
+    ivory page with the mark in the accent, and a call-off's in red (on the
+    deep ground the brick's light tone read salmon; the word says what
+    happened). `coach-day.cjs` (c) reads its words.
+  - **The Arrival code is the card**: the brand's green, 20px corners on
+    the card's soft shadow, the pinstripes in two opposing corners (72 by
+    48, off the code at 320), the code in ivory, a 44 by 1.5 rule of the
+    foil, the line under it ivory — the thing a coach or a parent hands to
+    someone else, drawn as the card they would hand over. It was a panel
+    on the wash.
+  - **The front door's bar carries the mark in the paper foil**, as the
+    app's header does; the landing's mark and rule are the bright foil on
+    the deep green.
+  - **The shell's launch screens are the splash's first colours**: the
+    brand's green with the mark in the card's gold (`GOLD` in
+    `scripts/icons.mjs`, `FOIL`'s value: the iOS launch image, Android's
+    `splash_mark`), the status bar light over it as before; the icons keep
+    the paper rings. `capacitor.config.json`'s `#123C30` is the ground.
+  This supersedes the splash's colours in "The splash's rings are larger
+  and bolder" (the paper rings, the cloth tone's light on the sport's
+  near-black ink), "Gold as foil, in four places" and the visual render's
+  "Not changed: the splash".
 - **Lares cards: every list a card filled in its function's family (28
   November, the design render's second pass).** The orchestrator, of the
   first pass: the serif is right, "the rest is too subtle; the founder will
@@ -594,7 +675,9 @@ seeded data and no account.
   own storage, so it opens on Sign in with "Signed up in Safari? Sign in
   once here." (until anyone has signed in inside it, `nosca.here`) and
   Create account under the key. Arrival (`pages/Arrival.jsx`) stands in the same
-  shell: the code large on the wash (its size follows a narrow phone),
+  shell: the code large on the card (the brand's green, its pinstripes,
+  the code in ivory over a rule of the foil, the moments bullet; its size
+  follows a narrow phone),
   Copy and Share as the app's quiet keys, and Show me around the one key,
   the Home Screen line above it and Skip under it.
 - **The sweep (28 November).** The founder: "there's still a lot of
@@ -739,24 +822,51 @@ seeded data and no account.
     that calls off (the plus's Call off, the peek's Call off · Cancel)
     stays the brick's cloth; the one destructive confirm stays `DANGER`
     filled. `keys.cjs` (j), `boxes.cjs` (s2), (s3).
-  - **Gold as foil, in four places and no others** (`FOIL`, the card's
-    own `#C2A24C`; `FOIL_LIGHT` `#E6D08A`): the day's one coloured card
-    carries the card's pinstripe wedge in its top-right corner
-    (`CardFoil`: 66 by 46 at the card's own slope, the card's 45° stripes
-    8 apart, a hairline of `FOIL` at a third of its strength, clipped by
-    the card's corner, behind the card's words and keys, `aria-hidden`,
-    taking no tap — at 96 by 64 it ran over Register's top at 360 and
-    375, `narrow.cjs` (c3), (c4)) and
-    its eyebrow (Now · Next · In 25 min) in `FOIL_LIGHT`; the lit Diary
-    row's and the lit family row's chevron are `FOIL_LIGHT` (`foilOn`:
-    4.65:1 on squash's sienna, the lowest lead; a coach's own colour that
-    would carry it under 4.5 keeps white); the Logged burst's disc wears
-    a fine ring of `FOIL` set 5 in from its edge, a medal's rim; and the
-    sign-in landing is the card's back — the mark in `FOIL` over the
-    name, one 56 × 1 rule of it under the name, the name itself the ink
-    (gold words on white read 2.4:1). The star, a tip and a trophy keep
-    `STAR` and the gold's ink. Never a key's face, never words on white,
-    never a glow. `keys.cjs` (c1), (i), (k), (l).
+  - **Gold as foil — a metal, made once, in these places (28 November,
+    the moments; it was four places of a flat gold).** The
+    founder: "have some gold elements throughout, or brass elements that
+    reflect what is on the card, so they're actually shiny on the app".
+    The card's gold is a foil, and a foil catches the light, so the gold
+    drawn as foil is one gradient of the card's own (`FOIL_STOPS` round
+    `FOIL` `#C2A24C`, its highlight a pale gold; `FOIL_PAPER_STOPS` a step
+    deeper for the ivory, so a mark or a star still reads on it), written
+    once and drawn two ways: SVG through `FoilDefs` (`nsc-foil`,
+    `nsc-foil-paper`; `foilPaint(onPaper)` is the url a stroke or a fill
+    takes), HTML through the classes `.nsc-foil` and `.nsc-foil-paper`
+    (`.nsc-foil-line` for a short rule, which shows more of the metal) —
+    `FoilStyle` puts both in a tree, the app's root and the front door's
+    pages, which stand outside it. Where the browser runs scroll-driven
+    animation the class's light travels with the screen's own scroll (the
+    screen's scroller is the timeline `--nsc-scroll`: a card's overflow
+    would be the nearest scroller for `view()`, and nothing would move),
+    once across for a whole screen; outside a screen (the tab bar, the
+    header) and under Reduce Motion — the phone's or Settings' `.calm` —
+    it rests a third of the way in. The places: the splash's rings, link
+    and rule (its own gradient, the next bullet); the day's card's
+    pinstripes (`CardFoil`: the stripes are a mask over the foil, 66 by 46
+    at the card's slope, 8 apart, in the corner, behind the words, taking
+    no tap, `aria-hidden` — at 96 by 64 it ran over Register at 360 and
+    375, `narrow.cjs` (c3), (c4)); the Logged burst's medal rim (a 2px
+    ring 5 in from the disc's edge, its light crossing once as the medal
+    lands, `foilSweep`); a filled star (the lesson page's, a starred row's
+    badge and the coach profile's picked stars in the paper foil, the
+    feed's in the bright); the chosen tab's
+    mark (18 by 3, the paper foil on `FOIL`); the header's mark on a root
+    screen, the walkthrough's and the front door's bar (the paper foil:
+    it reads at 18px on the ivory); the sign-in landing's mark and rule
+    (the bright foil on the deep green); and the Arrival code's rule. The
+    eyebrow on a deep ground (Now · Next · In 25 min), the lit rows'
+    chevrons (`foilOn`: 4.65:1 on squash's sienna, the lowest lead; a
+    coach's own colour that would carry it under 4.5 keeps white) and the
+    burst's tally keep the flat `FOIL_LIGHT` — words are never the metal.
+    An outline star (Ask for a rating), a tip and a trophy keep `STAR` and
+    the gold's ink; and where a line is 2px or less and reads the same either
+    way, the gold stays the flat `FOIL` the visual render and One object
+    set — the title's 28 by 2 rule, today's ring on the month, the ticker
+    and the home's week, the About card's mark, the empty tab's ring and
+    the no-clip ground's stripes. Never a key's face, never words, never a
+    fill larger than a line or a small glyph, never a glow. `keys.cjs`
+    (c1), (i), (k), (l), `splash.cjs` (j).
   This supersedes, where they say otherwise: the cloth tone "at 0.76"
   for those hues and the claret and brick values in the colour study
   below, and every "white key with the red word" (`dangerQuiet`) in the
@@ -1921,16 +2031,56 @@ seeded data and no account.
   row's `sub`, and for the foot of a list: the diary ended on "End of
   your hours", which told a coach what they could already see, and
   carries Recurring lessons there now.
-- **Settings is a list, not a page, and it is searchable.**
-  `settingsGroups` builds the groups of rows ({ label, sub, value, onTap,
+- **Settings is a short first page of categories, and it is searchable
+  (28 November).** The founder: "simplify the settings a bit and use more
+  common settings jargon … take reference from the Apple iOS settings
+  where everything is like filtered … so that you don't just have
+  everything thrown at you at once" — and "it's good that there's a lot
+  of customizability". So the first page is the person's own card (the
+  profile), the search field, one box of categories in a phone's own
+  settings words, and Sign out on its own at the foot. Each category is
+  a row (`data-category`) that opens a page of its own (route
+  `you:<id>`, the same `Settings` with `page`; Back is the first page as
+  it was left, `useKept`), its rows in boxes with no heading, as iOS
+  splits a page: **Coaching** for a coach (Hours, Away, Add to phone
+  calendar · Drills, Tips · Invite code, Register, Ask for a rating,
+  Reviews · Lessons you've taken or Lessons as a player · Setup,
+  Import) or **Lessons** for a player, a parent and a junior (Your
+  coach, Drills, This month, Attendance · Add to phone calendar,
+  Import); **General** (Default view, Opens on, Shortcuts for a coach ·
+  Sound, Haptics, Reduce motion · Add to Home Screen); **Notifications**,
+  which opens the Notifications screen itself (`opens`) with the
+  category's other rows — the drills' Reminder — drawn under its own
+  beneath a Drills eyebrow;
+  **Storage** (Downloads, Lesson logs); **Account & Privacy** (Email,
+  Change password · Family for anyone but a coach · Data & permissions ·
+  Delete account — the profile's own sign-in rows, the same handlers, so
+  a password is where a phone's owner looks for one); **Help & About**
+  (About Nosca, Walkthrough, Contact us · Version, Sync · Terms,
+  Privacy, Licences). The harness's own rows (Paperwork, Requests,
+  Roster & groups, Branding under Coaching; Photo, Personal details,
+  Connections, Subscription under Account & Privacy) are filed the same
+  way. A category with nothing in it for this person is not drawn.
+  `settingsGroups` builds them ({ id, title, tour, sections, opens };
+  `rows` is the sections flat) of rows ({ label, sub, value, onTap,
   right, pick, tour, keys }) — the one list `Settings` renders through
   `SettingRow` and the header's search finds (below); the search field
-  under the profile row filters every row by label, value and `keys`
-  (`settingFinds`). Add a setting by adding a row with keys there, and
-  the header's search finds it too; keep its `tour` id if the
-  walkthrough rings it. The search was cut once and the founder called
-  that a big miss — it stays. No text-size control: the type is set once
-  for everyone.
+  under the card filters every row of every page by label, value and
+  `keys` (`settingFinds`) and draws the hits under their category's
+  name, each the row itself — a tap opens it, flips it or unfolds it
+  there. Add a setting by adding a row with keys and a `tour` to the
+  category it belongs to, and the header's search finds it too; the
+  category's row names every row it holds (`data-holds`), which is how
+  a suite reaches one (`M.toSetting`, `M.hasSetting` in
+  `scripts/e2e/mock.cjs`). Words a phone's settings use, never the
+  app's own: "Review prompt" is **Ask for a rating**, the log's word for
+  what it switches. The walkthrough's Add a player rings Invite code on
+  Coaching's page (`stack: ["today", "you", "you:coaching"]`). The
+  search was cut once and the founder called that a big miss — it
+  stays. No text-size control: the type is set once for everyone.
+  `ease.cjs` (f)–(l) reads every row page by page; `install.cjs` (f),
+  (f2) the filing; `dead-ends.cjs` sweeps each category's page as a door
+  of its own.
 - **A coach may also be somebody's player.** `request_coach()` allows
   it, so `data.lessons` holds both what they taught and what they took.
   `taught()` is every coach-side list; `mineOnly()` is their own.
@@ -2720,6 +2870,56 @@ seeded data and no account.
   takes its downloads with it. `scripts/e2e/downloads.cjs` walks all
   of it, offline included; `coach-day.cjs` (e) and `core-loop.cjs`
   (b) share the file through the sheet.
+- **Downloaded means instant, and no picture is ever black (28
+  November).** The founder: "when you click download, you must ensure
+  that it is actually downloaded onto the app. So every time I open it,
+  I'm not sitting there for ages waiting for it to load … even when
+  they're not downloaded, they should still load faster, at least the
+  thumbnail images … it's all just black … especially when [a]
+  coach[es] a lot of players." So a clip's or a photo's **poster** is a
+  small JPEG — 480 on the long side, quality 0.7, a frame near the start
+  that is not black (`makePoster`, `src/lib/posters.js`) — made on the
+  phone the moment the file is attached (`uploadOne`) and sent up beside
+  it as `<clip path>.jpg`, the same folder, once the clip has landed:
+  quietly, retried, never holding the clip back and never counted as a
+  file. The storage read policy reads `<clip>.jpg` wherever it reads the
+  clip (`nosca.sql`'s media select); until the founder re-runs it only
+  the uploader reads them, and everyone else's phone makes its own. A
+  page of lessons is signed together: `lessonMedia` batches every lesson
+  asked for within a beat into one read of `lesson_media` (`in`) and one
+  `createSignedUrls` for the files and the posters beside them — a
+  coach's archive was two round trips a lesson. A poster the server lacks
+  signs as an error of its own (the item's `poster` is null), and the
+  phone makes it from the clip once and, where the person looking is the
+  one who uploaded it, sends it up. Every poster is kept on the phone
+  after its first view (IndexedDB `posters`, keyed by the clip's path,
+  with `lead:<owner>:<lesson>` naming the file a lesson's row shows),
+  read the moment the bundle runs, so a second open draws every row on
+  its first paint before anything is signed; object URLs are made once a
+  sitting; a picture is asked for only as it nears the screen
+  (`whenNear`). Until one lands a box is the sport's pale with its glyph
+  (`Poster`) and a feed card the poster over `SportGround`
+  (`FeedGround`) — never `#0B0F10`, nor the black of the `<video>` every
+  row used to load for its first frame. A downloaded lesson: `mediaFor`
+  waits for the phone's list (`whenReady`) before it decides, so a lesson
+  on the phone is never signed because it was asked for a moment early;
+  every list, card and page reads one map, the phone's copies over the
+  signed ones (`mediaMap`); a download brings its posters (the server's,
+  or made from the saved copy) and its files keep their paths; the lesson
+  page opens on what the lists already hold (`useLessonMedia`'s seed) and
+  the stage stands at the poster's shape at once;
+  `navigator.storage.persist()` is asked at the first download. And the
+  app is never held behind a slow first load: once the profile read or
+  the first load has taken 1.2 seconds (`FIRST_WAIT_MS`), the copy from
+  the last good read opens it (`AuthContext`'s cached row, the data's
+  kept snapshot) with no Offline said, as a loaded screen — the load
+  carries on behind it and replaces it when it answers, a network
+  failure after that is `lostNetwork()` as on any reload, and the
+  catch-up waits for a load that reached the server (`loadedAt`) or the
+  phone's own offline word, never last time's list. The mock keeps posters apart from a lesson's
+  uploads (`db.posterFiles`, `db.posterUploads`), signs a path only once
+  it exists, and slows the signing and the database on request
+  (`db.slowSign`, `db.slowRest`). `scripts/e2e/posters.cjs`.
 - **Saved is one star in the header, on every home, for both sides:
   Starred and Downloads as the two halves of one screen, each with
   List · Feed.** `IconBtn tour="saved"` sits before Search on
@@ -2816,16 +3016,95 @@ seeded data and no account.
   after the app loaded (the phone asleep when the coach booked) is not
   in the diary yet: the Diary opens, a fresh load is asked for, and it
   lands when the row arrives (`pendingLanding`, fifteen seconds). A
-  booking the diary never holds opens the Diary as it was; a junior's
-  adults' notices still land on Family. `notifications.cjs` (e)–(e9).
-- **The bell reads itself.** Opening the list shows Today, Yesterday and
-  Earlier with the unread ones in ink; tapping one marks it, and closing
-  the list marks the rest read. The right-hand button is "Mark all read"
-  while anything is unread and "Clear all" after. The away card's
-  Dismiss is the same mark-all.
+  booking the diary never holds opens the Diary as it was. A junior's
+  adults' notices land on the child's lesson, the child's day (the Diary
+  For the child) or the child's own screen since 28 November (the bullet
+  below); they landed on Family. `notifications.cjs` (e)–(e9).
+- **The bell is one card a day; the catch-up is the app's own sheet;
+  every notice opens what it is about (28 November).** The founder, of
+  the bell: "the notifications place is still very messy and things
+  don't all fit on one line", then "a little bit over the top … imagine
+  someone has hundreds of notifications, they don't want it this
+  format"; of the catch-up: "it doesn't look great, it's not very
+  simplified … it doesn't contain the full notification, it's only a
+  shortened version. And then when you click on it, it just brings you
+  into the main app." So:
+  - **One white card a day** (`BellDays`, Settings' own `.nsc-group`):
+    Today, Yesterday, then the date (`bellDay`; the year only when it is
+    not this one) as the serif section head, and the day's notices as
+    compact rows on the card's rule (`BellRow`, `data-bell-row`) — a 40
+    face (`BELL_FACE`) with the kind badged on its corner, the title
+    whole across the row's full width (bold while unread), and under it
+    the detail as `Facts` (each fact whole, broken only at its dot) with
+    the time on the clock at the right (`bellClock`: "6:40 pm" under
+    Yesterday, never "Yesterday" again) and the unread dot beside it. A
+    notice was a pale card of its own on a ledge, its title wrapping
+    round a time column on its right. A row swipes to Clear as before
+    (`.nsc-group > .nsc-swipe`).
+  - **Requests stay on top**, a white card of their own (`BellAsk`,
+    `data-bell-ask`): the name; the day and the time of a lesson asked
+    for as one fact on one line (`data-ask-when`, nowrap — "Tue 1 Dec"
+    sat over "9:00 am" beside Accept · Decline); the player's note,
+    whole; Accept · Decline beside the name only where the whole name
+    fits on its line beside them (measured, `textWidthOf`; `data-beside`),
+    else a line of their own at the foot of the request, on the right,
+    44 tall either way. They were a sky card each.
+  - **Thirty are drawn** (`BELL_SHOWN`), the newest; **Show earlier**
+    (`alerts-earlier`) draws thirty more, kept across a Back, so three
+    hundred are never laid out at once. A filter (`FilterBox`) still
+    appears only past eight of more than one kind, and starts the thirty
+    again.
+  - **The catch-up is the app's one sheet** (`CatchUpBody`, the
+    `catchUp` sheet): "While you were away" in the serif, the count
+    ("3 new"), the bell's own rows on their days' cards with every
+    notice whole — the title and the detail wrap, nothing is cut — thirty
+    at a time, and **Done** (`catchup-done`, the one key, kept in reach
+    at the sheet's foot while the list scrolls), which marks every one
+    read as Dismiss did. The scrim and the handle do the same. It rises
+    once the splash has gone and nothing else holds the screen, and once
+    shown it never comes back in that sitting (`catchUpShown`). It was a
+    dark takeover over everything: six rows cut to a line each, "and 4
+    more under the bell", a Dismiss pill.
+  - **Every notice opens what it is about** (`openNotification`, from the
+    catch-up, the bell, and a push opened cold): a lesson, a clip, a
+    practice, a rating asked for, a reply on a clip — its page; a join
+    request — Requests; a message — its thread; a booking — the Diary on
+    its day (above); a coach's "asked for a lesson" or "asked to move" —
+    that request in its hour on the Diary (`cal-ask`, Decline · Accept),
+    Today once the Diary no longer holds it; an adult's notice about a
+    child — the child's lesson, the child's day in the Diary For the
+    child (`landOnDay(at, b, kid)`, a group's lesson by `forIds`), or the
+    child's own screen (`familyKid:<id>`) for a drill, a tip or an import
+    taken away — the triggers carry the child's id on those three now
+    (`trg_drills_notify`, `trg_tips_notify`, `trg_lesson_imports_notify`;
+    a row written before is found by the first name its title opens
+    with); "accepted you" — the coach's profile; "can't take you on" —
+    Add your coach (a coachless player's home, the code boxes ready; a
+    parent's, Add a coach in the switcher), where the next ask is made; a
+    junior's "messaged your family" — Family; an import's — its newest
+    lesson, or for the coach the player's file. Only a notice about
+    nothing in particular lands on a tab. The face is `notifFaceFor`,
+    one lookup for the bell and the catch-up.
+  This supersedes, where they say otherwise: the bell's rows in "One
+  person row" (the badged face in PersonRow's face slot, the title
+  unclamped beside the time, the body clamped at two lines), the bell's
+  request row in "A request carries words both ways" (`textMin` 220),
+  the bell's requests in the sky card of "A hue a function", the 10px
+  dot of the visual audit's "The bell", and "a junior's adults' notices
+  still land on Family". `notifications.cjs` (a), (b), (f), (g1)–(g17),
+  (h) — a hundred and fifty notices, thirty drawn, Show earlier to the
+  end, and the time the bell takes to come up; `person-row.cjs`
+  (q1)–(q6) at 375 and 320 for the coach, an adult, a parent and a
+  junior; behaviour.sql 4 (the adult's drill notice carries the child).
+- **The bell reads itself.** Opening the list shows its days — Today,
+  Yesterday, then the date, one card each (the bullet above) — with the
+  unread ones in bold beside the sport's dot; tapping one marks it, and
+  closing the list marks the rest read. The right-hand button is "Mark
+  all read" while anything is unread and "Clear all" after. The
+  catch-up's Done is the same mark-all.
 - **An alert is a face and a badge.** Whatever happened, happened
   because of a person, and a face is read before any word beside it:
-  `faceFor` matches the name the title opens with, and falls back to the
+  `notifFaceFor` matches the name the title opens with, and falls back to the
   coach for the kinds only a coach sends a player (`tip`, `lesson`,
   `drill`, `rating`). The kind rides as a small glyph badged on the
   corner of that face, so the line does not have to spell it out; where
@@ -3552,6 +3831,33 @@ seeded data and no account.
   App.jsx) — no reload, no white page; Back returns to the guide. Opened
   from a Home Screen at /install (iOS can keep the address an app was
   added from) the app goes straight to "/" (`installAtStart`).
+  **The cards on the paper, the light on the foil, three choices (28
+  November).** The founder, after a photograph and then a green field had
+  each led the page: "Continue to simplify it … have the same kind of
+  color background as all the rest of it, so that the business cards are
+  just sitting on the background … when you're scrolling, the shine kind
+  of changes on them, so that the gold is like reflecting the light". So
+  nothing is fetched and nothing stands under the cards: they lie on the
+  warm paper (`#F8F5EE`) with a contact shadow, as on a desk, and a light
+  crosses their foil with the scroll (`FoilShine`: a bright copy of the
+  stripes, and of the mark and the word, seen through a band; the band's
+  layer and the copy inside it move opposite ways by as much, so only the
+  light travels; CSS scroll-driven animation over the first 260px, the
+  mark's layer and the olive card a little behind, inside `@supports`;
+  one slow pass on arrival where scroll timelines are missing; none under
+  Reduce Motion; never a script on the scroll — iOS holds scripts back
+  through a momentum scroll). The first screen is the two cards, one
+  sentence ("One coaching app for lessons, video and drills.") and three
+  finished keys (`install-three`): **Add to your phone** (`install-add`,
+  the one deep key — the guide opens in place under it, its chevron
+  turning, and on a phone the key comes up to the top with the steps
+  under it; tapped again it folds away), **Continue in the browser** or
+  **Open Nosca** (`install-open`, the way out — there is no X) and
+  **About Nosca** (`install-about`). Whole on the first screen at 320 by
+  568 and 390 by 844; the paper goes on under them to the woven mark in
+  gold, so there is a scroll for the light. From 720 wide the cards stand
+  in the middle of the left half and the page is the right half, hung
+  level with them. `install.cjs` (a), (m), (o), (j).
 - **Two Netlify sites, one repository; the first address is a signpost
   (23 November).** The business cards are printed, and the code on them
   opens `nosca-pilot-2.netlify.app/install` for good — so that site is
@@ -3672,7 +3978,7 @@ seeded data and no account.
   `website/BRIEF.md` is the founder's words for it, `API.md` the
   foundation's contract. It is reached from the app by **About Nosca**:
   a quiet line under Sign in on the landing page (`auth-about`) and the
-  first row of Settings' Support group (`settings-about`, found by
+  first row of Settings' Help & About (`settings-about`, found by
   "website", "story", "partners", "name"), both `openAbout()` — `/about/`
   in a new tab. `install.cjs` (a2), (f2).
 - **Away is a span of days on the coach's hours, and no diary offers a
@@ -3767,6 +4073,68 @@ seeded data and no account.
     words, and nothing the model answers is stored as text. No file, no
     file name and no other person's words is ever sent. Nothing is
     written until the person ticks it, and an unsure day starts unticked.
+  - **A recap's files join the lesson it recaps, as its lines do (28
+    November, the launch).** The founder asked for "the videos and media
+    from that date": a clip the coach sends the morning after is that
+    lesson's. The recap day still reads Left out ("Recap · added to Thu
+    13 Mar"); its chosen lines join the lesson's note and its files the
+    lesson's files, each by its own day's default — the coach's ticked,
+    the player's side's and a screenshot not, a recap being neither a
+    lesson nor a practice day — naming the day it was sent ("Fri 14 Mar
+    · 9:06 am · Niamh"), following the lesson's tick and ticked in one
+    place, the lesson's, on either day's page. A file the lesson already
+    has comes in once: the upload's hash check and `import_lessons`'
+    `import_hash` both skip it. import.cjs (w10), (w11).
+  - **The opening page is the app's own (28 November, the launch).** The
+    founder asked for it "very professional, very classy", and to say how
+    the chat is kept safe. Under the serif title:
+    - the three steps on the lessons' Lares card (`import-how`): Export
+      the chat from WhatsApp · Nosca sorts it into lessons · Tick the ones
+      to keep;
+    - Privacy and security, six plain lines on the sky card
+      (`import-safe`): the chat is read on your phone; only the coach's
+      words go to the AI ("your words" to a coach), the names Nosca knows,
+      numbers and links taken out first; videos, photos and voice notes
+      never go to the AI; nothing is added until you tick it; nobody else
+      sees it until it is finished; it can be removed at any time — and
+      Privacy Policy under it (`import-start-privacy`). Each is a fact of
+      the code; a line that stops being true comes off;
+    - In WhatsApp, iPhone · Android (`import-platform`), the steps on the
+      gold card (`import-steps`), Android's three dots drawn in the
+      sentence as the Home Screen guide draws them;
+    - Choose file (`import-choose`), the one deep key, held at the foot
+      (`import-foot`) under a fade while the page scrolls; a refusal is
+      the red line under it. The coach's Imports from players is a white
+      group at the end. While an import runs or waits, its box is the
+      page. import.cjs (v) at 390 and 320.
+  - **Sorting never loses a day.** Per part, two whole calls, then each
+    half once, then "Not sorted": the day stays a row, unticked, its
+    words and files there to open and tick by hand.
+    - Retry sends a not-sorted day again. A part's spent calls are kept
+      in the manifest so a reload never bills it twice; the person's tap
+      lets the spent calls of a part with no answer go. It sent nothing
+      for a round and the day went straight back to Not sorted.
+    - The phone gives a sort request up at `IMPORT_FETCH_MS` (30 s, in
+      `useNoscaData`: past Netlify's 26-second ceiling) and reads it as
+      busy. A stalled mobile connection held one of the three places in
+      the queue for as long as the browser kept the socket.
+    - The function's own timeout is `min(NOSCA_IMPORT_TIMEOUT_MS or 7000,
+      NOSCA_FN_LIMIT_MS or 10000, less what it has spent and 1,500)`, so
+      it answers inside Netlify's 10 seconds. If support raises the limit
+      to 26, set both from the measured p95.
+    import.cjs (o2), (o5), (o6).
+  - **The legal words are filled in, on one switch.** `IMPORT_LEGAL`
+    holds the region (the United States, Netlify Functions' default) and
+    Anthropic's retention for the API: deleted within 30 days unless
+    flagged under its usage policy or kept longer by law, Anthropic a
+    processor under its data processing agreement with the European
+    Commission's standard contractual clauses. `withImportLegal` shows the
+    Import paragraph in Privacy and Messaging, the Terms' Import section
+    (took part and may share it, nothing added until ticked, marked as
+    imported, who may remove) and Data & permissions' line (only the
+    lessons chosen and their files, nothing of the chat). Empty
+    `IMPORT_LEGAL` and the import's words leave every page at once. It is
+    a draft for legal review. import.cjs (v8), (v10), (v11).
   - **Held until done.** Lessons are written newest first, in waves
     (`import_lessons`), each the moment its last file is up. Files go
     under `import/<batch uuid>/<uuid>.<ext>`.
@@ -4027,8 +4395,8 @@ seeded data and no account.
   overload is what the job would have gone on calling. Set from the
   Reminder row at the foot of the Drills tab (`drills-reminder`, a
   `FilterRow` in a `Card`, there once the first drills land) and from
-  Settings › Reminder (`settings-reminder`, the second shape, 6:00 am to
-  9:00 pm); a coach is offered it only when they take lessons
+  Settings › Notifications › Reminder (`settings-reminder`, the second
+  shape, 6:00 am to 9:00 pm); a coach is offered it only when they take lessons
   themselves. The database sends it, so nothing lives on the phone: the
   hook probes the column once (`reminderOn`) and until the SQL has been
   re-run no row is offered anywhere — a setting that stores nothing is
@@ -4362,7 +4730,10 @@ seeded data and no account.
   bottom `Sheet` and the player's tip block, and by nothing else.
 - **Settings is three shapes and no fourth.** Label and chevron; label,
   a value on the right and a list that unfolds as rows with a tick; or
-  label and a toggle. No bespoke control ever lives inside the list.
+  label and a toggle. No bespoke control ever lives inside the list. A
+  category on the first page is the first shape — its word and a
+  chevron, no value and no glyph — and every page under it is drawn in
+  the same three.
 - **Chat is a list of people, so it is rows.** Do not tile it, the
   thread, the alerts list, the roster or the Who page's Everyone
   section. One unread signal a surface: a dot beside the time in the
@@ -4489,7 +4860,8 @@ seeded data and no account.
   `docs/native/README.md` is how it ships and the founder's list. What the
   shell does differently is `src/lib/native.js` and nothing else, every
   plugin a dynamic import the web never loads: the launch screen (the
-  brand and the mark) holds until something other than the white loader
+  brand's green and the mark in the card's gold, the splash's own first
+  colours) holds until something other than the white loader
   is drawn, then fades; the status bar is read off what is drawn under it
   (light over the splash, the feed, the camera and the dark stages, dark
   over the white app); `haptic`, `hapticSuccess`, `hapticWarn` and

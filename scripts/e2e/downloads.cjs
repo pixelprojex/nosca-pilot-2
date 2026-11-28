@@ -136,6 +136,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
       check("(e2) nothing is starred, so Saved opens on Downloads: the two halves as one control, Downloads pressed, the count and the size as the line", (await seg.count()) === 1 && (await seg.locator('button[aria-label="Downloads"]').getAttribute("aria-pressed")) === "true" && /1 download · \d+ (KB|MB)/.test(await text()), (await text()).slice(0, 120));
       await tap(page, '[aria-label="Back"]', 700);
       await tap(page, '[aria-label="Your profile"]', 900);
+      await M.toSetting(page, "settings-downloads");
       const row = page.locator('[data-tour="settings-downloads"]');
       check("(f) Settings › Downloads reads the count and the room they take", (await row.count()) === 1 && /1 lesson · \d+ (KB|MB)/.test(M.norm(await row.innerText())), M.norm((await row.count()) ? await row.innerText() : "none"));
       await row.click(); await page.waitForTimeout(900);
@@ -303,6 +304,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
       check("(aa) a parent saves the child's lesson", ok, (await text()).slice(0, 120));
       await tap(page, '[aria-label="Your profile"]', 800);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 800);
+      await M.toSetting(page, "settings-downloads");
       await page.locator('[data-tour="settings-downloads"]').click(); await page.waitForTimeout(900);
       const t = await text();
       check("(ab) the parent's Downloads names the child on the row", /Saoirse Kelly/.test(t) && (await page.locator('[data-tour="downloads-row"]').count()) === 1, t.slice(0, 160));

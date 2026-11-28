@@ -383,7 +383,7 @@ const { check, summary } = M.checker("edit-day");
       const S = '[data-tour="setup"]';
       const g = await boot("coach", dbS); const page = g.page;
       const openSetup = async () => {
-        if (!(await page.locator('[data-tour="settings-setup"]').count())) await tap(page, '[aria-label="Your profile"]', 900);
+        if (!(await page.locator('[data-tour="settings-setup"]').count())) { if (!(await page.locator("[data-settings-page], [data-category]").count())) await tap(page, '[aria-label="Your profile"]', 900); await M.toSetting(page, "settings-setup"); }
         await page.locator('[data-tour="settings-setup"]').first().click(); await page.waitForTimeout(900);
       };
       const grid = () => page.evaluate((S) => { const root = document.querySelector(S); if (!root) return null;

@@ -17,7 +17,12 @@
    a coach of golf, tennis and equestrian (the built app against the
    mock) at 320, 375 and 430 wide, writes a screenshot of each, and
    measures that nothing crowds: the rings at their widest, the word at
-   its widest, the column in its order.
+   its widest, the column in its order. Since 28 November (the moments)
+   it reads the colours too, (j): the card's ground — the brand's green,
+   or the sport's lead taken toward black — the rings and the link in the
+   foil with its light crossing them (still under Reduce Motion), the
+   word ivory, the pinstripes in two opposing corners clear of the foot.
+   The light is SMIL on the gradient, so the sixteen above are untouched.
    Usage: node splash.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -196,6 +201,38 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
       check(`(i) ${v}, Reduce Motion: both rings and the link are drawn whole and the rings are together`, !!f && f.dash.every((d) => Math.abs(parseFloat(d)) < 0.01) && f.slide.every(still), f ? `dash ${f.dash.join(" ")} · ${f.slide.join(" ")}` : "no splash");
       check(`(i) ${v}, Reduce Motion: the mark is its full size, the word is in at 0.34em, the rule is drawn and the line under it reads`, !!f && near(f.mark.w, MARK_W) && f.wordOpacity === "1" && near(parseFloat(f.wordSpace), WORD * 0.34, 0.05) && near(f.rule.w, RULE) && f.subOpacity === "1", f ? `mark ${f.mark.w} word ${f.wordOpacity} ${f.wordSpace} rule ${f.rule.w} sub ${f.subOpacity}` : "no splash");
       await ctx.close();
+    }
+    /* (j) THE CARD AND ITS GOLD (28 November, the moments): the ground is the brand's own green before a sport and the
+       sport's lead taken toward black inside one — never the near-black ink, never a grey; the rings and the link are drawn
+       in the foil (a gradient of the card's gold whose light crosses them, and rests under Reduce Motion); the word is ivory;
+       the card's pinstripes stand in two opposing corners, clear of the words at the foot. Only the colours: the sequence
+       above is untouched. */
+    /* the brand's ground is the brand itself; a sport's is its lead taken toward black — read as a colour, not a value, so a
+       lead the palette moves still passes: deep (lightness 0.08–0.3) and coloured (saturation 0.25 and over), never the
+       near-black ink (saturation under 0.1) */
+    const deepColour = (rgb) => { const [r, g, b] = (rgb.match(/\d+/g) || []).map(Number).map((x) => x / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+      const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)); return l >= 0.08 && l <= 0.3 && sat >= 0.25; };
+    for (const [v, ground] of [["brand", "rgb(18, 60, 48)"], ["golf", null], ["equestrian", null]]) {
+      for (const reduce of [false, true]) {
+        const { ctx, page, seek } = await open(v, [320, 568], { reduce });
+        /* a signed-in opening knows its sport once the profile is read: until then it is the brand's (as it always was) */
+        if (v !== "brand") await page.waitForFunction(() => { const s = window.__splash(); return !!s && getComputedStyle(s).backgroundColor !== "rgb(18, 60, 48)"; }, null, { timeout: 6000, polling: 50 }).catch(() => {});
+        await seek(T[v === "brand" ? "brand" : "sport"].foot + 900);
+        const c = await page.evaluate(() => {
+          const s = window.__splash(), mark = s.querySelector('[data-splash="mark"] svg'), g = mark.querySelector("linearGradient");
+          const strokes = [...mark.querySelectorAll("circle"), mark.querySelector("path")].map((e) => e.getAttribute("stroke"));
+          const word = s.querySelector('[data-splash="word"]'), foot = [...s.children].pop(), fb = foot.getBoundingClientRect();
+          const wedges = [...s.querySelectorAll("[data-splash-wedge]")].map((w) => { const b = w.getBoundingClientRect(); return { at: w.getAttribute("data-splash-wedge"), l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; });
+          /* the wedge's inner edge, where it passes the foot's line, against the line's left end */
+          const bl = wedges.find((w) => w.at === "bottom"), edgeX = bl ? bl.l + (fb.bottom - bl.t) / bl.h * bl.w : 0;
+          return { bg: getComputedStyle(s).backgroundColor, strokes, grad: g ? g.id : null, light: g ? g.getAttribute("data-splash-foil") : null, runs: g ? g.querySelectorAll("animateTransform").length : 0,
+                   stops: g ? g.querySelectorAll("stop").length : 0, word: getComputedStyle(word).color, wedges: wedges.length, corners: wedges.map((w) => w.at).join(","), clear: fb.left - edgeX, vw: innerWidth };
+        });
+        check(`(j) ${v}${reduce ? ", Reduce Motion" : ""}: the ground is ${v === "brand" ? "the brand's green" : "the sport's deep lead"}, the rings and the link the card's foil ${reduce ? "at rest" : "with its light crossing them"}, the word ivory, the pinstripes in two opposing corners clear of the foot`,
+          (ground ? c.bg === ground : c.bg !== "rgb(18, 60, 48)" && deepColour(c.bg)) && c.strokes.every((x) => x === `url(#${c.grad})`) && c.stops >= 5 && (reduce ? c.light === "still" && c.runs === 0 : c.light === "travels" && c.runs === 2)
+            && c.word === "rgb(243, 236, 219)" && c.wedges === 2 && c.corners === "top,bottom" && c.clear >= 4, JSON.stringify(c));
+        await ctx.close();
+      }
     }
     check("no page error on the way", errors.length === 0, errors.join(" | "));
   } catch (e) { check("the run finished", false, String(e && e.stack || e).slice(0, 600)); } finally { await browser.close(); M.stopServer(server); }
