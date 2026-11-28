@@ -84,6 +84,16 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **The page is white (28 November, the evening).** The founder, again:
+  "I thought I told you ages ago to make the background much closer to
+  white." The render had brought back an ivory ground (`#F6F2E9`); it is
+  white once more: `PAPER` `#FFFFFF` (every sport's `page` and
+  `NEUTRAL_PAPER`'s), `LOADER_PAPER`, the gate's pages in App.jsx,
+  index.html's body and `theme-color` and the manifest's `theme_color`,
+  which change together; `WASH` is `#F1EEE8`. White cards stand on the
+  white page by their line and their soft shadow. Where a bullet below
+  says the ground is ivory, this supersedes it; the splash, the Arrival
+  code card and the burst keep their own grounds. Never a cream page again.
 - **Bolder, crisper, and the coach's home as the drop-downs were (28
   November, late).** The founder: "don't overcomplicate the coach's
   homepage … with way too many like widgets … what we had before, the
