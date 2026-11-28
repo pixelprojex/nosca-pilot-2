@@ -4703,10 +4703,11 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
           );
           return (
             <div key={h} data-time={h} data-booked={bk ? "1" : undefined} data-requested={bk && bk.status === "requested" ? "1" : undefined} className="flex flex-col items-center justify-center text-center"
-                 /* a booked tile holds its time and who in even air, the name wrapping inside it: with a
-                    two-line name it grew to its words, the time 2px under the tile's top line and the
-                    name running edge to edge (28 November, the final hour) */
-                 style={{ ...face, ...(bk ? { padding: "8px 8px" } : null) }}>{inner}</div>
+                 /* a booked tile holds its time and who in even air: with a two-line name it grew to its
+                    words, the time 2px under the tile's top line (28 November, the final hour). The air is
+                    above and below only — the whole name on two lines three across at 390 (edit-day (t2))
+                    needs the tile's full width */
+                 style={{ ...face, ...(bk ? { paddingTop: 8, paddingBottom: 8 } : null) }}>{inner}</div>
           );
         })}
         {!editing && addable.length > 0 && (
