@@ -90,7 +90,8 @@ seeded data and no account.
   editorial type and physical motion; a change counts only if it is seen
   at arm's length in one second. So:
   - **The ground is ivory, a card of content is white, and depth is
-    light.** `PAPER` `#F6F2E9` is every theme's `page` (and index.html's
+    light.** `PAPER` `#F6F2E9` is every sport's `page` and
+    `NEUTRAL_PAPER`'s (and index.html's
     body and `theme-color`, the manifest's `theme_color`, `LOADER_PAPER`
     and the gate's pages, which change together); `WASH` `#EEE9DD` and
     `HAIRLINE` `#E7E0D2` lean the same warm way. A list (`.nsc-list`) is
@@ -192,7 +193,12 @@ seeded data and no account.
   bar's capsule; and `EmptyHero`'s disc. Not changed: the splash, the
   feed's clips, the walkthrough's shape, the behaviour of every control.
   `keys.cjs`, `boxes.cjs`, `ease.cjs`, `lists.cjs`, `narrow.cjs`,
-  `person-row.cjs`, `dead-ends.cjs` read it.
+  `person-row.cjs`, `dead-ends.cjs`, `calendar-day.cjs`, `edit-day.cjs`,
+  `sprint-3.cjs`, `diary-manage.cjs`, `families-requests.cjs`,
+  `new-group.cjs`, `recurring.cjs`, `coach-day.cjs` and `rating.cjs` read
+  it. `NEUTRAL` keeps the white page, because /install is the business
+  card's white back and reads it; sign-up, sign-in, arrival and the app
+  before a sport take `NEUTRAL_PAPER`, the same on the ivory.
 
 - **Lares cards: every list a card filled in its function's family (28
   November, the design render's second pass).** The orchestrator, of the

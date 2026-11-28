@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Copy, Share2 } from "lucide-react";
-import { ThemeCtx, NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, R, STEADY, DANGER, Button, haptic, lipOf, SOFT_LIP } from "../Nosca";
+import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, R, STEADY, DANGER, Button, haptic, lipOf, SOFT_LIP } from "../Nosca";
 import { joinLink, shareOrCopy, copyText } from "../lib/share";
 import { isStandalone } from "../lib/install";
 import { AuthShell } from "./Auth";

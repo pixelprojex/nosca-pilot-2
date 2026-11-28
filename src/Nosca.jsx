@@ -867,10 +867,15 @@ const BAND_TO_PLAN = { "Just starting out": "solo", "Under 20": "solo", "20 to 6
    sport tints anything — and its text stays ink. */
 export const NEUTRAL = {
   ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3",
-  hair: HAIRLINE, page: PAPER, surface: "#FFFFFF",
+  hair: HAIRLINE, page: "#FFFFFF", surface: "#FFFFFF",
   wash: WASH, mark: BRAND_COLOUR, accent: BRAND_COLOUR, onAccent: BRAND_PAPER,
   club: CLUB_SETS.brand,
 };
+/* the same on the ivory paper of 28 November (the visual render): sign-up,
+   sign-in and arrival stand on it as the app does. NEUTRAL itself keeps the
+   white page, because /install (pages/Install.jsx) is the business card's
+   white back and reads it. */
+export const NEUTRAL_PAPER = { ...NEUTRAL, page: PAPER };
 /* Three states, learned once, applied everywhere — the WHOOP model.
    Anything outside this set is decoration and does not belong. */
 /* ------------------------------------------------------------------
@@ -20025,7 +20030,7 @@ const installSubFor = (tab, browser) => {
 /* the card's gold where it is read as a word or a figure on white:
    4.76:1 (STAR, 4.0:1, is a glyph's and a ring's; the foil's own gold,
    2.5:1, is a line's) */
-export const INSTALL_GOLD = "#856724";   // a step deeper on the ivory paper of 28 November: 4.74:1 there, 5.3:1 on white (it was #8E6E26, 4.26:1 on the ivory)
+export const INSTALL_GOLD = "#8E6E26";
 /* the guide's own motion: each step rises in its turn. `backwards`, so
    the step's own style is what remains; under Reduce Motion nothing
    waits its turn either (the app's .calm rule ends a duration, not a
@@ -23058,7 +23063,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const mineOnly = (list) => (list || []).filter((l) => !account || l.playerId === account.id || (l.attendeeIds || []).includes(account.id));
   /* the coach's archive is everything they gave; anyone else's is their own */
   const archive = data ? (role === "coach" ? taught(data.lessons) : mineOnly(data.lessons)).map((l) => ({ ...l, who: l.who || "—" })) : freshAccount ? [] : buildArchive(cfg, live);
-  const base = inApp ? cfg.theme : NEUTRAL;
+  const base = inApp ? cfg.theme : NEUTRAL_PAPER;
   const tinted = inApp && swatch.accent ? { ...base, accent: swatch.accent, onAccent: swatch.onAccent } : base;
   /* Depth is computed AFTER darkify, so the dark palette gets a
      dark-correct rim (0.06) instead of a white line across every card,

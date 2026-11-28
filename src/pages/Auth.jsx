@@ -5,7 +5,7 @@ import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
 import { isNative, publicOrigin } from "../lib/native";
 import {
-  ThemeCtx, NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
+  ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
   CodeBoxes, DobBox, AboutCard, sportPhoto,
 } from "../Nosca";
