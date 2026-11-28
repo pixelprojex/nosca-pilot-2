@@ -20955,9 +20955,9 @@ function Legal({ docKey, pop }) {
       <Screen title={d.title} onBack={pop} meta={d.updated}>
         <div className="px-6 pb-4">
           {d.body.map(([h, p]) => (<div key={h} className="mb-6">
-            {/* a section's head, never a title (the final hour): seven of them at the heading's 24/700 down one page
-                read as seven titles — "the text has just gotten so big" */}
-            <h3 className="mb-1.5" style={{ ...TYPE.head, fontSize: 19, lineHeight: 1.26, fontWeight: 600, color: t.ink }}>{h}</h3><p style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.65, color: t.sub }}>{p}</p></div>))}
+            {/* a section's head, never a title: the system's own heading (20/600 since the 22:00 release; seven of
+                them at 24/700 down one page read as seven titles) */}
+            <h3 className="mb-1.5" style={{ ...TYPE.head, color: t.ink }}>{h}</h3><p style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.65, color: t.sub }}>{p}</p></div>))}
           <p className="pt-2" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{BRAND} · Registered in Ireland</p>
         </div>
       </Screen>
