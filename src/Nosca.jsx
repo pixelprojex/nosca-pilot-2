@@ -15345,9 +15345,21 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
             <div className="px-6 pb-6">
               {whoFilters.length > 1 && (
                 <div data-tour="wiz-who-filter" style={{ marginBottom: SPACE.block }}>
-                  <TileGrid cols={evenCols(whoFilters.length)}>
-                    {whoFilters.map((f) => <ActTile key={f.key} h={44} label={f.label} on={filterOn === f.key} onTap={() => setWhoFilter(f.key)} />)}
-                  </TileGrid>
+                  {/* ONE ROW OF COMPACT CHIPS (grammar round, 32): two rows of
+                      half-width keys outweighed the faces under them. A chip is
+                      the quiet key at 36 to the eye and 44 to a finger; the row
+                      scrolls across rather than wrapping */}
+                  <div className="flex gap-2 overflow-x-auto" style={{ margin: "0 -24px", padding: "2px 24px 6px", scrollbarWidth: "none" }}>
+                    {whoFilters.map((f) => {
+                      const on = filterOn === f.key; const sel = SEL(t);
+                      return (
+                        <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
+                                style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
+                                         background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? "transparent" : KEY_RING(t)}`,
+                                         boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
               {filterOn !== "all" && faces.length > 0 && <WizLabel head>{filterLabel}</WizLabel>}
@@ -20421,13 +20433,15 @@ function InviteBody({ code, say }) {
     say(ok ? tr("Code copied") : tr("Couldn't copy"));
   };
   return (
-    <div className="flex flex-col items-center">
+    /* left-aligned like every sheet; the code in the serif, tabular, the card's gold rule under it (grammar round, 34) */
+    <div className="flex flex-col items-start">
       <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Invite a player")}</h2>
-      <p className="mb-6 text-center" style={{ fontFamily: ui, fontSize: 13.5, color: t.sub }}>{tr("They enter the code or scan this.")}</p>
+      <p className="mb-6" style={{ ...TYPE.small, color: t.sub }}>{tr("They enter the code or scan this.")}</p>
       <div className="rounded-3xl p-4 mb-5" style={{ border: `1px solid ${t.hair}`, background: "#fff" }}>
         {url ? <QrImage url={url} size={148} /> : <QrSvg size={148} />}
       </div>
-      <div className="mb-6" style={{ fontFamily: display, fontSize: 36, letterSpacing: "0.16em", paddingLeft: "0.16em", color: t.ink }}>{code || "——————"}</div>
+      <div data-invite-code="" style={{ fontFamily: serif, fontWeight: 700, fontSize: 36, lineHeight: 1.1, letterSpacing: "0.12em", fontVariantNumeric: "tabular-nums lining-nums", color: t.ink }}>{code || "——————"}</div>
+      <span aria-hidden="true" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, marginBottom: 24 }} />
       <Button onClick={share} disabled={!code}><span className="flex items-center justify-center gap-2"><Share2 size={17} /> {tr("Share invite")}</span></Button>
       <button onClick={copy} disabled={!code} className="mt-3 w-full active:opacity-50 disabled:opacity-30"
               style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, fontWeight: 600, color: t.sub }}>{tr("Copy code")}</button>
