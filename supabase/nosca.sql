@@ -352,6 +352,12 @@ alter table public.preferences add column if not exists default_view   text chec
 -- clock, on the hour. Null is eight in the morning. Settings › Reminder
 -- and the foot of the player's Drills screen set it.
 alter table public.preferences add column if not exists reminder_time  time;
+-- RECENTLY DELETED: the lessons this person took out of their own app —
+-- a player's, a parent's on a child's, a coach's on one they took — as
+-- [ { id, at, gone? } ]: the lesson, when, and gone once deleted for
+-- good. Theirs alone: the lesson row and the coach's record are never
+-- touched, and nobody is told. Null until the first one.
+alter table public.preferences add column if not exists binned         jsonb;
 
 -- ---------- messages ----------
 -- A thread is one coach and one player. sender_id is whoever wrote the

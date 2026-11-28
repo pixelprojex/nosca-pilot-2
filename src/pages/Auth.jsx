@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, Eye } from "lucide-react";
-import { supabase } from "../lib/supabase";
+import { supabase, LINK_ERROR } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
 import { isNative, publicOrigin } from "../lib/native";
@@ -62,6 +62,8 @@ export const friendly = (msg) => {
   if (m.includes("different from the old")) return "That's already your password";
   if (m.includes("password") && (m.includes("at least") || m.includes("too short") || m.includes("characters") || m.includes("weak")))
     return `Use at least ${MIN_PASS} characters`;
+  if (m.includes("email rate limit") || m.includes("email_send_rate")) return "Too many emails just now. Try again in an hour";
+  if (m.includes("not authorized") || m.includes("not authorised")) return "Email can't be sent to this address yet";
   if (m.includes("rate limit") || m.includes("too many")) return "Too many tries. Wait a minute";
   if (m.includes("database error")) return "Something went wrong. Try again";
   if (m.includes("failed to fetch") || m.includes("networkerror") || m.includes("network request failed") || m.includes("load failed"))
@@ -242,7 +244,7 @@ function Landing({ invite, onCreate, onSignIn }) {
                 style={{ background: "linear-gradient(180deg, rgba(8,12,10,0.34) 0%, rgba(8,12,10,0.06) 34%, rgba(18,60,48,0.80) 80%, #123C30 100%)" }} />
           <div className="relative flex flex-col items-center" style={{ paddingBottom: 34 }}>
             {/* the mark and the rule in the card's foil, a metal with its light in it (FoilStyle) */}
-            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={58} color={foilPaint()} /></span>
+            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={62} cast ground="dark" /></span>
             <span className="mt-5" style={{ fontFamily: display, fontSize: 15, fontWeight: 600,
                            letterSpacing: "0.42em", paddingLeft: "0.42em", color: "#FFFFFF",
                            animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 90ms both" }}>{BRAND}</span>
@@ -641,11 +643,21 @@ function SetPassword() {
 const homeScreenIphone = () => !isNative() && isStandalone() && isIos();
 const signedInHereBefore = () => { try { return window.localStorage.getItem("nosca.here") === "1"; } catch (e) { return false; } };
 
+let linkErrorSaid = false;   // the refused link is said once a sitting
 export default function Auth({ invite, mode, onInviteUsed, start }) {
   /* where the front door opens: the question itself when the card's page handed over (`start`), Sign in inside an
      iPhone's Home Screen app, else the landing */
   const [first] = useState(() => start || (homeScreenIphone() ? "signin" : "landing"));
-  const [stage, setStage] = useState(first);
+  /* a link that came back refused (expired, or opened once already) opens on Reset password with the reason said,
+     once: it read as a link that did nothing */
+  const [linkErr] = useState(() => {
+    if (linkErrorSaid || !LINK_ERROR || mode) return "";
+    linkErrorSaid = true;
+    return /expired|invalid|otp|denied/i.test(`${LINK_ERROR.code} ${LINK_ERROR.description}`)
+      ? tr("That link has expired or was already used. Send a new one")
+      : tr("That link didn't work. Send a new one");
+  });
+  const [stage, setStage] = useState(linkErr ? "forgot" : first);
   const [role, setRole] = useState(null);         // coach | player | parent
   const [sport, setSport] = useState(null);
   const [details, setDetails] = useState(null);   // held while the codes step runs
@@ -653,7 +665,7 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
     coach: invite && invite.kind === "coach" ? invite.code : "",
     family: invite && invite.kind === "family" ? invite.code : "",
   }));
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(linkErr);
   const [busy, setBusy] = useState(false);
   const [signinEmail, setSigninEmail] = useState("");
   const [inbox, setInbox] = useState(null);       // { email, kind: signup | reset, note }

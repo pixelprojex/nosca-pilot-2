@@ -189,6 +189,23 @@ const FaceCtx = createContext(null);
    it through props. "Starred", never "favourite": a coach favouriting
    clips of children reads wrong, and the founder said so. */
 const StarCtx = createContext({ ids: [], has: () => false, toggle: null });
+/* RECENTLY DELETED (28 November; the founder, of the pilot: "Players can't
+   delete lessons. They should be able to. Should be able to select to
+   delete and then [they] go into recently deleted."). A lesson a person
+   did NOT teach — a player's, a parent's on a child's, a coach's on one
+   they took, a clip or a practice they sent — leaves THEIR app and sits in
+   Recently deleted for BIN_DAYS; the lesson row and the coach's record are
+   never touched and nobody is told. It rides on their own preferences row
+   as `binned`, [{ id, at, gone? }] (the device until the SQL is re-run, as
+   a star does), and Nosca takes the binned ones out of `data.lessons`
+   itself, so every list, the feed, Saved, the search and Progress follow
+   without being told. `list` is what Recently deleted draws: the lesson,
+   when it went, the days left. `can(l)`: may this person bin it at all —
+   never a lesson they taught, which keeps the coach's own real Delete. */
+const BIN_DAYS = 30;
+const BinCtx = createContext({ list: [], can: () => false, bin: null, restore: null, purge: null, ask: null });
+const binClean = (v) => (Array.isArray(v) ? v.filter((b) => b && b.id != null).map((b) => ({ id: b.id, at: b.at || null, ...(b.gone ? { gone: true } : {}) })) : []);
+const binDaysLeft = (at, now = Date.now()) => { const ms = at ? now - new Date(at).getTime() : 0; return Math.max(0, BIN_DAYS - Math.floor((isNaN(ms) ? 0 : Math.max(0, ms)) / 86400000)); };
 /* THE IMPORT, as a lesson page reads it: who is looking (an importer reads
    "Imported", anyone else "Imported by Cian Murphy") and, for whoever may
    remove the import, the one lesson's Remove. Provided by Nosca. */
@@ -2569,7 +2586,7 @@ function EmptyState({ children, action, onAction, tour, compact = false }) {
   return (
     <div data-tour={tour} data-empty-state="" className="flex flex-col items-center text-center" style={{ paddingTop: compact ? SPACE.row : SPACE.section, paddingBottom: compact ? SPACE.row : SPACE.block }}>
       <span aria-hidden="true" className="flex items-center justify-center rounded-full" style={{ width: compact ? 52 : 64, height: compact ? 52 : 64, border: `1px solid ${FOIL}`, background: t.wash }}>
-        <Mark size={compact ? 26 : 32} weight={2.4} color={t.mark} />
+        <Mark size={compact ? 28 : 34} cast />
       </span>
       <p style={{ ...TYPE.head, color: t.ink, marginTop: SPACE.row, maxWidth: 280 }}>{children}</p>
       {action && <div className="w-full" style={{ marginTop: SPACE.block }}><Button tour={tour ? `${tour}-action` : undefined} onClick={onAction}>{action}</Button></div>}
@@ -2660,7 +2677,7 @@ export function AboutCard({ tour = "home-about", style }) {
       {/* the second corner small, clear of the gold mark (28 November, the evening — gold on gold read as one smudge) */}
       <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="bottom" opacity={0.42} />
       <span className="relative flex items-center gap-4">
-        <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} weight={2.6} color={FOIL} /></span>
+        <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} cast ground="dark" /></span>
         <span className="flex-1 min-w-0">
           <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("About Nosca")}</span>
           <span className="block" style={{ fontFamily: serif, ...SOFT, fontSize: 22, lineHeight: 1.2, fontWeight: 620, letterSpacing: "-0.006em", color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
@@ -2891,7 +2908,10 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const IVORY = "#F3ECDB";
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = 3300;
+  /* a touch slower (28 November, after the 22:00 release; the founder: "a tiny bit slower and better. So that they can
+     see it properly while not being extensively long"): the pen and the pour each take about a third longer, the
+     finished piece rests for most of a second, and the lift begins at 4.2 s where it began at 3.3 */
+  const HOLD = 4200;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
@@ -2912,7 +2932,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      2.8 s. Opacity and the pen's own line, nothing else. */
   /* the first 0.35 s hold still — the ground and its wedges — while the app mounts underneath, so whatever
      that costs falls where nothing moves; the right ring runs a beat (120 ms) behind the left, as a hand would */
-  const T = { guide: 350, guideFor: 1500, sketch: 500, sketchFor: 950, beat: 120, pour: 900, pourFor: 1050, glint: 2100, glintFor: 700, word: 2250, rule: 2300, sub: 2350, foot: 2350, rise: 450 };
+  const T = { guide: 350, guideFor: 1900, sketch: 500, sketchFor: 1250, beat: 140, pour: 1150, pourFor: 1350, glint: 2700, glintFor: 850, word: 2850, rule: 2910, sub: 2970, foot: 2970, rise: 500 };
   /* THE HEAD OF THE POUR is drawn out: eight strokes of the mask, from the pen's hairline to the full ring and then
      the soft lift under it, each a little behind the last — at the start the full band trails the hairline by a
      fifth of the ring and more, and the taper shortens as the ring closes, so the head runs into its own start and
@@ -2937,7 +2957,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      where the pen began, at the pen's pace, swelling from the pen's fine weight to the full ring as it goes —
      the approved piece seen through a mask that grows along the path — and the two rings fuse where the pours
      meet; the construction marks dissolve under it; one slow, soft glint crosses the finished piece; the word
-     and the rule come last. The piece is a picture, drawn once from its SVG by scripts/splash-cast.cjs
+     and the rule come last. The piece is a picture, rendered once as a lit surface by scripts/cast-mark.py
      (src/assets/splash-cast.webp), so the pour moves a mask over a picture and nothing is lit, at any frame,
      on the phone — drawing it on the phone was a 200ms task just as the pour began. At rest by 2.45 s; the
      lift at 3.0 s. */
@@ -3049,11 +3069,11 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
     </button>
   );
 }
-/* THE CAST PIECE AS A PICTURE: the approved gold — the two rings as one shape, lit once (the union's alpha softened
-   into a rounded surface, one light from the top left, the far edges a deeper gold and never black, a broad soft
-   highlight, a faint warm light from below, a faint lift off the ground) — rendered from its SVG by
-   scripts/splash-cast.cjs into a box 3 units wider than the mark all round (for the shadow), at two and a half
-   times the mark's size on the screen */
+/* THE CAST PIECE AS A PICTURE: the gold as a lit surface — the two rings poured as one shape with a fillet where they
+   meet, a rounded face, a window of light from the top left with a bright line in it, the far edges a deep old gold
+   and never black, warm light back off the ground, and its shadow under it — rendered by scripts/cast-mark.py into
+   a box 3 units wider than the mark all round (for the shadow), at three times the mark's size on the screen. It
+   was a filter over an 8-bit silhouette at two and a half times, which the founder came to read as "a hybrid" */
 /* the glint is seen only through the mark: the two rings, 2.6 wide, as a mask */
 const SPLASH_MASK = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 25' width='40' height='25'><g fill='none' stroke='#000' stroke-width='2.6'><circle cx='14' cy='12.5' r='8.6'/><circle cx='26' cy='12.5' r='8.6'/></g></svg>")}")`;
 /* the splash's wedge: the card's stripes in a 160 by 109 corner, 10 apart */
@@ -6538,10 +6558,10 @@ function NoteAudio({ src, audRef, dark = false }) {
   </>);
 }
 
-function SportGlyph({ sport, size = 22, color }) {
+function SportGlyph({ sport, size = 22, color, weight = 1.8 }) {
   const t = useT();
   const c = color || t.mark;
-  const P = { stroke: c, strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" };
+  const P = { stroke: c, strokeWidth: weight, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" };
   const body = {
     golf:       <><path d="M7 21V3" {...P} /><path d="M7 3l9 3.5L7 10" {...P} /><path d="M3 21h11" {...P} /></>,
     tennis:     <><circle cx="14.5" cy="9" r="5.5" {...P} /><path d="M10.6 12.9L4 19.5" {...P} /><path d="M11.5 7.5l6 3M16 6l-3 6" {...P} strokeWidth={1.1} /></>,
@@ -6577,8 +6597,14 @@ function SportGround({ sport, mark }) {
       <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 80, right: 0 }}>
         <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
       </svg>
-      <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
-        <SportGlyph sport={sport} size={96} color={FOIL} />
+      {/* the glyph in a seal (28 November, late; the founder: "we could do a slightly better job on them. Considering
+          that we have elevated everything"): two fine rings of the foil round it, as the website's seal and an empty
+          list's disc carry the mark, the glyph itself in the pale gold at full strength — it was the glyph alone at
+          seven tenths */}
+      <span className="relative flex items-center justify-center" data-sport-seal=""
+            style={{ width: 172, height: 172, borderRadius: "50%", boxShadow: `inset 0 0 0 1.25px ${FOIL}`, animation: "fadeIn 600ms ease-out both" }}>
+        <span aria-hidden="true" className="absolute" style={{ inset: 7, borderRadius: "50%", boxShadow: `inset 0 0 0 1px ${FOIL}`, opacity: 0.45 }} />
+        <SportGlyph sport={sport} size={86} color={FOIL_LIGHT} weight={1.5} />
       </span>
     </div>
   );
@@ -6634,6 +6660,12 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
   const want = given && isVisual(given) && !phone ? `${given.path}|${given.poster || ""}|${given.url || ""}` : "";
   useEffect(() => (want ? whenNear(box.current, () => ensurePoster(given, lessonId)) : undefined), [want]);
   const fade = { objectFit: "cover", opacity: ready ? 1 : 0, transition: "opacity 260ms ease" };
+  /* A LESSON WITH NOTHING FILMED IS AN ENAMEL TILE (28 November, late; the founder, of this box and the feed's
+     card: "we could do a slightly better job on them … ensure that that looks very good as well"): the sport's
+     cloth tone filled, standing on a two-point foot of itself made deeper inside the box (so no row moves), the
+     glyph in the sport's deep colour at half the box and a bolder line — it was a white box with a small thin
+     glyph, the one flat thing left in a row */
+  const blankFill = (lightsOf(t.accent) || [])[2] || t.wash;
   if (!item) return (
     /* no clip: the same box, the sport's glyph in it, so every row lines up —
        Apple's grey with no ring, where a ring of the sport's tint drew a box
@@ -6642,8 +6674,8 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
        colour, ringed in its cloth: a lesson with nothing filmed is still
        the sport, never a grey square (the design render) */
     <span className="flex items-center justify-center shrink-0" aria-hidden="true" data-poster-blank=""
-          style={{ width: size, height: size, borderRadius: Math.max(radius, 12), background: "#FFFFFF", boxShadow: `inset 0 0 0 ${EDGE_W}px var(--card-ring, ${KEY_RING(t)})` }}>
-      <SportGlyph sport={sport} size={Math.round(size * 0.42)} color={t.accent} />
+          style={{ width: size, height: size, borderRadius: Math.max(radius, 12), background: blankFill, boxShadow: `inset 0 -2px 0 ${LIP(blankFill)}` }}>
+      <SportGlyph sport={sport} size={Math.round(size * 0.5)} color={t.accent} weight={2.1} />
     </span>
   );
   const flat = item.type === "sim" || item.type === "audio";
@@ -6801,7 +6833,7 @@ function DownloadSheetBody({ lesson, onOpen, onUpdate, onShare, onRemove, onCanc
   );
 }
 
-function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first, index = 0, sport, facts, dot = false }) {
+function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first, index = 0, sport, facts, dot = false, lead = null, trail, pressed }) {
   const t = useT();
   const live = useLive();
   const star = useContext(StarCtx); const isStar = star.has(l.id);
@@ -6823,16 +6855,24 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
      line ("Cian Murphy · Sun 22 …" in Saved at 390, "Short game · Pu…"
      at 320) */
   const areas = String(l.focus || "").split(" · ");
+  const Main = onOpen ? "button" : "div";
   return (
     /* the row opens the lesson; the disc at its right corner saves it as
        a file — two controls, so the row is a div and not one button */
     /* every list it sits in is boxed, so it draws no foot rule of its own */
-    <div className="flex items-center gap-2"
+    /* with a `trail` the words ask for 200 beside it (the basis below), and the trail takes a
+       line of its own under them, on the right, where the row cannot give it — the person
+       row's rule: at 320 "Course management" broke inside the word beside Restore */
+    <div className={`flex items-center gap-2 ${trail ? "flex-wrap" : ""}`}
          style={{ minHeight: 64,
                   animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(index, 5) * 22}ms backwards` }}>
-      <button data-tour={first ? "log-row" : undefined} onClick={() => { haptic(8); soft(); onOpen(l); }}
-              className="flex-1 min-w-0 flex items-center gap-3.5 text-left active:opacity-50"
-              style={{ paddingTop: 8, paddingBottom: 8 }}>
+      {/* `lead`: what stands before the poster (Select's tick box); `trail`: what
+          takes the disc's and the chevron's place (Recently deleted's Restore);
+          with nothing to open the row is not a button */}
+      <Main data-tour={first ? "log-row" : undefined} aria-pressed={pressed} onClick={onOpen ? () => { haptic(8); soft(); onOpen(l); } : undefined}
+              className={`flex-1 min-w-0 flex items-center gap-3.5 text-left ${onOpen ? "active:opacity-50" : ""}`}
+              style={{ paddingTop: 8, paddingBottom: 8, ...(trail ? { flexBasis: 200 } : null) }}>
+        {lead}
         {/* A STARRED ROW CARRIES ITS STAR ON THE POSTER'S CORNER (28 November):
             a column of its own beside the words took 27 of them, and at 320 a
             starred row gave its areas 95 — under the 106 "Showjumping" needs,
@@ -6863,9 +6903,9 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
           </span>
           <Facts parts={sub} attrs={{ "data-sub": "" }} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
         </span>
-        {!onDownload && <ChevronRight size={14} color={t.trace || t.faint} />}
-      </button>
-      {onDownload && <DownloadDisc lesson={l} onTap={onDownload} size={38} />}
+        {trail === undefined && !onDownload && <ChevronRight size={14} color={t.trace || t.faint} />}
+      </Main>
+      {trail === undefined ? (onDownload && <DownloadDisc lesson={l} onTap={onDownload} size={38} />) : trail}
     </div>
   );
 }
@@ -11167,7 +11207,7 @@ export function Frame({ step, steps, onBack, children, footer }) {
       <div className="shrink-0" style={{ height: "env(safe-area-inset-top, 0px)" }} />
       <div className="shrink-0 pt-3">
         <div className="flex items-center justify-center gap-2 pb-1" style={{ animation: "fadeUp 620ms cubic-bezier(.22,1,.36,1) both" }}>
-          <Mark size={15} color={t.faint} />
+          <Mark size={18} cast />
           <span data-tour="wordmark" style={{ fontFamily: display, fontSize: 9, letterSpacing: "0.34em", color: t.faint }}>{BRAND}</span>
         </div>
         <div className="flex items-center px-1.5" style={{ height: 46 }}>
@@ -12396,6 +12436,23 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
   const ready = useLoad();
   /* the list a page at a time, as the archive is: an imported chat alone can be hundreds of lessons */
   const [shownCount, setShownCount] = useKept("shown", ARCHIVE_PAGE);
+  /* DELETE, FROM THE LIST (28 November, the founder: "select to delete and
+     then [they] go into recently deleted"): a swipe on a row deletes that
+     one, as every swipe row in the app goes; Select turns each row into a
+     tick and puts one red key at the foot, which asks once for them all.
+     Recently deleted is the door under the list while anything is in it. */
+  const bin = useContext(BinCtx);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());
+  const canPick = !!bin.ask && lessons.some((l) => bin.can(l));
+  const pickedHere = lessons.filter((l) => picked.has(String(l.id)));
+  const togglePick = (l) => setPicked((p) => { const n = new Set(p); const k = String(l.id); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const endPicking = () => { setPicking(false); setPicked(new Set()); };
+  const binDoor = bin.list.length > 0 && (
+    <div className="px-6" style={{ paddingBottom: SPACE.row }}><div className="nsc-list">
+      <HomeRow boxed tour="lessons-binned" label={tr("Recently deleted")} value={String(bin.list.length)} onPress={() => push("binned")} />
+    </div></div>
+  );
 
   /* Immersive is a different animal — it owns the screen, so it is not
      a segment inside this one. */
@@ -12436,7 +12493,12 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
     : (l, i) => { const own = (ownMedia && ownMedia[i]) || []; return own[0] || ((l.videos || 0) > 0 ? { type: "sim" } : null); };
   const needFor = (l) => (liveMedia && onNeedMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0) ? () => onNeedMedia(l) : null;
   return (
-    <Screen title={tr("Lessons")} right={right}>
+    <Screen title={tr("Lessons")} right={right}
+            /* Select, top right of the list: there only while there is a lesson to pick; Done while picking */
+            action={ready && canPick ? (
+              <button data-tour="lessons-select" aria-pressed={picking} onClick={() => { haptic(6); if (picking) endPicking(); else setPicking(true); }} className="active:opacity-40"
+                      style={{ minHeight: 44, minWidth: 44, paddingLeft: 8, fontFamily: ui, fontSize: 15, fontWeight: 500, color: t.accent, textAlign: "right" }}>{picking ? tr("Done") : tr("Select")}</button>
+            ) : null}>
       {/* the two views — the feed and this list; nothing to switch until there is a lesson */}
       {lessons.length > 0 && prefs && (<div className="px-6 pt-1 mb-4">
         <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
@@ -12447,6 +12509,8 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
       ) : lessons.length === 0 ? (
         <>
           <EmptyHero className="px-6" sport={sport} tour="lessons-empty" action={emptyAction}>{tr("No lessons yet")}</EmptyHero>
+          {/* every lesson deleted: the way back to them is still here */}
+          {binDoor && <div style={{ marginTop: SPACE.section }}>{binDoor}</div>}
           {/* About Nosca is on every home, a new player's too (28 November) */}
           <div className="px-6" style={{ marginTop: SPACE.section }}><AboutRow tour="lessons-about" /></div>
         </>
@@ -12459,10 +12523,28 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
           {/* the starred ones, as a section of their own — a row that is
               there only while something is starred */}
           <div className="px-6 pb-4"><div className="nsc-list">
-            {lessons.slice(0, shownCount).map((l, i) => (
-              <LessonRow key={l.id ?? i} lesson={l} index={i} first={i === 0} poster={posterFor(l, i)} need={needFor(l)} sport={sport}
-                         showWho={showWho} onOpen={(x) => push(`lesson:${x.id}`)} onDownload={onDownload} />
-            ))}
+            {lessons.slice(0, shownCount).map((l, i) => {
+              const may = canPick && bin.can(l);
+              /* picking: the row is its tick — a tap picks it, nothing opens, nothing downloads */
+              if (picking) {
+                const on = picked.has(String(l.id));
+                return (
+                  <div key={l.id ?? i} data-tour="lessons-pick-row" data-picked={on ? "" : undefined} style={{ opacity: may ? 1 : 0.45 }}>
+                    <LessonRow lesson={l} index={i} poster={posterFor(l, i)} need={needFor(l)} sport={sport} showWho={showWho}
+                               lead={<TickBox on={on} />} pressed={on} trail={null} onOpen={may ? togglePick : null} />
+                  </div>
+                );
+              }
+              const row = <LessonRow lesson={l} index={i} first={i === 0} poster={posterFor(l, i)} need={needFor(l)} sport={sport}
+                                     showWho={showWho} onOpen={(x) => push(`lesson:${x.id}`)} onDownload={onDownload} />;
+              if (!may || !bin.bin) return <React.Fragment key={l.id ?? i}>{row}</React.Fragment>;
+              /* a row that can be let go of: the iPhone's swipe, into Recently deleted */
+              return (
+                <SwipeRow key={l.id ?? i} label={l.focus} deleteLabel={tr("Delete")} onDelete={() => bin.bin([l])}>
+                  <div data-tour="lessons-row">{row}</div>
+                </SwipeRow>
+              );
+            })}
           </div></div>
           {lessons.length > shownCount && (
             <div className="px-6 pb-6">
@@ -12472,10 +12554,18 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
               </button>
             </div>
           )}
+          {binDoor}
           {/* the website, at the foot of a player's lessons (28 November): the
               coach's home's slim row, About Nosca and nothing else, where an
               olive card stood under the Next card as a second coloured block */}
           <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutRow tour="lessons-about" /></div>
+          {/* picking: the one red key across the foot, asleep until something is ticked */}
+          {picking && (
+            <div className="sticky bottom-0 px-6" data-tour="lessons-pick-foot" style={{ paddingTop: 10, paddingBottom: 10, background: t.page, zIndex: 5 }}>
+              <Button tone="dangerQuiet" tour="lessons-delete-selected" disabled={!pickedHere.length}
+                      onClick={() => bin.ask(pickedHere, endPicking)}>{pickedHere.length ? `${tr("Delete")} ${pickedHere.length}` : tr("Delete")}</Button>
+            </div>
+          )}
         </>
       )}
     </Screen>
@@ -12865,6 +12955,8 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
   const star = useContext(StarCtx); const isStar = star.has(lesson.id);
   const dl = useContext(DownloadCtx); const dlState = dl.state(lesson.id);
   const imp = useContext(ImportCtx); const importLine = importLineFor(lesson, imp.meId);
+  /* a lesson the person did not teach can leave their own app: Recently deleted */
+  const bin = useContext(BinCtx); const mayBin = role !== "coach" && !!bin.ask && bin.can(lesson);
   const starPop = usePop(isStar);
   const [a, setA] = useKept("clip", 0);   // the clip on the stage survives a Back from Study, Mark it up or Compare
   const [menu, setMenu] = useState(false);
@@ -13096,6 +13188,9 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 </button>
               );
             })()}
+            {/* DELETE, for whoever did not teach it: the quiet red key at the foot.
+                It leaves their app for Recently deleted; the coach's record stays */}
+            {mayBin && <div style={{ marginTop: SPACE.row }}><Button tone="dangerQuiet" tour="lesson-delete" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>}
           </div>
           {/* the last control clears the tab bar */}
           <div style={{ height: SPACE.section + 62 }} />
@@ -20140,13 +20235,23 @@ function LessonLogs({ role, lessons, onDownload, onOpen, pop, liveMedia, onNeedM
 /* ==================================================================
    SETTINGS
 ================================================================== */
-/* YOUR PROFILE
+/* ACCOUNT (28 November; it was "Your profile")
 
-   Everything about the person, on one screen, all of it editable:
-   the picture, the name, the sport, the date of birth, the phone, a
-   coach's club and a line about themselves. The account's own controls
-   sit underneath — email, password, notifications, data, sign out,
-   delete — so nothing about "you" is anywhere else. */
+   Everything about the person's own account, on the one page Settings'
+   first row opens, in the order a phone's own account page keeps: the
+   photo, large, with Change photo and the name under it; then the name,
+   the email and the password in one box; then what the other side reads
+   about them — a coach's sports, club and line (Coaching profile), a
+   player's main sport (Profile) — still saved by the one Save; then Sign
+   out; and Delete account, the red word, last. The pilot's people went to
+   the top of Settings to change their name or sign out and could not find
+   either: the sign-in was a category further down the list and Sign out a
+   row at its foot. Nothing here is on another page of Settings, bar Sign
+   out, which keeps its row at the foot of the first page. The hooks are
+   the profile's own (`profile-photo`, `profile-save`, `profile-sport`,
+   `profile-account`, `profile-delete`) beside Settings' for the rows that
+   moved here (`settings-email`, `settings-password`, `settings-signout`,
+   `settings-delete`). */
 function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickSport, onAddSport, onRemoveSport, onSave, onUploadAvatar, onRemoveAvatar, onChangePassword, onSignOut, onDelete, pop, push, say }) {
   const t = useT();
   const fileRef = useRef(null);
@@ -20161,6 +20266,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
   const [busy, setBusy] = useState(false);
   const [picBusy, setPicBusy] = useState(false);
   const [err, setErr] = useState("");
+  /* the name the account holds, under the photo — what is typed into the field is not it until it is saved */
+  const shownName = ((me && me.name) || (account && account.name) || "").trim();
   const dirty = !!me && (f.name !== (me.name || "") || f.sport !== (me.sport || "") || (f.dob || "") !== (me.date_of_birth || "")
     || (f.phone || "") !== (me.phone || "") || (f.club || "") !== (me.club || "") || (f.bio || "") !== (me.bio || ""));
   const save = async () => {
@@ -20184,8 +20291,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
     if (res && res.error) { hapticWarn(); say(res.error.message); return; }
     chime();
   };
-  const field = (label, key, extra = {}) => (
-    <div key={key} className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
+  const field = (label, key, { tour, ...extra } = {}) => (
+    <div key={key} data-tour={tour} className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
       <div style={{ ...TYPE.caption, color: t.faint }}>{label}</div>
       <div className="flex items-center gap-2 mt-1" style={{ minHeight: 26 }}>
         <input value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} aria-label={label} className="flex-1 min-w-0 outline-none"
@@ -20203,8 +20310,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Your profile")} onBack={pop} right={<TextBtn color={t.accent} tour="profile-save" onClick={save}>{busy ? "…" : tr("Save")}</TextBtn>}>
-        <div className="px-6 pb-2">
+      <Screen title={tr("Account")} onBack={pop} right={<TextBtn color={t.accent} tour="profile-save" onClick={save}>{busy ? "…" : tr("Save")}</TextBtn>}>
+        <div className="px-6 pb-2" data-settings-page="account">
           <div className="flex flex-col items-center mb-7" data-tour="profile-photo">
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pick} />
             <button onClick={() => { haptic(8); fileRef.current && fileRef.current.click(); }} disabled={picBusy} className="relative active:opacity-70 disabled:opacity-50" aria-label={tr("Change photo")}>
@@ -20217,10 +20324,22 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
               {picBusy ? tr("Saving…") : avatar ? tr("Change photo") : tr("Add a photo")}
             </button>
             {avatar && <button onClick={async () => { haptic(6); const r = await onRemoveAvatar(); if (r && r.error) say(r.error.message); }} className="mt-1 active:opacity-50" style={{ ...TYPE.caption, color: t.faint }}>{tr("Remove")}</button>}
+            {/* who this is, as the account has it (the field below is where it is changed): the whole name, wrapping */}
+            {shownName && <div data-account-name="" className="mt-3 w-full text-center" style={{ ...TYPE.title, color: t.ink, overflowWrap: "break-word" }}>{shownName}</div>}
           </div>
 
-          <Card className="mb-5">
-            {field(tr("Name"), "name", { autoComplete: "name" })}
+          {/* THE ACCOUNT ITSELF: the name, and the sign-in — the address and the
+              password — in one box, the words alone (an envelope and a padlock
+              led them until 23 November) */}
+          <Card className="mb-6" tour="profile-account">
+            {field(tr("Name"), "name", { autoComplete: "name", tour: "profile-name" })}
+            {account && account.email && <Row tour="settings-email" label={tr("Email")} value={account.email} />}
+            <Row tour="settings-password" label={tr("Change password")} chevron last onToggle={onChangePassword} />
+          </Card>
+
+          {/* on the page's own edge, over its box (the label carries the page's gutter itself) */}
+          <div className="-mx-6"><Eyebrow>{role === "coach" ? tr("Coaching profile") : tr("Profile")}</Eyebrow></div>
+          <Card className="mb-5" tour="profile-details">
             {/* A COACH'S SPORT DOES NOT CHANGE. It is what their invite
                 code was handed out under and what every player who
                 joined them signed up for; switching it silently would
@@ -20282,20 +20401,16 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
           {err && <p className="px-2 mb-4" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
           {dirty && <div className="mb-6"><Button tone="ink" disabled={busy} onClick={save}>{busy ? "…" : tr("Save changes")}</Button></div>}
 
-          {/* WHO YOU ARE, AND NOTHING ELSE. Notifications, the family
-              and data permissions were all filed under a screen called
-              "Your profile", which is where nobody looks for them; they
-              are settings, and they live in Settings now. What is left
-              is the four things this screen is actually about: your
-              sign-in, your password, leaving, and going for good. */}
-          {/* on the page's own edge, over its box (the label carries the page's gutter itself, and stood 24 further in) */}
-          <div className="-mx-6"><Eyebrow>{tr("Sign-in")}</Eyebrow></div>
-          <Card className="mb-6" tour="profile-account">
-            {/* the words alone (23 November): an envelope, a padlock and a red
-                bin led these three, and the red word is enough */}
-            {account && account.email && <Row label={tr("Email")} value={account.email} />}
-            <Row label={tr("Change password")} chevron onToggle={onChangePassword} />
-            <Row tour="profile-delete" label={tr("Delete account")} sub={tr("Everything, permanently")} danger last onToggle={onDelete} />
+          {/* LEAVING, AND GOING FOR GOOD, each a box of its own at the foot.
+              Notifications, the family and data permissions are settings and
+              live in Settings; this page is the account. Sign out is the word
+              and the handler of the row at the foot of Settings' first page;
+              Delete account is told by its red word (a red bin led it until
+              23 November) and is the last thing on the page. */}
+          {onSignOut && <Card className="mb-6"><Row tour="settings-signout" label={tr("Sign out")} chevron last onToggle={onSignOut} /></Card>}
+          <Card className="mb-6">
+            {/* `settings-delete` is the word itself, so either hook is a tap on the row */}
+            <Row tour="profile-delete" label={<span data-tour="settings-delete">{tr("Delete account")}</span>} sub={tr("Everything, permanently")} danger last onToggle={onDelete} />
           </Card>
           <div style={{ height: 26 }} />
         </div>
@@ -20314,24 +20429,29 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    everything is like filtered … so that you don't just have everything
    thrown at you at once". So each group is a CATEGORY in the words a
    phone's own settings use — the person's own (Coaching, or Lessons),
-   General, Notifications, Storage, Account & Privacy, Help & About — a
-   row on Settings' first page that opens a page of its own
-   (`you:<id>`), its rows in `sections`, a box each with no heading, as
-   iOS splits a page; `rows` is them all, for the search. A category with
-   nothing in it for this person is not there. Notifications opens the
-   Notifications screen itself (`opens`), which draws its other rows (the
-   drills' Reminder) under its own. The group with no title is Sign out,
-   at the foot of the first page. A row is { label, sub, value, onTap,
+   General, Notifications, Storage, Privacy (Family & Privacy for anyone
+   who can have a family), Help & About — a row on Settings' first page
+   that opens a page of its own (`you:<id>`), its rows in `sections`, a
+   box each with no heading, as iOS splits a page; `rows` is them all,
+   for the search. A category with nothing in it for this person is not
+   there. Notifications opens the Notifications screen itself (`opens`),
+   which draws its other rows (the drills' Reminder) under its own. One
+   group is ACCOUNT, which is no category's row: Settings' first
+   row is the person, and it opens the Account page (the same day, the
+   pilot's word — below). The group with no title is Sign out, at the
+   foot of the first page, and the one row that is on Account too. A row is { label, sub, value, onTap,
    right, pick, tour, keys, danger } — `keys` are words someone might
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
   const coach = role === "coach";
   const calendarRow = live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] };
+  /* the Account page (the `profile` route), where everything about the person's own account is */
+  const toAccount = () => push("profile");
   return [
     /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
     coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
@@ -20394,24 +20514,51 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
     ] },
     { id: "storage", title: tr("Storage"), tour: "settings-storage", sections: [
       [live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
-       { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] }],
+       { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] },
+       /* Recently deleted: there only while something is in it */
+       binnedCount > 0 && { label: tr("Recently deleted"), value: String(binnedCount), tour: "settings-binned", onTap: () => push("binned"), keys: ["deleted", "bin", "trash", "restore", "recover"] }],
     ] },
-    { id: "account", title: tr("Account & Privacy"), tour: "settings-account", sections: [
-      /* the sign-in, as the profile's own card carries it — Settings is where
-         a phone's owner looks for a password */
-      [live && email && { label: tr("Email"), value: email, tour: "settings-email", keys: ["address", "sign in", "login"] },
+    /* THE PERSON'S OWN ACCOUNT (28 November, the pilot: people went to the
+       first thing on Settings "to change their name account sign out etc.").
+       It is not a category's row: Settings' first row is the person — photo,
+       name, email — and a tap opens Account (`opens`), one page holding the
+       photo, the name, the email, the password, the coaching profile, Sign
+       out and Delete account. These are that page's rows as the search finds
+       them, each by the words someone would type; a hit opens the page, or
+       the row's own sheet (the password, the deletion). None of them is on
+       another page. The harness has no account, so its rows are a page of
+       their own (`you:account`). Each `tour` is the hook the row carries on
+       the Account page, so a suite reaches it through the first row
+       (`data-holds`). The group stands where the category stood in this
+       list, so the header's search keeps the order it found things in. */
+    { id: "account", title: tr("Account"), tour: "settings-account", opens: live ? toAccount : null, sections: [
+      /* Name carries no value: the first row of Settings says it, and the header's search would find the person's
+         own name among the people it was typed to find */
+      [live && { label: tr("Name"), tour: "profile-name", onTap: toAccount, keys: ["profile", "account", "rename"] },
+       live && { label: tr("Photo"), tour: "profile-photo", onTap: toAccount, keys: ["picture", "avatar", "face", "image", "profile"] },
+       /* the sign-in — Settings is where a phone's owner looks for a password */
+       live && email && { label: tr("Email"), value: email, tour: "settings-email", onTap: toAccount, keys: ["address", "sign in", "login"] },
        live && onPassword && { label: tr("Change password"), tour: "settings-password", onTap: onPassword, keys: ["password", "security", "sign in", "login"] }],
-      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto() },
+      /* what the other side reads about them: a coach's sports, club and line, a player's main sport */
+      [live && (coach
+        ? { label: tr("Coaching profile"), tour: "profile-details", onTap: toAccount, keys: ["bio", "club", "academy", "sports", "phone number", "birthday"] }
+        : { label: tr("Profile"), tour: "profile-details", onTap: toAccount, keys: ["main sport", "sports", "bio", "phone number", "birthday"] })],
+      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto(), keys: ["picture", "profile"] },
        !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
-       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details") },
+       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
        !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
        !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
-      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
-         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
-       demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
+      [demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
        !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
-      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
       [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
+    ] },
+    /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
+       family, for anyone who can have one, and what is stored. It was
+       "Account & Privacy", and held the sign-in and Delete account too. */
+    { id: "privacy", title: coach ? tr("Privacy") : tr("Family & Privacy"), tour: "settings-privacy-page", sections: [
+      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
+         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] }],
+      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
     ] },
     { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
       /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
@@ -20560,37 +20707,47 @@ function Settings(props) {
      page at once, and a hit is the row itself — a tap opens it, flips it
      or unfolds it there */
   const needle = q.trim();
-  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
-  /* the first page: a row a category, then Sign out on its own */
-  const cats = groups.filter((g) => g.title);
+  /* Account's hits first, as the person is the first row of the page: "name" found Away (by "tournament") before Name */
+  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length)
+    .sort((a, b) => (b.id === "account") - (a.id === "account"));
+  /* the first page: the person, a row a category, then Sign out on its own.
+     Account is the person's row at the top, never a category's row too. */
+  const acct = groups.find((g) => g.id === "account") || null;
+  const cats = groups.filter((g) => g.title && g.id !== "account");
   const end = groups.find((g) => !g.title);
 
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Settings")} onBack={pop}>
-        {/* WHO YOU ARE IS A MEMBERSHIP CARD (28 November, the visual render):
-            the sport's deep ground, the business card's gold pinstripes in its
-            corner, the face in a gold ring, what you are in gold small capitals
-            and the name in the serif in white — where it was a plain row */}
+        {/* THE FIRST ROW IS THE PERSON, AND IT OPENS THEIR ACCOUNT (28 November,
+            the pilot): people went to the top of Settings to change their name
+            or sign out and found a decorated card over a list that filed the
+            sign-in under "Account & Privacy" further down. So it is the phone's
+            own first row — their photo, their whole name, their email in the
+            grey under it, a chevron — a white box on the card's line and ledge
+            that sinks whole, and a tap opens Account. No pinstripes, no gold,
+            no deep ground. `data-holds` names the rows Account holds, as a
+            category's row names its page's. */}
         <div className="px-6 mb-6">
           {(() => {
-            /* crisp (the final hour): the card stands on its solid ledge and casts no soft glow under it */
-            const deep = deepOf(t.accent), mp = press3d(LIP(deep), LIP_H, LIP_PRESS);
-            const what = role === "coach" ? (cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")) : !live ? sub : (cfg && cfg.label) || null;
+            const ring = `0 0 0 1.5px ${CARD_LINE}`, rest = `${ring}, ${CARD_SHADOW}`;
+            const line = props.email || (!live ? sub : null);
             return (
-              <button data-tour="settings-profile" data-member-card="" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} {...mp.handlers}
-                      className="relative w-full overflow-hidden flex items-center gap-3 text-left"
-                      style={{ minHeight: 88, padding: "16px 14px 16px 18px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
+              <button data-tour="settings-profile" data-person-row="" data-holds={acct ? acct.rows.map((r) => r.tour).filter(Boolean).join(" ") : undefined}
+                      onClick={() => { haptic(6); if (acct && acct.opens) acct.opens(); else push(acct ? "you:account" : "details"); }}
+                      data-press="" data-rest={rest} data-dn={ring} data-by={2}
+                      className="w-full flex items-center text-left"
+                      style={{ gap: 14, minHeight: 76, padding: "8px 16px", borderRadius: 20, background: t.surface, boxShadow: rest,
                                transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
-                <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="top" />
-                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={52} src={avatar} /></span>
-                <span className="relative flex-1 min-w-0">
-                  {what && <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>}
-                  {/* the name at a heading's size and the titles' own weight (it was 27/700: heavier than the page's
-                      title over it, and two lines at 320) */}
-                  <span className="block" style={{ fontFamily: serif, fontSize: 22, lineHeight: 1.16, fontWeight: 620, letterSpacing: "-0.008em", color: "#FFFFFF", marginTop: what ? 2 : 0, overflowWrap: "break-word" }}>{myName}</span>
+                <span className="shrink-0 inline-flex"><Avatar name={myName} size={60} src={avatar} /></span>
+                {/* `settings-account` is the way into the account, as the category's row was: a tap on it is a tap on the row */}
+                <span className="flex-1 min-w-0" data-tour="settings-account">
+                  {/* the whole name: a second line, and a third, before an ellipsis */}
+                  <span data-person-name="" style={{ ...TYPE.heading, color: t.ink, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{myName}</span>
+                  {/* an address has no spaces: it breaks where it must rather than run off the row */}
+                  {line && <span data-person-line="" className="block" style={{ ...TYPE.small, color: t.sub, marginTop: 2, overflowWrap: "anywhere" }}>{line}</span>}
                 </span>
-                <ChevronRight size={18} color={FOIL_LIGHT} className="relative shrink-0" />
+                <ChevronRight size={17} color={t.trace || t.faint} className="shrink-0" />
               </button>
             );
           })()}
@@ -22934,6 +23091,63 @@ function LessonDeleteBody({ lesson, mediaCount = 0, onConfirm, say, close }) {
   );
 }
 
+/* DELETE, FOR WHOEVER DID NOT TEACH IT: one line saying where it goes,
+   the one red confirm, and the way back. Nothing is taken from the coach. */
+function LessonBinBody({ n = 1, onConfirm, close }) {
+  const t = useT();
+  return (
+    <div data-tour="lesson-delete-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{n > 1 ? `${tr("Delete")} ${n} ${tr("lessons")}` : tr("Delete lesson")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{`${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`}</p>
+      <Button tone="danger" tour="lesson-delete-go" onClick={onConfirm}>{tr("Delete")}</Button>
+      <button onClick={() => { haptic(6); close(); }} className="w-full mt-2.5 active:opacity-60"
+              style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Keep it")}</button>
+    </div>
+  );
+}
+
+/* RECENTLY DELETED: what the person took out of their own lessons, for
+   thirty days — the lesson's own row, when it went and the days left,
+   Restore as the row's text action, a swipe to delete it now (for good),
+   Restore all past one row. Nothing here opens: a lesson is restored first. */
+function RecentlyDeleted({ pop, sport, liveMedia, onNeedMedia, done }) {
+  const t = useT();
+  const bin = useContext(BinCtx);
+  const items = bin.list || [];
+  const posterFor = liveMedia
+    ? (l) => { const m = liveMedia[l.id]; return m && m.length ? m[0] : null; }
+    : (l) => ((l.videos || 0) > 0 ? { type: "sim" } : null);
+  const needFor = (l) => (liveMedia && onNeedMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0) ? () => onNeedMedia(l) : null;
+  const restore = (ls) => { const n = bin.restore(ls); if (n && done) done(tr("Restored"), n > 1 ? `${n} ${tr("lessons")}` : ((ls[0] && ls[0].focus) || undefined)); };
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Recently deleted")} onBack={pop}>
+        <div className="px-6 pb-2">
+          {items.length === 0 ? <EmptyLine tour="binned-empty">{tr("Nothing deleted")}</EmptyLine> : (
+            <div className="nsc-list mb-6" data-tour="binned-list">
+              {items.map(({ lesson: l, at, left }, i) => (
+                <SwipeRow key={l.id} label={l.focus} deleteLabel={tr("Delete now")} onDelete={() => bin.purge([l])}>
+                  <div data-tour="binned-row" data-left={left}>
+                    <LessonRow lesson={l} index={i} poster={posterFor(l)} need={needFor(l)} sport={sport}
+                               facts={[at ? `${tr("Deleted")} ${fmtDayYear(new Date(at))}` : tr("Deleted"), `${left} ${left === 1 ? tr("day left") : tr("days left")}`]}
+                               /* a text action that acts: the sport's colour, 44 to a finger */
+                               trail={<button data-tour="binned-restore" onClick={() => { haptic(8); restore([l]); }} className="shrink-0 ml-auto active:opacity-40"
+                                              style={{ minHeight: 44, minWidth: 44, paddingLeft: 8, fontFamily: ui, fontSize: 15, fontWeight: 500, color: t.accent, textAlign: "right" }}>{tr("Restore")}</button>} />
+                  </div>
+                </SwipeRow>
+              ))}
+            </div>
+          )}
+          {items.length > 1 && (
+            <button data-tour="binned-restore-all" onClick={() => { haptic(8); restore(items.map((x) => x.lesson)); }} className="w-full mb-6 n-key"
+                    style={{ minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Restore all")}</button>
+          )}
+        </div>
+      </Screen>
+    </SwipeBack>
+  );
+}
+
 /* ==================================================================
    SHELL
 ================================================================== */
@@ -22950,12 +23164,28 @@ function useTypefaces() {
   }, []);
 }
 
-export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoinCoach, onProfileChanged, showcase, invite, onInviteUsed } = {}) {
+export default function Nosca({ demo: demoProp, account, onSignOut, data: allData, onJoinCoach, onProfileChanged, showcase, invite, onInviteUsed } = {}) {
   /* A real account gates every seed generator. The answer travels by
      context (LiveCtx, below) so nothing can draw invented history even
      on the first paint, and so a nested showcase instance keeps its own
      answer rather than flipping its host's. */
   const live = !!account;
+  /* RECENTLY DELETED, AT THE ONE CHOKE POINT (see BinCtx). The lessons a
+     person binned are taken out of `data.lessons` here, before anything
+     reads it — so `data` below is the hook's own object with those rows
+     gone, and `allData.lessons` still holds them for Recently deleted. A
+     lesson the person taught is never hidden, whatever the list says. */
+  const binKey = account ? `nosca.binned.${account.id}` : null;
+  const [binned, setBinned] = useState(() => { if (!binKey) return []; try { return binClean(JSON.parse(localStorage.getItem(binKey) || "[]")); } catch (e) { return []; } });
+  const binnedIds = useMemo(() => new Set(binned.map((b) => String(b.id))), [binned]);
+  const myId = account ? account.id : null;
+  const allLessons = allData ? allData.lessons : null;
+  const shownLessons = useMemo(() => {
+    if (!allLessons || !binnedIds.size) return allLessons;
+    const out = allLessons.filter((l) => !(l && binnedIds.has(String(l.id)) && !(myId && l.coachId === myId)));
+    return out.length === allLessons.length ? allLessons : out;
+  }, [allLessons, binnedIds, myId]);
+  const data = useMemo(() => (allData && shownLessons !== allData.lessons ? { ...allData, lessons: shownLessons } : allData), [allData, shownLessons]);
   /* `showcase` renders one state of the product — inert, seeded, at
      390×780 — for the walkthrough. Everything it names arrives as lazy
      initial state, so the frame paints the right screen on its first
@@ -23132,6 +23362,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       askForReview: p.ask_for_review ?? PREF_DEFAULTS.askForReview,
     });
     if (Array.isArray(p.starred)) setStarred(p.starred);
+    /* Recently deleted: the row wins whenever it carries the list (null
+       until the first one, or where the column is not there yet — then
+       the phone's own copy stands), and the phone's copy follows it. On
+       the app's kept copy, with no network, the row here is the last good
+       load's and may be older than the phone's own list, which stands. */
+    if (Array.isArray(p.binned) && !data.offline) {
+      const row = binClean(p.binned);
+      setBinned((cur) => (JSON.stringify(cur) === JSON.stringify(row) ? cur : row));
+      if (binKey) { try { localStorage.setItem(binKey, JSON.stringify(row)); } catch (e) { /* private mode */ } }
+    }
     /* A coach's own saved drills ARE the library for that sport: every
        change writes the whole list (writeLibrary), so the stored list
        replaces what the phone holds rather than being merged into it —
@@ -23890,6 +24130,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
      been re-run, the device until then */
   const starKey = account ? `nosca.starred.${account.id}` : null;
   const [starred, setStarred] = useState(() => { if (!starKey) return []; try { const v = JSON.parse(localStorage.getItem(starKey) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } });
+  /* the lessons the Delete sheet is asking about, and what follows a yes */
+  const [binAsk, setBinAsk] = useState(null);
   const [swatch, setSwatch] = useState(SWATCHES[0]);
   const [brandName, setBrandName] = useState(account && account.club ? account.club : clubName);
   /* the club is the profile's: a save from Personal details or Branding
@@ -24771,7 +25013,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                ...(((data.family && data.family.members) || []).map((m) => ({ id: m.id, name: m.name, junior: !!m.junior, sport: m.sport, role: m.role }))),
                ...(data.dependants || []).map((k) => ({ id: k.id, name: k.name, junior: true, sport: k.sport, role: "player" })),
                { id: account.id, name: account.name, junior: !!juvenile, sport, role }],
-      targets: data.importTargets || [], lessons: data.lessons || [], imports: data.imports || [],
+      /* every lesson there is, one in Recently deleted too: its row is still in the database */
+      targets: data.importTargets || [], lessons: (allData && allData.lessons) || [], imports: data.imports || [],
       forParam: screen.startsWith("chatImport:") ? screen.slice("chatImport:".length) : null,
       api: { importBegin: data.importBegin, importLessons: data.importLessons, importUpload: data.importUpload, importList: data.importList,
              importHashes: data.importHashes, undoImport: data.undoImport, importSort: data.importSort },
@@ -25247,6 +25490,46 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     if (data && data.savePrefs) data.savePrefs({ starred: next });
   };
   const starCtx = useMemo(() => ({ ids: starred, has: (id) => id != null && starred.includes(id), toggle: toggleStar }), [starred, data]);
+  /* RECENTLY DELETED: the three writes, each the whole list — state, the
+     phone's copy, and the person's own preferences row where it takes it */
+  const writeBin = (next) => {
+    setBinned(next);
+    if (binKey) { try { localStorage.setItem(binKey, JSON.stringify(next)); } catch (e) { /* private mode */ } }
+    if (allData && allData.savePrefs) allData.savePrefs({ binned: next });
+  };
+  const idsOf = (xs) => [...new Set((Array.isArray(xs) ? xs : [xs]).map((x) => (x && typeof x === "object" ? x.id : x)).filter((x) => x != null).map(String))];
+  /* never a lesson the person taught: that one has the coach's own Delete */
+  const canBin = (l) => !!l && l.id != null && !(role === "coach" && (!account || !l.coachId || l.coachId === account.id));
+  const binLessons = (xs) => {
+    const ids = idsOf(xs).filter((id) => !binnedIds.has(id)); if (!ids.length) return 0;
+    const at = new Date().toISOString();
+    /* the id as the lesson carries it (a seed's is a number), so a restore finds it again */
+    const raw = new Map([...(allLessons || []), ...(Array.isArray(xs) ? xs : [xs]).filter((x) => x && typeof x === "object")].map((l) => [String(l.id), l.id]));
+    writeBin([...ids.map((id) => ({ id: raw.has(id) ? raw.get(id) : id, at })), ...binned]);
+    return ids.length;
+  };
+  const restoreLessons = (xs) => { const ids = new Set(idsOf(xs)); const next = binned.filter((b) => !ids.has(String(b.id))); if (next.length !== binned.length) writeBin(next); return binned.length - next.length; };
+  const purgeLessons = (xs) => {
+    const ids = new Set(idsOf(xs)); let n = 0;
+    const next = binned.map((b) => (ids.has(String(b.id)) && !b.gone ? (n++, { ...b, gone: true }) : b));
+    if (n) writeBin(next);
+    /* deleted for good: its copy on the phone goes with it */
+    ids.forEach((id) => { const b = binned.find((x) => String(x.id) === id); if (b && downloads.state && downloads.state(b.id) && downloads.remove) downloads.remove(b.id); });
+    return n;
+  };
+  /* what Recently deleted lists: binned, not gone, inside the thirty days,
+     and still a lesson the person can read — newest first */
+  const binList = useMemo(() => {
+    /* the harness has no account: its bin is this sitting's, over the seeded lessons */
+    const pool = allLessons || (conn && !freshAccount && conn.seeded ? SPORTS[conn.sport].lessons : []);
+    const by = new Map(pool.map((l) => [String(l.id), l]));
+    return binned.filter((b) => !b.gone && binDaysLeft(b.at) > 0 && by.has(String(b.id)))
+      .map((b) => ({ lesson: by.get(String(b.id)), at: b.at, left: binDaysLeft(b.at) }))
+      .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  }, [binned, allLessons]);
+  const askBin = (xs, after) => { const ls = (Array.isArray(xs) ? xs : [xs]).filter(Boolean); if (!ls.length) return; setBinAsk({ lessons: ls, after: after || null }); setSheet("lessonBin"); };
+  const binNow = (xs) => { const n = binLessons(xs); if (n) done(tr("Deleted"), `${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`); return n; };
+  const binCtx = useMemo(() => ({ list: binList, can: canBin, bin: binNow, restore: restoreLessons, purge: purgeLessons, ask: askBin }), [binList, binned, role, account, allData, downloads]);
   const togglePractice = (id) => {
     if (data) {                                   // real account: persist it
       const cur = (data.drills || []).find((d) => d.id === id);
@@ -25390,7 +25673,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       return mineOnly(data.lessons);
     }
     if (!conn || freshAccount) return [];
-    const seed = conn.seeded ? SPORTS[conn.sport].lessons : [];
+    /* the harness's bin is this sitting's: what was deleted leaves the seeded list */
+    const seed = (conn.seeded ? SPORTS[conn.sport].lessons : []).filter((l) => !binnedIds.has(String(l.id)));
     if (published && role === "player") return [{ id: 999, focus: published.focus, subs: published.subs, d: "24", m: "Jul", type: published.type === "group" ? "Group" : "Private", videos: published.videos.length, unread: true }, ...seed];
     return seed;
   })();
@@ -25755,11 +26039,12 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     drillCount: role === "coach" ? 0 : (myPractice || []).length,
     libraryCount: role === "coach" ? myLibrary.length : 0, tipCount: role === "coach" ? myTipPrompts.length : 0,
     downloadsSub: downloads.totals.count ? `${downloads.totals.count} ${downloads.totals.count === 1 ? tr("lesson") : tr("lessons")} · ${fmtBytes(downloads.totals.bytes)}` : null,
+    binnedCount: binList.length,
     calendarSub: (() => { const n = data ? calendarEvents().length : 0; return n ? `${n} ${n === 1 ? tr("lesson") : tr("lessons")}` : null; })(),
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
-    /* the sign-in, as the profile carries it: Account & Privacy's first rows */
+    /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
     email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,
@@ -25949,6 +26234,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     body = <LessonLogs role="player" lessons={mineOnly(data.lessons)} pop={pop} sport={sport}
                        liveMedia={mediaMap} onNeedMedia={needMedia} onOpen={(l) => push(`lesson:${l.id}`)}
                        onDownload={downloadLesson} />;
+  } else if (screen.startsWith("lesson:") && role === "coach" && data) {
+    /* A COACH'S LESSON AS SOMEBODY'S PLAYER opens the player's own page for
+       it — its note, its clips, Delete into Recently deleted. Lessons you've
+       taken pushed `lesson:<id>`, which a coach's shell had no screen for,
+       so the row opened Today. */
+    const lid = screen.slice(7);
+    body = <PlayerLesson cfg={cfg} conn={conn} lessons={mineOnly(data.lessons)} go={go} pop={pop} push={push} lessonId={lid}
+                         mediaFor={mediaFor} compareLessons={mineOnly(data.lessons)} knownMedia={mediaMap} replies={clipReplies(lid)}
+                         drills={data.drills} tips={data.tips} onDownload={(l) => downloadLesson(l)}
+                         onMessage={data.hasCoach && account ? () => push("thread:" + account.id) : null} />;
   } else if (screen === "search") {
     /* where to go, for this person: Settings' own rows, the plus's actions,
        and the places they can open (goToRows) */
@@ -26286,7 +26581,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
       ? (() => { const seen = new Set(archive.map((l) => l.id)); return [...archive, ...mineOnly(data.lessons).filter((l) => !seen.has(l.id))]; })()
       : role === "coach" ? archive : playerLessons;
     const starredList = mine.filter((l) => starCtx.has(l.id));
-    const dlLessons = downloads.list.map((x) => x.lesson || (x.record && x.record.lesson)).filter(Boolean);
+    /* a lesson in Recently deleted is out of Saved too, its copy on the phone kept until it is deleted for good */
+    const dlLessons = downloads.list.map((x) => x.lesson || (x.record && x.record.lesson)).filter((l) => l && !(binnedIds.has(String(l.id)) && canBin(l)));
     const nSaved = downloads.totals.count;
     const isParent = !!(account && account.accountType === "parent");
     const facts = (l) => {
@@ -26311,6 +26607,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                                    style={{ minHeight: 46, borderRadius: R.control, ...redKey(theme), ...TYPE.small, fontWeight: 600 }}>{tr("Remove all")}</button>
                          ) : null}
                          pop={pop} push={push} say={say} />;
+  } else if (screen === "binned") {
+    body = <RecentlyDeleted pop={pop} sport={role === "coach" ? coachSport : sport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} done={done} />;
   } else if (screen === "groups") {
     body = <MyGroups groups={myGroupsForMe} cfg={cfg} nouns={cfg.nouns} pop={pop} push={push} say={say} />;
   } else if (screen.startsWith("mygroup:")) {
@@ -26508,7 +26806,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     );
   } else {
     /* a downloaded lesson opens even when the list no longer carries it */
-    const playerLessonsPlus = data ? [...playerLessons, ...downloads.list.filter((x) => x.status === "saved" && x.record && x.record.lesson && !playerLessons.some((l) => String(l.id) === x.id)).map((x) => x.record.lesson)] : playerLessons;
+    const playerLessonsPlus = data ? [...playerLessons, ...downloads.list.filter((x) => x.status === "saved" && x.record && x.record.lesson && !binnedIds.has(String(x.id)) && !playerLessons.some((l) => String(l.id) === x.id)).map((x) => x.record.lesson)] : playerLessons;
     const shared = { cfg, conn, lessons: playerLessonsPlus, go, fresh: published, saved: mySaved, juvenile };
     /* The walkthrough shows the no-coach screen as a state of its own;
        a real account reaches it through the gate above. */
@@ -26532,7 +26830,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   }
 
   return (
-    <FaceCtx.Provider value={faces}><StarCtx.Provider value={starCtx}><DownloadCtx.Provider value={downloadCtx}><NavCtx.Provider value={navCtx}><LiveCtx.Provider value={live}><BleedCtx.Provider value={setFeedUp}><NoticeCtx.Provider value={say}><CalendarCtx.Provider value={calendar}><ThemeCtx.Provider value={theme}><LangCtx.Provider value={L}><ImportCtx.Provider value={importCtx}>
+    <FaceCtx.Provider value={faces}><StarCtx.Provider value={starCtx}><BinCtx.Provider value={binCtx}><DownloadCtx.Provider value={downloadCtx}><NavCtx.Provider value={navCtx}><LiveCtx.Provider value={live}><BleedCtx.Provider value={setFeedUp}><NoticeCtx.Provider value={say}><CalendarCtx.Provider value={calendar}><ThemeCtx.Provider value={theme}><LangCtx.Provider value={L}><ImportCtx.Provider value={importCtx}>
       <ShimmerCSS />
       <FoilStyle />
       {/* In demo mode the app sits on a dark stage under a wordmark, as
@@ -26543,7 +26841,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                     ...(demo ? { background: "#0B0F0C" } : sc ? { background: theme.page, width: 390, height: 780, overflow: "hidden" } : { background: theme.page }) }}>
         {demo && (
         <div className="flex flex-col items-center mb-4">
-          <Mark size={30} color="#E7EBE4" />
+          <Mark size={34} cast ground="dark" />
           <div className="mt-1.5" style={{ fontFamily: display, fontSize: 13, letterSpacing: "0.32em", color: "#E7EBE4" }}>{BRAND}</div>
           <div className="mt-1" style={{ fontFamily: ui, fontSize: 12, letterSpacing: "0.12em", color: "#77857A" }}>{tr("PROVISIONAL NAME")}</div>
         </div>
@@ -27221,6 +27519,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                                           mediaCount={editLesson.media ?? editLesson.videos ?? 0}
                                           onConfirm={async () => { const r = await data.deleteLesson(editLesson.id); if (!(r && r.error)) { setEditLesson(null); pop(); } return r; }}
                                           close={() => { setEditLesson(null); setSheet(null); }} />
+              : sheet === "lessonBin" && binAsk ? <LessonBinBody n={binAsk.lessons.length} close={() => { setSheet(null); setBinAsk(null); }}
+                                          onConfirm={() => { const a = binAsk; setSheet(null); setBinAsk(null); binNow(a.lessons); if (a.after) a.after(); }} />
               : sheet === "broadcast" ? <BroadcastBody nouns={cfg.nouns} say={say} done={done} close={() => { setSheet(null); setMessageGroup(null); }}
                                                      group={messageGroup ? messageGroup.name : null}
                                                      members={messageGroup ? membersOnRoster(messageGroup, roster) : []}
@@ -27294,7 +27594,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
           <Toast msg={toast} />
         </div>
       </div>
-    </ImportCtx.Provider></LangCtx.Provider></ThemeCtx.Provider></CalendarCtx.Provider></NoticeCtx.Provider></BleedCtx.Provider></LiveCtx.Provider></NavCtx.Provider></DownloadCtx.Provider></StarCtx.Provider></FaceCtx.Provider>
+    </ImportCtx.Provider></LangCtx.Provider></ThemeCtx.Provider></CalendarCtx.Provider></NoticeCtx.Provider></BleedCtx.Provider></LiveCtx.Provider></NavCtx.Provider></DownloadCtx.Provider></BinCtx.Provider></StarCtx.Provider></FaceCtx.Provider>
   );
 }
 

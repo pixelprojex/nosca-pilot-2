@@ -127,8 +127,8 @@ const offenders = (page) => page.evaluate((FLOOR) => {
         await clickIf(page, '[data-tour="sheet-settings"]');   /* a player's sheet opens Settings from a row */
         await read(page, role, "Settings", /Sign out|Walkthrough|Notifications/);
         /* a category's own page (28 November): the rows Settings files under it */
-        if (await must("Settings › Account & Privacy", '[data-category="account"]', /Data & permissions/)) await back(page);
-        if (await must("Your profile", '[data-tour="settings-profile"]', /Name|Save|Sport/)) await back(page);
+        if (await must("Settings › Privacy", '[data-category="privacy"]', /Data & permissions/)) await back(page);
+        if (await must("Account", '[data-tour="settings-profile"]', /Name|Save|Sport/)) await back(page);
         await back(page);
       }
       if (role === "coach") {

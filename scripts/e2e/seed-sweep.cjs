@@ -45,14 +45,14 @@ Object.keys(allowedFor).forEach((r) => {
 });
 /* the screens added with families, requests, notifications and the profile — each must be reached and read clean */
 const TARGETS = {
-  coach: [["requests", ['[data-tour="today-requests"]'], /Requests/], ["alerts", ['[aria-label="Alerts"]'], /Alerts/], ["you", ['[aria-label="Your profile"]'], /Sign out/], ["profile", ['[aria-label="Your profile"]', '[data-tour="settings-profile"]'], /Your profile/],
+  coach: [["requests", ['[data-tour="today-requests"]'], /Requests/], ["alerts", ['[aria-label="Alerts"]'], /Alerts/], ["you", ['[aria-label="Your profile"]'], /Sign out/], ["profile", ['[aria-label="Your profile"]', '[data-tour="settings-profile"]'], /Account/],
           ["player", ['[aria-label="Roster"]', '[data-tour="roster-row"]'], /lessons/i], ["notifications", ['[aria-label="Your profile"]', '[data-tour="settings-notifications"]'], /Notifications/]],
   /* the header is the person's own account now; Family is a tab, and the
      family's own settings are the gear on it (or You → Family when there
      is no family yet) */
   player: [["family", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-holds~="settings-dashboard"]', '[data-tour="settings-dashboard"]'], /Family|family/],
            ["familyCode", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-holds~="settings-dashboard"]', '[data-tour="settings-dashboard"]', '[data-tour="family-settings"], [data-tour="family-create"]'], /Start a family|Members/],
-           ["alerts", ['[aria-label="Alerts"]'], /Alerts/], ["you", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]'], /Sign out/], ["profile", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-profile"]'], /Your profile/],
+           ["alerts", ['[aria-label="Alerts"]'], /Alerts/], ["you", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]'], /Sign out/], ["profile", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-profile"]'], /Account/],
            ["notifications", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]', '[data-tour="settings-notifications"]'], /Notifications/]],
 };
 
