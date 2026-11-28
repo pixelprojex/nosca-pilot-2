@@ -23289,8 +23289,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     if (Array.isArray(p.starred)) setStarred(p.starred);
     /* Recently deleted: the row wins whenever it carries the list (null
        until the first one, or where the column is not there yet — then
-       the phone's own copy stands), and the phone's copy follows it */
-    if (Array.isArray(p.binned)) {
+       the phone's own copy stands), and the phone's copy follows it. On
+       the app's kept copy, with no network, the row here is the last good
+       load's and may be older than the phone's own list, which stands. */
+    if (Array.isArray(p.binned) && !data.offline) {
       const row = binClean(p.binned);
       setBinned((cur) => (JSON.stringify(cur) === JSON.stringify(row) ? cur : row));
       if (binKey) { try { localStorage.setItem(binKey, JSON.stringify(row)); } catch (e) { /* private mode */ } }
