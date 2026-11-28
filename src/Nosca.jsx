@@ -7336,6 +7336,7 @@ const FEED_MEMORY = { sound: false, rate: 1 };
 
 function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loaded, onNeed, showWho, cfg, right, onDownload, pill = null }) {
   const nav = useContext(NavCtx);
+  const feedNarrow = useNarrow();   // the header's two keys and the switch share 292 at 320
   const [active, setActive] = useState(() => Math.max(0, Math.min(lessons.length - 1, kept(nav.key, "feed") || 0)));
   /* the clip runs to the very bottom of the screen, under the tab bar */
   const setBleed = useContext(BleedCtx);
@@ -7418,14 +7419,14 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
           way: it takes what is left of the row, never wider than 172 and
           never narrower than two short words. The row itself lets taps
           through to the picture; only the controls take them. */}
-      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: 12, height: 42, gap: 10, zIndex: 30, pointerEvents: "none" }}>
-        <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: 108, marginTop: 2, pointerEvents: "auto" }}>
+      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: 12, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
+        <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: feedNarrow ? 100 : 108, marginTop: 2, pointerEvents: "auto" }}>
           <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
         </div>
         {right && (
-          <div className="flex items-center gap-2 shrink-0" data-tour="feed-header"
-               style={{ height: 42, pointerEvents: "auto", "--hit-gap": "8px" }}>
+          <div className={`flex items-center ${feedNarrow ? "gap-1.5" : "gap-2"} shrink-0`} data-tour="feed-header"
+               style={{ height: 42, pointerEvents: "auto", "--hit-gap": feedNarrow ? "6px" : "8px" }}>
             {right}
           </div>
         )}
@@ -9497,7 +9498,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate px-1.5"
                 style={{ ...TYPE.head, fontSize: 20, lineHeight: SERIF_LINE, color: ht.ink,
                          opacity: shrunk ? 1 : 0, transition: "opacity 180ms" }}>{title}</span>
-          <span className="flex items-center justify-end gap-2 pr-3" style={{ minWidth: 41, "--hit-gap": "8px" }}>{right}</span>
+          <span className="flex items-center justify-end gap-1.5 pr-2.5" style={{ minWidth: 41, "--hit-gap": "6px" }}>{right}</span>
         </div>
       </div>
       </ThemeCtx.Provider>
@@ -10809,15 +10810,17 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
 const HIT_REACH = { top: "calc(50% - 22px)", bottom: "calc(50% - 22px)", left: "calc(var(--hit-gap, 10px) / -2)", right: "calc(var(--hit-gap, 10px) / -2)" };
 const IconBtn = ({ C, onOpen, label, count, tour }) => {
   const t = useT();
+  /* 34 at 350 and under, so the compact title keeps its 60 at 320 */
+  const narrow = useNarrow();
   /* ONE KEY OF GLYPHS (28 November, the night): the star, the search and the
      bell sit inside one paper capsule (HeaderKeys) as Duolingo's top bar
      groups its counters — each glyph a 36-wide stop on the capsule's 37 of
      face, at the bold stroke, 44 tall to a finger through the reach */
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative flex items-center justify-center active:opacity-50"
-            style={{ width: 36, height: "100%" }}>
+            style={{ width: narrow ? 34 : 36, height: "100%" }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
-      <C size={20} color={t.ink} strokeWidth={2.4} />
+      <C size={21} color={t.ink} strokeWidth={2.4} />
       {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
     </button>
   );
@@ -10845,9 +10848,10 @@ function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
 const HEADER_KEY_H = 40;
 const HeaderKeys = ({ children }) => {
   const t = useT();
+  const narrow = useNarrow();
   return (
     <span data-header-keys="" className="relative inline-flex items-center shrink-0"
-          style={{ height: HEADER_KEY_H, padding: "0 4px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
+          style={{ height: HEADER_KEY_H, padding: narrow ? "0 2px" : "0 4px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
                    boxShadow: `0 3px 0 ${TINT_LIP(t)}`, "--hit-gap": "0px" }}>
       {children}
     </span>
