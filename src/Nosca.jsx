@@ -19183,7 +19183,7 @@ function ClipSendBody({ who, child, areas, file, say, close, onSend }) {
       <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{[kind, child ? `${tr("for")} ${child}` : null].filter(Boolean).join(" · ")}</p>
       {areas && areas.length > 0 && (
         <div className="mb-5">
-          <div className="mb-2.5 px-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("About")}</div>
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("About")}</div>
           <FocusGrid areas={areas} picked={focus ? [focus] : []} onToggle={(id) => setFocus((f) => (f === id ? null : id))} h={46} cols={evenCols(areas.length)} tour="clip-focus" />
         </div>
       )}
@@ -19260,7 +19260,7 @@ function PracticeLogBody({ areas, say, close, onSave }) {
       <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{tr("Today")}</p>
       {areas && areas.length > 0 && (
         <div className="mb-5">
-          <div className="mb-2.5 px-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Worked on")}</div>
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Worked on")}</div>
           <FocusGrid areas={areas} picked={picked} onToggle={(id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))} h={46} cols={evenCols(areas.length)} tour="practice-focus" />
         </div>
       )}
