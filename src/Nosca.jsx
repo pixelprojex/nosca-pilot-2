@@ -15006,7 +15006,10 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
                 band of the colour inside the day's list (and, for an afternoon,
                 a stock picture) */}
             {marked && (() => {
-              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
+              /* on its own solid ledge and nothing under it (28 November, the final hour): a soft
+                 shadow 36px across hung a grey cloud under the day's one coloured card, the blur
+                 every other card gave up for Duolingo's crisp ledge the same evening */
+              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS);
               return (
                 <div data-tour="today-next" data-next-card={marked === liveNow ? "now" : "next"} {...card.handlers}
                      style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, boxShadow: card.rest,
