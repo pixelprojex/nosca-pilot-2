@@ -18495,8 +18495,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
       <Screen title={tr("Hours")} onBack={pop} meta={total ? `${total} ${tr("slots a week")}` : ""} right={<TextBtn color={t.accent} onClick={() => { setAvail(draft); say("Hours saved"); pop(); }}>{tr("Save")}</TextBtn>}>
         <div className="px-6 mb-5">
           <button onClick={() => { haptic(6); setEditSlots(!editSlots); }} className="w-full flex items-center gap-3.5 px-5 n-key" style={{ minHeight: 58, borderRadius: 18, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}>
-            <span className="flex-1 text-left"><span className="block" style={{ fontFamily: ui, fontSize: 14.5, fontWeight: 600, color: t.ink }}>{tr("Slots and lesson length")}</span>
-              <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{slots.length} times · {duration} min</span></span>
+            <span className="flex-1 text-left"><span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{tr("Slots and lesson length")}</span>
+              <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{slots.length} times · {duration} min</span></span>
             <ChevronDown size={16} color={t.trace || t.faint} style={{ transform: editSlots ? "rotate(180deg)" : "none", transition: "transform 200ms" }} />
           </button>
           {editSlots && (
@@ -18552,8 +18552,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
           <div key={name} style={{ borderBottom: day === 6 ? "none" : `1px solid ${t.hair}` }}>
             <div className="flex items-center gap-3 px-5" style={{ minHeight: 62 }}>
               <button onClick={() => { haptic(6); setOpenDay(expanded ? -1 : day); }} className="flex-1 text-left active:opacity-50">
-                <span className="block" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span>
-                <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{on ? `${times[0]}${times.length > 1 ? ` + ${times.length - 1} more` : ""}` : "Not coaching"}</span>
+                <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{name}</span>
+                <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{on ? `${times[0]}${times.length > 1 ? ` + ${times.length - 1} more` : ""}` : "Not coaching"}</span>
               </button>
               <Toggle on={on} onChange={(v) => { togDay(day, v); setOpenDay(v ? day : -1); }} />
             </div>
