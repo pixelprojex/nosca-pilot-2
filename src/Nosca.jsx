@@ -1719,7 +1719,10 @@ export const TYPE = {
      22 in the system face at 700; those two stay what they were for what
      borrows their size and is no heading — the lesson's note and the
      coach's reply at 20, the tip's title, a name in a row, a figure */
-  head:     { fontFamily: serif,   fontSize: 24, lineHeight: 1.18, letterSpacing: "-0.008em", fontWeight: 700, ...SOFT },
+  /* INTO THE CALMED LADDER (28 November, the final hour): 20/600 under the
+     screen's 30/620. It had stayed 24/700 when the title was calmed, so every
+     section's head and every sheet's title was heavier than the H1 over it */
+  head:     { fontFamily: serif,   fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.008em", fontWeight: 600, ...SOFT },
   title:    { fontFamily: display, fontSize: 21, lineHeight: 1.22, letterSpacing: "-0.012em", fontWeight: 620 },
   section:  { fontFamily: display, fontSize: 19, lineHeight: 1.26, letterSpacing: "-0.01em", fontWeight: 600 },
   /* heading sits 1px above body deliberately: the contrast is family
@@ -1852,7 +1855,13 @@ export const ELEV = SHADE(NEUTRAL.ink);
    (no audio files to host), and only fires at a handful of meaningful
    moments rather than on every tap — that restraint is the point.
 ================================================================== */
-let SOUND_ON = true;
+/* SOUND IS OFF UNTIL SOMEBODY SWITCHES IT ON (28 November, the founder: "get
+   rid of the noise for when you click things"). Nothing plays — the tap's
+   tone, the chime, the swell — unless the person has turned Sound on in
+   Settings themselves, and the stored key is a new one (`nosca.ui.soundOn`):
+   the old `nosca.ui.sound` held "true" on every phone, the default written
+   back, never a choice. Haptics are untouched. */
+let SOUND_ON = false;
 const setSoundOn = (v) => { SOUND_ON = v; };
 let audioCtx = null;
 function ctx() {
@@ -9416,6 +9425,15 @@ const HEADER_MARK = { size: 36, weight: 3 };
 function Screen({ title, meta, onBack, right, action, children, large = true, bare, fill, hero, heroH = 0 }) {
   const t = useT();
   const nav = useContext(NavCtx);
+  /* THE COMPACT TITLE IS WHOLE AT 320 (28 November, the final hour). The
+     glyphs' capsule took the room the pill's first name had given back, and
+     a scrolled tab read "Dia…" between the mark and the keys. At 350 and
+     under the row gives from its air, never from a control: the mark stands
+     6 in, the capsule's stops are 31 (HeaderKeys), the pill is the face and
+     a closer chevron, the keys stand 4 apart and 6 from the edge — and the
+     title has 78 at 18, which every tab's name fits. Each control still
+     answers 44 tall to a finger through its reach. */
+  const narrow = useNarrow();
   const body = useRef(null);
   const seen = useRef(null);
   if (seen.current === null) { seen.current = !!nav.key && nav.key !== "sc" && SCREEN_SEEN.has(nav.key); if (nav.key && nav.key !== "sc") SCREEN_SEEN.add(nav.key); }
@@ -9467,7 +9485,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           ) : (
             /* the mark, small, in the corner a root screen leaves empty: the
                one piece of branding inside the app, in the sport's own tone */
-            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: 50, height: 41, paddingLeft: 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.photo ? foilPaint() : foilPaint(true)} /></span>
+            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: narrow ? 44 : 50, height: 41, paddingLeft: narrow ? 6 : 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.photo ? foilPaint() : foilPaint(true)} /></span>
           )}
           {/* the title is never cut: at 320 the pill on the right drops its
               name (`useNarrow`) rather than the title its letters; `truncate`
@@ -9476,9 +9494,9 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
               line held to 1.1 cut the tail off the y of "Diary" inside the clip
               `truncate` draws (28 November) */}
           <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate px-1.5"
-                style={{ ...TYPE.head, fontSize: 20, lineHeight: SERIF_LINE, color: ht.ink,
+                style={{ ...TYPE.head, fontSize: 18, lineHeight: SERIF_LINE, color: ht.ink,
                          opacity: shrunk ? 1 : 0, transition: "opacity 180ms" }}>{title}</span>
-          <span className="flex items-center justify-end gap-1.5 pr-2.5" style={{ minWidth: 41, "--hit-gap": "6px" }}>{right}</span>
+          <span className="flex items-center justify-end" style={{ minWidth: 41, gap: narrow ? 4 : 6, paddingRight: narrow ? 6 : 10, "--hit-gap": narrow ? "4px" : "6px" }}>{right}</span>
         </div>
       </div>
       </ThemeCtx.Provider>
@@ -10578,10 +10596,22 @@ function PersonRow({ face, faceName, name, src, group, sub, subTone = "faint", s
      fades its face and its words, never its box: the edge stays the sport's */
   const dim = muted ? { opacity: 0.45 } : undefined;
   const faceNode = face || <Avatar name={faceName || name} size={PERSON_FACE} src={src} group={group} />;
+  /* THE ROW HOLDS ITS OWN AIR (28 November, the final hour). Its height was a
+     minimum and nothing else, so whatever outgrew it touched the box: a name
+     on three lines ran from the card's top rule to its bottom one, and a pair
+     of keys that dropped under the name left the face on the card's top edge
+     and the keys' ledge on the rule beneath (Today's Actions, Join requests,
+     the bell). The row pads itself now — as much as its resting height
+     already showed round a 44 face, so no row at rest moves, and 12 where it
+     carries keys, whose ledge needs the room — and a pair that drops sits 8
+     under the words. A caller's own py-/pt-/pb- class or style still wins. */
+  const ownPad = /(^|\s)p[ytb]-/.test(className);
+  const padY = ownPad ? null : actions ? 12 : Math.max(0, Math.min(9, (minHeight - PERSON_FACE - 2) / 2));
+  const air = padY == null ? null : { paddingTop: padY, paddingBottom: padY };
   return (
     <Tag data-tour={tour} data-person-row="" data-bold={bold ? "1" : undefined} onClick={onTap} {...(attrs || {})}
          className={`w-full flex items-center gap-3.5 text-left ${actions ? "flex-wrap" : ""} ${onTap ? "active:opacity-50" : ""} ${className}`}
-         style={{ minHeight, ...style }}>
+         style={{ minHeight, ...air, ...(actions ? { rowGap: 8 } : null), ...style }}>
       {/* the face is looked up by the whole name (FaceCtx keys on it, and
           two letters are its initials) even where the label is a first
           name alone, as the family's child row is */}
@@ -10797,7 +10827,7 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
      face, at the bold stroke, 44 tall to a finger through the reach */
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative flex items-center justify-center active:opacity-50"
-            style={{ width: 33, height: "100%" }}>
+            style={{ width: "var(--stop, 33px)", height: "100%" }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <C size={21} color={t.ink} strokeWidth={2.4} />
       {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
@@ -10811,8 +10841,8 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
    bell's requests, the Diary's agenda-ask and Join requests read them; the
    Calendar view's request block (cal-ask) draws the same two across its foot */
 const ACCEPT_KEY = (t) => ({ "--key-lip": LIP(t.accent), height: 40, padding: "0 14px", borderRadius: 12, background: t.accent, border: `${EDGE_W}px solid ${t.accent}`,
-  fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.onAccent, whiteSpace: "nowrap" });
-const DECLINE_KEY = (t) => ({ ...redKey(t), height: 40, padding: "0 14px", borderRadius: 12, fontFamily: ui, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" });
+  fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.onAccent, whiteSpace: "nowrap" });
+const DECLINE_KEY = (t) => ({ ...redKey(t), height: 40, padding: "0 14px", borderRadius: 12, fontFamily: ui, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap" });
 function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
   const t = useT();
   return (
@@ -10827,9 +10857,11 @@ function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
 const HEADER_KEY_H = 40;
 const HeaderKeys = ({ children }) => {
   const t = useT();
+  /* at 350 and under each stop is 31 (33 above it): the six points go to the compact title, which was cut at 320 */
+  const narrow = useNarrow();
   return (
     <span data-header-keys="" className="relative inline-flex items-center shrink-0"
-          style={{ height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
+          style={{ "--stop": narrow ? "31px" : "33px", height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
                    /* 2 between the stops, each reaching 1 into it, so no two glyphs share an edge a
                       finger's pixel could fall on either side of */
                    boxShadow: `0 3px 0 ${TINT_LIP(t)}`, gap: 2, "--hit-gap": "2px" }}>
@@ -11647,14 +11679,14 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
      chevron still say it opens something; the name was the one thing
      in the header row that could give, and the title gave instead */
   return (
-    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-1.5 rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, paddingLeft: 4, paddingRight: 9,
+    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, gap: narrow ? 3 : 6, paddingLeft: 4, paddingRight: narrow ? 6 : 9,
                     /* the paper key's own face, ring and ledge — the glyphs' capsule beside it
                        (HeaderKeys) in its height, corner, ring and ledge exactly */
                     background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <Avatar name={name} size={29} tint={tint} src={src} group={group} />
-      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink, maxWidth: 96 }}>{word}</span>}
-      <ChevronDown size={15} color={t.ink} strokeWidth={2.4} />
+      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.ink, maxWidth: 96 }}>{word}</span>}
+      <ChevronDown size={narrow ? 13 : 15} color={t.ink} strokeWidth={2.4} />
     </button>
   );
 }
@@ -22556,7 +22588,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const [assignFocus, setAssignFocus] = useState(null);
   const [tipFor, setTipFor] = useState(null);
   const [toast, setToast] = useState(null);
-  const [soundState, setSoundState] = useDeviceSetting("sound", true);
+  const [soundState, setSoundState] = useDeviceSetting("soundOn", false);
   const [signupName, setSignupName] = useState("");
   const [signupCoach, setSignupCoach] = useState(null);
   const [signupRole, setSignupRole] = useState("coach");
