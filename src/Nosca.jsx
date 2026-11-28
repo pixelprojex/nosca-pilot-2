@@ -2596,7 +2596,6 @@ export function AboutRow({ tour = "home-about" }) {
       <button data-tour={tour} data-about-card="" data-about-row="" aria-label={tr("About Nosca")} onClick={() => { haptic(8); soft(); openAbout(); }}
               className="w-full flex items-center gap-3 text-left" style={{ minHeight: 56 }}>
         <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{tr("About Nosca")}</span>
-        <span className="shrink-0" style={{ ...TYPE.body, color: t.sub }}>{tr("Website")}</span>
         <ExternalLink size={16} color={t.faint} strokeWidth={2.2} />
       </button>
     </div>
