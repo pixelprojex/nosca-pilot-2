@@ -14544,7 +14544,9 @@ function WeekStrip({ days, onOpen }) {
     <div data-tour="home-week" className="grid" style={{ ...CARD_FACE, borderRadius: 20, gridTemplateColumns: "repeat(7, minmax(0, 1fr))", padding: "6px 4px" }}>
       {days.map((d, i) => (
         <button key={d.k} data-week-day={d.k} data-count={d.n} data-today={i === 0 ? "1" : undefined} onClick={() => { haptic(6); soft(); onOpen(i); }}
-                aria-label={`${d.long}${d.n ? ` · ${d.n} ${d.n === 1 ? tr("lesson") : tr("lessons")}` : ""}`}
+                /* the day and how many, as a phone reads a calendar's day ("Sun 29 Nov, 1 lesson") — never the call-off's
+                   own tile name ("Sun 29 Nov · 1 lesson"), which a sheet over the home would then read twice */
+                aria-label={`${d.long}${d.n ? `, ${d.n} ${d.n === 1 ? tr("lesson") : tr("lessons")}` : ""}`}
                 className="flex flex-col items-center active:opacity-60" style={{ minHeight: 82, paddingTop: 8, paddingBottom: 8 }}>
           <span style={{ ...TYPE.caption, fontWeight: 600, color: i === 0 ? t.ink : t.sub }}>{d.wk}</span>
           <span data-week-date="" className="flex items-center justify-center rounded-full"
