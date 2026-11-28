@@ -1621,6 +1621,43 @@
     "bytes": 118722
    },
    "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAwCdASocABAAPulgq00pJaQiMAgBIB0JbACdAB6GkqA28kJbSYAAzjnzgUF4YMSQhIBxTZhwMx9Sc0QeT4TXGtFU1qTcxlFbGK5TTDnv3sbBQKthOGST5zVaWDm1ycYXAPMhQwAAAA=="
+  },
+  {
+   "name": "loop-pasture-mist-1",
+   "sport": "equestrian",
+   "subject": "Horses in a pasture at dawn under a great tree, the mist low over the grass, the picture breathing slowly in and out",
+   "alt": "Horses in a misty pasture at dawn under a large tree",
+   "focal": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "focus": "50% 50%",
+   "dominant": "#2E3A2A",
+   "headline": "the opening's: the name, the one line and the month, under a veil deepest at the foot",
+   "author": "Rino Adamo",
+   "source": "https://www.pexels.com/photo/serene-misty-pasture-with-grazing-horses-at-dawn-37110159/",
+   "licence": "Pexels Licence",
+   "orientation": "landscape",
+   "width": 1920,
+   "height": 1080,
+   "ratio": 1.7778,
+   "duration": 12.0,
+   "fps": 30.0,
+   "keyframe_every": 60,
+   "codec": "H.264 (High), yuv420p, faststart, no audio",
+   "seam": "the picture breathes in and out on one sine, so the last frame meets the first and it loops without a cut",
+   "use": "hero",
+   "credit": "Rino Adamo / Pexels",
+   "grade": "the site's one grade: deep greens in the shadows, soft gold in the light",
+   "file": "loop-pasture-mist-1.mp4",
+   "bytes": 3287076,
+   "poster": {
+    "file": "loop-pasture-mist-1-poster.webp",
+    "width": 1920,
+    "height": 1080,
+    "bytes": 116902
+   },
+   "lqip": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQBACdASocABAAPulkq04pJaQiMAgBIB0JYwCw7CHhSgvMfVKLPy9gIAD+4xVXwJ9wtAXSCb1+e84NDgZXXm7zd52dcwV4xlK6lGDMXUQGhcSQAAA="
   }
  ],
  "files": {
