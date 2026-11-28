@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuthProvider, useAuth } from "./lib/AuthContext";
-import Auth from "./pages/Auth";
+import Auth, { AuthShell } from "./pages/Auth";
 import Arrival from "./pages/Arrival";
 import InstallPage from "./pages/Install";
-import Nosca from "./Nosca";
+import Nosca, { ThemeCtx, NEUTRAL, TYPE, DANGER, Button, haptic } from "./Nosca";
 import { useNoscaData, avatarUrl, localDate } from "./lib/useNoscaData";
 import { registerSw, syncSubscription } from "./lib/push";
 import { supabase } from "./lib/supabase";
@@ -204,6 +204,32 @@ function SignedIn({ profile, signOut, email, invite, onInviteUsed }) {
   );
 }
 
+/* THE GATE'S OWN PAGES ARE THE FRONT DOOR'S (28 November, the final hour).
+   The two "Couldn't load your account" pages were bare browser text in the
+   middle of a white page — a black rectangle for a button, an underlined
+   grey of 2.6:1 under it — the least finished screens a person could meet.
+   They are sign-in's own shell now: the mark, the title in the serif, the
+   reason under it, Try again the one deep key at the foot and Sign out the
+   quiet line under it, as sign-up's Skip is. The words are as they were. */
+function GatePage({ title, sub, onRetry, onSignOut, children }) {
+  return (
+    <ThemeCtx.Provider value={NEUTRAL}>
+      <div data-gate-page="" style={{ height: "100dvh", background: NEUTRAL.page }}>
+        <AuthShell title={title} sub={sub}
+                   footer={<>
+                     <Button tone="ink" onClick={onRetry}>Try again</Button>
+                     <button onClick={() => { haptic(6); onSignOut(); }} className="w-full active:opacity-60"
+                             style={{ minHeight: 44, marginTop: 4, fontFamily: TYPE.small.fontFamily, fontSize: 15, fontWeight: 600, color: NEUTRAL.sub }}>
+                       Sign out
+                     </button>
+                   </>}>
+          {children}
+        </AuthShell>
+      </div>
+    </ThemeCtx.Provider>
+  );
+}
+
 function Gate() {
   const { session, profile, loadingProfile, signOut, needsProfile, loadError, refreshProfile, recovery } = useAuth();
   const demo = isDemoUrl();
@@ -264,25 +290,9 @@ function Gate() {
      database said, rather than blaming their account. */
   if (loadError && !loadingProfile) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center"
-           style={{ background: "#FFFFFF" }}>
-        <p style={{ color: "#1A1815", fontSize: 17, marginBottom: 10 }}>Couldn't load your account</p>
-        <p style={{ color: "#6B6560", fontSize: 13.5, lineHeight: 1.55, maxWidth: 340, marginBottom: 8 }}>
-          The database returned:
-        </p>
-        <p style={{ color: "#C4342A", fontSize: 13, lineHeight: 1.5, maxWidth: 340,
-                    marginBottom: 24, fontFamily: "ui-monospace, monospace" }}>
-          {loadError}
-        </p>
-        <button onClick={() => window.location.reload()}
-                style={{ background: "#1A1815", color: "#fff", borderRadius: 9,
-                         padding: "13px 26px", fontSize: 14.5, width: 220, marginBottom: 12 }}>
-          Try again
-        </button>
-        <button onClick={signOut} style={{ color: "#A39E93", fontSize: 13, textDecoration: "underline" }}>
-          Sign out
-        </button>
-      </div>
+      <GatePage title="Couldn't load your account" sub="The database returned:" onRetry={() => window.location.reload()} onSignOut={signOut}>
+        <p style={{ ...TYPE.small, lineHeight: 1.5, color: DANGER, fontFamily: "ui-monospace, monospace", overflowWrap: "anywhere" }}>{loadError}</p>
+      </GatePage>
     );
   }
 
@@ -294,23 +304,8 @@ function Gate() {
      has been run, so this offers that rather than a dead end. */
   if (needsProfile && !loadingProfile) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-8 text-center"
-           style={{ background: "#FFFFFF" }}>
-        <p style={{ color: "#1A1815", fontSize: 17, marginBottom: 10 }}>Couldn't load your account</p>
-        <p style={{ color: "#6B6560", fontSize: 14, lineHeight: 1.55, maxWidth: 340, marginBottom: 26 }}>
-          Your account is there, but its details couldn't be read. If
-          nosca.sql hasn't been run in Supabase yet, that's the reason —
-          run it, then press Try again.
-        </p>
-        <button onClick={refreshProfile}
-                style={{ background: "#1A1815", color: "#fff", borderRadius: 9,
-                         padding: "13px 26px", fontSize: 14.5, width: 220, marginBottom: 14 }}>
-          Try again
-        </button>
-        <button onClick={signOut} style={{ color: "#A39E93", fontSize: 13, textDecoration: "underline" }}>
-          Sign out
-        </button>
-      </div>
+      <GatePage title="Couldn't load your account" onRetry={refreshProfile} onSignOut={signOut}
+                sub="Your account is there, but its details couldn't be read. If nosca.sql hasn't been run in Supabase yet, that's the reason — run it, then press Try again." />
     );
   }
 
@@ -321,8 +316,8 @@ function Gate() {
     <BrandLoader
       action={stuck && (
         <button onClick={signOut}
-                style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif",
-                         fontSize: 13, color: "#A39C93", textDecoration: "underline" }}>
+                /* read at 5.6:1 (the final hour): it was 13px in a grey of 2.7:1, the one way out of a stuck screen */
+                style={{ fontFamily: TYPE.small.fontFamily, fontSize: 14, fontWeight: 600, minHeight: 44, padding: "0 12px", color: NEUTRAL.sub }}>
           Taking too long? Sign out
         </button>
       )}

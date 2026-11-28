@@ -420,33 +420,67 @@ seeded data and no account.
       a hairline of the foil on each wedge's edge, clear of Made in Ireland
       at 320). Nothing else is behind the mark: the ripples, the orbit, the
       pool, the breath and the glint are gone.
-    - **The timeline**, the same for the brand and a sport: 0.06–0.54 s a
-      fine gold line (0.7 of the mark's 40 units) sketches both rings
-      together, one easing (`draw`); 0.52–0.97 s the cast — the two rings
-      as one piece of gold, lit once by its filter (`nsc-splash-metal`: the
-      union's alpha softened into a rounded surface, one light from the top
-      left, the far edges a deeper gold and never black, a broad soft
-      highlight, a faint warm light from below, a faint lift) — fades in
-      over the line (`castIn`: opacity and a hair of scale, ease-out, no
-      overshoot), 2.6 of the units, the rings melting into each other where
-      they meet (every other mark keeps the weave); 0.90–1.42 s one shine
-      sweeps across the piece (`castShine`: a band moved by transform alone,
-      seen through a mask of the mark, `SPLASH_MASK`); from 0.8 s the word
-      (23 at 600, ivory, tracked 0.34em), the rule (64 by 2, the foil) and
-      the line under it rise in (`fadeUp`, `trackFill`); all at rest by
-      1.6 s; the opening lifts at 2.4 s and is gone 0.7 s on. After the
-      sketch nothing animates a filter, a layout or a paint: the cast is a
-      layer that fades, the shine a layer that moves. The haptics fall on
-      the cast (0.52 s) and the shine (0.9 s). A tap skips it; Reduce Motion
-      (the phone's, or Settings' passed as `calm`) shows the settled cast at
-      once, with no shine.
-    - **Measured** under Chrome's CPU throttle at 390 (rAF intervals): at
-      4× the brand drops 2 frames and a sport 5, every one of them in the
-      first 0.3 s, where the app mounts under the splash (its own long
-      tasks, 87–115 ms; the old opening dropped them too); from 0.3 s to the
-      lift, none. The filter, re-lit every frame in the evening's version,
-      runs once. `splash.cjs` holds the timeline, the sizes, the colours,
-      the hold, the skip and Reduce Motion.
+    - **The timeline is a draughtsman's sketch, and the gold follows the
+      pen** (the very last of the night: the founder, of a sweep and a
+      rise, "like a PowerPoint presentation … like that Audi ad where they
+      sketch the Audi rings"; then of the gold fading in over the sketch,
+      "the rings just … pop into the frame. That's not the way it should
+      work … do it properly"): the construction marks — the two centres, a
+      dashed guide through them, a compass arc — come up faintly and
+      dissolve as the gold passes over them (`sketchGuide`, 0.35–1.85 s);
+      for the first 0.35 s nothing moves but the ground and its wedges, so
+      what the app costs as it mounts underneath falls where nothing is
+      moving; a fine pen line (0.19 of the mark's 40 units, about 0.9px,
+      pale ivory) draws the rings by hand from the top, the right a beat
+      (120 ms) behind the left (`draw`, 0.5–1.57 s); the cast gold pours
+      along the same path behind it (0.9–2.07 s), on one easing for the
+      whole pour (`POUR_EASE`: a gentle start, an even run, a soft landing).
+      It "read a little like a progress ring filling … a thick arc with a
+      blunt round head", so the head is drawn out: the approved piece is
+      seen through a mask (`nsc-splash-pour`) of twenty-two butt-ended
+      strokes a ring, from the pen's hairline (0.28) to the full band
+      (2.6), each a little behind the last (`pourRun` on their dash), so
+      the band trails the hairline by a fifth of the ring — molten gold
+      pulled along the line — and its first frame is a hairline; each runs
+      on past the top over the ring's own start (`pourPath`), so the taper
+      slides into the start and melts in, with no two ends meeting. The
+      soft lift under the piece comes up once both rings are whole
+      (`pourLift`, a stroke of 0 to 12 at 2.08 s), so the end frame is the
+      approved piece exactly — run with the pour, it showed the other ring
+      early. The metal never fades in. A light riding the tip was tried
+      and left out: inside the poured gold it read as a bright patch, not
+      metal catching light. Then one slow, soft glint crosses the finished
+      piece (`castGlint`: a band moved by transform alone, seen through a
+      mask of the mark, `SPLASH_MASK`, 2.1–2.8 s); the word, the rule and
+      the line under it fade in last (opacity only, 2.25–2.8 s); the lift
+      at 3.3 s, the same for the brand and a sport. **The piece is a picture**
+      (`src/assets/splash-cast.webp`, rendered from its SVG by
+      `node scripts/splash-cast.cjs` — the lit cast gold, its source the
+      same as the filter there; change them together — at 2.5 times the
+      mark's size on the screen, because at 4 the lighting banded), so the
+      pour moves a mask over a picture and nothing is lit on the phone:
+      drawing it on the phone was a 200 ms task just as the pour began.
+      Measured under Chrome's 4× CPU throttle at 390, the best of three,
+      on a machine at a load of 17 on four cores: after the first 0.4 s the
+      brand dropped 3 frames and golf 2 (the build before, measured in the
+      same minute, 10 and 53 — at that load the count is mostly the
+      machine's; measure again on a quiet one). The haptics fall as
+      the pour begins and as it closes. A tap skips it; Reduce Motion (the
+      phone's, or Settings' passed as `calm`) shows the settled piece at
+      once, unmasked, with no glint. `splash.cjs` holds the timeline, the
+      sizes, the colours, the hold, the skip and Reduce Motion. **The
+      small mark is the same piece** (late that night; the founder: "the
+      logo in the top left corner could be better"): wherever the foil
+      mark is drawn small — the header, the walkthrough's header, the
+      sign-up bar — `Mark` in `brandmark.jsx` draws the cast gold itself
+      (`src/assets/mark-cast.webp`: the piece with no shadow, which on
+      white read as dirt under the gold, rendered by the same
+      `scripts/splash-cast.cjs` at three times the 45 it is shown at, so it
+      is sharp on the phone), a tenth larger than the woven mark it
+      replaced and centred on the box's middle, which the header puts on
+      its capsules' middle line; a foil mark over 44 (the landing's card
+      back), an accent or any other colour stays the woven mark.
+      `diary.cjs` (g3) reads the rings off the picture.
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
     the wedges, a foil rim, one serif line — and the Celebration the same,
@@ -3644,38 +3678,71 @@ seeded data and no account.
   the lesson like any other file. The founder could not find annotation
   from the log once; it stays on the row.
 - **Compare is two clips of the same player side by side, and both
-  sides have it.** `ClipCompare` (route `compare:<lessonId>:<mediaId>`,
-  reached from **Compare** beside Mark it up under a video on the
-  lesson page — the coach's row carries both, the player's Compare
-  alone) is the one tool every video-coaching product carries (V1,
-  OnForm, CoachNow, Skillest) and the first thing a golf or tennis
-  coach reaches for after drawing. The picker first: this clip at the
-  top, then every other clip of that person's lessons as rows, newest
-  first, `Clip 1 · Clip 2` where a lesson has several (the person's
-  lessons come in as `compareLessons`, `sameSubject()` keeps the same
-  player's or the same group's, `compareable()` decides whether the
-  button is there at all — another clip on this lesson, or another
-  lesson with a clip where its files are known and anything attached
-  where they are not; a player with nothing to set a clip beside is
-  not offered it). Then the two stages on a dark `Screen fill`: two
-  portrait clips stand side by side, anything else stacks; one
-  transport for both (play, a frame either way, the scrub, ½×, the
-  time), A leading and B pulled back into step whenever it drifts more
-  than a few frames; each clip lined up on its own — the ‹ › on its
-  pill nudge only that clip a frame, a drag across its picture scrubs
-  only it — and from then on they run locked, the pair ending when
-  the first clip does; **Swap**, **Change** (the picker again) and the
-  coach's **Save**, which leaves the screen at once: the pair, lined
-  up as the coach left it, goes to `startCompareJob` on the off-screen
+  sides have it; each clip is in its own hands (28 November).**
+  `ClipCompare` (route `compare:<lessonId>:<mediaId>`, reached from
+  **Compare** beside Mark it up under a video on the lesson page — the
+  coach's row carries both, the player's Compare alone) is the one tool
+  every video-coaching product carries (V1, OnForm, CoachNow, Skillest)
+  and the first thing a golf or tennis coach reaches for after drawing.
+  The picker first: this clip at the top, then every other clip of that
+  person's lessons as rows, newest first, `Clip 1 · Clip 2` where a
+  lesson has several (the person's lessons come in as `compareLessons`,
+  `sameSubject()` keeps the same player's or the same group's,
+  `compareable()` decides whether the button is there at all — another
+  clip on this lesson, or another lesson with a clip where its files are
+  known and anything attached where they are not; a player with nothing
+  to set a clip beside is not offered it). Then the two stages on a dark
+  `Screen fill`: two portrait clips stand side by side, anything else
+  stacks. The founder, 28 November: "you should be able to pause and
+  change the timestamp of both separately. And also you should be able
+  to change 'this clip'. Just find a better more accessible system for
+  the comparison." So **each clip carries its own controls in its own
+  pane** (`data-compare-pane`, a labelled group; the picture at the
+  clip's own shape, the group centred on the dark): over the picture its
+  name as a white key with a chevron (`compare-a-change`,
+  `compare-b-change`) that opens the picker **for that side** — the
+  first clip too; the other clip is the picker's top row, marked Stays
+  (This clip the first time), the one up now ticked, Back from it the
+  pair as it was, and the clip that stays comes back on the moment it
+  was left at — and under the picture a frame back (`compare-a-back`),
+  **play or pause for that clip alone** (`compare-a-play`, the white
+  disc), a frame on (`compare-a-fwd`), **its own scrub**
+  (`compare-a-scrub`) and **its own time** to the tenth
+  (`data-compare-time`, "0:01.2"); side by side the scrub is a row over
+  the three keys, stacked the keys and the scrub share one row. Every
+  one is 44 to a finger, named for its clip ("Play · First clip",
+  "Scrub · Second clip"), white or white-glyphed on the dark as the
+  feed's View lesson is, and nothing is behind a gesture alone — the
+  drag across a paused picture still moves that clip a frame at a time,
+  as an extra. **The pair's own controls are on the paper under the
+  stage:** **Play both** (`compare-both`, the screen's one deep key,
+  Pause both while both run) starts the two together **from where each
+  stands** — that is the lining-up: put each clip on its moment, play
+  both, and the gap between them is held, A leading and B pulled back
+  into step whenever it drifts more than a few frames, the pair ending
+  when the first clip does (Play both then starts again from the first
+  moment both clips have, the gap kept); a clip's own Pause while both
+  run stops that clip alone, and moving one clip stops the pair so the
+  other does not run away; **½×** (`compare-slow`) is both clips';
+  **Swap** (`compare-swap`) changes their sides, each keeping its
+  moment; and the coach's **Save** (`compare-save`, the quiet key under
+  them), which leaves the screen at once: the pair, lined up as the
+  coach left it (`lined()`: the gap between the two wound back to the
+  first moment both have), goes to `startCompareJob` on the off-screen
   host (`queueCompare` in Nosca, the same making → uploading → Retry
-  shape as a take), which plays it through once drawing both halves to
-  a recorded canvas and puts the file on the lesson as a new clip
+  shape as a take), which plays it through once drawing both halves to a
+  recorded canvas and puts the file on the lesson as a new clip
   (`addLessonMedia`; the originals stay; the trigger tells the player
   "New clip on <focus>"), so the player sees the comparison in their
-  feed. It played through on the stage under a Saving pill for a
-  round; the founder asked for every render and upload to happen
-  behind the coach's back. Sound is off throughout: two clips talking
-  at once is noise, and a comparison is looked at. Save is the
+  feed. A player's and a parent's Compare is the same screen with no
+  Save. On a phone too short for two panes' controls (two landscape
+  clips at 320 by 568) the stage scrolls rather than a pane give up a
+  control. It was one transport for both with a shared scrub, the
+  lining-up behind a pill's ‹ › and a drag nobody could see, and Change
+  for the second clip only. It played through on the stage under a
+  Saving pill for a round; the founder asked for every render and upload
+  to happen behind the coach's back. Sound is off throughout: two clips
+  talking at once is noise, and a comparison is looked at. Save is the
   coach's because only the lesson's coach may add to it, the same
   asymmetry as Mark it up. The title names the other person — the
   coach's player, a parent's child — never the person themselves. A
@@ -3683,9 +3750,11 @@ seeded data and no account.
   for a time past its end makes the browser find the real one
   (`onMeta`). The harness's `VideoCompare` sheet is the design sketch
   this replaced and is reached only from the harness.
-  `scripts/e2e/compare.cjs` walks the coach, the player, a parent on a
-  child's lesson, and a player with nothing to compare; the mock serves
-  a `compare-<n>.webm` take as a real clip like a markup take.
+  `scripts/e2e/compare.cjs` walks the coach — each clip paused and moved
+  alone, Play both with the gap kept, either side changed, Save — the
+  player, a parent on a child's lesson, and a player with nothing to
+  compare; the mock serves a `compare-<n>.webm` take as a real clip like
+  a markup take.
 - **Study is one clip on the dark stage with the whole transport, for
   both sides.** `ClipStudy` (route `study:<lessonId>:<mediaId>`, `bare`
   like Compare's, reached from **Study** beside Mark it up and Compare
