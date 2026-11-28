@@ -5081,8 +5081,10 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
         {/* content-box, unrounded: the scaled frame fits the card exactly, so a
             full-width control is never clipped by a fraction of a pixel */}
         <div key={`s${i}`} className="relative overflow-hidden"
+             /* crisp (28 November, the final hour): the little phone is a card of the app — the warm line and its
+                solid ledge — where it floated on a soft 40px shadow */
              style={{ width: FRAME_W * k, height: FRAME_H * k, boxSizing: "content-box", borderRadius: 26 * k + 8,
-                      border: `1px solid ${t.hair}`, boxShadow: (t.elev || ELEV).float, background: t.page,
+                      border: `${EDGE_W}px solid ${EDGE(t)}`, boxShadow: lipOf(EDGE(t), 2), background: t.page,
                       animation: "slideFrom 460ms cubic-bezier(.22,1,.36,1) both" }}>
           <div ref={frameRef} style={{ width: FRAME_W, height: FRAME_H, transform: `scale(${k})`, transformOrigin: "top left", position: "relative" }}>
             <div inert="" aria-hidden="true" style={{ width: FRAME_W, height: FRAME_H, pointerEvents: "none" }}>
@@ -5104,7 +5106,9 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
             all. There was an area label above, a sentence or two below,
             and a breadcrumb under that — four things to read on a step
             whose whole point is the one control it rings. */}
-        <h2 data-tour-title="" style={{ ...TYPE.screen, color: t.ink }}>{tr(step.title)}</h2>
+        {/* a step's title at a heading's size, its lines balanced (it was the page title's 30, and "Tap what you
+            worked on" left "on" alone on a second line at 390) */}
+        <h2 data-tour-title="" style={{ ...TYPE.screen, fontSize: 26, lineHeight: 1.15, textWrap: "balance", color: t.ink }}>{tr(step.title)}</h2>
         {step.body && <p style={{ ...TYPE.lede, color: t.sub, marginTop: SPACE.tight }}>{tr(step.body)}</p>}
       </div>
 
@@ -19922,6 +19926,9 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
   return [
     /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
     coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
+      /* the import (docs/import/SPEC.md), there only once it can be used — and then the first thing on the page, a
+         box of its own, so a coach meets it before any other row and never has to scroll for it */
+      [importRow],
       [{ label: tr("Hours"), tour: "settings-availability", onTap: () => push("availability"), keys: ["availability", "times", "slots", "week", "when"] },
        { label: tr("Away"), sub: awaySub || "", tour: "settings-away", onTap: () => push("away"), keys: ["holiday", "holidays", "vacation", "off", "closed", "break", "leave", "days away", "tournament"] },
        calendarRow],
@@ -19947,9 +19954,7 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
       [live && (hasCoach
         ? { label: tr("Lessons you've taken"), tour: "settings-lessons-you-ve-taken", sub: coachOfMine || "", onTap: () => push("myLessons") }
         : { label: tr("Lessons as a player"), tour: "settings-lessons-as-a-player", onTap: () => push("takeLessons") })],
-      [live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "set up again", "hours", "availability", "times", "drills", "tips"] },
-       /* the import (docs/import/SPEC.md): there only once it can be used */
-       importRow],
+      [live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "set up again", "hours", "availability", "times", "drills", "tips"] }],
     ] } : { id: "lessons", title: tr("Lessons"), tour: "settings-lessons", sections: [
       /* the coach's profile is where a review is left, so the search finds it by "review" too */
       [live ? { label: tr("Your coach"), sub: hasCoach ? (conn?.coach || "") : null, tour: "settings-family", onTap: () => hasCoach ? push("coachProfile") : sheet("family"),
@@ -19958,7 +19963,7 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
        { label: tr("Drills"), sub: many(drillCount, tr("drill"), tr("drills")), tour: "settings-drills", onTap: () => push("drillsAll"), keys: ["library", "practice", "past", "history", "all", "set"] },
        (!live || hasDependants) && { label: tr("This month"), tour: "settings-digest", onTap: () => push("digest"), keys: ["progress", "summary"] },
        { label: tr("Attendance"), tour: "settings-attendance", onTap: () => push("attendance"), keys: ["record", "register"] }],
-      [calendarRow, importRow],
+      [importRow, calendarRow],
     ] },
     { id: "general", title: tr("General"), tour: "settings-general", sections: [
       [{ label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
@@ -20884,7 +20889,10 @@ function Legal({ docKey, pop }) {
     <SwipeBack onBack={pop}>
       <Screen title={d.title} onBack={pop} meta={d.updated}>
         <div className="px-6 pb-4">
-          {d.body.map(([h, p]) => (<div key={h} className="mb-6"><h3 className="mb-2" style={{ ...TYPE.head, color: t.ink }}>{h}</h3><p style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.65, color: t.sub }}>{p}</p></div>))}
+          {d.body.map(([h, p]) => (<div key={h} className="mb-6">
+            {/* a section's head, never a title (the final hour): seven of them at the heading's 24/700 down one page
+                read as seven titles — "the text has just gotten so big" */}
+            <h3 className="mb-1.5" style={{ ...TYPE.head, fontSize: 19, lineHeight: 1.26, fontWeight: 600, color: t.ink }}>{h}</h3><p style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.65, color: t.sub }}>{p}</p></div>))}
           <p className="pt-2" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{BRAND} · Registered in Ireland</p>
         </div>
       </Screen>
@@ -20901,8 +20909,8 @@ function Support({ pop, say, live }) {
     <SwipeBack onBack={pop}>
       <Screen title={tr("Help")} onBack={pop} meta={live ? "" : tr("We usually reply within a day")}>
         <div className="px-6 pb-2">
-          {!live && (<><Eyebrow>{tr("Common questions")}</Eyebrow><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
-          <Eyebrow>{tr("Get in touch")}</Eyebrow><Card>
+          {!live && (<><div className="-mx-6"><Eyebrow>{tr("Common questions")}</Eyebrow></div><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
+          <div className="-mx-6"><Eyebrow>{tr("Get in touch")}</Eyebrow></div><Card>
             <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@nosca.app"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
             <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${BRAND}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
           </Card>
@@ -25323,7 +25331,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     startOn, setStartOn, prefs: role === "coach" ? prefs : null, setPrefs,
     startOptions: [{ id: "auto", label: tr("Automatic") }, ...tabs.filter((tb) => tb.id !== "quick").map((tb) => ({ id: tb.id, label: tb.label }))],
     pop, push, go, sheet: setSheet, say, restart,
-    importRow: importOn ? { label: tr("Import"), tour: "settings-import", onTap: () => push("chatImport"), keys: ["whatsapp", "chat", "history", "export", "old lessons", "messages", "upload", "import", "players"],
+    /* IT SAYS WHAT IT IS (28 November, the founder: "Set up the WhatsApp thing properly I can't see how to access it
+       as a coach"): the row read "Import", the last row of Coaching's last box, under Setup */
+    importRow: importOn ? { label: tr("Import from WhatsApp"), tour: "settings-import", onTap: () => push("chatImport"), keys: ["whatsapp", "chat", "history", "export", "old lessons", "messages", "upload", "import", "players"],
       sub: importLine || (() => { const b = (data.imports || []).filter((x) => x.status === "done").sort((a, c) => String(c.doneAt || c.createdAt).localeCompare(String(a.doneAt || a.createdAt)))[0];
         if (!b) return null; const p = [...(data.roster || []), ...(data.dependants || [])].find((x) => x.id === b.playerId); return `${nOf(b.lessons, "lesson", "lessons")}${p ? ` · ${p.name}` : b.playerId === account.id ? ` · ${account.name}` : ""}`; })() } : null,
   });

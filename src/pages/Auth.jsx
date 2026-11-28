@@ -138,13 +138,13 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
         <span aria-hidden="true" data-auth-mark="" className="absolute left-1/2 top-1/2" style={{ transform: "translate(-50%, -50%)" }}><Mark size={30} color={foilPaint(true)} /></span>
         {right || <span style={{ width: 44 }} />}
       </div>
-      <div className="flex-1 overflow-y-auto min-h-0 px-7" style={{ overscrollBehavior: "contain" }}>
+      <div className="flex-1 overflow-y-auto min-h-0 px-6" style={{ overscrollBehavior: "contain" }}>
         <h1 style={{ ...TYPE.screen, color: t.ink, paddingTop: SPACE.tight, ...rise(0) }}>{title}</h1>
         <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, ...rise(20) }} />
         {sub && <p data-auth-sub="" style={{ ...TYPE.body, color: t.sub, marginTop: 6, ...rise(40) }}>{sub}</p>}
         <div style={{ paddingTop: SPACE.block - 4, paddingBottom: SPACE.block, ...rise(70) }}>{children}</div>
       </div>
-      {footer && <div className="px-7 pt-2 shrink-0" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 20px))" }}>{footer}</div>}
+      {footer && <div className="px-6 pt-2 shrink-0" style={{ paddingBottom: "max(20px, env(safe-area-inset-bottom, 20px))" }}>{footer}</div>}
     </div>
   );
 }
