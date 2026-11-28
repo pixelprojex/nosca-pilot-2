@@ -35,6 +35,7 @@ export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual 
                     box-shadow: none !important; margin: 0 !important; padding-left: 16px !important; padding-right: 16px !important;
                     transition: background-color .2s cubic-bezier(.2,.7,.3,1);
                     animation: rowIn .5s cubic-bezier(.2,.8,.2,1) backwards; }
+    [data-seen] .nsc-list > * { animation: none; }
     .nsc-list > *:nth-child(2) { animation-delay: 45ms; } .nsc-list > *:nth-child(3) { animation-delay: 90ms; }
     .nsc-list > *:nth-child(4) { animation-delay: 135ms; } .nsc-list > *:nth-child(5) { animation-delay: 180ms; }
     .nsc-list > *:nth-child(n+6) { animation-delay: 220ms; }
@@ -203,8 +204,11 @@ const NavCtx = createContext({ key: "sc", defaultView: "list" });
 const SCREEN_MEMORY = new Map();
 const keep = (key, name, value) => { if (!key || key === "sc") return; SCREEN_MEMORY.set(`${key}|${name}`, value); };
 const kept = (key, name) => (!key || key === "sc" ? undefined : SCREEN_MEMORY.get(`${key}|${name}`));
-const dropMemory = (key) => { for (const k of [...SCREEN_MEMORY.keys()]) if (k.startsWith(`${key}|`)) SCREEN_MEMORY.delete(k); };
-const dropDeeperMemory = (depth) => { for (const k of [...SCREEN_MEMORY.keys()]) if (Number(k.split(":")[0]) > depth) SCREEN_MEMORY.delete(k); };
+/* which screens have already played their rows in: a list rises in on a
+   screen's first mount only, never again on a Back or a tab's return */
+const SCREEN_SEEN = new Set();
+const dropMemory = (key) => { SCREEN_SEEN.delete(key); for (const k of [...SCREEN_MEMORY.keys()]) if (k.startsWith(`${key}|`)) SCREEN_MEMORY.delete(k); };
+const dropDeeperMemory = (depth) => { for (const k of [...SCREEN_SEEN]) if (Number(k.split(":")[0]) > depth) SCREEN_SEEN.delete(k); for (const k of [...SCREEN_MEMORY.keys()]) if (Number(k.split(":")[0]) > depth) SCREEN_MEMORY.delete(k); };
 /* a piece of screen state that is still there when the screen comes back */
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* NOTHING IS CUT AT 320. The narrowest phones (the first SE, the small
@@ -7838,7 +7842,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             </Card>
           </>)}
 
-          <Eyebrow>{tr("Members")}</Eyebrow>
+          <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
           <Card className="mb-8" tour="family-members">
             {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
             {kids.map((m, i) => member(m, i, i === kids.length - 1))}
@@ -9152,6 +9156,8 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
   const t = useT();
   const nav = useContext(NavCtx);
   const body = useRef(null);
+  const seen = useRef(null);
+  if (seen.current === null) { seen.current = !!nav.key && nav.key !== "sc" && SCREEN_SEEN.has(nav.key); if (nav.key && nav.key !== "sc") SCREEN_SEEN.add(nav.key); }
   const [y, setY] = useState(() => (fill ? 0 : (kept(nav.key, "scroll") || 0)));
   /* back where it was: the kept scroll goes on before the first paint,
      and again over the next moments while the content settles (a
@@ -9217,7 +9223,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
       </ThemeCtx.Provider>
       {/* `fill`: the body is a column the children fill, for a screen that
           is one stage and a bar rather than a scroll */}
-      <div ref={body} data-scroll={fill ? undefined : "screen"} className={fill ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 overflow-y-auto"} onScroll={onScroll}
+      <div ref={body} data-scroll={fill ? undefined : "screen"} data-seen={seen.current ? "" : undefined} className={fill ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 overflow-y-auto"} onScroll={onScroll}
            onTouchStart={onTouch} onWheel={onTouch} onPointerDown={onTouch}>
         {large && !bare && (
           <div className="pb-7" style={{ opacity: y > 24 ? 0 : 1, transition: "opacity 180ms" }}>
@@ -10055,7 +10061,7 @@ const DrillPicker = ({ drills, picked, onToggle, tour, boxed = false }) => {
                   className="w-full flex items-center gap-3 text-left active:opacity-60"
                   style={{ minHeight: 50, borderBottom: boxed ? undefined : hair }}>
             <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink, ...upTo(2) }}>{name}</span>
-            {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+            <TickBox on={on} />
           </button>
         );
       })}
@@ -10903,7 +10909,7 @@ function CoachSetup({ cfg, sport, slots, onDone, onSkip, live = false, tipPrompt
                         className="w-full flex items-center gap-3 py-3 text-left active:opacity-60"
                         style={{ minHeight: 52 }}>
                   <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink }}>{tp}</span>
-                  {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+                  <TickBox on={on} />
                 </button>
               );
             })}
@@ -12401,10 +12407,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                   <Tag key={d.id} onClick={onGoDrills ? () => { haptic(6); onGoDrills(); } : undefined} className={`w-full flex items-center gap-3 py-3 text-left ${onGoDrills ? "active:opacity-60" : ""}`}
                        style={{ minHeight: 48 }}>
                     {/* the Drills tab's own tick: the sport's colour once done, the strong grey ring while to do */}
-                    <span className="flex items-center justify-center shrink-0"
-                          style={{ width: 24, height: 24, borderRadius: R.control, border: `1.5px solid ${d.done ? t.accent : LINE_STRONG}`, background: d.done ? t.accent : "transparent" }}>
-                      {d.done && <Check size={14} color="#fff" strokeWidth={2.1} />}
-                    </span>
+                    <TickBox on={!!d.done} />
                     <span className="flex-1" style={{ ...TYPE.body, color: d.done ? t.sub : t.ink, textDecoration: d.done ? "line-through" : "none" }}>{d.t}</span>
                     {onGoDrills && <ChevronRight size={14} color={t.trace || t.faint} />}
                   </Tag>
@@ -14840,11 +14843,11 @@ const WizHero = ({ children, sub }) => {
     </div>
   );
 };
-const WizLabel = ({ children, right }) => {
+const WizLabel = ({ children, right, head = false }) => {
   const t = useT();
   return (
-    <div className="flex items-center justify-between" style={{ marginTop: 20, marginBottom: 10 }}>
-      <span style={{ ...TYPE.eyebrow, color: t.sub }}>{children}</span>{right}
+    <div className="flex items-center justify-between" style={{ marginTop: 20, marginBottom: head ? SPACE.tight : 10 }}>
+      {head ? <h2 style={{ ...TYPE.head, color: t.ink }}>{children}</h2> : <span style={{ ...TYPE.eyebrow, color: t.sub }}>{children}</span>}{right}
     </div>
   );
 };
@@ -15324,7 +15327,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                   </TileGrid>
                 </div>
               )}
-              {filterOn !== "all" && faces.length > 0 && <WizLabel>{filterLabel}</WizLabel>}
+              {filterOn !== "all" && faces.length > 0 && <WizLabel head>{filterLabel}</WizLabel>}
               {faces.length > 0 && (
                 <TileGrid>
                   {faces.map((pl, i) => <FaceTile key={pl.id} person={pl} caption={faceCaption(pl)} on={ticked(pl)} tour={i === 0 ? "wiz-who" : undefined} onTap={() => pickPerson(pl)} />)}
@@ -15332,7 +15335,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
               )}
               {groupTiles.length > 0 && (
                 <>
-                  <WizLabel>{tr("Groups")}</WizLabel>
+                  <WizLabel head>{tr("Groups")}</WizLabel>
                   <TileGrid>
                     {groupTiles.map((g) => <FaceTile key={g.id || g.name} person={g} group caption={`${membersOf(g).length}`} on={pickedGroup === g.name} onTap={() => pickGroup(g)} />)}
                   </TileGrid>
@@ -15344,7 +15347,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                   rides under the first name so two of a name are two tiles. */}
               {rest.length > 0 && (
                 <>
-                  <WizLabel>{tr("Everyone")}</WizLabel>
+                  <WizLabel head>{tr("Everyone")}</WizLabel>
                   <TileGrid>
                     {rest.map((pl) => <FaceTile key={pl.id} person={pl} caption={wizRest(pl.name)} on={ticked(pl)} onTap={() => pickPerson(pl)} />)}
                   </TileGrid>
@@ -15442,7 +15445,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                                   style={{ minHeight: 52, borderBottom: hair }}>
                             <Avatar name={m} size={30} bg={t.wash} fg={t.sub} />
                             <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink }}>{m}</span>
-                            {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+                            <TickBox on={on} radio />
                           </button>
                         );
                       })}
@@ -15634,7 +15637,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                               className="w-full flex items-center gap-3 text-left active:opacity-60"
                               style={{ minHeight: 46, borderBottom: hair }}>
                         <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: nextTip === tp ? 600 : 400, color: t.ink }}>{tp}</span>
-                        {nextTip === tp && <Check size={15} color={t.accent} strokeWidth={2.4} />}
+                        <TickBox on={nextTip === tp} radio />
                       </button>
                     ))}
                   </div>
@@ -16836,7 +16839,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
         {(() => {
           const people = members || group.members.map((n) => ({ id: n, name: n }));
           return people.length > 0 && (<>
-            <Eyebrow>{tr("Members")}</Eyebrow>
+            <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
             <div className="px-6 pb-2"><div className="nsc-list" data-tour="group-members" style={cardOf(t, HUE.teal)}>{people.map((r, i) => (
                 /* the roster's own row for the same person: where they
                    stand on the grey line, the level on the right (C6) */
@@ -17525,11 +17528,7 @@ function DrillRow({ x, todayIso, onToggle, tour, delay = 0 }) {
             onClick={() => { if (!x.done) { hapticSuccess(); tone(760, 0.1, 0.045); tone(1010, 0.14, 0.04, 0.07); } else haptic(6); onToggle(x.id); }}
             className="w-full flex items-start gap-3.5 py-4 text-left active:opacity-50"
             style={{ animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${delay}ms backwards` }}>
-      <span className="flex items-center justify-center shrink-0"
-            style={{ width: 24, height: 24, borderRadius: R.control, marginTop: 1, border: `1.5px solid ${x.done ? t.accent : LINE_STRONG}`,
-                     background: x.done ? t.accent : "transparent", transition: "background 160ms" }}>
-        {x.done && <Check size={14} color="#fff" strokeWidth={2.1} style={{ animation: "tickIn 380ms cubic-bezier(.22,1,.36,1)" }} />}
-      </span>
+      <span className="shrink-0" style={{ marginTop: 1 }}><TickBox on={!!x.done} /></span>
       <span className="flex-1 min-w-0">
         {/* done is the sport's tick and the name struck in the grey — the
             success green inside the sport's ring was two colours on padel */}
@@ -17702,7 +17701,7 @@ function CoachPractice({ items, sheet, push, right, live, roster, drills, onRemo
         </button>
       </div>
       <div className="px-6 mb-6"><Card><Row label={tr("Drill library")} sub={tr("Your reusable drills")} chevron last onToggle={() => push("library")} /></Card></div>
-      <Eyebrow>{tr("This week")}</Eyebrow>
+      <div className="px-6"><RowHead>{tr("This week")}</RowHead></div>
       <div className="px-6 pb-2">{live && rows.length === 0 ? (<EmptyLine>{tr("No one on your roster yet")}</EmptyLine>) : <Card>{rows.map((r, i) => { const none = r.total === 0; const isOpen = live && open === r.id; return (
         <div key={r.id}>
         <Row label={r.name} sub={none ? "Nothing set" : `${r.done} of ${r.total} done`} icon={<Avatar name={r.name} size={38} />}
@@ -18684,7 +18683,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
             )}
 
             {open.length > 0 && prefs.showFree && (<>
-              <div className="mt-6 mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Free")}</div>
+              <div className="mt-6"><RowHead>{tr("Free")}</RowHead></div>
               <TimeList times={open.map((x) => span(x, duration))} picked={pick ? span(pick, duration) : null}
                         onPick={(label) => { const time = open.find((x) => span(x, duration) === label); setPick(pick === time ? null : time); }} />
             </>)}
@@ -18734,7 +18733,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
         )}
         {role === "coach" && seriesList && seriesList.length > 0 && (
           <div className="mt-8">
-            <div className="mb-3" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Recurring")}</div>
+            <RowHead>{tr("Recurring")}</RowHead>
             {/* the app's list, a box per arrangement; a tap opens that
                 arrangement by its id — it handed the sheet a name, and the
                 sheet opened a blank Set up whose Save went nowhere */}
@@ -18824,12 +18823,12 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
         {list.length === 0 ? (
           <EmptyHero Icon={MessageCircle} tour="chat-empty">{tr("No conversations yet")}</EmptyHero>
         ) : (<>
-          {split && <div className="mb-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Yours")}</div>}
+          {split && <RowHead>{tr("Yours")}</RowHead>}
           <div className="nsc-plain" style={{ "--sep-in": "68px" }}>
             {mine.map((c, i) => <Thread key={c.id || c.name} c={c} tour={i === 0 ? "chat-row" : undefined} />)}
           </div>
           {kids.length > 0 && (<>
-            {split && <div className="mt-6 mb-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Children")}</div>}
+            {split && <div className="mt-6"><RowHead>{tr("Children")}</RowHead></div>}
             <div className="nsc-plain" style={{ "--sep-in": "68px" }}>
               {kids.map((c, i) => <Thread key={c.id || c.name} c={c} tour={!split && i === 0 ? "chat-row" : undefined} />)}
             </div>
@@ -23674,7 +23673,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   };
   /* what a screen kept is one account's: another signing in on the same
      phone starts every screen at the top */
-  useEffect(() => { SCREEN_MEMORY.clear(); }, [account ? account.id : null]);
+  useEffect(() => { SCREEN_MEMORY.clear(); SCREEN_SEEN.clear(); }, [account ? account.id : null]);
   /* WHEN THE DAY'S DRILL REMINDER ARRIVES. preferences.reminder_time, on
      the hour by Ireland's clock; null is eight in the morning. The
      database sends it (remind_due_drills() on pg_cron, every hour), so

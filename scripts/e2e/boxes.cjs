@@ -436,7 +436,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await tap(page, '[aria-label="Drills"]', 1000);
       const tick = await page.evaluate(() => {
         const row = document.querySelector('[data-scroll="screen"] button[aria-pressed="false"]'); if (!row) return null;
-        const box = [...row.querySelectorAll("*")].find((el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) === 24 && Math.round(r.height) === 24; }); if (!box) return { box: false };
+        const box = [...row.querySelectorAll("*")].find((el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) === 22 && Math.round(r.height) === 22; }); if (!box) return { box: false };
         return { color: getComputedStyle(box).borderTopColor, w: getComputedStyle(box).borderTopWidth };
       });
       /* a tick box is the one control whose ring is all that says where it is: the strong grey, 3.3:1 on white */
