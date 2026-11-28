@@ -108,7 +108,8 @@ const { check, results, summary } = M.checker("narrow");
     /* every word, glyph and picture of the card that is not the key's own — the card's foil wedge
        (24 November) is an ornament drawn behind the words and keys, and is measured on its own below */
     const foil = card.querySelector("svg[data-foil]");
-    const others = [...card.querySelectorAll("span, svg, img")].filter((x) => !reg || !reg.contains(x)).filter((x) => !foil || !foil.contains(x)).filter((x) => x.tagName !== "SPAN" || (!x.children.length && x.textContent.trim())).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
+    /* the card's photograph (28 November) is its ground, drawn behind everything as the colour was: not a thing Register lies over */
+    const others = [...card.querySelectorAll("span, svg, img")].filter((x) => !x.hasAttribute("data-photo")).filter((x) => !reg || !reg.contains(x)).filter((x) => !foil || !foil.contains(x)).filter((x) => x.tagName !== "SPAN" || (!x.children.length && x.textContent.trim())).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
     const hits = rr ? others.filter((r) => !(r.right <= rr.left + 0.5 || r.left >= rr.right - 0.5 || r.bottom <= rr.top + 0.5 || r.top >= rr.bottom - 0.5)).length : null;
     /* the wedge's stripes fill the triangle above the diagonal from its box's top-left to its bottom-right:
        the key is clear of them when its top stands below that diagonal over the whole of its span */

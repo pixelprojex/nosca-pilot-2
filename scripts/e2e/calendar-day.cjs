@@ -129,9 +129,10 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
       const blocks = await page.evaluate(() => [...document.querySelectorAll('[data-tour="cal-block"]')].map((b) => {
         const s = getComputedStyle(b);
         const bar = [...b.querySelectorAll("span")].find((x) => getComputedStyle(x).width === "3px");
-        return { t: b.innerText.replace(/\s+/g, " ").slice(0, 80), bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, bar: bar ? getComputedStyle(bar).backgroundColor : null };
+        return { t: b.innerText.replace(/\s+/g, " ").slice(0, 80), bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, ring: s.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), bar: bar ? getComputedStyle(bar).backgroundColor : null };
       }));
-      check("(c5) each of the coach's lessons is a Lares card of golf's own family, 18px — not a white box, not the deep card", blocks.length === 3 && blocks.every((b) => b.bg === PALE.golf && b.border === CARD_RING.golf && b.radius === "18px"), JSON.stringify(blocks));
+      /* 28 November, the visual render: the white card on its warm line (a ring of its shadow) and a long soft shadow, 20px */
+      check("(c5) each of the coach's lessons is the white card, 20px — not the deep card", blocks.length === 3 && blocks.every((b) => b.bg === "rgb(255, 255, 255)" && b.ring && b.bw === 0 && b.radius === "20px"), JSON.stringify(blocks));
       const clinic = blocks.find((b) => /Saturday clinic/.test(b.t));
       check("(c5) …a group keeps the List view's 3px bar in its own colour", !!clinic && clinic.bar === GROUP, JSON.stringify(clinic));
       check("(c3) the coach reads the clinic at its own hour, 11:00 am–12:00 pm — not the diary's 45 minutes, not an am stripped across noon", !!clinic && /11:00 am–12:00 pm/.test(clinic.t), JSON.stringify(clinic));
@@ -184,13 +185,16 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
         const cancel = b.querySelector('[data-tour="day-cancel"]'), resched = b.querySelector('[data-tour="day-reschedule"]');
         const hit = (a, c) => !!(a && c) && !(a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top);
         const onHair = [...b.querySelectorAll("*")].filter((el) => { const st = getComputedStyle(el); return ["Top", "Bottom", "Left", "Right"].some((k) => parseFloat(st[`border${k}Width`]) > 0 && st[`border${k}Style`] !== "none" && st[`border${k}Color`] === hair); }).length;
+        const lc = getComputedStyle(b.parentElement);
         return { time: time ? time.textContent.trim() : null, inList: b.parentElement.classList.contains("nsc-list"), bg: s.backgroundColor, border: [s.borderTopColor, s.borderBottomColor, s.borderLeftColor, s.borderRightColor], onHair,
+                 card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") && parseFloat(s.borderLeftWidth) === 0,
                  cancelH: cancel ? Math.round(r(cancel).height) : null, reschedH: resched ? Math.round(r(resched).height) : null,
                  clear: cancel ? !hit(r(cancel), r(time)) && !hit(r(resched), r(time)) : null, below: cancel && len ? r(cancel).top >= r(len).bottom - 1 : null, text: b.innerText.replace(/\s+/g, " ") };
       }), HAIRLINE);
       if (w === 390) {
-        check("(c1) every lesson of the player's day is its own row of one list, a Lares card of golf's family, nothing inside on the hairline",
-              mine.length === 3 && mine.every((m) => m.inList && m.bg === PALE.golf && m.border.every((c) => c === CARD_RING.golf) && m.onHair === 0), JSON.stringify(mine.map((m) => ({ t: m.time, inList: m.inList, border: m.border[2], onHair: m.onHair }))));
+        /* 28 November: a row of the list's one white card, nothing inside it on the hairline */
+        check("(c1) every lesson of the player's day is its own row of one list, on the list's white card, nothing inside on the hairline",
+              mine.length === 3 && mine.every((m) => m.inList && m.card && m.onHair === 0), JSON.stringify(mine.map((m) => ({ t: m.time, inList: m.inList, border: m.border[2], onHair: m.onHair }))));
         const clinic = mine.find((m) => /Saturday clinic/.test(m.text));
         check("(c3) the member reads the clinic as the coach does: 11:00 am–12:00 pm, an hour", !!clinic && clinic.time === "11:00 am–12:00 pm" && /60 min with/.test(clinic.text), JSON.stringify(clinic));
         const free = await page.evaluate(() => [...document.querySelectorAll("[data-cal-day] .nsc-day button, [data-cal-day] .nsc-day span")].map((x) => x.textContent.trim()).filter((x) => /–/.test(x)));

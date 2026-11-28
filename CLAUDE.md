@@ -165,6 +165,16 @@ seeded data and no account.
     capsule's element stays for the walkthrough's alignment); the sheet
     has 28px corners and a grabber that reads; the switch (`Segmented`) is
     a white thumb on the warm track, the chosen word in the ink.
+  - **Moments on the deep ground.** The Logged burst is the sport's deep
+    ground with the gold pinstripes in two opposing corners, Logged in
+    white, the medal's gold rim, the tally in the serif in the light foil
+    and Log next the paper key (`data-burst`); Settings' profile row is
+    the membership card (`data-member-card`: the deep ground, the
+    pinstripes, the face in a gold ring, what the person is in gold small
+    capitals, the name in the serif in white). Over a photograph the
+    words fade before they reach the header (`HeroYCtx`), and a faded key
+    takes no tap. In a thread the other side's bubble is the card's white
+    on its warm line.
   - **The Diary's day is one white card of rows**: a free hour the time
     in the serif and its plus, a lesson the face and the name with a fine
     bar of the lead at its edge, a request a bar of the sky, the person's

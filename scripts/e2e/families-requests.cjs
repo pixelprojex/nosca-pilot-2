@@ -102,7 +102,8 @@ const leaks = [];
   const faceOf = (page, sel) => page.evaluate((sel) => { const b = typeof sel === "string" ? document.querySelector(sel) : null; if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, sel);
   const keyFace = (page, label) => page.evaluate((label) => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => x.textContent.replace(/\s+/g, " ").trim() === label); if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, label);
   /* a quiet key is the sport's pale on the pale's ledge since 23 November (the white key before): fairway's #DBEEDF, ringed #C1DAC6 */
-  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(219, 238, 223)", RING = "rgb(193, 218, 198)";
+  /* the paper key since the visual render of 28 November: white on the warm ring #E2DACB */
+  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(255, 255, 255)", RING = "rgb(226, 218, 203)";
 
   try {
     /* ---------- (a) a player withdraws the request they have out ---------- */

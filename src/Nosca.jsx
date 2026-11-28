@@ -2426,8 +2426,14 @@ const deepOf = (c) => MIX(c, "#000000", 0.42);
    and the pill a dark glass of the picture */
 export const ON_PHOTO = (t) => ({ ...t, ink: "#FFFFFF", sub: "rgba(255,255,255,0.9)", faint: "rgba(255,255,255,0.86)", trace: "rgba(255,255,255,0.6)",
                                   wash: "rgba(14,18,12,0.34)", mark: FOIL, photo: true });
+/* how far the screen under a photograph has scrolled: the words on the
+   picture fade before they reach the header's glyphs, the way a large title
+   gives way to the bar */
+const HeroYCtx = createContext(0);
 export function PhotoHero({ sport, kind = "hero", height = 300, tour, children }) {
   const t = useT();
+  const y = useContext(HeroYCtx) || 0;
+  const fade = Math.max(0, Math.min(1, 1 - (y - 36) / 56));
   const src = sportPhoto(sport || sportOfTheme(t), kind);
   const deep = deepOf(t.accent);
   return (
@@ -2440,7 +2446,7 @@ export function PhotoHero({ sport, kind = "hero", height = 300, tour, children }
       </span>
       <span aria-hidden="true" className="absolute inset-0"
             style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.52) 0%, rgba(8,10,8,0.06) 30%, rgba(8,10,8,0.12) 50%, ${deep}F2 100%)` }} />
-      <div className="absolute left-0 right-0 bottom-0 px-6" style={{ paddingBottom: 24, animation: `setIn 700ms ${MOTION.curve} 120ms backwards` }}>{children}</div>
+      <div className="absolute left-0 right-0 bottom-0 px-6" style={{ paddingBottom: 24, opacity: fade, pointerEvents: fade < 0.3 ? "none" : undefined, animation: `setIn 700ms ${MOTION.curve} 120ms backwards` }}>{children}</div>
     </div>
   );
 }
@@ -9260,7 +9266,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
             <PageHead title={title} meta={meta} action={action} />
           </div>
         )}
-        {hero}
+        {hero && <HeroYCtx.Provider value={y}>{hero}</HeroYCtx.Provider>}
         {!large && !fill && !hero && <div style={{ height: 8 }} />}
         {children}
       </div>
@@ -19092,8 +19098,9 @@ function ThreadBubble({ m, mine, end, live }) {
           deeper — the 3D every key and card in the app stands on — so a
           thread is the app's and not a copy of Apple's (the founder, on the
           iOS look: "our own personal twist on it") */}
-      <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : t.wash, border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
-                                          boxShadow: `0 2px 0 ${mine ? LIP(t.accent) : EDGE(t)}`, marginBottom: 2 }}>
+      <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : "#FFFFFF", border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
+                                          /* theirs the card's white on its warm line and a soft shadow, on the ivory (28 November) */
+                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1px ${CARD_LINE}, 0 2px 0 ${EDGE(t)}`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
@@ -19690,18 +19697,29 @@ function Settings(props) {
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Settings")} onBack={pop}>
-        {/* who you are: a row, not a bordered card floating on the page */}
-        <div className="px-6 mb-5">
-          <button data-tour="settings-profile" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} className="w-full flex items-center gap-4 text-left active:opacity-50" style={{ minHeight: 78 }}>
-            <Avatar name={myName} size={56} src={avatar} />
-            <span className="flex-1 min-w-0">
-              <span className="block truncate" style={{ ...TYPE.title, color: t.ink }}>{myName}</span>
-              {role === "coach"
-                ? <span className="block mt-0.5 truncate" style={{ ...TYPE.small, color: t.sub }}>{cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")}</span>
-                : !live && <span className="block mt-0.5 truncate" style={{ ...TYPE.small, color: t.faint }}>{sub}</span>}
-            </span>
-            <ChevronRight size={18} color={t.trace || t.faint} />
-          </button>
+        {/* WHO YOU ARE IS A MEMBERSHIP CARD (28 November, the visual render):
+            the sport's deep ground, the business card's gold pinstripes in its
+            corner, the face in a gold ring, what you are in gold small capitals
+            and the name in the serif in white — where it was a plain row */}
+        <div className="px-6 mb-6">
+          {(() => {
+            const deep = deepOf(t.accent), mp = press3d(LIP(deep), LIP_H, LIP_PRESS, "0 18px 34px -18px rgba(20,26,16,0.5)");
+            const what = role === "coach" ? (cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")) : !live ? sub : (cfg && cfg.label) || null;
+            return (
+              <button data-tour="settings-profile" data-member-card="" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} {...mp.handlers}
+                      className="relative w-full overflow-hidden flex items-center gap-4 text-left"
+                      style={{ minHeight: 100, padding: "18px 18px 18px 20px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
+                               transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
+                <Pinstripes at="top" />
+                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={58} src={avatar} /></span>
+                <span className="relative flex-1 min-w-0">
+                  {what && <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>}
+                  <span className="block" style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.12, fontWeight: 700, color: "#FFFFFF", marginTop: what ? 2 : 0, overflowWrap: "break-word" }}>{myName}</span>
+                </span>
+                <ChevronRight size={18} color={FOIL_LIGHT} className="relative shrink-0" />
+              </button>
+            );
+          })()}
         </div>
 
         <div className="px-6 mb-6">

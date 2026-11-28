@@ -132,10 +132,11 @@ const brief = (sh) => sh ? `${sh.title} · "${sh.ph}" · ${sh.people.length} peo
 
       /* every key is filled since 23 November: the chosen day is golf's cloth tone with the hue's ink, the six others
          the quiet key in golf's pale (it was the pale face on a white key, and the ink before that); never the success green */
-      const SEL_FACE = "rgb(164, 201, 172)", SEL_FG = "rgb(22, 49, 30)";   // fairway's cloth #A4C9AC; its ink
-      const QUIET = "rgb(219, 238, 223)";                                     // fairway's pale #DBEEDF
+      /* the visual render of 28 November: the chosen answer is the deep lead with its white word, the others paper keys */
+      const SEL_FACE = "rgb(40, 89, 55)", SEL_FG = "rgb(255, 255, 255)";     // fairway #285937; white
+      const QUIET = "rgb(255, 255, 255)";                                     // the paper key
       const on = C ? C.days.filter((d) => d.bg === SEL_FACE) : [], off = C ? C.days.filter((d) => d.bg !== SEL_FACE) : [];
-      check("(e) the chosen day is the chosen answer, golf's light colour filling it with the word in its ink; the six others are the quiet key in golf's pale; none is the success green",
+      check("(e) the chosen day is the chosen answer, golf's deep lead with its white word; the six others are the paper key; none is the success green",
         !!C && on.length === 1 && on[0].d === "Sa" && on[0].fg === SEL_FG && off.length === 6 && new Set(off.map((d) => d.bg)).size === 1 && off[0].bg === QUIET && !C.days.some((d) => d.bg === STEADY),
         C ? JSON.stringify(C.days.map((d) => `${d.d} ${d.bg}`)) : "no sheet");
       await page.locator("[data-sheet] button", { hasText: /^Th$/ }).first().click(); await page.waitForTimeout(300);
