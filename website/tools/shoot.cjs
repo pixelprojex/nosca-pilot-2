@@ -1,5 +1,7 @@
-/* The website's stills of the app, shot from a mock build at 3x (1170 x 2532). One browser, one phone a step, every
-   step from a fresh open. Each PNG is named for the still it becomes; stills.py turns them into assets/*.webp.
+/* The website's stills of the app, shot from a mock build at 3x: the app in the 390 x 790 under the phone's status bar
+   (1170 x 2370; stills.py lays the blank bar above it, 1170 x 2532). One browser, one phone a step, every step from a
+   fresh open. Each PNG is named for the still it becomes; stills.py turns them into assets/*.webp. A still is not
+   taken while any control of the app comes within the island's box and its margin (lib.cjs, islandClashes).
    node website/tools/shoot.cjs <dist> <port> <outDir> [step,step,...]   (a step ending in * takes every step it starts)
    Steps: home peek diary chat settings tools tools-green calloff player-golf player-tennis player-green parent
           junior junior-green import (and import-start, only when named) sport-<sport> (tennis rowing squash padel
@@ -30,7 +32,11 @@ const MARKUP = JSON.parse(fs.readFileSync(path.join(__dirname, "markup-plan.json
     catch (e) { log.push(`${name} FAILED ${String(e).slice(0, 400)}`); }
     console.log(log[log.length - 1]);
   };
-  const shot = (page, n) => page.screenshot({ path: path.join(outDir, n + ".png") });
+  const shot = async (page, n) => {
+    const clash = await L.islandClashes(page);
+    if (clash.length) throw new Error(`${n}: under the island: ${clash.join(", ")}`);
+    return page.screenshot({ path: path.join(outDir, n + ".png") });
+  };
   const boot = (db, role, opts = {}) => L.boot(browser, db, role, { port: PORT, ...opts });
   /* a tile by its whole word (Putting, not Putting green) */
   const tile = async (page, word) => {
@@ -234,7 +240,7 @@ const MARKUP = JSON.parse(fs.readFileSync(path.join(__dirname, "markup-plan.json
     await page.locator('[data-tour="import-row"][data-day="2025-11-06"] button').first().click(); await L.wait(page, 1200);
     await page.waitForFunction(() => [...document.querySelectorAll('[data-tour="import-day"] img')].every((i) => i.complete), null, { timeout: 10000 }).catch(() => {});
     /* scrolled to what the day carries: her words as the note, the day's files, the messages they came from */
-    const dayAt = await page.evaluate(() => { const s = [...document.querySelectorAll('[data-scroll="screen"]')].pop(), n = document.querySelector('[data-tour="import-day-note"]'); if (!s || !n) return null; s.scrollTop += n.getBoundingClientRect().top - 126; return s.scrollTop; });
+    const dayAt = await page.evaluate(() => { const s = [...document.querySelectorAll('[data-scroll="screen"]')].pop(), n = document.querySelector('[data-tour="import-day-note"]'); if (!s || !n) return null; s.scrollTop += n.getBoundingClientRect().top - 79; return s.scrollTop; });
     log.push("day scrolled to " + dayAt);
     await L.wait(page, 900); await shot(page, "coach-import-day");
     await page.locator('[aria-label="Back"]').first().dispatchEvent("click"); await L.wait(page, 900);
