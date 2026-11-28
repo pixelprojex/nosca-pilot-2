@@ -675,6 +675,7 @@ const FOIL_CSS = `
   .nsc-foil-line { background-size: 140% 100%; }
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
   @keyframes foilSweep { from { background-position: 88% 50%; } to { background-position: 40% 50%; } }
+  @keyframes medalIn { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
      crosses once over the whole of a screen's scroll */
@@ -4228,8 +4229,10 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
       <div className="w-full flex flex-col items-center relative" style={{ gridRow: 2 }}>
         <span className="relative rounded-full flex items-center justify-center shrink-0"
               data-medal=""
+              /* it lands and rests — no bounce past rest (the design study): a
+                 medal is set down, not stamped */
               style={{ width: 94, height: 94, background: t.accent, boxShadow: lipOf(LIP(t.accent), 4),
-                       animation: "stampIn 620ms cubic-bezier(.34,1.56,.64,1) both" }}>
+                       animation: "medalIn 560ms cubic-bezier(.22,1,.36,1) both" }}>
           {/* a medal's rim: a ring of the foil set 5 in from the disc's edge,
              its light crossing once as the medal lands (`foilSweep`), then
              resting — at once, under Reduce Motion */}
@@ -4248,7 +4251,7 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
           <div className="w-full flex flex-col items-center text-center" style={{ marginTop: AIR_ROWS }}>
             <span data-burst-line=""
                   style={{ fontFamily: serif, fontSize: 24, lineHeight: 1.25, fontWeight: 600, color: "rgba(255,255,255,0.92)", textWrap: "balance", maxWidth: "100%",
-                           animation: "tally 420ms cubic-bezier(.34,1.56,.64,1) 700ms both" }}>
+                           animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 640ms both" }}>
               {line.map((part, j) => (
                 <React.Fragment key={j}>
                   {j > 0 && " "}

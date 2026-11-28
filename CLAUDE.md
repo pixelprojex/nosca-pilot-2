@@ -369,7 +369,9 @@ seeded data and no account.
     solid background, which the shell reads to set the status bar.
     `splash.cjs` (j).
   - **The Logged burst is the medal moment**: the disc in the sport's lead
-    with its rim in the foil (above); one line in the serif, "Cian ·
+    with its rim in the foil (above), set down and resting (`medalIn`, no
+    bounce past rest — it was a stamp that overshot, and the line under it
+    a tally that did); one line in the serif, "Cian ·
     Chipping" (`data-burst-line`; a group's name for a group), where it
     was the name over the focus in two small lines of the system face;
     the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
@@ -4490,7 +4492,8 @@ seeded data and no account.
   `docs/native/README.md` is how it ships and the founder's list. What the
   shell does differently is `src/lib/native.js` and nothing else, every
   plugin a dynamic import the web never loads: the launch screen (the
-  brand and the mark) holds until something other than the white loader
+  brand's green and the mark in the card's gold, the splash's own first
+  colours) holds until something other than the white loader
   is drawn, then fades; the status bar is read off what is drawn under it
   (light over the splash, the feed, the camera and the dark stages, dark
   over the white app); `haptic`, `hapticSuccess`, `hapticWarn` and
