@@ -6845,7 +6845,10 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
     /* the row opens the lesson; the disc at its right corner saves it as
        a file — two controls, so the row is a div and not one button */
     /* every list it sits in is boxed, so it draws no foot rule of its own */
-    <div className="flex items-center gap-2"
+    /* with a `trail` the words ask for TRAIL_TEXT_MIN beside it, and the trail takes a
+       line of its own under them, on the right, where the row cannot give it — the person
+       row's rule: at 320 "Course management" broke inside the word beside Restore */
+    <div className={`flex items-center gap-2 ${trail ? "flex-wrap" : ""}`}
          style={{ minHeight: 64,
                   animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(index, 5) * 22}ms backwards` }}>
       {/* `lead`: what stands before the poster (Select's tick box); `trail`: what
@@ -6853,7 +6856,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
           with nothing to open the row is not a button */}
       <Main data-tour={first ? "log-row" : undefined} aria-pressed={pressed} onClick={onOpen ? () => { haptic(8); soft(); onOpen(l); } : undefined}
               className={`flex-1 min-w-0 flex items-center gap-3.5 text-left ${onOpen ? "active:opacity-50" : ""}`}
-              style={{ paddingTop: 8, paddingBottom: 8 }}>
+              style={{ paddingTop: 8, paddingBottom: 8, ...(trail ? { flexBasis: 200 } : null) }}>
         {lead}
         {/* A STARRED ROW CARRIES ITS STAR ON THE POSTER'S CORNER (28 November):
             a column of its own beside the words took 27 of them, and at 320 a
@@ -12479,7 +12482,7 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
             /* Select, top right of the list: there only while there is a lesson to pick; Done while picking */
             action={ready && canPick ? (
               <button data-tour="lessons-select" aria-pressed={picking} onClick={() => { haptic(6); if (picking) endPicking(); else setPicking(true); }} className="active:opacity-40"
-                      style={{ minHeight: 44, minWidth: 44, paddingLeft: 8, fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.accent, textAlign: "right" }}>{picking ? tr("Done") : tr("Select")}</button>
+                      style={{ minHeight: 44, minWidth: 44, paddingLeft: 8, fontFamily: ui, fontSize: 15, fontWeight: 500, color: t.accent, textAlign: "right" }}>{picking ? tr("Done") : tr("Select")}</button>
             ) : null}>
       {/* the two views — the feed and this list; nothing to switch until there is a lesson */}
       {lessons.length > 0 && prefs && (<div className="px-6 pt-1 mb-4">
@@ -23052,7 +23055,9 @@ function RecentlyDeleted({ pop, sport, liveMedia, onNeedMedia, done }) {
                   <div data-tour="binned-row" data-left={left}>
                     <LessonRow lesson={l} index={i} poster={posterFor(l)} need={needFor(l)} sport={sport}
                                facts={[at ? `${tr("Deleted")} ${fmtDayYear(new Date(at))}` : tr("Deleted"), `${left} ${left === 1 ? tr("day left") : tr("days left")}`]}
-                               trail={<span className="shrink-0 flex items-center" style={{ minHeight: 44 }}><TextBtn tour="binned-restore" color={t.accent} quiet onClick={() => { haptic(8); restore([l]); }}>{tr("Restore")}</TextBtn></span>} />
+                               /* a text action that acts: the sport's colour, 44 to a finger */
+                               trail={<button data-tour="binned-restore" onClick={() => { haptic(8); restore([l]); }} className="shrink-0 ml-auto active:opacity-40"
+                                              style={{ minHeight: 44, minWidth: 44, paddingLeft: 8, fontFamily: ui, fontSize: 15, fontWeight: 500, color: t.accent, textAlign: "right" }}>{tr("Restore")}</button>} />
                   </div>
                 </SwipeRow>
               ))}
@@ -25447,7 +25452,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   }, [binned, allLessons]);
   const askBin = (xs, after) => { const ls = (Array.isArray(xs) ? xs : [xs]).filter(Boolean); if (!ls.length) return; setBinAsk({ lessons: ls, after: after || null }); setSheet("lessonBin"); };
   const binNow = (xs) => { const n = binLessons(xs); if (n) done(tr("Deleted"), `${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`); return n; };
-  const binCtx = useMemo(() => ({ list: binList, can: canBin, bin: binNow, restore: restoreLessons, purge: purgeLessons, ask: askBin }), [binList, binned, role, account, allData]);
+  const binCtx = useMemo(() => ({ list: binList, can: canBin, bin: binNow, restore: restoreLessons, purge: purgeLessons, ask: askBin }), [binList, binned, role, account, allData, downloads]);
   const togglePractice = (id) => {
     if (data) {                                   // real account: persist it
       const cur = (data.drills || []).find((d) => d.id === id);

@@ -122,6 +122,21 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       const tf = await text();
       check("(i) the feed runs over three lessons, the deleted one not among them", !/Short game/.test(tf) && /Driving/.test(tf), tf.slice(0, 200));
       await page.locator('[data-tour="log-view"] button', { hasText: "List" }).first().click(); await page.waitForTimeout(1200);
+      /* the search and Progress read the same lessons, so it is out of both */
+      try {
+        await tap(page, '[aria-label="Search"]', 900);
+        await page.locator("input").first().fill("Short"); await page.waitForTimeout(900);
+        const ts = await text();
+        await page.locator("input").first().fill("Driving"); await page.waitForTimeout(900);
+        const ts2 = await text();
+        check("(i2) the search finds the others and not the deleted one", !/Short game/.test(ts) && /Driving/.test(ts2), `${ts.slice(0, 120)} | ${ts2.slice(0, 120)}`);
+        await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
+        await tap(page, '[data-tour="profile-pill"], [aria-label="Your profile"]', 900);
+        await tap(page, '[data-tour="sheet-progress"]', 1300);
+        const tp = await text();
+        check("(i3) Progress is read off the three that are left: the deleted one's area is not among what was worked on", !/Short game/.test(tp) && /Driving/.test(tp) && /Putting/.test(tp), tp.slice(0, 300));
+      } catch (e) { check("(i4) the search and Progress could be read", false, String(e && e.message || e).slice(0, 300)); }
+      await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       /* Recently deleted */
       await door.click(); await page.waitForTimeout(1000);
       const brow = page.locator('[data-tour="binned-row"]');
@@ -263,6 +278,8 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
     {
       const db3 = freshDb();
       const { ctx, page, shot } = await boot(db3, "long", 320);
+      const fs2 = await M.fingerFit(page, '[data-tour="lessons-select"]');
+      check("(ag) at 320 Select answers 44 to a finger, on the screen", !!fs2 && fs2.onScreen && fs2.missed.length === 0, JSON.stringify(fs2));
       await rows(page).first().locator("button").first().click(); await page.waitForTimeout(1100);
       await page.locator('[data-tour="lesson-delete"]').scrollIntoViewIfNeeded();
       const bad0 = await fits(page);
@@ -274,6 +291,41 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       const sub = await page.evaluate(() => { const e = document.querySelector('[data-tour="binned-row"] [data-sub]'); return e ? e.textContent.replace(/\s+/g, " ").trim() : ""; });
       await shot("06-binned-320");
       check("(ae) at 320 nothing runs off the page or is cut: the lesson page's Delete, the door, the binned row whole with Restore", bad0.length + bad1.length + bad2.length === 0 && /^Deleted .* · 30 days left$/.test(sub), [...bad0, ...bad1, ...bad2, sub].join(" | "));
+      /* every area and fact whole — no word broken inside itself beside Restore — and Restore 44 to a finger */
+      const ff = await M.factsFit(page, '[data-tour="binned-row"]');
+      const fr = await M.fingerFit(page, '[data-tour="binned-restore"]');
+      check("(af) …the row's areas and its grey line are whole (no word broken), and Restore answers 44 to a finger on the screen", M.factsWhole(ff) && !!fr && fr.onScreen && fr.missed.length === 0, JSON.stringify({ ff: (ff || []).map((f) => ({ over: f.over, broken: f.broken, wordBroken: f.wordBroken, parts: f.parts })), fr }));
+
+      await ctx.close();
+    }
+
+    /* ---------- the harness, with no account: the bin is the sitting's ---------- */
+    {
+      const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 }, deviceScaleFactor: 1 });
+      const page = await ctx.newPage();
+      page.on("pageerror", (e) => errors.push(`harness: ${String(e.message || e)}`));
+      let seen = "";
+      try {
+        await page.goto(`${BASE}/?demo`, { waitUntil: "load" });
+        await page.waitForSelector("text=Scenarios", { timeout: 15000 });
+        /* the toolbar's own Player: the seeded player, in the app */
+        await page.locator("button", { hasText: /^Player$/ }).first().click(); await page.waitForTimeout(2500);
+        const toList = page.locator('[data-tour="log-view"] button', { hasText: "List" }).first();
+        if (await toList.count()) { await toList.click(); await page.waitForTimeout(1200); }
+        const n0 = await rows(page).count();
+        await rows(page).first().locator("button").first().click(); await page.waitForTimeout(1100);
+        await page.locator('[data-tour="lesson-delete"]').click(); await page.waitForTimeout(800);
+        await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(2300);
+        const n1 = await rows(page).count();
+        const door = (await page.locator('[data-tour="lessons-binned"]').count()) === 1;
+        await page.locator('[data-tour="lessons-binned"]').click(); await page.waitForTimeout(900);
+        const inBin = await page.locator('[data-tour="binned-row"]').count();
+        await page.locator('[data-tour="binned-restore"]').click(); await page.waitForTimeout(2200);
+        await page.locator('[aria-label="Back"]').first().click(); await page.waitForTimeout(900);
+        const n2 = await rows(page).count();
+        seen = `${n0} → ${n1} → ${n2}, door ${door}, in the bin ${inBin}`;
+        check("(ah) the harness, with no account: a lesson deleted leaves the seeded list for Recently deleted, and Restore brings it back", n0 > 1 && n1 === n0 - 1 && door && inBin === 1 && n2 === n0, seen);
+      } catch (e) { check("(ah) the harness, with no account: a lesson deleted leaves the seeded list for Recently deleted, and Restore brings it back", false, `${seen} ${String(e && e.message || e).slice(0, 300)}`); }
       await ctx.close();
     }
 
