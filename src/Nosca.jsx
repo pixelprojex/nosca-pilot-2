@@ -20025,7 +20025,7 @@ const installSubFor = (tab, browser) => {
 /* the card's gold where it is read as a word or a figure on white:
    4.76:1 (STAR, 4.0:1, is a glyph's and a ring's; the foil's own gold,
    2.5:1, is a line's) */
-export const INSTALL_GOLD = "#8E6E26";
+export const INSTALL_GOLD = "#856724";   // a step deeper on the ivory paper of 28 November: 4.74:1 there, 5.3:1 on white (it was #8E6E26, 4.26:1 on the ivory)
 /* the guide's own motion: each step rises in its turn. `backwards`, so
    the step's own style is what remains; under Reduce Motion nothing
    waits its turn either (the app's .calm rule ends a duration, not a

@@ -102,7 +102,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check(`(a${width}) Which days: the reason as the sub in TYPE.small`, (await sub.count()) === 1 && (await styleOf(sub, "fontSize")) === "14px", await styleOf(sub, "fontSize").catch(() => "none"));
       await M.click(page, /^Next$/, 700);
       const dayColor = (await dayLabel.count()) ? await styleOf(dayLabel, "color") : "none";
-      check(`(a${width}) Call off: Why as the eyebrow over the reasons, in the same label grey as the day labels over the lessons`, whyFs === "13px" && whyColor === dayColor && dayColor !== "none", `${whyFs} ${whyColor} vs ${dayColor}`);
+      /* the eyebrow is 14 in tracked small capitals since the visual render of 28 November (13 before) */
+      check(`(a${width}) Call off: Why as the eyebrow over the reasons, in the same label grey as the day labels over the lessons`, whyFs === "14px" && whyColor === dayColor && dayColor !== "none", `${whyFs} ${whyColor} vs ${dayColor}`);
       const rows = sheet(page).locator("[data-person-row]");
       const n = await rows.count();
       const names = await rows.locator("[data-name]").evaluateAll((els) => els.map((e) => ({ t: e.textContent, over: e.scrollWidth - e.clientWidth, h: e.getBoundingClientRect().height })));
@@ -285,9 +286,9 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await tap(page, '[aria-label="Diary"]', 1000);
       const on = page.locator('[data-tour="cal-view"] button[aria-pressed="true"]');
       if ((await on.count()) && (await on.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
-      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; return { bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
-      /* a Lares card since 28 November, filled in the sport's family as the day cards above it are */
-      check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.bg !== "rgba(0, 0, 0, 0)" && foot.bg !== "rgb(255, 255, 255)" && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
+      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
+      /* the white card of the visual render (28 November), as the day cards above it are */
+      check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.card && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
       await shot("h-diary-foot");
       /* the Calendar view on a day with hours and nothing booked: a line, no Set hours */
       await tap(page, '[data-tour="cal-view"] [aria-label="Calendar"]', 700);
@@ -300,7 +301,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-row"]').filter({ hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       await M.click(page, "Drills", 900);
       const h2 = page.locator("[data-sheet] h2", { hasText: /^Drills for Cian/ }).first();
-      check("(h) Set drills' title is TYPE.title (22px since 21 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "22px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
+      check("(h) Set drills' title is the one sheet heading (the serif at 25 since the visual render of 28 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "25px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
       await ctx.close();
     }
 
@@ -533,9 +534,9 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
          archive's filters became one white group card (C1) and a filter on its own a group of one (FilterBox) */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await openSettings(page); await tap(page, '[data-tour="settings-library"]', 1000);
-      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null } : null; });
+      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") } : null; });
       await shot("l-library");
-      check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on the warm ring", !!area && area.group && area.ring === "rgb(230, 226, 217)", JSON.stringify(area));
+      check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on its warm line", !!area && area.group && area.white, JSON.stringify(area));
       /* C23: every wordless tile on the log is one height */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-log"]', 1000);

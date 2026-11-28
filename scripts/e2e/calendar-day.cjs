@@ -45,7 +45,8 @@ const BLUSH = "rgb(248, 226, 223)", BLUSH_RING = "rgb(234, 202, 198)";
 const ACCENT = { golf: "#285937", equestrian: "#6B2935" };
 const CLOTH = { golf: "#A4C9AC", equestrian: "#D7B3B7" };   // claret's cloth capped with the reds and blues on 24 November (#DA9FA6 before)
 const mixRgb = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(", ")})`; };
-const SEL = (sport) => ({ face: mixRgb(CLOTH[sport], "#000000", 0), ring: mixRgb(CLOTH[sport], ACCENT[sport], 0.5), fg: mixRgb(ACCENT[sport], "#000000", 0.45) });
+/* the chosen answer since the visual render of 28 November: the sport's deep lead with its white word */
+const SEL = (sport) => ({ face: mixRgb(ACCENT[sport], "#000000", 0), fg: "rgb(255, 255, 255)" });
 const GROUP = "rgb(110, 90, 147)";
 const WEEK = ["9:00 am", "10:00 am", "11:00 am", "11:30 am", "4:00 pm", "5:00 pm"];
 const TODAY = M.ymd(new Date());
@@ -105,16 +106,19 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
   /* the reasons on whichever sheet is open: every row of the list that holds `first` */
   const reasons = (page, tour) => page.evaluate((tour) => [...document.querySelectorAll(`[data-tour="${tour}"]`)].map((x) => {
     const s = getComputedStyle(x), w = x.querySelector("span") || x;
-    return { t: x.textContent.trim(), border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, bg: s.backgroundColor, fg: getComputedStyle(w).color, inList: !!(x.parentElement && x.parentElement.classList.contains("nsc-list")) };
+    const lc = x.parentElement ? getComputedStyle(x.parentElement) : null;
+    return { t: x.textContent.trim(), border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, bg: s.backgroundColor, fg: getComputedStyle(w).color, inList: !!(x.parentElement && x.parentElement.classList.contains("nsc-list")),
+             card: !!lc && lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") };
   }), tour);
   const reasonChecks = async (page, id, tour, pick, sport) => {
     const rs = await reasons(page, tour);
-    check(`(${id}) the reasons are rows of one list, each a Lares card — filled, on its 2px ring, 18px corners — never the hairline`,
-          rs.length >= 3 && rs.every((r) => r.inList && (r.t === pick || (r.bg !== CARD && r.bg !== r.border && r.bw >= 2)) && r.radius === "18px"), JSON.stringify(rs.slice(0, 3)));
+    /* 28 November, the visual render: rows of the list's one white card, no box of their own */
+    check(`(${id}) the reasons are rows of one list on its white card, no box of their own — never the hairline`,
+          rs.length >= 3 && rs.every((r) => r.inList && r.card && r.bw === 0 && r.radius === "0px" && (r.t === pick || r.bg === "rgba(0, 0, 0, 0)")), JSON.stringify(rs.slice(0, 3)));
     await page.locator(`[data-tour="${tour}"]`, { hasText: new RegExp(`^${pick}$`) }).first().click(); await page.waitForTimeout(500);
     const on = (await reasons(page, tour)).find((r) => r.t === pick);
     const sel = SEL(sport);
-    check(`(${id}) …and the chosen one is the chosen answer — the sport's light colour filling the face, a ring of the same hue, the word in the hue's ink`, !!on && on.bg === sel.face && on.border === sel.ring && on.fg === sel.fg, JSON.stringify({ on, sel }));
+    check(`(${id}) …and the chosen one is the chosen answer — the sport's deep lead filling the row, the word white`, !!on && on.bg === sel.face && on.fg === sel.fg, JSON.stringify({ on, sel }));
   };
 
   try {
@@ -146,13 +150,14 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
       await shot("02-coach-block-open");
       check("(c3) …and opened, its Length reads 60m", !!opened && opened.len === "60", JSON.stringify(opened));
       check("(c5) …with nothing inside it on the hairline", !!opened && opened.onHair === 0, JSON.stringify(opened));
-      const weather = await page.evaluate(() => { const b = document.querySelector('[data-tour="cal-weather"]'); if (!b) return null; const s = getComputedStyle(b); return { bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, cls: [...b.querySelectorAll("svg")].map((x) => x.getAttribute("class")).join(" ") }; });
+      const weather = await page.evaluate(() => { const b = document.querySelector('[data-tour="cal-weather"]'); if (!b) return null; const s = getComputedStyle(b), lc = getComputedStyle(b.parentElement); return { bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), cls: [...b.querySelectorAll("svg")].map((x) => x.getAttribute("class")).join(" ") }; });
       /* 23 November: a row of words carries no icon, and a row that was told apart only by its tile's colour is told by
          its word's — the calendar-and-X on the red tile is gone and the word is the family's red (#9A322A) on the box's
          16 inset, the chevron after it, a door's 60 tall. Never the rain: a coach calls off for a closed course as often */
       const calloff = await M.rowLead(page, '[data-tour="cal-weather"]');
-      check("(c6) the call-off row is the blush card at 18px: the word in the family's red on the card's inset and the chevron, no glyph before it — never the rain, never a tile",
-        !!weather && weather.bg === BLUSH && weather.border === BLUSH_RING && weather.radius === "18px" && !/cloud-rain|calendar-x/.test(weather.cls)
+      /* 28 November, the visual render: a row of its list's white card, told by its red word */
+      check("(c6) the call-off row is a row of its white card: the word in the family's red on the card's inset and the chevron, no glyph before it — never the rain, never a tile",
+        !!weather && weather.card && weather.bw === 0 && weather.radius === "0px" && !/cloud-rain|calendar-x/.test(weather.cls)
         && M.plainRow(calloff) && calloff.inset === 16 && calloff.h === 60 && calloff.color === "rgb(154, 50, 42)" && /^Call (today off|off (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2})$/.test(calloff.label), `${JSON.stringify(weather)} · ${JSON.stringify(calloff)}`);
       /* (w2) Call off, from that row */
       await tap(page, '[data-tour="cal-weather"]', 1000);
