@@ -91,8 +91,10 @@ seeded data and no account.
   whitespace between blocks, tabular figures in every time, nothing at
   rest glowing) and the fresh-eyes audit's A items. So:
   - **Fraunces, as Lares sets it.** Every title, section head and big
-    figure is Fraunces with its soft and wonky axes on (`serif`, `SOFT`:
-    `"SOFT" 100, "WONK" 1`, optical sizing auto) — `TYPE.screen` 36/650 at
+    figure is Fraunces soft and wonky — the file is Lares's own, Fraunces
+    SuperSoft Wonky, the two axes baked in beside optical size and weight
+    (`serif`; `SOFT` asks for `"SOFT" 100, "WONK" 1` too, for a face that
+    carries them; optical sizing auto) — `TYPE.screen` 36/650 at
     −0.012em, `TYPE.head` 24/620, `TYPE.figure` 34/600, `TYPE.figureSm`
     18/600, the next card's time 36/600, a sheet's title `TYPE.head`;
     everything else is the phone's face. The font ships in the app
@@ -102,7 +104,10 @@ seeded data and no account.
     replaces the condensed didone (Noto Serif Display) of the afternoon.
     index.css gives any element whose inline style names Fraunces the soft
     cut (`[style*="Fraunces"]`), so a figure set by hand anywhere matches
-    the ladder. `TIME_LEAD` is the phone's face again, 17/600 tabular in its
+    the ladder. The feed's title is sized for Fraunces (`PER` 0.56 of its
+    size a character, where the condensed serif took two points more and
+    five areas ran to a third line under the clamp). `TIME_LEAD` is the
+    phone's face again, 17/600 tabular in its
     74 column. **The eyebrow is a word again**: 13/600, a breath of
     tracking, as written — the afternoon's small capitals drew half and
     half where a face has no full small-capital table ("GOLf", "AbOUT

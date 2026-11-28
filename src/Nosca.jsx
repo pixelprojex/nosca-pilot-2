@@ -6969,8 +6969,12 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
   const areas = String(lesson.focus || "").split(" · ").map((a) => a.trim()).filter(Boolean);
   const chars = areas.join(" · ").length || 1;
   const panelW = (typeof window !== "undefined" ? window.innerWidth : 390) - 64;   // 16 margin and 16 padding a side
-  const oneLine = panelW / (0.5 * chars);                                            // the size at which it sits on one line
-  const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (0.5 * chars))));
+  /* Fraunces at 650 sets about half its size a character (0.505 measured on "Full swing · Chipping · …"); 0.56 leaves
+     the slack a balanced break and the dots need (28 November, the evening: at the condensed serif's +2 the five areas
+     ran to a third line under the clamp) */
+  const PER = 0.56;
+  const oneLine = panelW / (PER * chars);                                            // the size at which it sits on one line
+  const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (PER * chars))));
 
   return (
     <div data-feed-card={index} className="relative"
@@ -7023,7 +7027,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                                                      /* the titles' bold serif (28 November): the lesson is
                                                         titled as every screen is; the narrow face only ever
                                                         sets the measure the sizing allowed for, never more */
-                                                     fontFamily: serif, ...SOFT, fontWeight: 650, fontSize: titleSize + 2, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
+                                                     fontFamily: serif, ...SOFT, fontWeight: 650, fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
                                                      /* room under the last line for the serif's descent: held to 1.08 inside
                                                         the clamp, "Course management · Mental game" lost the tails of its g's */
                                                      ...serifRoom(1.08) }}>
