@@ -3421,9 +3421,9 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                       <span data-tour="agenda-ask-line" className="block" style={{ ...TYPE.small, color: t.sub, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{[tr("Requested"), bk.note].filter(Boolean).join(" · ")}</span>
                     </span>
                     {(onAccept || onDecline) && (
-                      <span className="shrink-0 flex items-stretch gap-1 ml-auto" style={{ minHeight: 44 }}>
-                        {onAccept && <TextBtn quiet tour="agenda-accept" color={t.accent} onClick={() => { hapticCommit(); onAccept(bk); }}>{tr("Accept")}</TextBtn>}
-                        {onDecline && <TextBtn quiet tour="agenda-decline" color={t.faint} onClick={() => { haptic(9); onDecline(bk); }}>{tr("Decline")}</TextBtn>}
+                      <span className="shrink-0 ml-auto">
+                        <AskKeys acceptTour="agenda-accept" declineTour="agenda-decline"
+                                 onAccept={onAccept ? () => { hapticCommit(); onAccept(bk); } : null} onDecline={onDecline ? () => { haptic(9); onDecline(bk); } : null} />
                       </span>
                     )}
                   </div>
@@ -7424,8 +7424,8 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
         </div>
         {right && (
-          <div className="flex items-center gap-0.5 pl-1 pr-1.5 shrink-0" data-tour="feed-header"
-               style={{ height: 42, borderRadius: R.pill, background: "rgba(255,255,255,0.96)", pointerEvents: "auto", "--hit-gap": "2px" }}>
+          <div className="flex items-center gap-2 shrink-0" data-tour="feed-header"
+               style={{ height: 42, pointerEvents: "auto", "--hit-gap": "8px" }}>
             {right}
           </div>
         )}
@@ -9074,7 +9074,7 @@ function AskBlock({ item, duration, delay = 0, onAccept, onDecline }) {
             {/* Decline is the red quiet key, as a player's Cancel is beside Reschedule: the brick's pale,
                 the word in the brick (the class study) — it opens the decline sheet, whose Just decline is the same */}
             {onDecline && <button data-tour="cal-decline" onClick={() => { haptic(9); onDecline(item); }} className="flex-1 n-key" style={{ ...key, ...redKey(t) }}>{tr("Decline")}</button>}
-            {onAccept && <button data-tour="cal-accept" onClick={() => { hapticCommit(); onAccept(item); }} className="flex-1 n-key" style={{ ...key, color: t.accent }}>{tr("Accept")}</button>}
+            {onAccept && <button data-tour="cal-accept" onClick={() => { hapticCommit(); onAccept(item); }} className="flex-1 n-key" style={{ ...key, ...ACCEPT_KEY(t), height: undefined, padding: undefined, borderRadius: R.control }}>{tr("Accept")}</button>}
           </div>
         )}
       </div>
@@ -9497,7 +9497,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate px-1.5"
                 style={{ ...TYPE.head, fontSize: 20, lineHeight: SERIF_LINE, color: ht.ink,
                          opacity: shrunk ? 1 : 0, transition: "opacity 180ms" }}>{title}</span>
-          <span className="flex items-center justify-end gap-2.5 pr-3" style={{ minWidth: 41 }}>{right}</span>
+          <span className="flex items-center justify-end gap-2 pr-3" style={{ minWidth: 41, "--hit-gap": "8px" }}>{right}</span>
         </div>
       </div>
       </ThemeCtx.Provider>
@@ -10809,13 +10809,48 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
 const HIT_REACH = { top: "calc(50% - 22px)", bottom: "calc(50% - 22px)", left: "calc(var(--hit-gap, 10px) / -2)", right: "calc(var(--hit-gap, 10px) / -2)" };
 const IconBtn = ({ C, onOpen, label, count, tour }) => {
   const t = useT();
+  /* ONE KEY OF GLYPHS (28 November, the night): the star, the search and the
+     bell sit inside one paper capsule (HeaderKeys) as Duolingo's top bar
+     groups its counters — each glyph a 36-wide stop on the capsule's 37 of
+     face, at the bold stroke, 44 tall to a finger through the reach */
   return (
-    <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative active:opacity-50 p-0.5">
+    <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative flex items-center justify-center active:opacity-50"
+            style={{ width: 36, height: "100%" }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
-      {/* the app's one stroke (28 November, the evening): 2.2 on the 24 grid, as every glyph's — the header's were 1.6, a pencil line beside the type */}
-      <C size={21} color={t.ink} strokeWidth={2.2} />
-      {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -6, right: -7, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `1.5px solid ${t.page}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
+      <C size={20} color={t.ink} strokeWidth={2.4} />
+      {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
     </button>
+  );
+};
+/* A REQUEST IS ANSWERED ON KEYS (28 November, the night): Accept is a small
+   Duolingo key — the sport's deep lead, the white word, on its own ledge —
+   and Decline the red quiet key beside it (the brick's word on the paper),
+   both 40 tall, where they were two coloured words. Today's Actions, the
+   bell's requests, the Diary's agenda-ask and Join requests read them; the
+   Calendar view's request block (cal-ask) draws the same two across its foot */
+const ACCEPT_KEY = (t) => ({ "--key-lip": LIP(t.accent), height: 40, padding: "0 14px", borderRadius: 12, background: t.accent, border: `${EDGE_W}px solid ${t.accent}`,
+  fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.onAccent, whiteSpace: "nowrap" });
+const DECLINE_KEY = (t) => ({ ...redKey(t), height: 40, padding: "0 14px", borderRadius: 12, fontFamily: ui, fontSize: 15, fontWeight: 700, whiteSpace: "nowrap" });
+function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
+  const t = useT();
+  return (
+    <span data-ask-keys="" className="shrink-0 flex items-center gap-2" style={{ minHeight: 44 }}>
+      {onAccept && <button data-tour={acceptTour} onClick={onAccept} className="shrink-0 n-key" style={ACCEPT_KEY(t)}>{tr("Accept")}</button>}
+      {onDecline && <button data-tour={declineTour} onClick={onDecline} className="shrink-0 n-key" style={DECLINE_KEY(t)}>{tr("Decline")}</button>}
+    </span>
+  );
+}
+/* the header's glyphs as one capsule: the paper key's face, ring and ledge,
+   40 tall, the profile pill's own height, corner and ledge beside it */
+const HEADER_KEY_H = 40;
+const HeaderKeys = ({ children }) => {
+  const t = useT();
+  return (
+    <span data-header-keys="" className="relative inline-flex items-center shrink-0"
+          style={{ height: HEADER_KEY_H, padding: "0 4px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
+                   boxShadow: `0 3px 0 ${TINT_LIP(t)}`, "--hit-gap": "0px" }}>
+      {children}
+    </span>
   );
 };
 function CodePad({ value, onChange, compact }) {
@@ -11628,13 +11663,14 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
      chevron still say it opens something; the name was the one thing
      in the header row that could give, and the title gave instead */
   return (
-    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-2 rounded-full pl-1 pr-2.5 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), minHeight: 34,
-                    /* the paper key's own face, ring and ledge (28 November, the evening): it was the wash on a soft lip, the one thing in the header that read as a field */
+    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-1.5 rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, paddingLeft: 4, paddingRight: 9,
+                    /* the paper key's own face, ring and ledge — the glyphs' capsule beside it
+                       (HeaderKeys) in its height, corner, ring and ledge exactly */
                     background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
-      <Avatar name={name} size={26} tint={tint} src={src} group={group} />
-      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 700, color: t.ink, maxWidth: 96 }}>{word}</span>}
-      <ChevronDown size={13} color={t.sub} strokeWidth={2.4} />
+      <Avatar name={name} size={29} tint={tint} src={src} group={group} />
+      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink, maxWidth: 96 }}>{word}</span>}
+      <ChevronDown size={15} color={t.ink} strokeWidth={2.4} />
     </button>
   );
 }
@@ -15081,12 +15117,11 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
                 <PersonRow key={r.id} tour={i === 0 ? "today-asks" : undefined} className="pr-1" style={{ borderBottom: RULE.hair(t.ink), ...cardOf(t, HUE.blue) }}
                            name={r.who} src={avatarUrl(((roster || []).find((x) => x.id === r.playerId) || {}).avatarPath)}
                            /* the player's words need the row's width: Accept · Decline drop under the name, the row's own way */
-                           textMin={r.note ? 180 : undefined} subLines={r.note ? 0 : undefined}
+                           /* the keys take a line of their own under the name before the
+                              day and the time give way: "Sun 29 Nov · 9:00 am" on one line */
+                           textMin={r.note ? 180 : 168} subLines={r.note ? 0 : undefined}
                            sub={`${askDay(r, cal)} · ${r.time}${r.note ? ` · ${r.note}` : ""}`}
-                           actions={<>
-                             <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); onAccept && onAccept(r); }}>{tr("Accept")}</TextBtn>
-                             <TextBtn quiet color={t.faint} onClick={() => { haptic(9); onDecline && onDecline(r); }}>{tr("Decline")}</TextBtn>
-                           </>} />
+                           actions={<AskKeys onAccept={() => { hapticCommit(); onAccept && onAccept(r); }} onDecline={() => { haptic(9); onDecline && onDecline(r); }} />} />
               ))}
               {/* the kind and its count, no glyph: the word says which (23 November) */}
               {shownJobs.map((j) => (
@@ -17309,11 +17344,8 @@ function JoinRequests({ requests, onAccept, onDecline, pop }) {
               {requests.map((r) => (
                 <PersonRow key={r.id || r.name} tour="request-card" className="pr-1" name={r.name}
                            sub={[r.note, r.sport && SPORTS[r.sport] ? SPORTS[r.sport].label : null, r.junior ? tr("Under 18") : null, askedOn(r)].filter(Boolean).join(" · ")}
-                           textMin={r.note ? 180 : undefined} subLines={r.note ? 0 : undefined}
-                           actions={<>
-                             <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); onAccept(r); }}>{tr("Accept")}</TextBtn>
-                             <TextBtn quiet color={t.faint} onClick={() => { haptic(9); onDecline(r); }}>{tr("Decline")}</TextBtn>
-                           </>} />
+                           textMin={r.note ? 180 : 168} subLines={r.note ? 0 : undefined}
+                           actions={<AskKeys onAccept={() => { hapticCommit(); onAccept(r); }} onDecline={() => { haptic(9); onDecline(r); }} />} />
               ))}
             </div>
           )}
@@ -21351,10 +21383,9 @@ function BellAsk({ w }) {
   }, [w.who]);
   /* 44 to a finger; beside the name they stand in the row's air rather than making the name's line 44 tall */
   const actions = (
-    <span ref={acts} data-ask-actions="" className="shrink-0 flex items-stretch gap-1"
-          style={{ minHeight: 44, ...(beside ? { marginTop: -11, marginBottom: -12 } : null) }}>
-      <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); soft(); w.onAccept(); }}>{tr("Accept")}</TextBtn>
-      <TextBtn quiet color={t.faint} onClick={() => { haptic(7); w.onDecline(); }}>{tr("Decline")}</TextBtn>
+    <span ref={acts} data-ask-actions="" className="shrink-0 flex items-center"
+          style={{ minHeight: 44, ...(beside ? { marginTop: -8, marginBottom: -8 } : null) }}>
+      <AskKeys onAccept={() => { hapticCommit(); soft(); w.onAccept(); }} onDecline={() => { haptic(7); w.onDecline(); }} />
     </span>
   );
   return (
@@ -25185,13 +25216,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
      starred and something is on the phone */
   const openSaved = () => push(!((starCtx && starCtx.ids) || []).length && downloads.totals.count ? "saved:downloads" : "saved");
   const savedBtn = <IconBtn tour="saved" C={Star} label={tr("Saved")} onOpen={openSaved} />;
-  const navRight = (<>{pill}{savedBtn}<IconBtn tour="search" C={Search} label={tr("Search")} onOpen={() => { hapticCommit(); push("search"); }} /><IconBtn tour="alerts" C={Bell} label={tr("Alerts")} count={alerts} onOpen={() => push("alerts")} />{youBtn}</>);
-  const slimRight = (<>{pill}{savedBtn}
+  const navRight = (<>{pill}<HeaderKeys>{savedBtn}<IconBtn tour="search" C={Search} label={tr("Search")} onOpen={() => { hapticCommit(); push("search"); }} /><IconBtn tour="alerts" C={Bell} label={tr("Alerts")} count={alerts} onOpen={() => push("alerts")} /></HeaderKeys>{youBtn}</>);
+  const slimRight = (<>{pill}<HeaderKeys>{savedBtn}
     <IconBtn tour="search" C={Search} label={L.search} onOpen={() => push("search")} />
-    {(role === "coach" || data) && <IconBtn tour="alerts" C={Bell} label={L.alerts} count={alerts} onOpen={() => push("alerts")} />}
+    {(role === "coach" || data) && <IconBtn tour="alerts" C={Bell} label={L.alerts} count={alerts} onOpen={() => push("alerts")} />}</HeaderKeys>
     {youBtn}
   </>);
-  const juvRight = (<>{pill}{savedBtn}<IconBtn tour="search" C={Search} label={L.search} onOpen={() => push("search")} />{data && <IconBtn tour="alerts" C={Bell} label={L.alerts} count={alerts} onOpen={() => push("alerts")} />}{youBtn}</>);
+  const juvRight = (<>{pill}<HeaderKeys>{savedBtn}<IconBtn tour="search" C={Search} label={L.search} onOpen={() => push("search")} />{data && <IconBtn tour="alerts" C={Bell} label={L.alerts} count={alerts} onOpen={() => push("alerts")} />}</HeaderKeys>{youBtn}</>);
 
   /* One row per person the account manages, with their next session. */
   const familyCalendar = (role === "player" && profiles.filter((pf) => pf.age).length > 0)
