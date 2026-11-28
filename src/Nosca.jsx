@@ -19671,7 +19671,7 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
               <ThreadBubble m={m} mine={m.from === role} end={runs[i].end} live={live} />
             </React.Fragment>
           ))}
-          {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, border: `1px solid ${t.hair}`, borderBottomLeftRadius: 8 }}>
+          {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, borderBottomLeftRadius: 8 }}>
             {[0, 1, 2].map((i) => (<span key={i} className="rounded-full" style={{ width: 6, height: 6, background: t.faint, animation: `bl 1.2s ${i * 0.16}s infinite` }} />))}</div></div>)}
         </div>
         {/* the dock is the page's own paper (28 November, the evening): a white strip on the ivory read as a second surface under the thread */}
