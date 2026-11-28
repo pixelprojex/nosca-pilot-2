@@ -3368,8 +3368,11 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                     <span className="flex-1 min-w-0">
                       <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{mn.groupName || coachName || tr("Your coach")}</span>
                       {mn.out && <span data-tour="agenda-out" className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Not going")}</span>}
+                      {/* Requested under the name too, as Not going is (28 November,
+                          the final hour): beside it at 320 the coach's name had 60px
+                          and broke inside the word, "Niam / h / Byrne" */}
+                      {mn.status === "requested" && <span className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Requested")}</span>}
                     </span>
-                    {mn.status === "requested" && <span className="shrink-0" style={{ ...TYPE.small, color: t.faint }}>{tr("Requested")}</span>}
                   </>);
                   const litStyle = lit ? { background: t.accent, ...(whole ? null : CHIP.lit) } : whole ? null : mn.status === "requested" ? CHIP.ask : CHIP.booked;
                   const mineRow = (juvenile || !onMine) ? (
