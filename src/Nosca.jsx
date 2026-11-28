@@ -12543,7 +12543,7 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
           <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutRow tour="lessons-about" /></div>
           {/* picking: the one red key across the foot, asleep until something is ticked */}
           {picking && (
-            <div className="sticky bottom-0 px-6" data-tour="lessons-pick-foot" style={{ paddingTop: 10, paddingBottom: 10, background: t.page, borderTop: `1px solid ${t.hair}`, zIndex: 5 }}>
+            <div className="sticky bottom-0 px-6" data-tour="lessons-pick-foot" style={{ paddingTop: 10, paddingBottom: 10, background: t.page, zIndex: 5 }}>
               <Button tone="dangerQuiet" tour="lessons-delete-selected" disabled={!pickedHere.length}
                       onClick={() => bin.ask(pickedHere, endPicking)}>{pickedHere.length ? `${tr("Delete")} ${pickedHere.length}` : tr("Delete")}</Button>
             </div>
@@ -24931,7 +24931,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                ...(((data.family && data.family.members) || []).map((m) => ({ id: m.id, name: m.name, junior: !!m.junior, sport: m.sport, role: m.role }))),
                ...(data.dependants || []).map((k) => ({ id: k.id, name: k.name, junior: true, sport: k.sport, role: "player" })),
                { id: account.id, name: account.name, junior: !!juvenile, sport, role }],
-      targets: data.importTargets || [], lessons: data.lessons || [], imports: data.imports || [],
+      /* every lesson there is, one in Recently deleted too: its row is still in the database */
+      targets: data.importTargets || [], lessons: (allData && allData.lessons) || [], imports: data.imports || [],
       forParam: screen.startsWith("chatImport:") ? screen.slice("chatImport:".length) : null,
       api: { importBegin: data.importBegin, importLessons: data.importLessons, importUpload: data.importUpload, importList: data.importList,
              importHashes: data.importHashes, undoImport: data.undoImport, importSort: data.importSort },
@@ -26151,6 +26152,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     body = <LessonLogs role="player" lessons={mineOnly(data.lessons)} pop={pop} sport={sport}
                        liveMedia={mediaMap} onNeedMedia={needMedia} onOpen={(l) => push(`lesson:${l.id}`)}
                        onDownload={downloadLesson} />;
+  } else if (screen.startsWith("lesson:") && role === "coach" && data) {
+    /* A COACH'S LESSON AS SOMEBODY'S PLAYER opens the player's own page for
+       it — its note, its clips, Delete into Recently deleted. Lessons you've
+       taken pushed `lesson:<id>`, which a coach's shell had no screen for,
+       so the row opened Today. */
+    const lid = screen.slice(7);
+    body = <PlayerLesson cfg={cfg} conn={conn} lessons={mineOnly(data.lessons)} go={go} pop={pop} push={push} lessonId={lid}
+                         mediaFor={mediaFor} compareLessons={mineOnly(data.lessons)} knownMedia={mediaMap} replies={clipReplies(lid)}
+                         drills={data.drills} tips={data.tips} onDownload={(l) => downloadLesson(l)}
+                         onMessage={data.hasCoach && account ? () => push("thread:" + account.id) : null} />;
   } else if (screen === "search") {
     /* where to go, for this person: Settings' own rows, the plus's actions,
        and the places they can open (goToRows) */

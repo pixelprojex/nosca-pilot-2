@@ -13,9 +13,9 @@ const [distDir, portArg, outDir] = process.argv.slice(2);
 const PORT = Number(portArg || 5400), BASE = `http://localhost:${PORT}`;
 fs.mkdirSync(outDir, { recursive: true });
 
-const IDS = { coach: "00000000-0000-4000-8000-00000000c0ac", adult: "00000000-0000-4000-8000-0000000adu17", parent: "00000000-0000-4000-8000-00000000pa7e", junior: "00000000-0000-4000-8000-0000000jun10", long: "00000000-0000-4000-8000-00000000l0n9" };
+const IDS = { coach: "00000000-0000-4000-8000-00000000c0ac", coach2: "00000000-0000-4000-8000-0000000c0ac2", pupil: "00000000-0000-4000-8000-00000000pu91", adult: "00000000-0000-4000-8000-0000000adu17", parent: "00000000-0000-4000-8000-00000000pa7e", junior: "00000000-0000-4000-8000-0000000jun10", long: "00000000-0000-4000-8000-00000000l0n9" };
 const FAM = "00000000-0000-4000-8000-0000000fa111";
-const L = { a: "1e000000-0000-4000-8000-00000000000a", b: "1e000000-0000-4000-8000-00000000000b", c: "1e000000-0000-4000-8000-00000000000c", d: "1e000000-0000-4000-8000-00000000000d", k: "1e000000-0000-4000-8000-00000000000e", k2: "1e000000-0000-4000-8000-00000000000f", n: "1e000000-0000-4000-8000-000000000010" };
+const L = { a: "1e000000-0000-4000-8000-00000000000a", b: "1e000000-0000-4000-8000-00000000000b", c: "1e000000-0000-4000-8000-00000000000c", d: "1e000000-0000-4000-8000-00000000000d", k: "1e000000-0000-4000-8000-00000000000e", k2: "1e000000-0000-4000-8000-00000000000f", n: "1e000000-0000-4000-8000-000000000010", t: "1e000000-0000-4000-8000-000000000011", g: "1e000000-0000-4000-8000-000000000012" };
 
 function freshDb() {
   const db = M.emptyDb();
@@ -33,6 +33,11 @@ function freshDb() {
   M.addLesson(db, { id: L.k, coachId: IDS.coach, playerId: IDS.junior, date: "2026-11-21", focus: "Chipping", subs: [], notes: "Soft hands.", unread: false });
   M.addLesson(db, { id: L.k2, coachId: IDS.coach, playerId: IDS.junior, date: "2026-11-14", focus: "Full swing", subs: [], notes: "Turn through.", unread: false });
   M.addLesson(db, { id: L.n, coachId: IDS.coach, playerId: IDS.long, date: "2026-11-19", focus: "Short game · Putting · Course management", subs: [], notes: "A long one.", unread: false });
+  /* a coach who takes lessons from Niamh, and teaches one player of their own */
+  person("coach2", "coach2@t.ie", { role: "coach", name: "Eoin Walsh", inviteCode: "ZX81AB", coachId: IDS.coach });
+  person("pupil", "pupil@t.ie", { role: "player", name: "Aoife Nolan", type: "adult", coachId: IDS.coach2, dob: "1990-02-02" });
+  M.addLesson(db, { id: L.t, coachId: IDS.coach, playerId: IDS.coach2, date: "2026-11-18", focus: "Course management", subs: [], notes: "Play to the fat side.", unread: false });
+  M.addLesson(db, { id: L.g, coachId: IDS.coach2, playerId: IDS.pupil, date: "2026-11-17", focus: "Full swing", subs: [], notes: "Wider arc.", unread: false });
   /* the lists, so a row is there to swipe and to pick: Settings › Default view */
   [IDS.adult, IDS.parent, IDS.junior, IDS.long].forEach((id) => M.setPrefs(db, id, { default_view: "list" }));
   return db;
@@ -187,7 +192,8 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       const { ctx, page, text } = await boot(db, "coach");
       await tap(page, '[data-tour="today-archive"]', 1200);
       const all = await page.evaluate(() => [...document.querySelectorAll("[data-focus]")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
-      check("(w) the coach's All lessons still holds all seven, the player's deleted ones among them", all.length === lessonsBefore && ["Short game", "Driving", "Putting", "Bunker play"].every((f) => all.includes(f)) && db.lessons.length === lessonsBefore, `${all.length}: ${all.join(" | ")}`);
+      const hers = db.lessons.filter((l) => l.coach_id === IDS.coach).length;
+      check("(w) the coach's All lessons still holds every lesson she taught, the player's deleted ones among them", all.length === hers && ["Short game", "Driving", "Putting", "Bunker play"].every((f) => all.includes(f)) && db.lessons.length === lessonsBefore, `${all.length} of ${hers}: ${all.join(" | ")}`);
       check("(w2) …and the coach was told nothing", db.notifications.length === 0 && !/Recently deleted/.test(await text()), String(db.notifications.length));
       await ctx.close();
     }
@@ -210,6 +216,26 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       const fk = await focusOf(kid.page);
       check("(z) the child's own app still has both lessons", fk.length === 2 && fk.includes("Chipping"), fk.join(" | "));
       await kid.ctx.close();
+    }
+
+    /* ---------- a coach on a lesson they took, and never on one they taught ---------- */
+    {
+      const { ctx, page, text } = await boot(db, "coach2");
+      await tap(page, '[data-tour="today-archive"]', 1200);
+      await page.locator("[data-focus]").first().click(); await page.waitForTimeout(1200);
+      check("(ba) a lesson the coach taught carries no Delete into the bin: its own Delete stays behind the menu", (await page.locator('[data-tour="lesson-delete"]').count()) === 0 && /Full swing/.test(await text()), (await text()).slice(0, 160));
+      await tap(page, '[aria-label="Back"]', 700); await tap(page, '[aria-label="Back"]', 700);
+      await tap(page, '[aria-label="Your profile"]', 900);
+      await M.toSetting(page, "settings-lessons-you-ve-taken");
+      await tap(page, '[data-tour="settings-lessons-you-ve-taken"]', 1100);
+      await page.locator("[data-focus]").first().click(); await page.waitForTimeout(1200);
+      const t0 = await text();
+      check("(bb) a lesson the coach TOOK opens as the player's page for it, with Delete at its foot", /Course management/.test(t0) && /Play to the fat side/.test(t0) && (await page.locator('[data-tour="lesson-delete"]').count()) === 1, t0.slice(0, 200));
+      await page.locator('[data-tour="lesson-delete"]').click(); await page.waitForTimeout(800);
+      await page.locator('[data-tour="lesson-delete-go"]').click(); await page.waitForTimeout(2300);
+      const bc = binOf(db, IDS.coach2) || [];
+      check("(bc) deleted: it is in the coach's own bin, gone from Lessons you've taken, and the lesson they taught is where it was", bc.length === 1 && bc[0].id === L.t && (await page.locator("[data-focus]").count()) === 0 && db.lessons.some((l) => l.id === L.t) && db.lessons.some((l) => l.id === L.g), `${JSON.stringify(bc)} ${(await text()).slice(0, 120)}`);
+      await ctx.close();
     }
 
     /* ---------- a project whose SQL has not been re-run ---------- */
