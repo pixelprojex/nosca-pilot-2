@@ -1,10 +1,14 @@
 /* COMPARE. Two clips of the same player side by side, from the lesson
    page, for the coach and the player: the picker lists the player's
-   other clips newest first; the pair plays together from one transport;
-   a frame either way moves both, the pill's ‹ › move one; ½× slows
-   both; Swap swaps them; Change picks again; the coach's Save records
-   the pair as a new clip on the lesson and the player is told. A player
-   with nothing to compare against is not offered it.
+   other clips newest first; EACH CLIP HAS ITS OWN CONTROLS under its own
+   picture — play or pause for that clip alone, a frame either way, its
+   scrub and its time — so either is put on any moment by itself; Play
+   both runs the two together from where each stands, the gap between
+   them held; ½× slows both; Swap swaps them; each clip's name is a key
+   that opens the picker for that side, the first clip too; the coach's
+   Save records the pair as it is lined up as a new clip on the lesson
+   and the player is told. A player with nothing to compare against is
+   not offered it.
    Usage: node compare.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -85,13 +89,30 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
     const q = (s) => document.querySelector(`video[data-compare-video="${s}"]`);
     const one = (v) => v ? { t: v.currentTime, paused: v.paused, muted: v.muted, rate: v.playbackRate, dur: v.duration, w: v.videoWidth, h: v.videoHeight, ended: v.ended } : null;
     const lab = (s) => { const el = document.querySelector(`[data-compare-label="${s}"]`); return el ? el.textContent : null; };
+    const clock = (s) => { const el = document.querySelector(`[data-compare-time="${s}"]`); return el ? el.textContent : null; };
     const st = document.querySelector('[data-tour="compare-stage"]');
-    return { a: one(q("a")), b: one(q("b")), la: lab("a"), lb: lab("b"), layout: st ? st.getAttribute("data-compare-layout") : null };
+    return { a: one(q("a")), b: one(q("b")), la: lab("a"), lb: lab("b"), ca: clock("a"), cb: clock("b"), layout: st ? st.getAttribute("data-compare-layout") : null };
   });
   const untilReady = (page) => page.waitForFunction(() => {
-    const p = document.querySelector('[data-tour="compare-transport"] button[aria-label="Play"], [data-tour="compare-transport"] button[aria-label="Pause"]');
-    return !!p && !p.disabled;
+    const p = document.querySelector('[data-tour="compare-both"]');
+    const v = [...document.querySelectorAll("video[data-compare-video]")];
+    return !!p && !p.disabled && v.length === 2 && v.every((x) => x.readyState >= 1 && !x.seeking);
   }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+  const T = (id) => `[data-tour="${id}"]`;
+  /* a range moved the way a finger moves it */
+  const scrubTo = (page, id, x) => page.locator(T(id)).evaluate((el, val) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, String(val)); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, x);
+  /* every control of the stage and the pair: its box, its name, and whose pane it stands in */
+  const controls = (page) => page.evaluate(() => {
+    const ids = ["compare-a-change", "compare-a-back", "compare-a-play", "compare-a-fwd", "compare-a-scrub", "compare-b-change", "compare-b-back", "compare-b-play", "compare-b-fwd", "compare-b-scrub", "compare-both", "compare-slow", "compare-swap"];
+    const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom }; };
+    const out = {};
+    ids.forEach((id) => {
+      const el = document.querySelector(`[data-tour="${id}"]`); if (!el) { out[id] = null; return; }
+      const pane = el.closest("[data-compare-pane]");
+      out[id] = { ...box(el), name: el.getAttribute("aria-label") || el.textContent.trim(), pane: pane ? pane.getAttribute("data-compare-pane") : null, vw: window.innerWidth };
+    });
+    return out;
+  });
 
   try {
     /* ---------- the coach ---------- */
@@ -125,61 +146,103 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
       check("(c) two clips on one stage, side by side, both muted and still", ready && !!s.a && !!s.b && s.layout === "side" && s.a.muted && s.b.muted && s.a.paused && s.b.paused && s.a.dur > 0 && Number.isFinite(s.a.dur) && Number.isFinite(s.b.dur), JSON.stringify(s));
       await shot("03-stages");
 
-      /* play both, then pause: both running, then both still, in step */
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Play"]', 500);
-      const mid = await state(page);
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Pause"]', 300);
-      s = await state(page);
-      check("(d) Play runs both together and Pause stops both", mid.a && mid.b && !mid.a.paused && !mid.b.paused && s.a.paused && s.b.paused && s.a.t > 0.05 && near(s.a.t, s.b.t, 0.2), JSON.stringify({ mid, s }));
+      /* every control is there, 44 to a finger, named for its clip, inside its own pane and inside the screen */
+      const cs = await controls(page);
+      const missingCtl = Object.keys(cs).filter((k) => !cs[k]);
+      check("(c2) each clip has its own change key, frame keys, play and scrub, and the pair has Play both, ½× and Swap", missingCtl.length === 0, missingCtl.join(", "));
+      const small = Object.keys(cs).filter((k) => cs[k] && (cs[k].w < 43.5 || cs[k].h < 43.5));
+      check("(c3) every control answers 44 to a finger", small.length === 0, JSON.stringify(small.map((k) => [k, Math.round(cs[k].w), Math.round(cs[k].h)])));
+      const strayed = Object.keys(cs).filter((k) => cs[k] && /^compare-[ab]-/.test(k) && cs[k].pane !== k.charAt(8));
+      const off = Object.keys(cs).filter((k) => cs[k] && (cs[k].x < -0.5 || cs[k].r > cs[k].vw + 0.5));
+      check("(c4) a clip's controls stand in its own pane, and nothing runs off the screen", strayed.length === 0 && off.length === 0, JSON.stringify({ strayed, off }));
+      const unnamed = Object.keys(cs).filter((k) => cs[k] && !(/^compare-a-/.test(k) ? /First clip/.test(cs[k].name) : /^compare-b-/.test(k) ? /Second clip/.test(cs[k].name) : cs[k].name.length > 0));
+      check("(c5) every control is named, a clip's own for its clip", unnamed.length === 0, JSON.stringify(Object.fromEntries(Object.keys(cs).map((k) => [k, cs[k] && cs[k].name]))));
 
-      /* a frame on: both move by a frame */
-      const before = await state(page);
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="On a frame"]', 400);
+      /* ONE CLIP BY ITSELF: A plays and pauses alone, B never moves */
+      await tap(page, T("compare-a-play"), 600);
+      const midA = await state(page);
+      await tap(page, T("compare-a-play"), 300);
       s = await state(page);
-      check("(e) a frame on moves both a frame", near(s.a.t - before.a.t, FRAME, 0.02) && near(s.b.t - before.b.t, FRAME, 0.02), JSON.stringify({ before, s }));
+      check("(d) the first clip's own Play runs it alone, and its Pause stops it there", !midA.a.paused && midA.b.paused && s.a.paused && s.a.t > 0.05 && near(s.b.t, 0, 0.005), JSON.stringify({ midA, s }));
 
-      /* the pill's › moves only its own clip */
+      /* B's own scrub moves B alone */
+      const a0 = s.a.t;
+      await scrubTo(page, "compare-b-scrub", 0.2); await page.waitForTimeout(400);
+      s = await state(page);
+      check("(e) the second clip's scrub moves it alone, and its own time says where it is", near(s.b.t, 0.2, 0.03) && near(s.a.t, a0, 0.005) && s.cb === "0:00.2", JSON.stringify(s));
+
+      /* a frame on: that clip alone */
       const b0 = await state(page);
-      const nudgeB = page.locator('[data-compare-pane="b"] button[aria-label^="On a frame"]');
-      await nudgeB.click(); await page.waitForTimeout(400);
+      await tap(page, T("compare-b-fwd"), 400);
       s = await state(page);
-      check("(f) the pill's › nudges that clip alone", near(s.b.t - b0.b.t, FRAME, 0.02) && near(s.a.t, b0.a.t, 0.005), JSON.stringify({ b0, s }));
-      /* and the pair keeps that offset when it plays on */
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Play"]', 700);
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Pause"]', 300);
+      check("(f) a clip's frame key nudges that clip alone", near(s.b.t - b0.b.t, FRAME, 0.02) && near(s.a.t, b0.a.t, 0.005), JSON.stringify({ b0, s }));
+      await tap(page, T("compare-a-back"), 400);
+      const lined = await state(page);
+      check("(f1) …and the other's frame key the other", near(b0.a.t - lined.a.t, FRAME, 0.02) && near(lined.b.t, s.b.t, 0.005), JSON.stringify({ s, lined }));
+
+      /* PLAY BOTH from where each stands: the gap between them is kept */
+      const gap = lined.b.t - lined.a.t;
+      await tap(page, T("compare-both"), 700);
+      const mid = await state(page);
+      const bothWord = M.norm(await page.locator(T("compare-both")).innerText());
+      await tap(page, T("compare-both"), 300);
       s = await state(page);
-      check("(f2) lined up, they play on with the offset kept", near(s.b.t - s.a.t, (b0.b.t + FRAME) - b0.a.t, 0.2), JSON.stringify(s));
+      check("(g) Play both runs the two together and Pause both stops both", !mid.a.paused && !mid.b.paused && /Pause both/.test(bothWord) && s.a.paused && s.b.paused && s.a.t > lined.a.t + 0.05 && s.b.t > lined.b.t + 0.05, JSON.stringify({ mid, s, bothWord }));
+      check("(g2) lined up, they play on with the gap between them kept", near(s.b.t - s.a.t, gap, 0.2) && Math.abs(gap) > 0.05, JSON.stringify({ gap, now: s.b.t - s.a.t }));
+
+      /* while both run, one clip's own Pause stops that one alone */
+      await tap(page, T("compare-both"), 400);
+      await tap(page, T("compare-b-play"), 300);
+      s = await state(page);
+      check("(g3) while both run, a clip's own Pause stops that clip alone", !s.a.paused && s.b.paused, JSON.stringify(s));
+      await tap(page, T("compare-a-play"), 300);
+      s = await state(page);
+      check("(g4) …and the other's own Pause the other", s.a.paused && s.b.paused, JSON.stringify(s));
 
       /* ½× on both */
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Half speed"]', 200);
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Play"]', 400);
+      await tap(page, T("compare-slow"), 200);
+      await tap(page, T("compare-both"), 400);
       s = await state(page);
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Pause"]', 200);
-      check("(g) ½× slows both", s.a.rate === 0.5 && s.b.rate === 0.5, JSON.stringify(s));
-      await tap(page, '[data-tour="compare-transport"] button[aria-label="Half speed"]', 200);
+      await tap(page, T("compare-both"), 200);
+      check("(h) ½× slows both", s.a.rate === 0.5 && s.b.rate === 0.5, JSON.stringify(s));
+      await tap(page, T("compare-slow"), 200);
 
-      /* the scrub back to the start: A at 0, B at its lined-up start */
-      await page.locator('[data-tour="compare-transport"] input[type="range"]').evaluate((el) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(el, "0"); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); });
-      await page.waitForTimeout(400);
-      s = await state(page);
-      check("(h) the scrub to 0 puts A at its start and B at its lined-up start", near(s.a.t, 0, 0.05) && near(s.b.t, FRAME, 0.05), JSON.stringify(s));
+      /* each clip set on a moment of its own, for the swap and the picker to keep */
+      await scrubTo(page, "compare-a-scrub", 0.3); await scrubTo(page, "compare-b-scrub", 0.8); await page.waitForTimeout(400);
 
-      /* swap */
+      /* swap: the clips change sides and each keeps its own moment */
       const pre = await state(page);
-      await page.getByRole("button", { name: "Swap" }).click(); await page.waitForTimeout(900);
+      await tap(page, T("compare-swap"), 900); await untilReady(page);
       s = await state(page);
-      check("(i) Swap puts the picked clip first and this one second", s.la === pre.lb && s.lb === pre.la, JSON.stringify({ pre: [pre.la, pre.lb], now: [s.la, s.lb] }));
+      check("(i) Swap puts the picked clip first and this one second, each on the moment it was at", s.la === pre.lb && s.lb === pre.la && near(s.a.t, pre.b.t, 0.05) && near(s.b.t, pre.a.t, 0.05), JSON.stringify({ pre, s }));
       await shot("04-swapped");
 
-      /* change: the picker again, this clip now the picked one */
-      await page.getByRole("button", { name: "Change" }).click(); await page.waitForTimeout(700);
-      const tx2 = await text();
-      const rows2 = page.locator("[data-compare-row]");
-      const rt2 = [];
-      for (let i = 0; i < await rows2.count(); i++) rt2.push(M.norm(await rows2.nth(i).innerText()));
-      check("(j) Change reopens the picker with the other three clips", tx2.includes("This clip") && rt2.length === 3 && rt2.some((x) => /Short game/.test(x)), JSON.stringify(rt2));
-      await rows2.filter({ hasText: "Short game" }).first().click(); await page.waitForTimeout(600);
-      await untilReady(page);
+      /* CHANGE EITHER SIDE. The second clip's name opens the picker for the second clip… */
+      const rowsOf = async () => { const r = page.locator("[data-compare-row]"); const out = []; for (let i = 0; i < await r.count(); i++) out.push({ text: M.norm(await r.nth(i).innerText()), on: await r.nth(i).getAttribute("aria-pressed") }); return out; };
+      await tap(page, T("compare-b-change"), 700);
+      let rt = await rowsOf();
+      let kept = M.norm(await page.locator("[data-compare-kept]").innerText().catch(() => ""));
+      check("(j) the second clip's name opens the picker for that side: the first clip stays, the other three listed, the one up now ticked", (await page.locator('[data-compare-pick="b"]').count()) === 1 && /Putting/.test(kept) && /Stays/.test(kept) && rt.length === 3 && rt.filter((x) => x.on === "true").length === 1 && /Short game/.test((rt.find((x) => x.on === "true") || {}).text || ""), JSON.stringify({ kept, rt }));
+      await shot("04b-pick-second");
+      await page.locator("[data-compare-row]").filter({ hasText: "Clip 1" }).first().click(); await page.waitForTimeout(600); await untilReady(page);
+      let s2 = await state(page);
+      check("(j2) …the second clip is the one picked, from its start, and the first stays on its moment", /Clip 1/.test(s2.lb || "") && s2.la === s.la && near(s2.a.t, s.a.t, 0.05) && near(s2.b.t, 0, 0.05), JSON.stringify({ s, s2 }));
+
+      /* …and the first clip's name opens it for the first: "this clip" is changed too */
+      await scrubTo(page, "compare-b-scrub", 0.6); await page.waitForTimeout(300);
+      await tap(page, T("compare-a-change"), 700);
+      rt = await rowsOf();
+      kept = M.norm(await page.locator("[data-compare-kept]").innerText().catch(() => ""));
+      check("(j3) the first clip's name opens the picker for the first side: the second clip stays", (await page.locator('[data-compare-pick="a"]').count()) === 1 && /Driving/.test(kept) && /Clip 1/.test(kept) && rt.length === 3 && /Putting/.test((rt.find((x) => x.on === "true") || {}).text || ""), JSON.stringify({ kept, rt }));
+      /* Back from the picker is the stages again, nothing changed */
+      await tap(page, '[aria-label="Back"]', 700); await untilReady(page);
+      let s3 = await state(page);
+      check("(j4) Back from the picker is the pair as it was", (await page.locator(T("compare-stage")).count()) === 1 && s3.la === s2.la && s3.lb === s2.lb && near(s3.b.t, 0.6, 0.05), JSON.stringify(s3));
+      await tap(page, T("compare-a-change"), 700);
+      await page.locator("[data-compare-row]").filter({ hasText: "Short game" }).first().click(); await page.waitForTimeout(600); await untilReady(page);
+      s3 = await state(page);
+      check("(j5) the first clip is changed, and the second stays on its moment", /18 Sep/.test(s3.la || "") && s3.lb === s2.lb && near(s3.b.t, 0.6, 0.05) && near(s3.a.t, 0, 0.05), JSON.stringify(s3));
+      await shot("04c-changed-first");
 
       /* save: the tap is the end of it — the pair is rendered off the screen and lands on the lesson as a new clip */
       const mediaBefore = db.media.filter((m) => m.lesson_id === L.new).length;
@@ -234,7 +297,14 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
       await rows.first().click(); await page.waitForTimeout(600);
       const ready = await untilReady(page);
       const s = await state(page);
-      check("(m3) the pair plays for the player, with no Save", ready && !!s.a && !!s.b && (await page.getByRole("button", { name: "Save" }).count()) === 0 && (await page.getByRole("button", { name: "Swap" }).count()) === 1, JSON.stringify(s));
+      check("(m3) the pair is up for the player, with no Save", ready && !!s.a && !!s.b && (await page.getByRole("button", { name: "Save" }).count()) === 0 && (await page.getByRole("button", { name: "Swap" }).count()) === 1, JSON.stringify(s));
+      /* the same controls as the coach's: a clip by itself, both together, either side changed */
+      await scrubTo(page, "compare-a-scrub", 0.4); await page.waitForTimeout(300);
+      await tap(page, T("compare-both"), 600);
+      await tap(page, T("compare-both"), 300);
+      const s2 = await state(page);
+      check("(m4) the player lines a clip up by itself and plays both with the gap kept", s2.a.paused && s2.b.paused && s2.b.t > 0.05 && near(s2.a.t - s2.b.t, 0.4, 0.2), JSON.stringify(s2));
+      check("(m5) the player changes either side too", (await page.locator(T("compare-a-change")).count()) === 1 && (await page.locator(T("compare-b-change")).count()) === 1);
       await shot("06-player-stages");
       await ctx.close();
     }
