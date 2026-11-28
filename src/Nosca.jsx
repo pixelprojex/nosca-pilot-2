@@ -15184,10 +15184,8 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             )}
             <Ruled style={{ marginBottom: SPACE.block }}>
               {showAsks && asks.slice(0, 3).map((r, i) => (
-                /* the card's air round the keys (28 November, the final hour): with Accept · Decline on a
-                   line of their own the face stood 3px under the card's top and the keys' ledge 3px over
-                   its foot, where the sides had 16 — 12 above, and 8 under the keys' own 4 for the ledge */
-                <PersonRow key={r.id} tour={i === 0 ? "today-asks" : undefined} className="pr-1" style={{ borderBottom: RULE.hair(t.ink), ...cardOf(t, HUE.blue), paddingTop: 12, paddingBottom: 8 }}
+                /* the row's air round its keys is PersonRow's own since the system's round (28 November) */
+                <PersonRow key={r.id} tour={i === 0 ? "today-asks" : undefined} className="pr-1" style={{ borderBottom: RULE.hair(t.ink), ...cardOf(t, HUE.blue) }}
                            name={r.who} src={avatarUrl(((roster || []).find((x) => x.id === r.playerId) || {}).avatarPath)}
                            /* the player's words need the row's width: Accept · Decline drop under the name, the row's own way */
                            /* the keys take a line of their own under the name before the
