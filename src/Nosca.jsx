@@ -25934,7 +25934,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                         canBook={!!(k && k.coachId) && Object.values(((famHours[k && k.id] || {}).days) || {}).some((x) => x && x.length)}
                         onBook={(x) => { setBookFor(x); go("calendar"); }} onMessage={(x) => push("thread:" + x.name)}
                         onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))}
-                        liveMedia={data ? liveMedia : null} onNeedMedia={data ? needMedia : null}
+                        liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                         onOpenNext={data ? ((b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); }) : null} pop={pop} />;
     } else {
       body = <FamilyHome family={fam} isJunior={juvenile} dependants={juvenile ? [] : kids}
