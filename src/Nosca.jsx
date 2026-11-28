@@ -20334,14 +20334,17 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    everything is like filtered … so that you don't just have everything
    thrown at you at once". So each group is a CATEGORY in the words a
    phone's own settings use — the person's own (Coaching, or Lessons),
-   General, Notifications, Storage, Account & Privacy, Help & About — a
-   row on Settings' first page that opens a page of its own
-   (`you:<id>`), its rows in `sections`, a box each with no heading, as
-   iOS splits a page; `rows` is them all, for the search. A category with
-   nothing in it for this person is not there. Notifications opens the
-   Notifications screen itself (`opens`), which draws its other rows (the
-   drills' Reminder) under its own. The group with no title is Sign out,
-   at the foot of the first page. A row is { label, sub, value, onTap,
+   General, Notifications, Storage, Privacy (Family & Privacy for anyone
+   who can have a family), Help & About — a row on Settings' first page
+   that opens a page of its own (`you:<id>`), its rows in `sections`, a
+   box each with no heading, as iOS splits a page; `rows` is them all,
+   for the search. A category with nothing in it for this person is not
+   there. Notifications opens the Notifications screen itself (`opens`),
+   which draws its other rows (the drills' Reminder) under its own. The
+   first group is ACCOUNT, which is no category's row: Settings' first
+   row is the person, and it opens the Account page (the same day, the
+   pilot's word — below). The group with no title is Sign out, at the
+   foot of the first page, and the one row that is on Account too. A row is { label, sub, value, onTap,
    right, pick, tour, keys, danger } — `keys` are words someone might
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
@@ -25811,7 +25814,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
-    /* the sign-in, as the profile carries it: Account & Privacy's first rows */
+    /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
     email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,

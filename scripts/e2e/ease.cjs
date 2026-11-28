@@ -316,18 +316,21 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         check("(g) a Settings row that unfolds stays in its white group and lays its options on the surface, so the open list reads inside the row", !!open && open.row === CARD && open.options === "surface", JSON.stringify(open));
         await view.first().click(); await page.waitForTimeout(400);
       }
-      /* the profile behind Settings' head: its Sign-in rows are the words alone (an envelope, a padlock and a red bin
-         led them) — Email with the address as its value, Change password and its chevron, Delete account told by its
-         red word, with no bin and no tick box */
+      /* Account, the page Settings' first row opens (28 November): its rows are the words alone (an envelope, a
+         padlock and a red bin led them) — Email with the address as its value and Change password with its chevron in
+         the account's own box, under the name; then Sign out, and Delete account last, told by its red word, with no
+         bin and no tick box */
       if (await page.locator("[data-settings-page]").count()) await M.back(page);
       if (await page.locator('[data-tour="settings-profile"]').count()) {
         await tap(page, '[data-tour="settings-profile"]', 1000);
         const acct = [];
         for (let i = 0; i < await page.locator('[data-tour="profile-account"] > [data-row]').count(); i++) acct.push(await M.rowLead(page, '[data-tour="profile-account"] > [data-row]', i));
-        const [em, pw, del] = acct;
-        check("(g3) the profile's Sign-in rows carry no glyph: Email and its address, Change password and a chevron, Delete account in the family's red — nothing before any word",
-          acct.length === 3 && M.plainRow(em, { glyphs: [] }) && em.label === "Email" && em.value === "coach@t.ie" && !em.valueCut && M.plainRow(pw) && pw.label === "Change password"
-          && M.plainRow(del, { glyphs: [] }) && del.label === "Delete account" && del.color === "rgb(154, 50, 42)", JSON.stringify(acct.map((r) => r && `${r.label} lead ${r.lead} before ${r.before} [${r.glyphs}] ${r.color}`)));
+        const [em, pw] = acct, out = await M.rowLead(page, '[data-tour="settings-signout"]'), del = await M.rowLead(page, '[data-tour="profile-delete"]');
+        const order = await page.evaluate(() => ["profile-photo", "profile-account", "profile-details", "settings-signout", "profile-delete"].map((h) => { const e = document.querySelector(`[data-tour="${h}"]`); return e ? Math.round(e.getBoundingClientRect().top) : null; }));
+        check("(g3) Account's rows carry no glyph: Email and its address, Change password and a chevron in the account's box; Sign out; Delete account in the family's red — nothing before any word",
+          acct.length === 2 && M.plainRow(em, { glyphs: [] }) && em.label === "Email" && em.value === "coach@t.ie" && !em.valueCut && M.plainRow(pw) && pw.label === "Change password"
+          && M.plainRow(out) && out.label === "Sign out" && M.plainRow(del, { glyphs: [] }) && del.label === "Delete account" && del.color === "rgb(154, 50, 42)", JSON.stringify([...acct, out, del].map((r) => r && `${r.label} lead ${r.lead} before ${r.before} [${r.glyphs}] ${r.color}`)));
+        check("(g4) Account runs the photo, the account's box, the profile, Sign out, and Delete account last", order.every((y) => y != null) && order.every((y, i) => i === 0 || y > order[i - 1]), JSON.stringify(order));
         await M.back(page);
       }
       await tap(page, '[aria-label="Diary"]', 1000);

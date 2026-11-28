@@ -448,7 +448,7 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       let t = await rootText(page);
       if (!/Invite code ABC234/.test(t)) note("FAIL settings row does not show the real code: " + (t.match(/Invite code \S+/) || [""])[0]);
       else note("settings row shows the real code");
-      if (/Delete account/.test(t)) note("FAIL Delete account is Account & Privacy's and the profile's, never Coaching's");
+      if (/Delete account/.test(t)) note("FAIL Delete account is Account's, the page Settings' first row opens, never Coaching's");
       await page.getByRole("button", { name: /Invite code/ }).click(); await page.waitForTimeout(700);
       await shot("invite-sheet");
       t = await rootText(page);
