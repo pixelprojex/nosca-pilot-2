@@ -19677,25 +19677,30 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
         {/* the dock is the page's own paper (28 November, the evening): a white strip on the ivory read as a second surface under the thread */}
         {/* nothing hairline: the header's line and the dock's are the row's own rule, 1.5 (they were 1px of the hair) */}
         <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.page, borderTop: `1.5px solid ${ROW_RULE}` }}>
-          <div className="flex items-end gap-2">
+          {/* ONE SIZE, LEVEL (28 November, the final hour — the founder, of the chat's microphones: "really tiny … tacky"): the camera,
+              the microphone and Send are each a 40 disc with a glyph of 22 in the app's bold stroke, level with one another and with
+              the field, which is 40 tall too and the one thing that gives way on a narrow phone. The camera and the microphone
+              stand on the wash, a glyph's own disc; Send is the sport's colour once there are words. The microphone was a glyph
+              inside the field (15, then 18), the camera a bare glyph beside it, and Send a 36 disc — three sizes in one row */}
+          <div className="flex items-end gap-2" data-tour="thread-dock">
             {/* a clip to the coach: the camera itself, then Send — the
                 asynchronous loop every video-coaching product is built on */}
             {live && live.sendClip && (
               <button data-tour="thread-clip" onClick={() => { haptic(8); live.sendClip(); }} aria-label={tr("Send a clip")}
-                      className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 42, background: "transparent" }}>
-                <Camera size={24} color={t.sub} strokeWidth={2.2} />
+                      className="rounded-full flex items-center justify-center shrink-0 active:opacity-60" style={{ width: 40, height: 40, background: t.wash }}>
+                <Camera size={22} color={t.sub} strokeWidth={2.2} />
               </button>
             )}
             {/* the composer is a field like every other, recessed into the dock (28 November, the evening) */}
-            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 flex items-center gap-2" style={{ minHeight: 42, ...FIELD_FACE }}>
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-              {/* the field gives way, never the mic or Send: an input's own
-                  width at 17px pushed the mic over Send on a narrow phone */}
-              {/* the microphone a proper size (28 November, the final hour): 44 to a finger with a glyph of 22, the camera's own weight —
-                  at 36 its 18px glyph still read small beside the camera and Send. The field, the camera and Send share one height, 42 */}
-              <span className="flex shrink-0" style={{ margin: "-1px -12px -1px 0" }}><MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={44} /></span>
+            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 flex items-center" style={{ minHeight: 40, ...FIELD_FACE }}>
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 w-full outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
             </div>
-            <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 42, height: 42, background: draft.trim() && !sending ? t.accent : TINT_LIP(t), transition: "background 160ms" }} aria-label={tr("Send")}><Send size={19} color={t.onAccent} strokeWidth={2.2} /></button>
+            {/* the disc is the microphone's alone: where the browser has no dictation MicBtn draws nothing, and an empty disc goes
+                with it (`empty:hidden`) — never a grey circle that does nothing. Its glyph is half its 44, so 22, in a 40 disc */}
+            <span data-tour="thread-mic" className="rounded-full flex items-center justify-center shrink-0 empty:hidden" style={{ width: 40, height: 40, background: t.wash }}>
+              <MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={44} />
+            </span>
+            <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: draft.trim() && !sending ? t.accent : TINT_LIP(t), transition: "background 160ms" }} aria-label={tr("Send")}><Send size={22} color={t.onAccent} strokeWidth={2.2} /></button>
           </div>
         </div>
       </div>
