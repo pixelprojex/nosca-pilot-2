@@ -345,6 +345,81 @@ seeded data and no account.
   card's white back and reads it; sign-up, sign-in, arrival and the app
   before a sport take `NEUTRAL_PAPER`, the same on the ivory.
 
+- **The moments: the card, in gold that shines (28 November, the
+  evening).** The founder: "the epitome of luxury … don't do too much with
+  the colours … not a rainbow … a bit of colour … keep the Duolingo-style
+  buttons"; "the splash page … at the moment it's a very kind of grey,
+  dull looking splash page"; "have some gold elements throughout, or brass
+  elements that reflect what is on the card, so they're actually shiny".
+  The design study's word for these: the splash is the one signature
+  moment, quiet everywhere else; gold only as foil, a hairline or a
+  medal's rim. So:
+  - **The splash is the business card's front.** Before a sport its
+    ground is the brand's green (`BRAND`, the launch screen's and the
+    icon's); inside one, the sport's lead taken toward black (`deepOf`,
+    the next lesson's card and the burst's ground) — a deep fairway, a
+    deep claret, never the near-black ink and never a grey, which is what
+    the founder saw. The card's pinstripes stand in two opposing corners
+    from the first frame (`SPLASH_STRIPES`: 42% of the width, 220 at
+    most, at the card's slope, 11 apart, one hairline of the foil on each
+    wedge's edge, clear of Made in Ireland at 320); the rings and the
+    link are the foil (`nsc-splash-foil`: the stops repeated every 60 of
+    the mark's 40 units, so a run that moves them one period carries the
+    light across the mark and lays the next highlight where the last one
+    rested — no jump at either end); the light crosses twice, while the
+    rings draw and slide together and while the word comes in, then
+    rests on the right ring, where the card's own catches it — SMIL on
+    the gradient (`animateTransform`, the mark's clock reset on mount),
+    not a CSS animation, so the sixteen animations `splash.cjs` (b) holds
+    are untouched; under Reduce Motion (the phone's, or Settings', passed
+    as `calm`) there is no run and the light rests. The rule is the foil
+    with its light in the middle, the word ivory (`#F3ECDB`: gold words
+    read as costume), the line under the rule ivory at 0.82, Made in
+    Ireland at 0.36; the pool is the ground's own colour lit (the sport's
+    lead a little toward white; for the brand `#2A7560`), so the middle
+    glows in its colour where the cloth tone on near-black greyed it; the
+    ripples and the orbit are hairlines of the gold. The splash keeps a
+    solid background, which the shell reads to set the status bar.
+    `splash.cjs` (j).
+  - **The Logged burst is the medal moment**: the disc in the sport's lead
+    with its rim in the foil (above), set down and resting (`medalIn`, no
+    bounce past rest — it was a stamp that overshot, and the line under it
+    a tally that did); one line in the serif, "Cian ·
+    Chipping" (`data-burst-line`; a group's name for a group), stepping
+    down from 24 to fit its width (18 at the least, past which it wraps,
+    balanced), so three facts stay one line at 320 rather than a second
+    line opening on its dot — where it was the name over the focus in two
+    small lines of the system face;
+    the wedges the card's, the top one 124 by 84 and the foot's 60 by 40,
+    so it stays in its corner, its edge 15 clear of Ask for a rating's
+    corner at 320 (it ran behind the key, the audit's item 36).
+  - **The Celebration is the same moment** (`Celebration`, the few that
+    earn a screen — Joined, Request sent, Called off): the sport's deep
+    ground, the burst's two wedges, the mark completing itself — its first
+    ring in the foil, the second closing over a faint track until the whole
+    mark is gold — and the tick in ivory, gold sparks and a gold
+    halo, the words in white and ivory rising to rest — where it was the
+    ivory page with the mark in the accent, and a call-off's in red (on the
+    deep ground the brick's light tone read salmon; the word says what
+    happened). `coach-day.cjs` (c) reads its words.
+  - **The Arrival code is the card**: the brand's green, 20px corners on
+    the card's soft shadow, the pinstripes in two opposing corners (72 by
+    48, off the code at 320), the code in ivory, a 44 by 1.5 rule of the
+    foil, the line under it ivory — the thing a coach or a parent hands to
+    someone else, drawn as the card they would hand over. It was a panel
+    on the wash.
+  - **The front door's bar carries the mark in the paper foil**, as the
+    app's header does; the landing's mark and rule are the bright foil on
+    the deep green.
+  - **The shell's launch screens are the splash's first colours**: the
+    brand's green with the mark in the card's gold (`GOLD` in
+    `scripts/icons.mjs`, `FOIL`'s value: the iOS launch image, Android's
+    `splash_mark`), the status bar light over it as before; the icons keep
+    the paper rings. `capacitor.config.json`'s `#123C30` is the ground.
+  This supersedes the splash's colours in "The splash's rings are larger
+  and bolder" (the paper rings, the cloth tone's light on the sport's
+  near-black ink), "Gold as foil, in four places" and the visual render's
+  "Not changed: the splash".
 - **Lares cards: every list a card filled in its function's family (28
   November, the design render's second pass).** The orchestrator, of the
   first pass: the serif is right, "the rest is too subtle; the founder will
@@ -593,7 +668,9 @@ seeded data and no account.
   own storage, so it opens on Sign in with "Signed up in Safari? Sign in
   once here." (until anyone has signed in inside it, `nosca.here`) and
   Create account under the key. Arrival (`pages/Arrival.jsx`) stands in the same
-  shell: the code large on the wash (its size follows a narrow phone),
+  shell: the code large on the card (the brand's green, its pinstripes,
+  the code in ivory over a rule of the foil, the moments bullet; its size
+  follows a narrow phone),
   Copy and Share as the app's quiet keys, and Show me around the one key,
   the Home Screen line above it and Skip under it.
 - **The sweep (28 November).** The founder: "there's still a lot of
@@ -738,24 +815,51 @@ seeded data and no account.
     that calls off (the plus's Call off, the peek's Call off · Cancel)
     stays the brick's cloth; the one destructive confirm stays `DANGER`
     filled. `keys.cjs` (j), `boxes.cjs` (s2), (s3).
-  - **Gold as foil, in four places and no others** (`FOIL`, the card's
-    own `#C2A24C`; `FOIL_LIGHT` `#E6D08A`): the day's one coloured card
-    carries the card's pinstripe wedge in its top-right corner
-    (`CardFoil`: 66 by 46 at the card's own slope, the card's 45° stripes
-    8 apart, a hairline of `FOIL` at a third of its strength, clipped by
-    the card's corner, behind the card's words and keys, `aria-hidden`,
-    taking no tap — at 96 by 64 it ran over Register's top at 360 and
-    375, `narrow.cjs` (c3), (c4)) and
-    its eyebrow (Now · Next · In 25 min) in `FOIL_LIGHT`; the lit Diary
-    row's and the lit family row's chevron are `FOIL_LIGHT` (`foilOn`:
-    4.65:1 on squash's sienna, the lowest lead; a coach's own colour that
-    would carry it under 4.5 keeps white); the Logged burst's disc wears
-    a fine ring of `FOIL` set 5 in from its edge, a medal's rim; and the
-    sign-in landing is the card's back — the mark in `FOIL` over the
-    name, one 56 × 1 rule of it under the name, the name itself the ink
-    (gold words on white read 2.4:1). The star, a tip and a trophy keep
-    `STAR` and the gold's ink. Never a key's face, never words on white,
-    never a glow. `keys.cjs` (c1), (i), (k), (l).
+  - **Gold as foil — a metal, made once, in these places (28 November,
+    the moments; it was four places of a flat gold).** The
+    founder: "have some gold elements throughout, or brass elements that
+    reflect what is on the card, so they're actually shiny on the app".
+    The card's gold is a foil, and a foil catches the light, so the gold
+    drawn as foil is one gradient of the card's own (`FOIL_STOPS` round
+    `FOIL` `#C2A24C`, its highlight a pale gold; `FOIL_PAPER_STOPS` a step
+    deeper for the ivory, so a mark or a star still reads on it), written
+    once and drawn two ways: SVG through `FoilDefs` (`nsc-foil`,
+    `nsc-foil-paper`; `foilPaint(onPaper)` is the url a stroke or a fill
+    takes), HTML through the classes `.nsc-foil` and `.nsc-foil-paper`
+    (`.nsc-foil-line` for a short rule, which shows more of the metal) —
+    `FoilStyle` puts both in a tree, the app's root and the front door's
+    pages, which stand outside it. Where the browser runs scroll-driven
+    animation the class's light travels with the screen's own scroll (the
+    screen's scroller is the timeline `--nsc-scroll`: a card's overflow
+    would be the nearest scroller for `view()`, and nothing would move),
+    once across for a whole screen; outside a screen (the tab bar, the
+    header) and under Reduce Motion — the phone's or Settings' `.calm` —
+    it rests a third of the way in. The places: the splash's rings, link
+    and rule (its own gradient, the next bullet); the day's card's
+    pinstripes (`CardFoil`: the stripes are a mask over the foil, 66 by 46
+    at the card's slope, 8 apart, in the corner, behind the words, taking
+    no tap, `aria-hidden` — at 96 by 64 it ran over Register at 360 and
+    375, `narrow.cjs` (c3), (c4)); the Logged burst's medal rim (a 2px
+    ring 5 in from the disc's edge, its light crossing once as the medal
+    lands, `foilSweep`); a filled star (the lesson page's, a starred row's
+    badge and the coach profile's picked stars in the paper foil, the
+    feed's in the bright); the chosen tab's
+    mark (18 by 3, the paper foil on `FOIL`); the header's mark on a root
+    screen, the walkthrough's and the front door's bar (the paper foil:
+    it reads at 18px on the ivory); the sign-in landing's mark and rule
+    (the bright foil on the deep green); and the Arrival code's rule. The
+    eyebrow on a deep ground (Now · Next · In 25 min), the lit rows'
+    chevrons (`foilOn`: 4.65:1 on squash's sienna, the lowest lead; a
+    coach's own colour that would carry it under 4.5 keeps white) and the
+    burst's tally keep the flat `FOIL_LIGHT` — words are never the metal.
+    An outline star (Ask for a rating), a tip and a trophy keep `STAR` and
+    the gold's ink; and where a line is 2px or less and reads the same either
+    way, the gold stays the flat `FOIL` the visual render and One object
+    set — the title's 28 by 2 rule, today's ring on the month, the ticker
+    and the home's week, the About card's mark, the empty tab's ring and
+    the no-clip ground's stripes. Never a key's face, never words, never a
+    fill larger than a line or a small glyph, never a glow. `keys.cjs`
+    (c1), (i), (k), (l), `splash.cjs` (j).
   This supersedes, where they say otherwise: the cloth tone "at 0.76"
   for those hues and the claret and brick values in the colour study
   below, and every "white key with the red word" (`dangerQuiet`) in the
@@ -4749,7 +4853,8 @@ seeded data and no account.
   `docs/native/README.md` is how it ships and the founder's list. What the
   shell does differently is `src/lib/native.js` and nothing else, every
   plugin a dynamic import the web never loads: the launch screen (the
-  brand and the mark) holds until something other than the white loader
+  brand's green and the mark in the card's gold, the splash's own first
+  colours) holds until something other than the white loader
   is drawn, then fades; the status bar is read off what is drawn under it
   (light over the splash, the feed, the camera and the dark stages, dark
   over the white app); `haptic`, `hapticSuccess`, `hapticWarn` and

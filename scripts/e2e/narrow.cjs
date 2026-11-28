@@ -107,7 +107,7 @@ const { check, results, summary } = M.checker("narrow");
     const cr = card.getBoundingClientRect(), rr = reg ? reg.getBoundingClientRect() : null;
     /* every word, glyph and picture of the card that is not the key's own — the card's foil wedge
        (24 November) is an ornament drawn behind the words and keys, and is measured on its own below */
-    const foil = card.querySelector("svg[data-foil]");
+    const foil = card.querySelector("[data-foil]");   // the foil seen through a mask of the stripes since 28 November (the moments), a span
     /* the card's photograph (28 November) is its ground, drawn behind everything as the colour was: not a thing Register lies over */
     const others = [...card.querySelectorAll("span, svg, img")].filter((x) => !x.hasAttribute("data-photo")).filter((x) => !reg || !reg.contains(x)).filter((x) => !foil || !foil.contains(x)).filter((x) => x.tagName !== "SPAN" || (!x.children.length && x.textContent.trim())).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
     const hits = rr ? others.filter((r) => !(r.right <= rr.left + 0.5 || r.left >= rr.right - 0.5 || r.bottom <= rr.top + 0.5 || r.top >= rr.bottom - 0.5)).length : null;
