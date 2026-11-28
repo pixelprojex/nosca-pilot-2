@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Copy, Share2 } from "lucide-react";
-import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, STEADY, DANGER, Button, haptic, CARD_SHADOW, FOIL, Pinstripes, wedgePath } from "../Nosca";
+import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, STEADY, DANGER, Button, haptic, LIP, lipOf, FOIL, Pinstripes, wedgePath } from "../Nosca";
 import { BRAND as BRAND_GREEN } from "../lib/brandmark";
 import { joinLink, shareOrCopy, copyText } from "../lib/share";
 import { isStandalone } from "../lib/install";
@@ -107,7 +107,9 @@ export default function Arrival({ role, profile, data, onDone }) {
                 keep off the code at 320), the code in ivory, large, spaced and
                 never cut (its size follows a narrow phone), and under it one
                 short rule of the foil. It was a panel on the wash. */}
-            <div data-arrival-code="" className="relative overflow-hidden text-center" style={{ padding: "32px 14px 24px", borderRadius: 20, background: BRAND_GREEN, boxShadow: CARD_SHADOW }}>
+            {/* on its own ledge (the final hour): a deep card stands on its own colour made deeper, as every deep key
+                does — it carried the white card's pale line, which read as a cream rim round the green */}
+            <div data-arrival-code="" className="relative overflow-hidden text-center" style={{ padding: "32px 14px 24px", borderRadius: 20, background: BRAND_GREEN, boxShadow: lipOf(LIP(BRAND_GREEN), 4), marginBottom: 4 }}>
               <Pinstripes w={72} h={48} d={CODE_STRIPES} at="top" opacity={0.62} />
               <Pinstripes w={72} h={48} d={CODE_STRIPES} at="bottom" opacity={0.42} />
               <div className="relative" aria-label={`${tr("Your code")} ${code.split("").join(" ")}`} style={{ fontFamily: display, fontSize: "clamp(34px, 11vw, 46px)", fontWeight: 600, lineHeight: 1,

@@ -1,4 +1,5 @@
 import React from "react";
+import MARK_CAST from "../assets/mark-cast.webp";
 
 /* ==================================================================
    THE BRAND COLOUR, THE MARK, AND THE SCREEN THAT WAITS
@@ -57,7 +58,24 @@ export const RING_LEN = 2 * Math.PI * MARK.r * ((360 - 2 * GAP) / 360);
 /* The mark. One weight, one colour — or two, when an accent is given:
    the second ring takes it, which is the only two-tone that still reads
    as one mark. */
+/* THE SMALL MARK IS THE CAST PIECE (28 November, late). The founder: "the logo in the top left corner could be
+   better". Wherever the foil mark is drawn small — the header, the walkthrough's header, the sign-up bar — it is the
+   splash's cast gold itself: its own render (src/assets/mark-cast.webp, from scripts/splash-cast.cjs, the piece
+   with no shadow at three times the size it is shown, so it is sharp on the phone), a touch larger than the woven
+   mark it replaces (CAST_GROW) and centred on the box's middle, where the rings' own middle is. Asked for in a foil
+   paint (`url(#nsc-foil…)`) at CAST_MAX or under and with no accent; any other colour, an accent, or a size over that
+   is the woven mark as it always was. */
+const CAST_MAX = 44, CAST_GROW = 1.1;
+const isFoil = (c) => typeof c === "string" && c.startsWith("url(#nsc-foil");
 export function Mark({ size = 34, color = "#16201A", accent, weight = MARK.weight }) {
+  if (isFoil(color) && !accent && size <= CAST_MAX) {
+    const k = CAST_GROW;
+    return (
+      <svg width={size} height={size * 0.62} viewBox={MARK.view} aria-label={BRAND_NAME} data-mark="cast" style={{ overflow: "visible" }}>
+        <image href={MARK_CAST} x={20 - 20 * k} y={MARK.cy - 12.5 * k} width={40 * k} height={25 * k} />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size * 0.62} viewBox={MARK.view} aria-label={BRAND_NAME}>
       <path d={RING_L} fill="none" stroke={color} strokeWidth={weight} strokeLinecap="round" />
