@@ -19581,8 +19581,11 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
   return (
     <SwipeBack onBack={pop}>
       <div className="flex flex-col h-full" style={{ background: t.page }}>
-        <div className="shrink-0 flex items-center px-1.5 relative z-20" style={{ height: 52, background: t.page, borderBottom: `1px solid ${t.hair}` }}>
-          <button onClick={() => { haptic(); pop(); }} aria-label={tr("Back")} className="p-2 active:opacity-40"><ChevronLeft size={25} color={t.ink} strokeWidth={2.1} /></button>
+        {/* the header every pushed screen has (28 November, the final hour): TOP_AIR above it and a row of 46, so Back stands where it
+            does on Alerts and a lesson, and the rule under it where a scrolled screen's is — it was a bar of 52 from the very top,
+            Back ten higher than on every other screen and the name under the phone's own bar */}
+        <div className="shrink-0 flex items-center px-1.5 relative z-20" style={{ height: 46 + TOP_AIR, paddingTop: TOP_AIR, background: t.page, borderBottom: `1px solid ${t.hair}` }}>
+          <button onClick={() => { haptic(); pop(); }} aria-label={tr("Back")} className="relative p-2 active:opacity-40"><span aria-hidden="true" className="absolute" style={{ inset: -1.5 }} /><ChevronLeft size={25} color={t.ink} strokeWidth={2.1} /></button>
           {(() => {
             const inner = (<>
               <Avatar name={name} size={32} group={group} />
