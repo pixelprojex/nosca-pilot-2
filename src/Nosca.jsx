@@ -507,7 +507,7 @@ export const LINE_STRONG = "#8B867B";
    light, never from a coloured ledge under content. The wash (a field, a
    track) and the hairlines lean the same warm way. White on the page read
    as a form; pastel cards on ledges read cheap. */
-export const PAPER = "#F6F2E9", WASH = "#EEE9DD", HAIRLINE = "#E7E0D2";
+export const PAPER = "#FFFFFF", WASH = "#F1EEE8", HAIRLINE = "#E7E0D2";  // white, as the founder has asked many times (28 Nov evening): the ivory read cream
 export const CARD_LINE = "#E6DFD1", ROW_RULE = "#EEE8DC";
 export const CARD_SHADOW = "0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)";
 /* A FIELD IS RECESSED, NEVER RAISED (28 November, the evening — the audit):
