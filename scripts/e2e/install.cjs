@@ -250,8 +250,8 @@ const openSettings = async (page) => {
         return { num: c(num), act: c(act), page: c(pg, "backgroundColor"), key: c(key, "backgroundColor"), keyWord: c(key), what: c(whatEl) };
       });
       const rNum = ratio(gold.num, gold.page), rAct = ratio(gold.act, gold.page), rKey = ratio(gold.keyWord, gold.key), rWhat = ratio(gold.what, gold.page);
-      check("(a) contrast, computed: the gold numerals and the gold Done 4.5:1 and over on the warm paper, the line of what Nosca is and the key's word too",
-        gold.page === "rgb(248, 245, 238)" && gold.num === "rgb(122, 93, 28)" && rNum >= 4.5 && rAct >= 4.5 && rKey >= 4.5 && rWhat >= 4.5, `numeral ${rNum.toFixed(2)} · action ${rAct.toFixed(2)} · key ${rKey.toFixed(2)} · line ${rWhat.toFixed(2)} · ${JSON.stringify(gold)}`);
+      check("(a) contrast, computed: the gold numerals and the gold Done 4.5:1 and over on the white paper, the line of what Nosca is and the key's word too",
+        gold.page === "rgb(255, 255, 255)" && gold.num === "rgb(122, 93, 28)" && rNum >= 4.5 && rAct >= 4.5 && rKey >= 4.5 && rWhat >= 4.5, `numeral ${rNum.toFixed(2)} · action ${rAct.toFixed(2)} · key ${rKey.toFixed(2)} · line ${rWhat.toFixed(2)} · ${JSON.stringify(gold)}`);
       /* the new controls answer a finger 44 tall */
       const hits = await page.evaluate(() => ["install-device", "install-about", "install-open", "install-add"].map((n) => { const el = document.querySelector(`[data-tour="${n}"]`); const r = el ? el.getBoundingClientRect() : { width: 0, height: 0 }; return [n, Math.round(r.width), Math.round(r.height)]; }));
       check("(a) Change and the three choices are each 44 to a finger", hits.every(([, w, h]) => w >= 44 && h >= 44), JSON.stringify(hits));
@@ -264,7 +264,7 @@ const openSettings = async (page) => {
       const hero = await page.evaluate(() => { const g = document.querySelector('[data-tour="install-hero"]'), pg = document.querySelector('[data-tour="install-page"]'), face = document.querySelector("[data-card] .ins-face");
         return { hero: !!g, bg: g ? getComputedStyle(g).backgroundColor : "", page: pg ? getComputedStyle(pg).backgroundColor : "", imgs: g ? g.querySelectorAll("img").length : -1, wedges: document.querySelectorAll(".ins-wedge, .ins-ground").length,
                  shadow: face ? getComputedStyle(face).boxShadow : "", shines: document.querySelectorAll("[data-card] .ins-shine").length, fetched: performance.getEntriesByType("resource").filter((e) => /\/about\/assets\//.test(e.name)).length }; });
-      check("(a) the cards lie on the page's own warm paper — no field, no wedges, no photograph, nothing fetched — each with a contact shadow under it and a light on its foil, the stripes and the mark each their own", hero.hero && hero.bg === "rgba(0, 0, 0, 0)" && hero.page === "rgb(248, 245, 238)" && hero.imgs === 0 && hero.wedges === 0 && /rgba\(30, 24, 10/.test(hero.shadow) && hero.shines === 4 && hero.fetched === 0, JSON.stringify(hero));
+      check("(a) the cards lie on the page's own white paper — no field, no wedges, no photograph, nothing fetched — each with a contact shadow under it and a light on its foil, the stripes and the mark each their own", hero.hero && hero.bg === "rgba(0, 0, 0, 0)" && hero.page === "rgb(255, 255, 255)" && hero.imgs === 0 && hero.wedges === 0 && /rgba\(30, 24, 10/.test(hero.shadow) && hero.shines === 4 && hero.fetched === 0, JSON.stringify(hero));
       await shot("a-install-computer");
       /* the website, for somebody who has only the card */
       await page.evaluate(() => { window.__opened = []; window.open = (u, target) => { window.__opened.push([u, target]); return null; }; });

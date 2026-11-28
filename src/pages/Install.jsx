@@ -201,11 +201,12 @@ function InstallCard() {
    the app, out to the website. */
 function Choice({ tour, lead, onClick, glyph: Glyph, children, expanded, controls, turn }) {
   const lip = lead ? LIP(BRAND) : "#DCD3C2";
-  const p = press3d(lip, 4, 3, lead ? "inset 0 1px 0 rgba(255,255,255,.07), 0 16px 28px -18px rgba(16,43,35,.7)" : "0 14px 28px -20px rgba(48,38,18,.34)");
+  /* crisp (the final hour): a key stands on its solid ledge and casts nothing soft under it */
+  const p = press3d(lip, 4, 3);
   return (
     <button type="button" data-tour={tour} data-lead={lead ? "" : undefined} onClick={onClick} {...p.handlers} className="ins-choice"
             aria-expanded={expanded} aria-controls={controls}
-            style={{ background: lead ? BRAND : "#FFFFFF", color: lead ? PAPER : NEUTRAL.ink, border: `1px solid ${lead ? "rgba(194,162,76,.42)" : "#E4DCCD"}`, boxShadow: p.rest }}>
+            style={{ background: lead ? BRAND : "#FFFFFF", color: lead ? PAPER : NEUTRAL.ink, border: `1.5px solid ${lead ? "rgba(194,162,76,.42)" : "#DCD3C3"}`, boxShadow: p.rest }}>
       <span className="min-w-0 text-left">{children}</span>
       <Glyph size={20} strokeWidth={2.1} aria-hidden="true" className="ins-glyph" data-turned={turn ? "" : undefined} style={{ flexShrink: 0, color: lead ? FOIL_LIGHT : GOLD_READ }} />
     </button>
@@ -249,8 +250,10 @@ function Fold({ open, id, children }) {
    with. From 720 wide (an iPad, a computer) it is two halves on the one
    paper: the cards on the left, standing still, and the sentence, the
    choices and the guide on the right, hung from a fixed top. */
-const PAPER = "#F8F5EE", WASH_WARM = "#EFEAE0", HAIR_WARM = "#E5DED0";
-/* the gold that is read — a numeral, Change — on the warm paper: 5.3:1 */
+/* THE PAPER IS WHITE (28 November, the final hour): the founder asked for "the same kind of color background as all
+   the rest of it", and the rest is the white page — never cream. The cards lie on it as on the card's own white back. */
+const PAPER = NEUTRAL.page, WASH_WARM = NEUTRAL.wash, HAIR_WARM = NEUTRAL.hair;
+/* the gold that is read — a numeral, Change — on the white paper: 5.9:1 */
 const GOLD_READ = "#7A5D1C";
 const PAGE_CSS = `
 @keyframes insFadeIn{from{opacity:0}to{opacity:1}}
@@ -266,7 +269,7 @@ const PAGE_CSS = `
 .ins-grid{display:flex;flex-direction:column}
 .ins-first{min-height:100svh;display:flex;flex-direction:column}
 /* the hero: the two cards on the paper, in the middle of their own room */
-.ins-stage{position:relative;min-height:calc(env(safe-area-inset-top, 0px) + clamp(220px, 44svh, 400px));padding:calc(env(safe-area-inset-top, 0px) + 20px) 24px 8px;display:flex;align-items:center;justify-content:center}
+.ins-stage{position:relative;min-height:calc(env(safe-area-inset-top, 0px) + clamp(210px, 40svh, 360px));padding:calc(env(safe-area-inset-top, 0px) + 20px) 24px 8px;display:flex;align-items:center;justify-content:center}
 .ins-card{position:relative;z-index:1;width:var(--cw);animation:insCardIn 900ms cubic-bezier(.22,1,.36,1) 120ms backwards}
 .ins-face{animation:insFan 1000ms cubic-bezier(.22,1,.36,1) backwards;
   box-shadow:0 0 0 .5px rgba(30,24,10,.10),0 1px 1.5px rgba(30,24,10,.26),0 3px 6px -1px rgba(30,24,10,.16),0 22px 34px -14px rgba(40,30,10,.34)}
@@ -307,7 +310,7 @@ const PAGE_CSS = `
 .ins-fold[data-open]{grid-template-rows:1fr}
 .ins-fold-in{min-height:0;overflow:hidden}
 .ins-fold[data-open] .ins-fold-in{overflow:visible}
-.ins-main{padding:14px 2px 22px;outline:none}
+.ins-main{padding:16px 0 22px;outline:none}
 .ins-flash [data-ins-num]{animation:insPulse 640ms cubic-bezier(.22,1,.36,1) backwards}
 .ins-sign{display:flex;align-items:center;justify-content:center;min-height:36svh;padding:24px 0 calc(env(safe-area-inset-bottom, 0px) + 24px)}
 .ins-page [data-ins-num]{font-family:var(--ins-serif) !important;font-size:17px !important;font-weight:700 !important;color:${GOLD_READ} !important}
@@ -395,7 +398,9 @@ export default function InstallPage({ onLeave }) {
                 )}
                 <Fold open={guideOpen || done} id="ins-guide">
                   <section tabIndex={-1} aria-label={tr("Add to Home Screen")} data-tour="install-guide" className={`ins-main${flash ? " ins-flash" : ""}`}>
-                    {!done && <h1 style={{ ...TYPE.screen, color: PAGE.ink, ...rise(40) }}>{tr("Add to Home Screen")}</h1>}
+                    {/* a quiet heading over the steps (the final hour): the key above already says what this is, so it is a
+                        section's head, never a second page title */}
+                    {!done && <h1 style={{ ...TYPE.screen, fontSize: 22, lineHeight: 1.2, color: PAGE.ink, ...rise(40) }}>{tr("Add to Home Screen")}</h1>}
                     <div style={rise(80)}>
                       <InstallGuide dress="card" onDone={() => setDone(true)} />
                     </div>

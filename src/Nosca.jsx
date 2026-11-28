@@ -19875,7 +19875,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
               are settings, and they live in Settings now. What is left
               is the four things this screen is actually about: your
               sign-in, your password, leaving, and going for good. */}
-          <Eyebrow>{tr("Sign-in")}</Eyebrow>
+          {/* on the page's own edge, over its box (the label carries the page's gutter itself, and stood 24 further in) */}
+          <div className="-mx-6"><Eyebrow>{tr("Sign-in")}</Eyebrow></div>
           <Card className="mb-6" tour="profile-account">
             {/* the words alone (23 November): an envelope, a padlock and a red
                 bin led these three, and the red word is enough */}
@@ -20159,18 +20160,21 @@ function Settings(props) {
             and the name in the serif in white — where it was a plain row */}
         <div className="px-6 mb-6">
           {(() => {
-            const deep = deepOf(t.accent), mp = press3d(LIP(deep), LIP_H, LIP_PRESS, "0 18px 34px -18px rgba(20,26,16,0.5)");
+            /* crisp (the final hour): the card stands on its solid ledge and casts no soft glow under it */
+            const deep = deepOf(t.accent), mp = press3d(LIP(deep), LIP_H, LIP_PRESS);
             const what = role === "coach" ? (cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")) : !live ? sub : (cfg && cfg.label) || null;
             return (
               <button data-tour="settings-profile" data-member-card="" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} {...mp.handlers}
                       className="relative w-full overflow-hidden flex items-center gap-4 text-left"
-                      style={{ minHeight: 100, padding: "18px 18px 18px 20px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
+                      style={{ minHeight: 88, padding: "16px 16px 16px 18px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
                                transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
                 <Pinstripes at="top" />
-                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={58} src={avatar} /></span>
+                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={52} src={avatar} /></span>
                 <span className="relative flex-1 min-w-0">
                   {what && <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>}
-                  <span className="block" style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.12, fontWeight: 700, color: "#FFFFFF", marginTop: what ? 2 : 0, overflowWrap: "break-word" }}>{myName}</span>
+                  {/* the name at a heading's size and the titles' own weight (it was 27/700: heavier than the page's
+                      title over it, and two lines at 320) */}
+                  <span className="block" style={{ fontFamily: serif, fontSize: 22, lineHeight: 1.16, fontWeight: 620, letterSpacing: "-0.008em", color: "#FFFFFF", marginTop: what ? 2 : 0, overflowWrap: "break-word" }}>{myName}</span>
                 </span>
                 <ChevronRight size={18} color={FOIL_LIGHT} className="relative shrink-0" />
               </button>
@@ -20319,7 +20323,10 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
   if (live) return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Notifications")} onBack={pop}>
-        <div className="px-6 mb-2 mt-2"><Card tour="notif-push">
+        {/* one left edge (the final hour): the box, the line under it and the heading all start on the page's own
+            edge — the two grey lines sat 8 further in than the heading between them, and the box 8 lower than every
+            other Settings page's first box */}
+        <div className="px-6 mb-2"><Card tour="notif-push">
           {/* PUSH, AND WHAT IT DOES UNDER IT (24 November): the row's label was
               the sentence, cut at 390 ("Tell me even when Nosca…"); a label
               is a noun, and the sentence is the caption every row of this
@@ -20328,13 +20335,13 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
                /* the switch says whether it is on: a bell, struck through when off, said it a second time */
                last right={<Toggle on={subscribed} onChange={(v) => { if (!why || subscribed) flip(v); else { hapticWarn(); say && say(why); } }} />} />
         </Card></div>
-        {why && !subscribed && <p className="px-8 mb-6" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.6, color: t.faint }}>{why}</p>}
+        {why && !subscribed && <p className="px-6 mb-6" style={{ ...TYPE.caption, lineHeight: 1.5, color: t.faint }}>{why}</p>}
         {!why && <div style={{ height: 22 }} />}
         <Eyebrow>{tr("When to tell your phone")}</Eyebrow>
         <div className="px-6 mb-3"><Card>{CHOICES.map(([id, lbl, sub], i) => (
           <Row key={id} label={lbl} sub={sub} radio checked={(notify || "instant") === id} last={i === CHOICES.length - 1} onToggle={() => { haptic(6); setNotify && setNotify(id); }} />
         ))}</Card></div>
-        <p className="px-8 mb-6" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.6, color: t.faint }}>
+        <p className="px-6 mb-6" style={{ ...TYPE.caption, lineHeight: 1.5, color: t.faint }}>
           {tr("Alerts inside Nosca always show everything.")}
         </p>
         {moreBox}
@@ -26259,14 +26266,20 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             /* OFFLINE, SAID ONCE: a strip above the screen while there is no
                network — the phone's own word, or the app running on its
                kept copy — carrying what is on the phone to play */
-            <div className="shrink-0 relative z-30 flex items-center gap-2.5 px-6 py-2" role="status" data-tour="offline-strip"
-                 style={{ background: CAUTION, animation: "liftIn 320ms cubic-bezier(.22,1,.36,1) both" }}>
-              <WifiOff size={13} color={theme.ink} strokeWidth={2.1} />
-              <span className="flex-1" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: theme.ink }}>
+            /* QUIET (28 November, the final hour): it was a band of the caution
+               colour across the whole screen, which the tab bar's glass took up
+               as an orange tint — the heaviest thing on any page. It is the
+               page's own white on a hairline now, the words in the ink, and
+               the caution colour is one small dot before them */
+            <div className="shrink-0 relative z-30 flex items-center justify-center gap-2 px-6" role="status" data-tour="offline-strip"
+                 style={{ minHeight: 30, paddingTop: 6, paddingBottom: 6, background: theme.surface, borderTop: `1px solid ${theme.hair}`, animation: "liftIn 320ms cubic-bezier(.22,1,.36,1) backwards" }}>
+              <span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: 7, height: 7, background: CAUTION }} />
+              <WifiOff size={14} color={theme.ink} strokeWidth={2.2} className="shrink-0" />
+              <span style={{ fontFamily: ui, fontSize: 13, fontWeight: 600, color: theme.ink }}>
                 {tr("Offline")}{downloads.totals.count ? ` · ${downloads.totals.count} ${downloads.totals.count === 1 ? tr("download") : tr("downloads")}` : ""}
               </span>
               {queued > 0 && (
-                <span className="rounded-full px-2 py-0.5" style={{ background: "rgba(255,255,255,0.25)", fontFamily: ui, fontSize: 12, fontWeight: 600, color: theme.ink }}>
+                <span className="rounded-full px-2 py-0.5" style={{ background: theme.wash, fontFamily: ui, fontSize: 12, fontWeight: 600, color: theme.ink }}>
                   {queued} {tr("queued")}
                 </span>
               )}
