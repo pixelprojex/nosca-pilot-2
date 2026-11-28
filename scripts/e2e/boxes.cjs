@@ -40,7 +40,7 @@ const CARD_RING = { golf: "rgb(193, 218, 198)" };
 /* the white card of 28 November (the visual render): its 1px warm line, drawn as a ring of its shadow, and the warm
    rule between its rows */
 const CARD_LINE = "rgb(230, 223, 209)", ROW_RULE = "rgb(238, 232, 220)";
-const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1px`);
+const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1.5px`);
 
 function freshDb() {
   const db = M.emptyDb();
@@ -106,7 +106,7 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
          a 1px warm rule (#EEE8DC) under every row but the last. It was a Lares card per row that morning, Duolingo's
          white card per row from 21 November, the sport's wash with no edge from 14 November */
       const lcs = getComputedStyle(list), last = box === list.lastElementChild;
-      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1px/.test(lcs.boxShadow) && /0px 16px 34px -18px/.test(lcs.boxShadow);
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1.5px/.test(lcs.boxShadow) && /0px 16px 34px -18px/.test(lcs.boxShadow);
       const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
       const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(238, 232, 220)");
       if (!card || !flat || !foot) out.bad.push(`${label(box)} · (want a row on the list's one white card: no ring, no corners, no ledge, a warm rule under all but the last) card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} ${lcs.boxShadow} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
@@ -274,7 +274,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const cs = getComputedStyle(day);
         const names = rows.map((r) => [...r.querySelectorAll("span")].find((x) => /\s/.test(x.textContent) && !x.querySelector("*"))).filter(Boolean);
         return { day: true, n: rows.length, edgeW: cs.borderTopWidth, edge: cs.borderTopColor, radius: cs.borderTopLeftRadius,
-                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
+                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
                  inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`),
                  last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null,
                  cut: names.filter((x) => x.scrollWidth > x.clientWidth + 1 || /…/.test(x.textContent)).map((x) => x.textContent),
@@ -365,16 +365,21 @@ const metaOf = (page, title) => page.evaluate((title) => {
       check("(h) Recurring lessons' add control is the same one", sameAdd(recAdd) && recAdd.label === "Add", addSaid(recAdd));
       check("(h2) …the same box, corner, fill and glyph as Chat's", !!recAdd && !!chatAdd && recAdd.w === chatAdd.w && recAdd.radius === chatAdd.radius && recAdd.bg === chatAdd.bg && recAdd.stroke === chatAdd.stroke && recAdd.shadow === chatAdd.shadow, `${addSaid(recAdd)} vs ${addSaid(chatAdd)}`);
 
-      /* Drifting and Ahead, from the home's Actions */
+      /* Drifting, from the search, and Ahead, from the home's Actions — Drifting is off the home since 28 November
+         (the founder: "everyone is drifting … annoying"); the roster's standing line and the search keep it */
       await tap(page, '[aria-label="Today"]', 900);
-      await page.locator("button", { hasText: /^Drifting/ }).first().click(); await page.waitForTimeout(900);
+      check("(i0) the home's Actions carry no Drifting row", (await page.locator('[data-scroll="screen"] button', { hasText: /^Drifting/ }).count()) === 0);
+      await tap(page, '[aria-label="Search"]', 900);
+      await page.locator('input[placeholder="Search"]').fill("drifting"); await page.waitForTimeout(450);
+      await page.evaluate(() => { const r = document.querySelector('[data-tour="search-goto-row"][data-goto="atrisk"]'); const b = r && (r.matches("button") ? r : r.querySelector("button[data-row], button")); if (b) b.click(); });
+      await page.waitForTimeout(900);
       const drift = await audit(page, '[data-scroll="screen"]', EDGE.golf);
       const rows = await page.locator('[data-scroll="screen"] .nsc-list > *').count();
       const dm = await metaOf(page, "Drifting");
       const t1 = await text(); await shot("07-drifting");
       /* 22 November: no subtitle — the rows under the title are the count ("1 player" over one row said it twice) */
       check("(i) Drifting's people are boxed rows, and the screen carries no subtitle counting them", fine(drift) && /Aoife Doyle/.test(t1) && rows >= 1 && dm === "", `${said(drift)} · meta "${dm}" rows ${rows}`);
-      await M.back(page);
+      await tap(page, '[aria-label="Today"]', 900);
       await page.locator("button", { hasText: /^Competitions/ }).last().click(); await page.waitForTimeout(900);
       const aheadAdd = await addCtl(page, 'button[aria-label="Add"]');
       const am = await metaOf(page, "Ahead");
@@ -395,7 +400,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await page.locator("[data-sheet] button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const pr = await page.evaluate(() => {
         const s = document.querySelector("[data-sheet]"); const day = s && s.querySelector(".nsc-day"); if (!day) return null;
-        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
+        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
       });
       await shot("09-tip-prompts");
       check("(k3) the tip sheet's prompts are one white card with the prompts as rows inside it", !!pr && pr.n >= 2 && pr.white && pr.inner && pr.last === "none", JSON.stringify(pr));
@@ -667,16 +672,16 @@ const metaOf = (page, title) => page.evaluate((title) => {
         /* the sheet opens on who: pick the first person, and the day row and the cadence are drawn */
         const who = page.locator('[data-tour="recur-who"] button').first(); if (await who.count()) { await who.click(); await page.waitForTimeout(700); }
         const recDays = await page.evaluate(() => { const s = document.querySelector("[data-sheet]"); if (!s) return null; const h = s.querySelector("h2"); const txt = (b) => b.textContent.trim();
-          const pick = (re) => [...s.querySelectorAll("button")].filter((b) => re.test(txt(b))).map((b) => ({ d: txt(b), bg: getComputedStyle(b).backgroundColor, p: b.getAttribute("aria-pressed") }));
+          const pick = (re) => [...s.querySelectorAll("button")].filter((b) => re.test(txt(b))).map((b) => ({ d: txt(b), bg: getComputedStyle(b).backgroundColor, ring: getComputedStyle(b).borderTopColor, fg: getComputedStyle(b).color, p: b.getAttribute("aria-pressed") }));
           return { ink: h ? getComputedStyle(h).color : null, days: pick(/^(Mo|Tu|We|Th|Fr|Sa|Su)$/), freq: pick(/^(Weekly|Fortnightly|Monthly)$/) }; });
         await shot("13-recurring-sheet");
         await closeSheet(page);
-        /* the serif heading at 25 since 28 November, the visual render (22 before) */
-        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 25px", [sNew, sInv, sMsg, sRec].every((x) => x === "25px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
+        /* the serif heading at 24 since the evening of 28 November, Fraunces (25 in the condensed serif that afternoon, 22 before) */
+        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 24px", [sNew, sInv, sMsg, sRec].every((x) => x === "24px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
         /* since 18 November the cadence is the manager's Segmented (B20): one chosen, its thumb, never the accent */
         /* the chosen day is Duolingo's chosen answer since 21 November (the ink before): golf's colour faint, the six others white keys */
-        /* 28 November, the visual render: the chosen answer is the sport's deep lead with its white word, the six others paper keys */
-        check("(s13) the recurring sheet's chosen day is the chosen answer — golf's deep lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.bg === "rgb(40, 89, 55)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 6 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
+        /* the evening of 28 November: the chosen answer is the paper in a ring of the lead with the lead's word, the six others paper keys */
+        check("(s13) the recurring sheet's chosen day is the chosen answer — the paper in golf's lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.ring === "rgb(40, 89, 55)" && d.fg === "rgb(40, 89, 55)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 7 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
         await ctx.close();
       }
       /* the To log screen: person rows in one boxed list, Log as the row's action */

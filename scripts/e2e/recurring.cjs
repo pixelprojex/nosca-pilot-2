@@ -181,7 +181,7 @@ const { check, results, summary } = M.checker("recurring");
         const ring = cs.borderTopColor;
         /* the visual render (28 November): a row of the list's one white card — no ring, no corners of its own */
         const lc = getComputedStyle(box.parentElement);
-        const sides = lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") && ["Top", "Right", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) === 0);
+        const sides = lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") && ["Top", "Right", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) === 0);
         const bw = box.getBoundingClientRect().width; const rules = [];
         [box, ...box.querySelectorAll("*")].forEach((el) => {
           const wide = el === box || el.getBoundingClientRect().width >= 0.6 * bw;
@@ -236,7 +236,8 @@ const { check, results, summary } = M.checker("recurring");
          every key was filled on 23 November (golf's colour at a tenth over white before; the ink before that) — never the success green */
       const chipLook = chipThere ? await chip.first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, fg: cs.color, ring: cs.borderTopColor }; }) : null;
       /* the visual render of 28 November: the chosen answer is golf's deep lead, its word white, its ring the lead */
-      check("(c2) the chosen day chip is the chosen answer, golf's deep lead with its white word — never the success green", !!chipLook && chipLook.bg === "rgb(40, 89, 55)" && chipLook.fg === "rgb(255, 255, 255)" && chipLook.ring === "rgb(40, 89, 55)", JSON.stringify(chipLook));
+      /* since the evening of 28 November the chosen answer is the paper in a ring of the lead with the lead's word (the deep fill is Save's) */
+      check("(c2) the chosen day chip is the chosen answer, the paper in golf's lead with the lead's word — never the success green, never the deep fill", !!chipLook && chipLook.bg === "rgb(255, 255, 255)" && chipLook.fg === "rgb(40, 89, 55)" && chipLook.ring === "rgb(40, 89, 55)", JSON.stringify(chipLook));
       check("(c) a day chip on Cian's tile sends one PATCH to recurring id=eq.S with the new weekday, no DELETE, no POST",
         cp.length === 1 && idsOf(cp[0].query).join() === REC.S && cp[0].body.weekday === toDay && cp[0].n === 1
           && since(db.deletes, m1.deletes, "recurring").length === 0 && since(db.posts, m1.posts, "recurring").length === 0 && db.recurring.some((r) => r.id === REC.S && r.weekday === toDay),

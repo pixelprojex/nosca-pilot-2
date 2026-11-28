@@ -198,7 +198,7 @@ const { check, results, summary } = M.checker("narrow");
        the name, never the width — beside the name while the whole name
        fits on its line, a line of its own under it where it does not. */
     /* what every card must be, whatever the width and the name */
-    const cardOk = (o, who) => !!o && o.cards === 1 && o.kind === "now" && o.name === who && !o.nameCut && !o.broken && o.regLabel === "Register" && o.regH >= 44 && o.regInside === true && o.hits === 0 && o.foilClear === true && o.timeSize === "38px";   // the time in the serif at 38 since 28 November
+    const cardOk = (o, who) => !!o && o.cards === 1 && o.kind === "now" && o.name === who && !o.nameCut && !o.broken && o.regLabel === "Register" && o.regH >= 44 && o.regInside === true && o.hits === 0 && o.foilClear === true && o.timeSize === "36px";   // the time in Fraunces at 36 since the evening of 28 November (the condensed serif at 38 that afternoon)
     const under = (o) => o.regTop >= o.nameBottom - 2, beside = (o) => o.regTop < o.nameBottom - 8 && o.regLeft >= o.nameRight - 1;
     for (const width of [320, 375]) {
       const { ctx, page, shot } = await boot("coach", width);
@@ -228,11 +228,12 @@ const { check, results, summary } = M.checker("narrow");
       /* at ten past four the long name's lesson is over: a white row to log, the time leading it */
       if (at === "16:10" && width !== 375) {
         const r = await dayRow(page, LONG);
-        /* the time in the serif at 20/700 since 28 November (it was 17/600 in the system face) */
-        const lead = !!r && r.timeLeads && r.timeSize === "20px" && r.timeWeight === "700" && r.timeW === 74 && !r.timeCut;
+        /* the time in the system face at 17/600 again since the evening of 28 November, tabular — Lares sets titles, heads and
+           big figures in Fraunces and everything else in the phone's face (the serif at 20/700 for an afternoon) */
+        const lead = !!r && r.timeLeads && r.timeSize === "17px" && r.timeWeight === "600" && r.timeW === 74 && !r.timeCut;
         check(width === 320
-          ? "(c7) at 320 the time leads the day's other rows at 20/700 in the serif in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
-          : "(c8) at 360 the same row keeps its face, the time leading at 20/700 in the serif, the long name whole on three lines at most, no word broken",
+          ? "(c7) at 320 the time leads the day's other rows at 17/600 in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
+          : "(c8) at 360 the same row keeps its face, the time leading at 17/600, the long name whole on three lines at most, no word broken",
           /* the card's 18 inside (28 November, the Lares card) gives the long name its third line at 320, whole */
           lead && r.name === LONG && !r.nameCut && !r.broken && r.log && r.logBeside && (width === 320 ? (!r.face && r.lines <= 3) : (r.face && r.lines <= 3)), JSON.stringify(r));
       }
