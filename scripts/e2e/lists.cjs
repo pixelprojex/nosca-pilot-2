@@ -257,7 +257,8 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(w2) it draws no box of its own: no side edge, no list around it, one edged card around it, no rule over the rows", !!nest && parseFloat(nest.ownLeft) === 0 && !nest.inList && nest.edged === 1 && parseFloat(nest.wrapTop) === 0, JSON.stringify(nest));
       await M.back(page);
 
-      /* (z) the setup's lists — Drills, then Tips */
+      /* (z) the setup's lists — Drills, then Tips (Setup is Coaching's row) */
+      await M.toSetting(page, "settings-setup");
       await page.locator(`${SCREEN} button`, { hasText: /^Setup$/ }).first().click(); await page.waitForTimeout(1000);
       await page.locator("button", { hasText: /^Continue$/ }).first().click(); await page.waitForTimeout(800);
       const sd = await rowsOf(page, "body", `return [...root.querySelectorAll("button[aria-pressed]")].filter((b) => /drill|putting|chipping/i.test(b.textContent));`);

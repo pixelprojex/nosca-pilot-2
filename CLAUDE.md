@@ -1754,7 +1754,8 @@ seeded data and no account.
   search was cut once and the founder called that a big miss — it
   stays. No text-size control: the type is set once for everyone.
   `ease.cjs` (f)–(l) reads every row page by page; `install.cjs` (f),
-  (f2) the filing.
+  (f2) the filing; `dead-ends.cjs` sweeps each category's page as a door
+  of its own.
 - **A coach may also be somebody's player.** `request_coach()` allows
   it, so `data.lessons` holds both what they taught and what they took.
   `taught()` is every coach-side list; `mineOnly()` is their own.
