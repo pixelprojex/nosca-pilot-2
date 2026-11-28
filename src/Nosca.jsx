@@ -233,6 +233,33 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia &
    basis there dropped Register under every name on a 360px phone.
    `scripts/e2e/narrow.cjs` measures all of it at 320, 360 and 375. */
 const NARROW_MQ = "(max-width: 350px)";
+/* the same listener for any width: the header gives at two (HEADER_TIGHT, HEADER_BARE) */
+function useMaxWidth(px) {
+  const q = `(max-width: ${px}px)`;
+  const read = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(q).matches;
+  const [on, setOn] = useState(read);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mq = window.matchMedia(q), f = () => setOn(mq.matches);
+    if (mq.addEventListener) mq.addEventListener("change", f); else mq.addListener(f);
+    return () => { if (mq.removeEventListener) mq.removeEventListener("change", f); else mq.removeListener(f); };
+  }, [q]);
+  return on;
+}
+/* THE HEADER STANDS ON THE PAGE'S COLUMN, AND ITS TITLE IS NEVER CUT (28
+   November, the final hour). The mark's left edge and the pill's right edge
+   are the column's gutters (24 and 24; they stood 19 and 16 out). The compact
+   title, once a screen has scrolled, has the room its longest tab's name
+   needs: at 400 and under the row is tight (HEADER_TIGHT: the capsule's stops
+   30, the keys 4 apart, the title 2 from each); at 372 and under the pill is
+   the face and the chevron (HEADER_BARE; it was 350 — at 360 a five-letter
+   name left the title 50); and while the title shows, the pill's name gives
+   way first, never the title: it is no wider than what the row has left
+   (HEADER_NAME, `--name-max` from Screen: 59 at 390, 44 at 375, the full 96
+   from 442; "Lessons" is 69 at 18), ending on its ellipsis as a long name always did at 96. At the
+   top of a screen, where no title shows, the name is whole. */
+const HEADER_TIGHT = 400, HEADER_BARE = 372;
+const HEADER_NAME = (tight) => `clamp(0px, calc(100vw - ${tight ? 331 : 346}px), 96px)`;
 function useNarrow() {
   const read = () => typeof window !== "undefined" && !!window.matchMedia && window.matchMedia(NARROW_MQ).matches;
   const [narrow, setNarrow] = useState(read);
@@ -1678,7 +1705,7 @@ export const serif = "'Fraunces', 'Fraunces Fallback', Georgia, 'Times New Roman
 /* BOLDER AND CRISPER (28 November, late): "make everything a little bit more bold and … less kind of elegant …
    because it is still a sporting app". Fraunces with all four axes, the soft axis at a quarter and no wonk — at 700
    and over the super-soft, wonky cut read whimsical — the weight carrying the voice */
-export const SOFT = { fontVariationSettings: '"SOFT" 25, "WONK" 0', fontOpticalSizing: "auto", fontSynthesis: "none" };
+export const SOFT = { fontVariationSettings: '"SOFT" 100, "WONK" 1', fontOpticalSizing: "auto", fontSynthesis: "none" };   // as Lares sets Fraunces (28 Nov, the final hour): the founder prefers Lares's text
 /* THE SERIF'S OWN HEIGHT (28 November). A display serif stands more than
    its size from ascent to descent (the didone of that afternoon 1.362,
    Fraunces 1.233), so a title
@@ -1733,7 +1760,7 @@ export const TYPE = {
   /* INTO THE CALMED LADDER (28 November, the final hour): 20/600 under the
      screen's 30/620. It had stayed 24/700 when the title was calmed, so every
      section's head and every sheet's title was heavier than the H1 over it */
-  head:     { fontFamily: serif,   fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.008em", fontWeight: 600, ...SOFT },
+  head:     { fontFamily: serif,   fontSize: 20, lineHeight: 1.2, letterSpacing: "-0.006em", fontWeight: 620, ...SOFT },
   title:    { fontFamily: display, fontSize: 21, lineHeight: 1.22, letterSpacing: "-0.012em", fontWeight: 620 },
   section:  { fontFamily: display, fontSize: 19, lineHeight: 1.26, letterSpacing: "-0.01em", fontWeight: 600 },
   /* heading sits 1px above body deliberately: the contrast is family
@@ -9547,8 +9574,9 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
      6 in, the capsule's stops are 31 (HeaderKeys), the pill is the face and
      a closer chevron, the keys stand 4 apart and 6 from the edge — and the
      title has 78 at 18, which every tab's name fits. Each control still
-     answers 44 tall to a finger through its reach. */
-  const narrow = useNarrow();
+     answers 44 tall to a finger through its reach. The same tight row holds
+     to 380 (HEADER_TIGHT), where a named pill left the title too little. */
+  const narrow = useMaxWidth(HEADER_TIGHT);
   const body = useRef(null);
   const seen = useRef(null);
   if (seen.current === null) { seen.current = !!nav.key && nav.key !== "sc" && SCREEN_SEEN.has(nav.key); if (nav.key && nav.key !== "sc") SCREEN_SEEN.add(nav.key); }
@@ -9600,7 +9628,7 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           ) : (
             /* the mark, small, in the corner a root screen leaves empty: the
                one piece of branding inside the app, in the sport's own tone */
-            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: narrow ? 44 : 50, height: 41, paddingLeft: narrow ? 6 : 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.photo ? foilPaint() : foilPaint(true)} /></span>
+            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: 50, height: 41, paddingLeft: 14 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.photo ? foilPaint() : foilPaint(true)} /></span>
           )}
           {/* the title is never cut: at 320 the pill on the right drops its
               name (`useNarrow`) rather than the title its letters; `truncate`
@@ -9608,10 +9636,10 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           {/* the serif's own height (its ascent and descent, 1.36 of its size): a
               line held to 1.1 cut the tail off the y of "Diary" inside the clip
               `truncate` draws (28 November) */}
-          <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate px-1.5"
-                style={{ ...TYPE.head, fontSize: 18, lineHeight: SERIF_LINE, color: ht.ink,
+          <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate"
+                style={{ ...TYPE.head, fontSize: 18, lineHeight: SERIF_LINE, color: ht.ink, paddingLeft: narrow ? 2 : 4, paddingRight: narrow ? 2 : 4,
                          opacity: shrunk ? 1 : 0, transition: "opacity 180ms" }}>{title}</span>
-          <span className="flex items-center justify-end" style={{ minWidth: 41, gap: narrow ? 4 : 6, paddingRight: narrow ? 6 : 10, "--hit-gap": narrow ? "4px" : "6px" }}>{right}</span>
+          <span className="flex items-center justify-end" style={{ minWidth: 41, gap: narrow ? 4 : 6, paddingRight: 18, "--hit-gap": narrow ? "4px" : "6px", "--name-max": shrunk ? HEADER_NAME(narrow) : "96px" }}>{right}</span>
         </div>
       </div>
       </ThemeCtx.Provider>
@@ -9669,11 +9697,11 @@ function Sheet({ open, onClose, children }) {
                        opacity: open ? 1 : 0, transition: "opacity 280ms" }} />
       <div className="absolute left-0 right-0 bottom-0 overflow-hidden"
            style={{ background: t.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, transform: `translateY(${open ? dy : 760}px)`,
-                    transition: st.current != null ? "none" : "transform 380ms cubic-bezier(.32,.72,0,1)", boxShadow: "0 -10px 44px rgba(40,30,12,0.16)" }}>
+                    transition: st.current != null ? "none" : "transform 380ms cubic-bezier(.32,.72,0,1)", boxShadow: "0 -10px 44px rgba(20,20,28,0.14)" }}>
         {/* the grab handle in the trace grey: on the hairline it read 1.2:1
             and the sheet's one affordance all but vanished */}
         <div onPointerDown={down} onPointerMove={move} onPointerUp={up} className="flex justify-center py-3.5" style={{ touchAction: "none", cursor: "grab" }}>
-          <span className="rounded-full" style={{ width: 40, height: 5, background: "#CFC6B4" }} />
+          <span className="rounded-full" style={{ width: 40, height: 5, background: "#C7C7CC" }} />
         </div>
         {/* as tall as the phone allows: 540 on a 667 phone, 704 on an 844 and
             over — a fixed 540 scrolled where it need not and cut the plus
@@ -9743,15 +9771,18 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
       {/* one thumb that glides to the chosen option, rather than a
           surface that jumps from one to the next */}
       <span aria-hidden="true" className="absolute" data-lip="" data-thumb=""
-            style={{ top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: 10,
-                     background: "#FFFFFF", boxShadow: "0 0 0 0.5px rgba(60,60,67,0.16), 0 1px 2px rgba(24,24,32,0.10), 0 4px 10px -3px rgba(24,24,32,0.18)", transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
+            /* THE THUMB IS A KEY (28 November, the final hour): the paper face in the
+               key's own ring on a crisp two-point ledge, as every white key stands —
+               it floated on a blurred shadow, the one soft thing among solid ledges */
+            style={{ top: 4, bottom: 6, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: 10,
+                     background: "#FFFFFF", boxShadow: `0 0 0 1px ${KEY_RING(t)}, 0 2px 0 1px ${TINT_LIP(t)}`, transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
       {options.map((o) => {
         const on = value === o;
         return (
           <button key={o} aria-pressed={on} aria-label={o} onClick={() => { haptic(6); onChange(o); }} className="relative flex-1 rounded-lg"
                   /* `tall`: 44 to a finger, where the control is the only way to another answer (the install guide's Change) */
                   style={{ minHeight: tall ? 44 : 38, paddingBottom: 2, background: "transparent", transition: `color ${MOTION.move}ms`,
-                           fontFamily: ui, fontSize: narrow && n >= 3 ? 13.5 : 14.5, paddingLeft: narrow && n >= 3 ? 2 : undefined, paddingRight: narrow && n >= 3 ? 2 : undefined, fontWeight: on ? 700 : 600, color: on ? t.ink : t.sub }}>{o}</button>
+                           fontFamily: ui, fontSize: narrow && n >= 3 ? 13.5 : 14.5, paddingLeft: narrow && n >= 3 ? 2 : undefined, paddingRight: narrow && n >= 3 ? 2 : undefined, fontWeight: on ? 600 : 500, color: on ? t.ink : t.sub }}>{o}</button>
         );
       })}
     </div>
@@ -10992,11 +11023,11 @@ function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
 const HEADER_KEY_H = 40;
 const HeaderKeys = ({ children }) => {
   const t = useT();
-  /* at 350 and under each stop is 31 (33 above it): the six points go to the compact title, which was cut at 320 */
-  const narrow = useNarrow();
+  /* at 380 and under each stop is 31 (33 above it): the six points go to the compact title, which was cut at 320 */
+  const narrow = useMaxWidth(HEADER_TIGHT);
   return (
     <span data-header-keys="" className="relative inline-flex items-center shrink-0"
-          style={{ "--stop": narrow ? "31px" : "33px", height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
+          style={{ "--stop": narrow ? "30px" : "33px", height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
                    /* 2 between the stops, each reaching 1 into it, so no two glyphs share an edge a
                       finger's pixel could fall on either side of */
                    boxShadow: `0 3px 0 ${TINT_LIP(t)}`, gap: 2, "--hit-gap": "2px" }}>
@@ -11808,7 +11839,9 @@ function ConnectPlayer({ sport, onDone, onBack }) {
 ================================================================== */
 function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
   const t = useT();
-  const narrow = useNarrow();
+  /* the face and the chevron at 372 and under (HEADER_BARE); above it the name, never wider than the row can
+     give once the compact title has its room (HEADER_NAME) */
+  const narrow = useMaxWidth(HEADER_BARE);
   const word = group ? name : (name || "").split(" ")[0];
   /* at 320 the pill is the face and the chevron — the wash and the
      chevron still say it opens something; the name was the one thing
@@ -11820,7 +11853,7 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
                     background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <Avatar name={name} size={29} tint={tint} src={src} group={group} />
-      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.ink, maxWidth: 96 }}>{word}</span>}
+      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.ink, maxWidth: "var(--name-max, 96px)", transition: "max-width 200ms ease-out" }}>{word}</span>}
       <ChevronDown size={narrow ? 13 : 15} color={t.ink} strokeWidth={2.4} />
     </button>
   );
