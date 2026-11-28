@@ -69,6 +69,17 @@
     if (W.matchMedia) { const mq = W.matchMedia('(min-width:1100px)'); const shut = () => { if (mq.matches) d.open = false; }; if (mq.addEventListener) mq.addEventListener('change', shut); }
   }
 
+  /* ───────── the pilot's feedback: Send opens the visitor's own mail, the words as the body, and the line thanks them */
+  document.querySelectorAll('[data-fb-form]').forEach((f) => f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const box = f.querySelector('textarea'), words = box.value.trim();
+    if (!words) { box.focus(); return; }
+    const to = f.getAttribute('action').replace(/^mailto:/, '');
+    location.href = `mailto:${to}?subject=${encodeURIComponent('Nosca pilot feedback')}&body=${encodeURIComponent(words)}`;
+    const d = f.closest('details'); d.open = false; d.classList.add('is-sent');
+    d.querySelector('[data-fb-q]').textContent = 'Thank you';
+  }));
+
   /* ───────── keys sink under the finger ───────── */
   function keys() {
     let down = null, t0 = 0;
