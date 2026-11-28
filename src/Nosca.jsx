@@ -20340,8 +20340,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    box each with no heading, as iOS splits a page; `rows` is them all,
    for the search. A category with nothing in it for this person is not
    there. Notifications opens the Notifications screen itself (`opens`),
-   which draws its other rows (the drills' Reminder) under its own. The
-   first group is ACCOUNT, which is no category's row: Settings' first
+   which draws its other rows (the drills' Reminder) under its own. One
+   group is ACCOUNT, which is no category's row: Settings' first
    row is the person, and it opens the Account page (the same day, the
    pilot's word — below). The group with no title is Sign out, at the
    foot of the first page, and the one row that is on Account too. A row is { label, sub, value, onTap,
@@ -20349,7 +20349,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, myName = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -20358,38 +20358,7 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
   /* the Account page (the `profile` route), where everything about the person's own account is */
   const toAccount = () => push("profile");
   return [
-    /* THE PERSON'S OWN ACCOUNT (28 November, the pilot: people went to the
-       first thing on Settings "to change their name account sign out etc.").
-       It is not a category's row: Settings' first row is the person — photo,
-       name, email — and a tap opens Account (`opens`), one page holding the
-       photo, the name, the email, the password, the coaching profile, Sign
-       out and Delete account. These are that page's rows as the search finds
-       them, each by the words someone would type; a hit opens the page, or
-       the row's own sheet (the password, the deletion). None of them is on
-       another page. The harness has no account, so its rows are a page of
-       their own (`you:account`). Each `tour` is the hook the row carries on
-       the Account page, so a suite reaches it through the first row
-       (`data-holds`). */
-    { id: "account", title: tr("Account"), tour: "settings-account", opens: live ? toAccount : null, sections: [
-      [live && { label: tr("Name"), value: myName || null, tour: "profile-name", onTap: toAccount, keys: ["profile", "account", "rename", "called", "who"] },
-       live && { label: tr("Photo"), tour: "profile-photo", onTap: toAccount, keys: ["picture", "avatar", "face", "image", "profile", "change photo", "add a photo"] },
-       /* the sign-in — Settings is where a phone's owner looks for a password */
-       live && email && { label: tr("Email"), value: email, tour: "settings-email", onTap: toAccount, keys: ["address", "sign in", "login"] },
-       live && onPassword && { label: tr("Change password"), tour: "settings-password", onTap: onPassword, keys: ["password", "security", "sign in", "login"] }],
-      /* what the other side reads about them: a coach's sports, club and line, a player's main sport */
-      [live && (coach
-        ? { label: tr("Coaching profile"), tour: "profile-details", onTap: toAccount, keys: ["bio", "about", "club", "academy", "sports", "sport", "phone", "date of birth", "birthday"] }
-        : { label: tr("Profile"), tour: "profile-details", onTap: toAccount, keys: ["main sport", "sport", "bio", "about", "phone", "date of birth", "birthday"] })],
-      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto(), keys: ["picture", "profile"] },
-       !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
-       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
-       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
-       !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
-      [demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
-       !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
-      [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
-    ] },
-    /* then a coach's week and library, a player's coach and drills */
+    /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
     coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
       /* the import (docs/import/SPEC.md), there only once it can be used — and then the first thing on the page, a
          box of its own, so a coach meets it before any other row and never has to scroll for it */
@@ -20451,6 +20420,40 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
     { id: "storage", title: tr("Storage"), tour: "settings-storage", sections: [
       [live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
        { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] }],
+    ] },
+    /* THE PERSON'S OWN ACCOUNT (28 November, the pilot: people went to the
+       first thing on Settings "to change their name account sign out etc.").
+       It is not a category's row: Settings' first row is the person — photo,
+       name, email — and a tap opens Account (`opens`), one page holding the
+       photo, the name, the email, the password, the coaching profile, Sign
+       out and Delete account. These are that page's rows as the search finds
+       them, each by the words someone would type; a hit opens the page, or
+       the row's own sheet (the password, the deletion). None of them is on
+       another page. The harness has no account, so its rows are a page of
+       their own (`you:account`). Each `tour` is the hook the row carries on
+       the Account page, so a suite reaches it through the first row
+       (`data-holds`). The group stands where the category stood in this
+       list, so the header's search keeps the order it found things in. */
+    { id: "account", title: tr("Account"), tour: "settings-account", opens: live ? toAccount : null, sections: [
+      /* Name carries no value: the first row of Settings says it, and the header's search would find the person's
+         own name among the people it was typed to find */
+      [live && { label: tr("Name"), tour: "profile-name", onTap: toAccount, keys: ["profile", "account", "rename"] },
+       live && { label: tr("Photo"), tour: "profile-photo", onTap: toAccount, keys: ["picture", "avatar", "face", "image", "profile"] },
+       /* the sign-in — Settings is where a phone's owner looks for a password */
+       live && email && { label: tr("Email"), value: email, tour: "settings-email", onTap: toAccount, keys: ["address", "sign in", "login"] },
+       live && onPassword && { label: tr("Change password"), tour: "settings-password", onTap: onPassword, keys: ["password", "security", "sign in", "login"] }],
+      /* what the other side reads about them: a coach's sports, club and line, a player's main sport */
+      [live && (coach
+        ? { label: tr("Coaching profile"), tour: "profile-details", onTap: toAccount, keys: ["bio", "club", "academy", "sports", "phone number", "birthday"] }
+        : { label: tr("Profile"), tour: "profile-details", onTap: toAccount, keys: ["main sport", "sports", "bio", "phone number", "birthday"] })],
+      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto(), keys: ["picture", "profile"] },
+       !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
+       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
+       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
+       !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
+      [demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
+       !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
+      [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
     ] },
     /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
        family, for anyone who can have one, and what is stored. It was
