@@ -6468,8 +6468,10 @@ function SportGround({ sport, mark }) {
     <div className="absolute inset-0 flex justify-center" aria-hidden="true" data-sport-ground=""
          style={{ paddingTop: "26%",
                   background: `linear-gradient(172deg, rgba(11,15,16,0) 0%, rgba(11,15,16,0.55) 58%, #0B0F10 100%), ${mark}` }}>
-      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it */}
-      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 64, right: 0 }}>
+      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it:
+          the header row stands at TOP_AIR + 26 and is 42 tall, so at + 64 the wedge still ran under the pill
+          and its ledge (the final hour); at + 80 it starts clear of both */}
+      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 80, right: 0 }}>
         <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
       </svg>
       <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
@@ -12001,11 +12003,19 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
         {/* it opens the next step, so it carries the chevron Photos, Family, Progress and Settings do */}
         {!(live && hasCoach) && <Row label={tr("Add a coach")} chevron onToggle={() => setStage(live ? "code" : "sport")} />}
         <Row label={tr("Photos")}  chevron onToggle={() => { close(); setTimeout(() => onPhoto && onPhoto(), 220); }} />
-        <Row label={tr("Family")} chevron last={!onSettings && !onProgress} onToggle={() => { close(); onFamily && onFamily(); }} />
+        <Row label={tr("Family")} chevron onToggle={() => { close(); onFamily && onFamily(); }} />
         {/* the journey so far, read off the lessons — the player's own
             Progress, the same screen the coach has on their file */}
-        {onProgress && <Row label={tr("Progress")} tour="sheet-progress" last={!onSettings} chevron onToggle={() => { close(); onProgress(); }} />}
-        {onSettings && <Row label={tr("Settings")} tour="sheet-settings" last chevron onToggle={() => { close(); onSettings(); }} />}
+        {onProgress && <Row label={tr("Progress")} tour="sheet-progress" chevron onToggle={() => { close(); onProgress(); }} />}
+        {onSettings && <Row label={tr("Settings")} tour="sheet-settings" chevron onToggle={() => { close(); onSettings(); }} />}
+        {/* ABOUT NOSCA FROM EVERY HOME (28 November, the final hour): a
+            player's and a junior's home is the feed, which carries no row of
+            its own, and every home's pill opens this sheet — so the website
+            is its last row, the coach's home's row in words: About Nosca and
+            nothing else, the arrow out, /about/ beside the app (openAbout) */}
+        <Row label={tr("About Nosca")} tour="sheet-about" last attrs={{ "data-about-row": "" }}
+             right={<ExternalLink size={16} color={t.faint} strokeWidth={2.2} />}
+             onToggle={() => { close(); openAbout(); }} />
       </Card>
     </>
   );
