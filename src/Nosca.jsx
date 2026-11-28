@@ -8030,7 +8030,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             {/* a junior joins the family an adult made; they are never
                 handed a code nobody would show them */}
             {!isJunior && (<>
-              <Eyebrow>{tr("Start a family")}</Eyebrow>
+              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
               <Card tour="family-create" className="p-5 mb-8">
                 <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
                   {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
@@ -8045,7 +8045,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                 <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
               </Card>
             </>)}
-            <Eyebrow>{tr("Join a family")}</Eyebrow>
+            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
             <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             <div style={{ height: 26 }} />
           </div>
@@ -8066,7 +8066,10 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
       <Screen title={family.displayName} onBack={pop} meta={`${family.members.length} ${family.members.length === 1 ? tr("person") : tr("people")}`}>
         <div className="px-6">
           {!isJunior && (<>
-            <Eyebrow>{tr("Family code")}</Eyebrow>
+            {/* ONE LEFT EDGE (28 November, the final hour): the labels and the
+                Members heading stand on the cards' own edge — Eyebrow's own 24
+                in, inside this page's 24, set them a second step in */}
+            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</div>
             <Card className="p-6 mb-8 text-center" tour="family-code">
               <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{code}</span>
               <div className="mt-5 flex items-center justify-center gap-2.5">
@@ -8082,7 +8085,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             </Card>
           </>)}
 
-          <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
+          <RowHead>{tr("Members")}</RowHead>
           <Card className="mb-8" tour="family-members">
             {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
             {kids.map((m, i) => member(m, i, i === kids.length - 1))}
