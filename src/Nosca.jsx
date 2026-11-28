@@ -12707,7 +12707,9 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             <div className="mb-6" data-tour="lesson-clip" style={{ animation: "fadeUp 420ms cubic-bezier(.22,1,.36,1) 60ms both" }}>
               <LessonStage item={current} onAnnotate={onAnnotate} onCompare={onCompare} onStudy={onStudy} />
               {list.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto mt-3 pb-1" style={{ scrollbarWidth: "none" }}>
+                /* the strip scrolls, so it clips: 3 of room all round for the chosen one's 2px ring,
+                   taken back in the margin so the first thumbnail stays on the page's left edge */
+                <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none", padding: "3px 3px 5px", margin: "9px -3px 0" }}>
                   {list.map((it, i) => <MediaThumb key={it.id || i} item={it} index={i} on={i === a} onPick={setA} />)}
                 </div>
               )}
@@ -12729,8 +12731,10 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
               say where one thing ends. */}
           {lesson.note && (
             <div className="py-5" data-tour="lesson-notes">
-              {/* 20 regular, iOS's Title 3: the title size grew to 22 on 21 November, which read as a heading over a paragraph */}
-              <p style={{ ...TYPE.section, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{lesson.note}</p>
+              {/* A PARAGRAPH, NOT A HEADING (28 November, the founder: "the text has just gotten so big"):
+                  17 regular at a reading line, a point over the body — it was 19 to 20, which three
+                  lines of a coach's note made the heaviest thing on the page under the title */}
+              <p style={{ ...TYPE.heading, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{lesson.note}</p>
             </div>
           )}
 
@@ -12743,7 +12747,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
               {replies.map((r, i) => (
                 <div key={r.id || i} className={i ? "mt-4" : ""}>
                   <Label>{[role === "coach" ? tr("Replied") : (first(coachName) || tr("Coach")), r.iso ? fmtWeekDay(new Date(r.iso)) : null].filter(Boolean).join(" · ")}</Label>
-                  <p style={{ ...TYPE.section, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{r.text}</p>
+                  <p style={{ ...TYPE.heading, fontWeight: 400, lineHeight: 1.5, color: t.ink }}>{r.text}</p>
                 </div>
               ))}
             </div>
@@ -12754,7 +12758,8 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
               <Label>{tr("Tip")}</Label>
               {/* the tip is a card of the gold's family (28 November), as Lares's Verse is */}
               <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
-                <p style={{ ...TYPE.title, color: t.ink }}>{tipHere.title}</p>
+                {/* the tip in a name's weight (17/600): at the title's 21 it outweighed the note it follows */}
+                <p style={{ ...TYPE.heading, color: t.ink }}>{tipHere.title}</p>
                 {tipHere.body && <p className="mt-1.5" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>{tipHere.body}</p>}
               </div>
             </div>
@@ -12929,7 +12934,7 @@ const secsLabel = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).pad
    every progress fill is; the speed a word key, the chosen answer once it
    is not full speed (SEL, never the ink); the time in the sub grey. The
    selectors and the words each tool's suites read are kept (`tours`). */
-function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span, step = 0.05, onScrub, off = false, scrubOff = false, speed }) {
+function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span, step = 0.05, onScrub, off = false, scrubOff = false, speed, paper = false }) {
   const t = useT();
   /* a reach is laid from inside the key's ring (an absolute child's box is the
      padding box, and the ring is drawn 1 or 1.5 by the screen's density):
@@ -12941,10 +12946,12 @@ function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span
     <div className="flex items-center" style={{ gap: 8 }} data-tour={tour}>
       <button onClick={onToggle} disabled={off} data-tour={tours.play} aria-label={playing ? tr("Pause") : tr("Play")}
               className="relative flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30"
-              style={{ width: 44, height: 44, background: t.accent, "--key-lip": LIP(t.accent) }}>
+              /* `paper`: where the screen already has its one deep key (Mark it up's Save), play is the paper key */
+              style={paper ? { width: 44, height: 44, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t) }
+                           : { width: 44, height: 44, background: t.accent, "--key-lip": LIP(t.accent) }}>
         {/* the round key's square: a finger at its corners lands on it too */}
         <span aria-hidden="true" className="absolute" style={{ inset: 0 }} />
-        {playing ? <Pause size={17} color={t.onAccent} fill={t.onAccent} /> : <Play size={17} color={t.onAccent} fill={t.onAccent} style={{ marginLeft: 2 }} />}
+        {playing ? <Pause size={17} color={paper ? t.accent : t.onAccent} fill={paper ? t.accent : t.onAccent} /> : <Play size={17} color={paper ? t.accent : t.onAccent} fill={paper ? t.accent : t.onAccent} style={{ marginLeft: 2 }} />}
       </button>
       {[[-1, ChevronLeft, tr("Back a frame"), tours.back], [1, ChevronRight, tr("On a frame"), tours.fwd]].map(([d, Ico, label, hook]) => (
         <button key={d} onClick={() => onStep(d)} disabled={off} data-tour={hook} aria-label={label}
@@ -13584,7 +13591,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
             <div className="shrink-0 px-4" style={{ paddingTop: 10, paddingBottom: "calc(10px + env(safe-area-inset-bottom, 0px))", background: t.page }}>
               {!busy && (<>
                 {/* play, pause, scrub — while talking over it too: that is the point */}
-                <ClipTransport tour="markup-transport" playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={dur}
+                <ClipTransport tour="markup-transport" paper playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={dur}
                                onScrub={seek} off={frozen} scrubOff={!dur || rendering}
                                speed={{ label: "½×", on: slow, onTap: toggleSlow, off: rendering, aria: tr("Half speed") }} />
 
@@ -15378,8 +15385,12 @@ function FaceTile({ person, group, caption, on, onTap, tour }) {
   return (
     <button data-tour={tour} data-lip="" aria-label={person.name} aria-pressed={on} onClick={() => { hapticCommit(); soft(); onTap(); }}
             {...p.handlers}
-            className="relative w-full flex flex-col items-center justify-center gap-2"
-            style={{ minHeight: 104, borderRadius: R.surface, background: on ? sel.face : TINT(t), border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
+            className="relative w-full flex flex-col items-center justify-center"
+            /* THE FACE SITS INSIDE ITS TILE (28 November): at a fixed 104 with 8 between its
+               three lines the content was 98 tall, so the face stood 3 from the tile's top
+               edge and a group's two-line name pushed it onto the edge. 12 above, 10 under
+               (the ledge stands below), 6 between, and the tile as tall as that asks */
+            style={{ minHeight: 112, padding: "12px 0 10px", gap: 6, borderRadius: R.surface, background: on ? sel.face : TINT(t), border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
                      boxShadow: p.rest,
                      transition: `background ${MOTION.settle}ms, box-shadow 240ms cubic-bezier(.2,.7,.3,1), transform 240ms cubic-bezier(.2,.7,.3,1)` }}>
       <Avatar name={person.name} size={40} group={group} src={person.avatarPath ? avatarUrl(person.avatarPath) : undefined}
@@ -15759,7 +15770,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       return (
                         <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
                                 style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
-                                         background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? "transparent" : KEY_RING(t)}`,
+                                         background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
                                          boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
                       );
                     })}
@@ -16053,21 +16064,26 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
           </div>
 
           {/* what they do until next time */}
-          <div ref={nextBlock} data-tour="wiz-next-block" className="px-6" style={{ marginTop: SPACE.block, scrollMarginBottom: 12 }}>
-            <TileGrid cols={2}>
-              {/* the areas' own height and word (58, 17); no tick here — the corner is the count's and the dot's */}
-              <ActTile tour="wiz-drills" h={58} big label={tr("Drills")} count={nextDrills.length} on={drillsOpen} onTap={() => { setDrillsOpen(!drillsOpen); setTipOpen(false); }} />
-              <ActTile tour="wiz-tip" h={58} big label={tr("Tip")} dot={!!nextTip} on={tipOpen} onTap={() => { setTipOpen(!tipOpen); setDrillsOpen(false); }} />
-            </TileGrid>
-            {drillsOpen && (
-              <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
-                <DrillPicker drills={drillRows} picked={nextDrills}
-                             onToggle={(name) => setNextDrills(nextDrills.includes(name) ? nextDrills.filter((x) => x !== name) : [...nextDrills, name])} />
-                <div className="mt-2.5"><InlineField ph={tr("Add a drill")} onCommit={addOwnDrill} onCancel={() => {}} autoFocus={false} /></div>
-              </div>
-            )}
+          {/* THE TIP IS OPTIONAL (28 November, the founder: "make the tip more
+              of an optional thing"). It was a key the size of Drills and of
+              every area, so the page read as asking for one. It is a quiet
+              text action under the note now — the words a coach may add to the
+              words they wrote — which opens the same field and tick rows in
+              place; once there is a tip the line reads it back. Drills is the
+              one key of the block, across the page. */}
+          <div ref={nextBlock} data-tour="wiz-next-block" className="px-6" style={{ marginTop: SPACE.knit, scrollMarginBottom: 12 }}>
+            <button data-tour="wiz-tip" data-set={nextTip ? "" : undefined} aria-expanded={tipOpen}
+                    onClick={() => { haptic(6); soft(); setTipOpen(!tipOpen); setDrillsOpen(false); }}
+                    className="flex items-baseline gap-2 text-left active:opacity-50" style={{ minHeight: 44, maxWidth: "100%", paddingTop: 11, paddingBottom: 11 }}>
+              {nextTip && !tipOpen
+                ? <>
+                    <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("Tip")}</span>
+                    <span className="min-w-0" style={{ ...TYPE.small, fontWeight: 600, color: t.ink, overflowWrap: "anywhere" }}>{nextTip}</span>
+                  </>
+                : <span style={{ ...TYPE.small, fontWeight: 600, color: tipOpen ? t.ink : t.accent }}>{tr("Add a tip")}</span>}
+            </button>
             {tipOpen && (
-              <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+              <div style={{ marginBottom: SPACE.row, animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
                 <VoiceInput value={nextTip} onChange={setNextTip} ph={tr("Tip")} />
                 {prompts.length > 0 && (
                   <div className="mt-2" style={{ borderTop: hair }}>
@@ -16081,6 +16097,19 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                     ))}
                   </div>
                 )}
+              </div>
+            )}
+            <div style={{ marginTop: SPACE.knit }}>
+              <TileGrid cols={1}>
+                {/* the areas' own height and word (58, 17); no tick here — the corner is the count's */}
+                <ActTile tour="wiz-drills" h={58} big label={tr("Drills")} count={nextDrills.length} on={drillsOpen} onTap={() => { setDrillsOpen(!drillsOpen); setTipOpen(false); }} />
+              </TileGrid>
+            </div>
+            {drillsOpen && (
+              <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+                <DrillPicker drills={drillRows} picked={nextDrills}
+                             onToggle={(name) => setNextDrills(nextDrills.includes(name) ? nextDrills.filter((x) => x !== name) : [...nextDrills, name])} />
+                <div className="mt-2.5"><InlineField ph={tr("Add a drill")} onCommit={addOwnDrill} onCancel={() => {}} autoFocus={false} /></div>
               </div>
             )}
             {showReviewAsk && (
