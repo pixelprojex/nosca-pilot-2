@@ -8981,9 +8981,12 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
           <span className="flex-1 min-w-0">
             <span data-name="" style={{ ...TYPE.heading, color: t.ink, ...upTo(3) }}>{item.who}</span>
             {/* two facts, each kept whole: where the line must wrap at 320 it breaks
-                before the dot, which rides with the kind — a line never ends on it */}
-            <span className="block mt-1" style={{ ...TYPE.small, color: t.faint }}>
-              <span data-block-time className="whitespace-nowrap">{span(item.time, len)}</span> <span data-block-kind className="whitespace-nowrap">· {item.kind}</span>
+                before the dot, which rides with the kind — a line never ends on it —
+                and the dot hangs off the left of the second line, clipped, as a person
+                row's grey line does (SEP_HANG): the line reads "Private", never "· Private" */}
+            <span className="block mt-1" style={{ ...TYPE.small, color: t.faint, marginLeft: `-${SEP_HANG}`, textIndent: SEP_HANG, clipPath: `inset(0 0 0 ${SEP_HANG})` }}>
+              <span data-block-time className="whitespace-nowrap">{span(item.time, len)}</span>{" "}
+              <span data-block-kind className="whitespace-nowrap"><span style={{ display: "inline-block", width: SEP_HANG, whiteSpace: "pre", textIndent: 0 }}>{"· "}</span>{item.kind}</span>
             </span>
             {/* who said they will not be there, a line of its own: two facts
                 on the grey line, and the count never broken across two */}
