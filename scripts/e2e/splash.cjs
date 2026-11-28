@@ -19,21 +19,20 @@ fs.mkdirSync(outDir, { recursive: true });
 const COACH = "00000000-0000-4000-8000-00000000c0ac";
 const SIZES = [[320, 568], [375, 667], [430, 932]];
 const VARIANTS = ["brand", "golf", "tennis", "equestrian"];
-const HOLD = 2400, LIFT = 700;
-const MOMENTS = [["1-sketch", 300], ["2-cast", 800], ["3-shine", 1150], ["4-settled", 2000]];
+const HOLD = 2800, LIFT = 700;   // the lift at 2.8 s since the draughtsman's sketch (28 November, the very last)
+const MOMENTS = [["1-guide", 350], ["2-sketch", 800], ["3-cast", 1350], ["4-settled", 2400]];
 /* the keyframes the opening is made of, as they are written */
 const KEYFRAMES = [
   "@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}",
-  "@keyframes trackFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}",
+  "@keyframes fadeIn{from{opacity:0}to{opacity:1}}",
   "@keyframes splashOut{from{opacity:1}to{opacity:0}}",
-  "@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}",
-  "@keyframes castIn { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: scale(1); } }",
-  "@keyframes castShine { from { transform: translateX(-160%) skewX(-18deg); } to { transform: translateX(330%) skewX(-18deg); } }",
+  "@keyframes penOut { from { opacity: 1; } to { opacity: 0; } }",
+  "@keyframes sketchGuide { 0% { opacity: 0; } 18% { opacity: 0.55; } 62% { opacity: 0.55; } 100% { opacity: 0; } }",
 ];
 /* name : delay : duration : iterations : fill, for every animation the opening runs — the same for the brand and a sport */
-const SEQUENCE = ["draw:60:480:1:both", "draw:60:480:1:both", "castIn:520:450:1:both", "castShine:900:520:1:both",
-  "fadeUp:800:600:1:both", "trackFill:900:600:1:both", "fadeUp:950:600:1:both", "fadeUp:1000:600:1:both"].sort();
-const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.7, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
+const SEQUENCE = ["sketchGuide:0:1250:1:both", "draw:150:950:1:both", "draw:150:950:1:both", "penOut:1000:700:1:both", "fadeIn:1000:700:1:both",
+  "fadeIn:1400:500:1:both", "fadeIn:1450:500:1:both", "fadeIn:1500:500:1:both", "fadeIn:1500:500:1:both"].sort();
+const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
 
 const { check, summary } = M.checker("splash");
 const near = (a, b, tol = 0.6) => Math.abs(a - b) <= tol;
@@ -63,7 +62,7 @@ const IN_PAGE = () => {
     };
   };
 };
-const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 2400 || ms === 3100) return 0; return st.call(window, fn, ms, ...a); }; };
+const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 2800 || ms === 3500) return 0; return st.call(window, fn, ms, ...a); }; };
 
 (async () => {
   const server = await M.startServer(distDir, PORT);
@@ -96,7 +95,7 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
     /* (a) the keyframes are in the build as they are written */
     { const js = fs.readdirSync(path.join(distDir, "assets")).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(distDir, "assets", f), "utf8")).join("\n");
       const gone = KEYFRAMES.filter((k) => !js.includes(k));
-      check("(a) the opening's keyframes are in the build as written — draw, castIn, castShine, fadeUp, trackFill, splashOut", gone.length === 0, gone.join(" | ")); }
+      check("(a) the opening's keyframes are in the build as written — draw, sketchGuide, penOut, fadeIn, splashOut", gone.length === 0, gone.join(" | ")); }
 
     for (const size of SIZES) for (const v of VARIANTS) {
       const [w, h] = size, tag = `${v} ${w}×${h}`;
@@ -105,7 +104,7 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
       /* (b) the timeline: every animation's name, delay, duration, count and fill */
       if (w === 375) {
         const got = await page.evaluate(() => { const s = window.__splash(); return document.getAnimations().filter((a) => a.effect && s.contains(a.effect.target)).map((a) => { const x = a.effect.getTiming(); return [a.animationName, x.delay, x.duration, x.iterations === Infinity ? "inf" : x.iterations, x.fill].join(":"); }).sort(); });
-        check(`(b) ${v}: the timeline — the sketch 0.06–0.54 s (both rings together), the cast 0.52–0.97 s, one shine 0.90–1.42 s, the words from 0.8 s, all at rest by 1.6 s; nothing loops`, JSON.stringify(got) === JSON.stringify(SEQUENCE), `got ${got.join(" ")} — want ${SEQUENCE.join(" ")}`);
+        check(`(b) ${v}: the timeline — the construction marks up and gone (0–1.25 s), a fine pen drawing both rings by hand (0.15–1.1 s), the cast fading in over it as the drawing fades (1.0–1.7 s), the words fading in from 1.4 s, at rest by 2.0 s; opacity and the pen's line only, nothing loops`, JSON.stringify(got) === JSON.stringify(SEQUENCE), `got ${got.join(" ")} — want ${SEQUENCE.join(" ")}`);
       }
       await seek(4000); const f = await read();
       const px = f.mark.w / 40, sw = WEIGHT * px, ink = { l: f.ringL.l - sw / 2, r: f.ringR.r + sw / 2 }, INK_W = (29.2 + WEIGHT) * px;

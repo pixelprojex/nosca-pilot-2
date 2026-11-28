@@ -420,33 +420,25 @@ seeded data and no account.
       a hairline of the foil on each wedge's edge, clear of Made in Ireland
       at 320). Nothing else is behind the mark: the ripples, the orbit, the
       pool, the breath and the glint are gone.
-    - **The timeline**, the same for the brand and a sport: 0.06–0.54 s a
-      fine gold line (0.7 of the mark's 40 units) sketches both rings
-      together, one easing (`draw`); 0.52–0.97 s the cast — the two rings
-      as one piece of gold, lit once by its filter (`nsc-splash-metal`: the
-      union's alpha softened into a rounded surface, one light from the top
-      left, the far edges a deeper gold and never black, a broad soft
-      highlight, a faint warm light from below, a faint lift) — fades in
-      over the line (`castIn`: opacity and a hair of scale, ease-out, no
-      overshoot), 2.6 of the units, the rings melting into each other where
-      they meet (every other mark keeps the weave); 0.90–1.42 s one shine
-      sweeps across the piece (`castShine`: a band moved by transform alone,
-      seen through a mask of the mark, `SPLASH_MASK`); from 0.8 s the word
-      (23 at 600, ivory, tracked 0.34em), the rule (64 by 2, the foil) and
-      the line under it rise in (`fadeUp`, `trackFill`); all at rest by
-      1.6 s; the opening lifts at 2.4 s and is gone 0.7 s on. After the
-      sketch nothing animates a filter, a layout or a paint: the cast is a
-      layer that fades, the shine a layer that moves. The haptics fall on
-      the cast (0.52 s) and the shine (0.9 s). A tap skips it; Reduce Motion
-      (the phone's, or Settings' passed as `calm`) shows the settled cast at
-      once, with no shine.
-    - **Measured** under Chrome's CPU throttle at 390 (rAF intervals): at
-      4× the brand drops 2 frames and a sport 5, every one of them in the
-      first 0.3 s, where the app mounts under the splash (its own long
-      tasks, 87–115 ms; the old opening dropped them too); from 0.3 s to the
-      lift, none. The filter, re-lit every frame in the evening's version,
-      runs once. `splash.cjs` holds the timeline, the sizes, the colours,
-      the hold, the skip and Reduce Motion.
+    - **The timeline is a draughtsman's sketch, then the cast** (the very
+      last of the night: the founder, of a sweep and a rise, "like a
+      PowerPoint presentation … I wanted the splash to be elegantly
+      sketched out and then the molds to be put over it … like that Audi
+      ad where they sketch the Audi rings"): the construction marks — the
+      two centres, a dashed guide through them, a compass arc — come up
+      faintly and go (`sketchGuide`, 0–1.25 s); a fine pen line (0.19 of
+      the mark's 40 units, about 0.9px, pale ivory) draws both rings by
+      hand, slowly and evenly (`draw`, 0.15–1.1 s); the cast — the two
+      rings as one piece of gold, lit once by its filter
+      (`nsc-splash-metal`) — fades in over the drawing by opacity alone as
+      the drawing fades (`fadeIn`, `penOut`, 1.0–1.7 s); the word, the rule
+      and the line under it fade in (opacity only, from 1.4 s); at rest by
+      2.0 s; the lift at 2.8 s, the same for the brand and a sport. Nothing
+      slides, scales or sweeps. The haptics fall on the cast landing and on
+      the rest. A tap skips it; Reduce Motion (the phone's, or Settings'
+      passed as `calm`) shows the settled cast at once. `splash.cjs` holds
+      the timeline, the sizes, the colours, the hold, the skip and Reduce
+      Motion.
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
     the wedges, a foil rim, one serif line — and the Celebration the same,
