@@ -112,7 +112,7 @@ const leaks = [];
       await tap(page, '[aria-label="Back"]'); await tap(page, '[aria-label="Your profile"]');
       /* a player's pill opens the switcher; Settings is a row on it */
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 800);
-      await byText(page, "Lesson logs").click(); await page.waitForTimeout(700);
+      await M.toSetting(page, "settings-lessonlogs"); await byText(page, "Lesson logs").click(); await page.waitForTimeout(700);
       const t2 = await leak("adult lesson logs"); await shot("adult-lesson-logs");
       check("(b) You → Lesson logs lists the person's lessons with a disc each — Putting's already a tick", t2.includes("Short game") && t2.includes("Putting") && (await page.getByRole("button", { name: "Downloaded Putting" }).count()) === 1 && (await page.getByRole("button", { name: "Download Short game" }).count()) === 1, t2.slice(0, 200));
       await page.getByRole("button", { name: "Download Short game" }).click();
@@ -284,7 +284,7 @@ const leaks = [];
       check("(g) tapping a row opens the coach lesson view by id with its real notes and media", t10.includes("Putting") && t10.includes("Pace on the long ones first.") && !t10.includes("Distance control") && (await page.locator('[data-tour="lesson-clip"] video').count()) >= 1 && (await page.locator('[data-tour="lesson-clip"] video[controls]').count()) === 0 && t10.includes("Download"), t10.slice(0, 240));
       /* You → Lesson logs (coach) */
       await tap(page, '[aria-label="Back"]'); await tap(page, '[aria-label="Back"]'); await tap(page, '[aria-label="Your profile"]');
-      await byText(page, "Lesson logs").click(); await page.waitForTimeout(700);
+      await M.toSetting(page, "settings-lessonlogs"); await byText(page, "Lesson logs").click(); await page.waitForTimeout(700);
       const t11 = await leak("coach lesson logs"); await shot("coach-lesson-logs");
       check("(3) coach Lesson logs lists every lesson with who", t11.includes("Putting") && t11.includes("Cian Murphy") && t11.includes("Grip") && t11.includes("Saoirse Kelly"), t11.slice(0, 200));
 

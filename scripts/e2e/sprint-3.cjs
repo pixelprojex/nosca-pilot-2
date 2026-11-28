@@ -102,8 +102,9 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check(`(a${width}) Which days: the reason as the sub in TYPE.small`, (await sub.count()) === 1 && (await styleOf(sub, "fontSize")) === "14px", await styleOf(sub, "fontSize").catch(() => "none"));
       await M.click(page, /^Next$/, 700);
       const dayColor = (await dayLabel.count()) ? await styleOf(dayLabel, "color") : "none";
-      /* the eyebrow is 14 in tracked small capitals since the visual render of 28 November (13 before) */
-      check(`(a${width}) Call off: Why as the eyebrow over the reasons, in the same label grey as the day labels over the lessons`, whyFs === "14px" && whyColor === dayColor && dayColor !== "none", `${whyFs} ${whyColor} vs ${dayColor}`);
+      /* the eyebrow is a word again at 13 since the evening of 28 November (14 in tracked small capitals that afternoon,
+         which a face without a full small-capital table drew half and half) */
+      check(`(a${width}) Call off: Why as the eyebrow over the reasons, in the same label grey as the day labels over the lessons`, whyFs === "13px" && whyColor === dayColor && dayColor !== "none", `${whyFs} ${whyColor} vs ${dayColor}`);
       const rows = sheet(page).locator("[data-person-row]");
       const n = await rows.count();
       const names = await rows.locator("[data-name]").evaluateAll((els) => els.map((e) => ({ t: e.textContent, over: e.scrollWidth - e.clientWidth, h: e.getBoundingClientRect().height })));
@@ -111,11 +112,12 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const group = rows.filter({ hasText: "Saturday clinic" }).first();
       const groupSvg = (await group.count()) ? await group.locator("svg").count() : 0;
       const groupInitials = (await group.count()) ? /\bSc\b/.test(await group.innerText()) : true;
-      const edge = n ? await styleOf(rows, "borderColor") : "";
+      /* a ticked lesson is a brick tick box on a row of one white card (grammar round, 18) */
+      const edge = n ? await rows.first().evaluate((r) => getComputedStyle(r.querySelector("[data-tick-box]")).borderTopColor) : "";
       await shot(`a-calloff-which-${width}`);
       check(`(a${width}) Which lessons: three person rows, every one ticked, the long name whole (no sideways cut) on up to two lines`,
         n === 3 && pressed === 3 && names.length === 3 && names.every((x) => x.over <= 1) && names.some((x) => /Maximiliano Ó Súilleabháin/.test(x.t)), JSON.stringify(names));
-      check(`(a${width}) the clinic's row carries the group's glyph, never initials; a ticked row's edge is red`, groupSvg >= 1 && !groupInitials && edge === DANGER, `svg ${groupSvg} initials ${groupInitials} edge ${edge}`);
+      check(`(a${width}) the clinic's row carries the group's glyph, never initials; a ticked row's tick box is red`, groupSvg >= 1 && !groupInitials && edge === DANGER, `svg ${groupSvg} initials ${groupInitials} edge ${edge}`);
       await M.click(page, `Call off 3 lessons`, 800);
       const confirm = sheet(page).locator("button", { hasText: /^Call off 3 lessons$/ }).first();
       const r = (await confirm.count()) ? await styleOf(confirm, "borderRadius") : "none";
@@ -167,7 +169,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
     /* ---------- (d) Hours' and EditDay's tiles ---------- */
     for (const width of [320, 390]) {
       const { ctx, page, shot } = await boot({ width });
-      await openSettings(page); await tap(page, '[data-tour="settings-availability"]', 900);
+      await openSettings(page); await M.toSetting(page, "settings-availability"); await tap(page, '[data-tour="settings-availability"]', 900);
       if (!(await page.locator('[data-tour="avail-times"]').count())) { await page.locator("button", { hasText: "Slots and lesson length" }).first().click().catch(() => {}); await page.waitForTimeout(600); }
       const tiles = await page.locator('[data-tour="avail-times"] button').evaluateAll((els) => els.map((e) => ({ t: (e.textContent || "").trim(), h: e.getBoundingClientRect().height, over: Math.max(...Array.from(e.querySelectorAll("span")).map((s) => s.scrollWidth - s.clientWidth), 0) })));
       const times = tiles.filter((x) => x.t !== "Add a time");
@@ -228,7 +230,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
     /* ---------- (g) the second batch: "45 min", the outlined red, one outlined size, the log's title, Drifting's day ---------- */
     {
       const { ctx, page, shot } = await boot({ width: 320 });
-      await openSettings(page); await tap(page, '[data-tour="settings-availability"]', 900);
+      await openSettings(page); await M.toSetting(page, "settings-availability"); await tap(page, '[data-tour="settings-availability"]', 900);
       if (!(await page.locator('[data-tour="avail-times"]').count())) { await page.locator("button", { hasText: "Slots and lesson length" }).first().click().catch(() => {}); await page.waitForTimeout(600); }
       const lengths = await page.locator('button[aria-pressed]').filter({ hasText: /^\d+ ?m(in)?$/ }).allInnerTexts();
       check("(g) Hours' length tiles read \"45 min\", never \"45m\"", lengths.length >= 3 && lengths.every((x) => / min$/.test(x)), lengths.join(", "));
@@ -249,17 +251,22 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-log"]', 900);
       await page.locator('button[aria-label]').filter({ hasText: /Maximiliano/ }).first().click(); await page.waitForTimeout(900);
-      const hero = await page.evaluate(() => { const el = [...document.querySelectorAll("span")].find((x) => /^Maximiliano Ó Súilleabháin$/.test(x.textContent.trim()) && getComputedStyle(x).fontSize === "40px"); return el ? { trunc: el.classList.contains("truncate"), h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth } : null; });
+      const hero = await page.evaluate(() => { const el = [...document.querySelectorAll("span")].find((x) => /^Maximiliano Ó Súilleabháin$/.test(x.textContent.trim()) && getComputedStyle(x).fontSize === "36px"); return el ? { trunc: el.classList.contains("truncate"), h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth } : null; });
       /* TYPE.screen is the bold serif at 32/1.1 since 28 November (30 from 21 November, 24 before): two lines are 70,
          and under the last the room the clamp keeps for the serif's descent (serifRoom: 0.141em, 4.5 at 32), or the
          tails of its g's and y's were clipped — two lines are 75, three would be 110 */
-      /* at 40/1.06 since the visual render of 28 November: two lines are 85 and the descent's room 5.6 — 91; three would be 133 */
-      check("(g) the log's title takes a second line for a long name rather than cutting it", !!hero && !hero.trunc && hero.over <= 1 && hero.h > 42 && hero.h <= 94, JSON.stringify(hero));
+      /* Fraunces at 36/1.1 since the evening of 28 November: two lines are 79 and the descent's room 5 — 84; three would be 124 */
+      check("(g) the log's title takes a second line for a long name rather than cutting it", !!hero && !hero.trunc && hero.over <= 1 && hero.h > 40 && hero.h <= 90, JSON.stringify(hero));
       await shot("g-log-hero-320");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      const drift = page.locator("button", { hasText: /Drifting/ }).first();
+      /* Drifting is off the home since the evening of 28 November (the founder: "everyone is drifting … annoying"):
+         the search reaches the screen */
+      await M.tap(page, '[aria-label="Search"]', 900);
+      await page.locator('input[placeholder="Search"]').fill("drifting"); await page.waitForTimeout(450);
+      const drift = page.locator('[data-tour="search-goto-row"][data-goto="atrisk"]').first();
       if (await drift.count()) {
-        await drift.click(); await page.waitForTimeout(900);
+        await page.evaluate(() => { const r = document.querySelector('[data-tour="search-goto-row"][data-goto="atrisk"]'); const b = r && (r.matches("button") ? r : r.querySelector("button[data-row], button")); if (b) b.click(); });
+        await page.waitForTimeout(900);
         const row = page.locator("[data-person-row]").filter({ hasText: "Dara Ryan" }).first();
         const sub = (await row.count()) ? await row.locator("[data-sub]").first().innerText() : "";
         const msg = row.locator("button", { hasText: /^Message$/ }).first();
@@ -267,7 +274,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
         /* a text action that acts is the sport's colour (21 November), as Log and Accept are beside it — it was the ink */
         check("(g) Drifting reads the day of the last lesson, never an age, and Message is the sport's colour", /^Last lesson · (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d/.test(sub.replace(/\s+/g, " ")) && msgColor === ACCENT, `${sub} · ${msgColor}`);
         await shot("g-drifting-320");
-      } else check("(g) Drifting reads the day of the last lesson, never an age, and Message is the sport's colour", false, "no Drifting row on Today");
+      } else check("(g) Drifting reads the day of the last lesson, never an age, and Message is the sport's colour", false, "no Drifting row in the search");
       await ctx.close();
     }
 
@@ -286,7 +293,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await tap(page, '[aria-label="Diary"]', 1000);
       const on = page.locator('[data-tour="cal-view"] button[aria-pressed="true"]');
       if ((await on.count()) && (await on.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
-      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
+      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
       /* the white card of the visual render (28 November), as the day cards above it are */
       check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.card && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
       await shot("h-diary-foot");
@@ -301,7 +308,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-row"]').filter({ hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       await M.click(page, "Drills", 900);
       const h2 = page.locator("[data-sheet] h2", { hasText: /^Drills for Cian/ }).first();
-      check("(h) Set drills' title is the one sheet heading (the serif at 25 since the visual render of 28 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "25px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
+      check("(h) Set drills' title is the one sheet heading (Fraunces at 24 since the evening of 28 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "24px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
       await ctx.close();
     }
 
@@ -351,7 +358,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check("(i) …and opens the session's write-up", /Splash, not dig/.test(M.norm(await M.rootText(page))), (await M.rootText(page)).slice(0, 200));
       /* Set drills from the library: Who, person rows, Show more in ink, the verb asleep */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      await tap(page, '[aria-label="Your profile"]', 900); await tap(page, '[data-tour="settings-library"]', 900);
+      await tap(page, '[aria-label="Your profile"]', 900); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 900);
       await page.locator('[data-scroll="screen"] .nsc-list button[aria-expanded]').first().click(); await page.waitForTimeout(500);
       await page.locator('[data-scroll="screen"] button', { hasText: /^Set drills$/ }).first().click(); await page.waitForTimeout(900);
       const h2 = await sheet(page).locator("h2").first().innerText().catch(() => "");
@@ -497,7 +504,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-group"]', { hasText: "Tuesday juniors" }).first().click(); await page.waitForTimeout(900);
       const none = await lineOf(/^No sessions yet$/);
       await shot("l-group-empty");
-      check("(l) C16: a group with no sessions says so on the left where the count line sits, in the small size", !!none && none.align !== "center" && none.size === "14px" && none.left === 24 && none.pt === "0px", JSON.stringify(none));
+      /* since the grammar round (item 17) it is the compact empty state: the mark in its gold ring and the line in the serif */
+      check("(l) C16: a group with no sessions says so in the compact empty state (the mark, a line in the serif)", !!none && (await page.locator('[data-tour="group-no-sessions"] [data-empty-state]').count()) === 1, JSON.stringify(none));
       await ctx.close();
     }
     {
@@ -509,13 +517,14 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
         const q = (s) => document.querySelector(s); const b = (el) => el && el.getBoundingClientRect();
         /* All lessons is a row in a box of its own since 21 November — the box is what is spaced */
         const acts = b(q('[data-tour="player-actions"]')), sw = b(q('[data-tour="player-view"]')), list = b(q('[data-tour="player-lessons"]')), allEl = q('[data-tour="player-all-lessons"]'), allBox = allEl && allEl.closest(".nsc-list"), all = b(allBox);
+        /* All lessons is the list's last row since the grammar round (24): the list is the box, and it ends on the door */
         let next = allBox && allBox.nextElementSibling; while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling;
         const nx = b(next);
-        return acts && sw && list && all && nx ? { a: Math.round(sw.top - acts.bottom), b: Math.round(list.top - sw.bottom), c: Math.round(all.top - list.bottom), d: Math.round(nx.top - all.bottom) } : null;
+        return acts && sw && list && all && nx ? { a: Math.round(sw.top - acts.bottom), b: Math.round(list.top - sw.bottom), c: Math.round(allEl.getBoundingClientRect().top - list.top) > 0 && allBox === q('[data-tour="player-lessons"]') ? 0 : -1, d: Math.round(nx.top - all.bottom) } : null;
       });
       await shot("l-player-file");
-      check("(l) C17: the player file is on the scale — tiles to switch 30, switch to list 10, list to All lessons 14, All lessons to what follows 30",
-        !!gaps && gaps.a === 30 && gaps.b === 10 && gaps.c === 14 && gaps.d === 30, JSON.stringify(gaps));
+      check("(l) C17: the player file is on the scale — tiles to switch 30, switch to list 10, All lessons the list's last row, then 30",
+        !!gaps && gaps.a === 30 && gaps.b === 10 && gaps.c === 0 && gaps.d === 30, JSON.stringify(gaps));
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[aria-label="Players"], [aria-label="Roster"]', 900);
       await page.locator("button", { hasText: "Aoife Doyle" }).first().click(); await page.waitForTimeout(1000);
@@ -533,8 +542,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       /* C22: the library's Area row sits as the archive's Filter row does — on its rule until 28 November, when the
          archive's filters became one white group card (C1) and a filter on its own a group of one (FilterBox) */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      await openSettings(page); await tap(page, '[data-tour="settings-library"]', 1000);
-      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") } : null; });
+      await openSettings(page); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
+      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") } : null; });
       await shot("l-library");
       check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on its warm line", !!area && area.group && area.white, JSON.stringify(area));
       /* C23: every wordless tile on the log is one height */
@@ -544,19 +553,22 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const hs = await page.evaluate(() => { const f = document.querySelector('[data-tour="wiz-focus"] button'); const d = document.querySelector('[data-tour="wiz-drills"]'); const word = (b) => { const cs = getComputedStyle(b.querySelector("span")); return `${cs.fontSize}/${cs.fontWeight}`; };
         return f && d ? { focus: Math.round(f.getBoundingClientRect().height), drills: Math.round(d.getBoundingClientRect().height), word: word(f), drillsWord: word(d) } : null; });
       /* 58 since 22 November (art direction): the areas are the page's answers — the word 17/600 on a 58 key — and Drills · Tip match them (they were 52 at 15) */
-      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/600 on both", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/600" && hs.drillsWord === "17px/600", JSON.stringify(hs));
+      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/700 on both (600 before the founder asked for bolder, late on 28 November)", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/700" && hs.drillsWord === "17px/700", JSON.stringify(hs));
       /* a chosen area keeps the chosen answer's face and carries the tick disc on its top-right corner; an unchosen
          one carries none, and Drills · Tip never do, open or not — that corner is the count's and the dot's */
       await page.locator('[data-tour="wiz-focus"] button').first().dispatchEvent("click"); await page.waitForTimeout(600);
       await tap(page, '[data-tour="wiz-drills"]', 800);
       const tk = await page.evaluate(() => {
         const keys = [...document.querySelectorAll('[data-tour="wiz-focus"] button')], k = keys[0], tick = k.querySelector("[data-tick]"), kr = k.getBoundingClientRect(), r = tick ? tick.getBoundingClientRect() : null;
-        return { tick: r ? { w: Math.round(r.width), h: Math.round(r.height), corner: r.right > kr.right && r.top < kr.top && r.left > kr.left + kr.width / 2, glyph: !!tick.querySelector("svg") } : null,
-                 chosenFace: getComputedStyle(k).backgroundColor !== getComputedStyle(keys[1]).backgroundColor, others: keys.slice(1).filter((b) => b.querySelector("[data-tick]")).length,
+        /* the chosen answer is the paper in a ring of the lead since the evening of 28 November, so it is told by its ring;
+           the disc is the lead's with a white tick — SEL's word was white on the deep face, and the disc drew white on white */
+        return { tick: r ? { w: Math.round(r.width), h: Math.round(r.height), corner: r.right > kr.right && r.top < kr.top && r.left > kr.left + kr.width / 2, glyph: !!tick.querySelector("svg"),
+                             disc: getComputedStyle(tick).backgroundColor, mark: tick.querySelector("svg") ? getComputedStyle(tick.querySelector("svg")).color : null } : null,
+                 chosenFace: getComputedStyle(k).borderTopColor !== getComputedStyle(keys[1]).borderTopColor, others: keys.slice(1).filter((b) => b.querySelector("[data-tick]")).length,
                  next: document.querySelectorAll('[data-tour="wiz-next-block"] [data-tick]').length, all: document.querySelectorAll("[data-tick]").length };
       });
       await shot("l-log-tick");
-      check("(l) a chosen area carries the tick disc on its top-right corner (22px), an unchosen one none, and Drills · Tip never", !!tk && !!tk.tick && tk.tick.w === 22 && tk.tick.h === 22 && tk.tick.corner && tk.tick.glyph && tk.chosenFace && tk.others === 0 && tk.next === 0 && tk.all === 1, JSON.stringify(tk));
+      check("(l) a chosen area carries the tick disc on its top-right corner (22px) — the lead's disc, never white on white — an unchosen one none, and Drills · Tip never", !!tk && !!tk.tick && tk.tick.w === 22 && tk.tick.h === 22 && tk.tick.corner && tk.tick.glyph && tk.tick.disc === ACCENT && tk.chosenFace && tk.others === 0 && tk.next === 0 && tk.all === 1, JSON.stringify(tk));
       await ctx.close();
     }
 
@@ -580,7 +592,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
     {
       const FAM2 = "fa000000-0000-4000-8000-00000000fa02";
       const { ctx, page, shot } = await boot({ as: IDS.adult, mod: (db) => { M.addFamily(db, { id: FAM2, code: "CIA7N2", name: "The Murphys", createdBy: IDS.adult }); db.profiles[IDS.adult].family_id = FAM2; } });
-      await openSettings(page); await tap(page, '[data-tour="settings-dashboard"]', 1200);
+      await openSettings(page); await M.toSetting(page, "settings-dashboard"); await tap(page, '[data-tour="settings-dashboard"]', 1200);
       const kids = await page.evaluate(() => { const p = document.querySelector('[data-tour="family-no-children"]'); if (!p) return null; const cs = getComputedStyle(p); return { size: cs.fontSize, align: cs.textAlign, left: Math.round(p.getBoundingClientRect().left), mb: cs.marginBottom }; });
       await shot("m-family-empty");
       check("(m) a family with no children says so on the left where the rows would sit, in the small size", !!kids && kids.align !== "center" && kids.size === "14px" && kids.left === 24 && kids.mb === "30px", JSON.stringify(kids));

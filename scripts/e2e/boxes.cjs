@@ -40,7 +40,7 @@ const CARD_RING = { golf: "rgb(193, 218, 198)" };
 /* the white card of 28 November (the visual render): its 1px warm line, drawn as a ring of its shadow, and the warm
    rule between its rows */
 const CARD_LINE = "rgb(230, 223, 209)", ROW_RULE = "rgb(238, 232, 220)";
-const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1px`);
+const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1.5px`);
 
 function freshDb() {
   const db = M.emptyDb();
@@ -106,7 +106,7 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
          a 1px warm rule (#EEE8DC) under every row but the last. It was a Lares card per row that morning, Duolingo's
          white card per row from 21 November, the sport's wash with no edge from 14 November */
       const lcs = getComputedStyle(list), last = box === list.lastElementChild;
-      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1px/.test(lcs.boxShadow) && /0px 16px 34px -18px/.test(lcs.boxShadow);
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1.5px/.test(lcs.boxShadow) && /0px 16px 34px -18px/.test(lcs.boxShadow);
       const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
       const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(238, 232, 220)");
       if (!card || !flat || !foot) out.bad.push(`${label(box)} · (want a row on the list's one white card: no ring, no corners, no ledge, a warm rule under all but the last) card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} ${lcs.boxShadow} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
@@ -178,7 +178,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
     const isStone = (os) => os.length > 0 && Object.values(KEYS).some((KEY) => os.every((o) => o.bg === KEY.face && o.ring === KEY.ring && o.inline === "1.5px" && o.shadow.includes(KEY.lip) && sRatio(sRgb(o.fg), sRgb(o.bg)) >= 4.5));
     /* A RED QUIET KEY (24 November): what cancels or ends, where it is not the one confirm, is the brick's own pale
        ringed in the pale's ledge on a ledge a step toward the brick, the word in the brick — in every sport alike */
-    const RED_KEY = { face: "rgb(248, 226, 223)", ring: "rgb(234, 202, 198)", lip: "rgb(224, 184, 179)", fg: "rgb(154, 50, 42)" };
+    /* the red quiet key is a paper key since the visual render of 28 November: white, the brick's pale as its ring and ledge, the brick's word */
+    const RED_KEY = { face: "rgb(255, 255, 255)", ring: "rgb(234, 202, 198)", lip: "rgb(224, 184, 179)", fg: "rgb(154, 50, 42)" };
     const isRed = (os) => os.length > 0 && os.every((o) => o.bg === RED_KEY.face && o.ring === RED_KEY.ring && o.inline === "1.5px" && o.shadow.includes(RED_KEY.lip) && o.fg === RED_KEY.fg && sRatio(sRgb(o.fg), sRgb(o.bg)) >= 4.5);
     const toldK = (os) => os.map((o) => `${o.label}: ${o.bg} ring ${o.ring} ${o.inline} · ${o.shadow.slice(0, 40)}`).join(" | ");
   const boot = async (role, d = db, at = "08:00") => {
@@ -273,7 +274,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const cs = getComputedStyle(day);
         const names = rows.map((r) => [...r.querySelectorAll("span")].find((x) => /\s/.test(x.textContent) && !x.querySelector("*"))).filter(Boolean);
         return { day: true, n: rows.length, edgeW: cs.borderTopWidth, edge: cs.borderTopColor, radius: cs.borderTopLeftRadius,
-                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
+                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
                  inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`),
                  last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null,
                  cut: names.filter((x) => x.scrollWidth > x.clientWidth + 1 || /…/.test(x.textContent)).map((x) => x.textContent),
@@ -324,13 +325,9 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const grp = await audit(page, '[data-scroll="screen"]', EDGE.golf);
       const gr = await holder(page, '[data-tour="roster-group"]');
       check("(f2) the Groups half is boxed rows, New group among them", fine(grp) && !!gr && /nsc-list/.test(gr.parent) && (await page.locator('[data-tour="roster-newgroup"]').count()) === 1, `${said(grp)} · ${JSON.stringify(gr)}`);
-      /* NEW GROUP IS A ROUTE, NOT A GROUP (23 November): it sat in the column of groups with a plus in a disc the size
-         of a face, a third "group"; it is a door in a box of its own under them — the word and the chevron */
-      const ng = await M.rowLead(page, '[data-tour="roster-newgroup"]');
-      const ngOwn = await page.evaluate(() => { const a = document.querySelector('[data-tour="roster-newgroup"]'), g = document.querySelector('[data-tour="roster-group"]');
-        return a && g ? { apart: a.parentElement !== g.parentElement, kids: a.parentElement.children.length, under: a.getBoundingClientRect().top > g.getBoundingClientRect().bottom, person: a.hasAttribute("data-person-row"), disc: !!a.querySelector("span.rounded-full") } : null; });
-      check("(f3) New group is a door in a box of its own under the groups — the word on the box's inset and the chevron, 60 tall, no plus in a disc, never one more row of the groups' column",
-        M.plainRow(ng) && ng.boxed && ng.h === 60 && ng.label === "New group" && !!ngOwn && ngOwn.apart && ngOwn.kids === 1 && ngOwn.under && !ngOwn.person && !ngOwn.disc, `${JSON.stringify(ng)} · ${JSON.stringify(ngOwn)}`);
+      /* NEW GROUP IS THE KEY AT THE TOP, ONCE (grammar round): no second door under the groups */
+      const ngOwn = await page.evaluate(() => ({ n: [...document.querySelectorAll('[data-scroll="screen"] button')].filter((b) => /^New group$/.test(b.textContent.trim())).length }));
+      check("(f3) New group is the one key at the top of the roster — no second row under the groups", ngOwn.n === 1, JSON.stringify(ngOwn));
       await page.locator('[data-scroll="screen"] button', { hasText: /^Players$/ }).first().click(); await page.waitForTimeout(600);
 
       /* the player file: the tip centred, the foot boxed, the lessons with no rule inside */
@@ -364,19 +361,24 @@ const metaOf = (page, title) => page.evaluate((title) => {
       check("(h) Recurring lessons' add control is the same one", sameAdd(recAdd) && recAdd.label === "Add", addSaid(recAdd));
       check("(h2) …the same box, corner, fill and glyph as Chat's", !!recAdd && !!chatAdd && recAdd.w === chatAdd.w && recAdd.radius === chatAdd.radius && recAdd.bg === chatAdd.bg && recAdd.stroke === chatAdd.stroke && recAdd.shadow === chatAdd.shadow, `${addSaid(recAdd)} vs ${addSaid(chatAdd)}`);
 
-      /* Drifting and Ahead, from the home's Actions */
+      /* Drifting, from the search, and Ahead, from the home's Actions — Drifting is off the home since 28 November
+         (the founder: "everyone is drifting … annoying"); the roster's standing line and the search keep it */
       await tap(page, '[aria-label="Today"]', 900);
-      await page.locator("button", { hasText: /^Drifting/ }).first().click(); await page.waitForTimeout(900);
+      check("(i0) the home's Actions carry no Drifting row", (await page.locator('[data-scroll="screen"] button', { hasText: /^Drifting/ }).count()) === 0);
+      await tap(page, '[aria-label="Search"]', 900);
+      await page.locator('input[placeholder="Search"]').fill("drifting"); await page.waitForTimeout(450);
+      await page.evaluate(() => { const r = document.querySelector('[data-tour="search-goto-row"][data-goto="atrisk"]'); const b = r && (r.matches("button") ? r : r.querySelector("button[data-row], button")); if (b) b.click(); });
+      await page.waitForTimeout(900);
       const drift = await audit(page, '[data-scroll="screen"]', EDGE.golf);
       const rows = await page.locator('[data-scroll="screen"] .nsc-list > *').count();
       const dm = await metaOf(page, "Drifting");
       const t1 = await text(); await shot("07-drifting");
       /* 22 November: no subtitle — the rows under the title are the count ("1 player" over one row said it twice) */
       check("(i) Drifting's people are boxed rows, and the screen carries no subtitle counting them", fine(drift) && /Aoife Doyle/.test(t1) && rows >= 1 && dm === "", `${said(drift)} · meta "${dm}" rows ${rows}`);
-      await M.back(page);
+      await tap(page, '[aria-label="Today"]', 900);
       await page.locator("button", { hasText: /^Competitions/ }).last().click(); await page.waitForTimeout(900);
       const aheadAdd = await addCtl(page, 'button[aria-label="Add"]');
-      const am = await metaOf(page, "Ahead");
+      const am = await metaOf(page, "Competitions");
       const t2 = await text(); await shot("08-ahead");
       check("(j) Ahead's add control is the same one, and its subtitle counts only what is ahead", /Club Fourball/.test(t2) && sameAdd(aheadAdd) && !!chatAdd && aheadAdd.bg === chatAdd.bg && aheadAdd.radius === chatAdd.radius && am === "1 coming up", `${addSaid(aheadAdd)} · meta "${am}"`);
       check("(j2) …what is coming sits above what has been", t2.indexOf("Autumn Medal") > -1 && t2.indexOf("Autumn Medal") < t2.indexOf("Club Fourball"), t2.slice(0, 200));
@@ -394,7 +396,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await page.locator("[data-sheet] button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const pr = await page.evaluate(() => {
         const s = document.querySelector("[data-sheet]"); const day = s && s.querySelector(".nsc-day"); if (!day) return null;
-        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
+        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
       });
       await shot("09-tip-prompts");
       check("(k3) the tip sheet's prompts are one white card with the prompts as rows inside it", !!pr && pr.n >= 2 && pr.white && pr.inner && pr.last === "none", JSON.stringify(pr));
@@ -422,7 +424,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       /* Ahead with nothing on it carries no nought */
       await tap(page, '[data-tour="quick"]', 900);
       await page.locator('[data-sheet] button[aria-label="Competition"], [data-sheet] button', { hasText: /^Competition$/ }).first().click(); await page.waitForTimeout(900);
-      const am = await metaOf(page, "Ahead");
+      const am = await metaOf(page, "Competitions");
       const ta = await M.rootText(page);
       await shot("10-rider-ahead");
       check("(l3) Ahead with only what has been carries no subtitle — never \"0 coming up\"", /Spring Show/.test(ta) && am === "", `meta "${am}" · ${ta.slice(0, 120)}`);
@@ -435,7 +437,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await tap(page, '[aria-label="Drills"]', 1000);
       const tick = await page.evaluate(() => {
         const row = document.querySelector('[data-scroll="screen"] button[aria-pressed="false"]'); if (!row) return null;
-        const box = [...row.querySelectorAll("*")].find((el) => { const r = el.getBoundingClientRect(); return Math.round(r.width) === 24 && Math.round(r.height) === 24; }); if (!box) return { box: false };
+        const box = row.querySelector("[data-tick-box]"); if (!box) return { box: false };
         return { color: getComputedStyle(box).borderTopColor, w: getComputedStyle(box).borderTopWidth };
       });
       /* a tick box is the one control whose ring is all that says where it is: the strong grey, 3.3:1 on white */
@@ -467,9 +469,10 @@ const metaOf = (page, title) => page.evaluate((title) => {
         .filter((b) => ["Message coach", "Progress"].includes(b.textContent.trim()))
         .map((b) => `${b.textContent.trim()} ${getComputedStyle(b).borderTopWidth} ${getComputedStyle(b).borderTopColor}`));
       /* the lessons' rows and the Next and Drills rows — not the doors under the lessons, which carry a tour */
-      const days = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-list > button:not([data-tour]) > span:first-child')].map((s) => s.textContent.trim()));
+      const days = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-tour="kid-lessons"] [data-sub]')].map((s) => s.textContent.replace(/\s+/g, " ").split("·")[0].trim()));
       const t = await text(); await shot("11-family-kid");
-      check("(n) the child's Next and Drills and lessons are boxed rows on the edge", fine(kid) && kid.lists >= 2 && /Next/.test(t) && /Ladder drill|1 drill/.test(t), said(kid));
+      check("(n) the child's next lesson, Drills and lessons: the card, then boxed rows on the list's one card", fine(kid) && kid.lists >= 2 && /Next/.test(t) && /Ladder drill|1 drill/.test(t)
+        && (await page.locator('[data-scroll="screen"] [data-tour="kid-next"]').count()) === 1, said(kid));
       const kidKeys = await keysIn(page, '[data-scroll="screen"]', /^Message coach$/);
       check("(n2) Message coach is the white key — the white face on its grey ledge, never the old hairline", kidKeys.length === 1 && isStone(kidKeys), `${JSON.stringify(outlines)} · ${toldK(kidKeys)}`);
       /* A DOOR IS A ROW, NEVER A BUTTON (22 November): the child's Progress is a HomeRow in a
@@ -482,11 +485,12 @@ const metaOf = (page, title) => page.evaluate((title) => {
       check("(n5) the child's Progress is a door — a row in a box of its own, the word on the box's inset and the chevron, no glyph before it, 60 tall, never a key",
         !!door && door.boxed && doorKey === false && door.h === 60 && M.plainRow(door) && door.inset === 16 && door.label === "Progress" && door.color === "rgb(29, 27, 23)", JSON.stringify(door));
       check("(n3) the child's lessons read the app's one day form", days.length === 2 && days.every((d) => DAY_FORM.test(d)) && days[0] === nice(dayFrom(-9)), JSON.stringify(days));
-      /* Next, Drills and the lessons under them: one value column down the page */
-      const vcol = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-list > :not([data-tour]) > span:first-child')]
-        .map((s) => ({ l: s.textContent.trim(), at: Math.round(s.nextElementSibling.getBoundingClientRect().left) })));
-      check("(n4) the child's Next and Drills put their values in the lessons' column, one line down the page",
-            vcol.length === 4 && vcol.every((c) => Math.abs(c.at - vcol[0].at) <= 1), JSON.stringify(vcol));
+      /* 28 November, the render of the player's side: the child's lessons are the app's one lesson row (the
+         poster or the sport's tile, what was worked on at 16/600, the day under it), and Drills a value on the
+         card's row — where Next, Drills and the lessons were a two-column table with one value column */
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-tour="kid-lessons"] [data-focus]')].map((f) => { const cs = getComputedStyle(f); return { text: f.textContent.trim(), size: cs.fontSize, weight: cs.fontWeight }; }));
+      check("(n4) the child's lessons are the app's lesson row — what was worked on at a name's 16/600 over the day",
+            rows.length === 2 && rows.every((r) => r.size === "16px" && r.weight === "600"), JSON.stringify(rows));
       await ctx.close();
     }
 
@@ -616,7 +620,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         check("(s3) the manager's End is the red quiet key on the control's corner, 40 tall — not a hairline pill",
           isRed(end) && end.every((o) => o.radius === "10px" && o.h >= 40), toldK(end) + ` ${JSON.stringify(end.map((o) => [o.radius, o.h]))}`);
         await tap(page, '[aria-label="Today"]', 900); await toSettings(page);
-        await tap(page, '[data-tour="settings-library"]', 1000);
+        await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
         /* the bin sits inside a drill's unfolded row */
         await page.locator('[data-scroll="screen"] button[aria-expanded]').first().click().catch(() => {}); await page.waitForTimeout(600);
         const lib = await meet(page, '[data-scroll="screen"]', "drill library");
@@ -625,7 +629,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         check("(s4) the bin on an unfolded drill is the white key", binK.length >= 1 && isStone(binK), toldK(binK).slice(0, 300));
         /* the review's finds: the layout editor's Reset, and New group's chips */
         await tap(page, '[aria-label="Today"]', 900); await toSettings(page);
-        await tap(page, '[data-tour="settings-shortcuts"]', 1000);
+        await M.toSetting(page, "settings-shortcuts"); await tap(page, '[data-tour="settings-shortcuts"]', 1000);
         const lay = await meet(page, '[data-scroll="screen"]', "shortcuts");
         await shot("13-shortcuts-reset");
         const resetK = await keysIn(page, '[data-scroll="screen"]', /^Reset$/);
@@ -666,16 +670,16 @@ const metaOf = (page, title) => page.evaluate((title) => {
         /* the sheet opens on who: pick the first person, and the day row and the cadence are drawn */
         const who = page.locator('[data-tour="recur-who"] button').first(); if (await who.count()) { await who.click(); await page.waitForTimeout(700); }
         const recDays = await page.evaluate(() => { const s = document.querySelector("[data-sheet]"); if (!s) return null; const h = s.querySelector("h2"); const txt = (b) => b.textContent.trim();
-          const pick = (re) => [...s.querySelectorAll("button")].filter((b) => re.test(txt(b))).map((b) => ({ d: txt(b), bg: getComputedStyle(b).backgroundColor, p: b.getAttribute("aria-pressed") }));
+          const pick = (re) => [...s.querySelectorAll("button")].filter((b) => re.test(txt(b))).map((b) => ({ d: txt(b), bg: getComputedStyle(b).backgroundColor, ring: getComputedStyle(b).borderTopColor, fg: getComputedStyle(b).color, p: b.getAttribute("aria-pressed") }));
           return { ink: h ? getComputedStyle(h).color : null, days: pick(/^(Mo|Tu|We|Th|Fr|Sa|Su)$/), freq: pick(/^(Weekly|Fortnightly|Monthly)$/) }; });
         await shot("13-recurring-sheet");
         await closeSheet(page);
-        /* the serif heading at 25 since 28 November, the visual render (22 before) */
-        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 25px", [sNew, sInv, sMsg, sRec].every((x) => x === "25px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
+        /* the serif heading at 24 since the evening of 28 November, Fraunces (25 in the condensed serif that afternoon, 22 before) */
+        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 24px", [sNew, sInv, sMsg, sRec].every((x) => x === "24px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
         /* since 18 November the cadence is the manager's Segmented (B20): one chosen, its thumb, never the accent */
         /* the chosen day is Duolingo's chosen answer since 21 November (the ink before): golf's colour faint, the six others white keys */
-        /* 28 November, the visual render: the chosen answer is the sport's deep lead with its white word, the six others paper keys */
-        check("(s13) the recurring sheet's chosen day is the chosen answer — golf's deep lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.bg === "rgb(40, 89, 55)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 6 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
+        /* the evening of 28 November: the chosen answer is the paper in a ring of the lead with the lead's word, the six others paper keys */
+        check("(s13) the recurring sheet's chosen day is the chosen answer — the paper in golf's lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.ring === "rgb(40, 89, 55)" && d.fg === "rgb(40, 89, 55)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 7 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
         await ctx.close();
       }
       /* the To log screen: person rows in one boxed list, Log as the row's action */
@@ -695,7 +699,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       {
         const { ctx, page, shot } = await boot("adult", dbC);
         await toSettings(page);
-        await tap(page, '[data-tour="settings-family"]', 1000);
+        await M.toSetting(page, "settings-family"); await tap(page, '[data-tour="settings-family"]', 1000);
         const prof = await meet(page, '[data-scroll="screen"]', "coach profile");
         const msgK = await keysIn(page, '[data-scroll="screen"]', /^Message$/);
         check("(s5) Message on the coach's profile is the white key (it was the ink at 18%)", msgK.length >= 1 && isStone(msgK), toldK(msgK).slice(0, 300));
@@ -703,7 +707,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
            Submit review under it are — it was hand-drawn at 50 on the control's 10px corner at 15px */
         const msgB = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="coach-message"]'); if (!b) return null; const cs = getComputedStyle(b);
           return { lip: b.hasAttribute("data-lip"), h: Math.round(b.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, size: cs.fontSize, weight: cs.fontWeight, glyph: !!b.querySelector("svg.lucide-message-circle") }; });
-        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/600 with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
+        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/700 with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "700" && msgB.glyph, JSON.stringify(msgB));
         await tap(page, '[data-tour="coach-leave"]', 700);
         const lv = await meet(page, '[data-scroll="screen"]', "leave coach");
         await shot("13-coach-leave-stay");

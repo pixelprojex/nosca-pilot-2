@@ -94,9 +94,10 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
          (#EEE8DC) under every row but the last. It was a Lares card per row that morning, Duolingo's white card per
          row from 21 November */
       const lcs = getComputedStyle(list), last = box === list.lastElementChild;
-      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1px/.test(lcs.boxShadow);
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1.5px/.test(lcs.boxShadow);
       const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
-      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(238, 232, 220)");
+      /* the rule is 1.5 since the evening of 28 November (the founder's heavier lines); a phone at one device pixel a point draws it at 1 */
+      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) >= 1 && parseFloat(cs.borderBottomWidth) <= 1.5 && cs.borderBottomColor === "rgb(238, 232, 220)");
       if (!card || !flat || !foot) out.bad.push(`${label(box)} · card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
       const bw = box.getBoundingClientRect().width;
       [box, ...box.querySelectorAll("*")].forEach((el) => {
@@ -126,7 +127,7 @@ const rowsOf = (page, scope, js) => page.evaluate(([scope, js]) => {
     const cs = getComputedStyle(r), p = r.parentElement;
     const pc = getComputedStyle(p);
     return { text: (r.innerText || "").replace(/\s+/g, " ").slice(0, 24), parent: p.className.slice(0, 40), inList: p.classList.contains("nsc-list"), inDay: !!r.closest(".nsc-day"),
-             onCard: pc.backgroundColor === "rgb(255, 255, 255)" && pc.borderTopLeftRadius === "20px" && pc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
+             onCard: pc.backgroundColor === "rgb(255, 255, 255)" && pc.borderTopLeftRadius === "20px" && pc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
              top: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`, bottom: `${cs.borderBottomWidth} ${cs.borderBottomStyle} ${cs.borderBottomColor}`, left: `${cs.borderLeftWidth} ${cs.borderLeftColor}`, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius };
   });
 }, [scope, js]);
@@ -135,7 +136,7 @@ const dayBox = (page, scope) => page.evaluate((scope) => {
   const root = document.querySelector(scope); const day = root && root.querySelector(".nsc-day"); if (!day) return null;
   const rows = [...day.children]; const cs = getComputedStyle(day);
   return { n: rows.length, edge: cs.borderTopColor, w: cs.borderTopWidth, radius: cs.borderTopLeftRadius,
-           white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
+           white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
            inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`), last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null };
 }, scope);
 /* 28 November: a day box is the white card — its line a ring of its shadow, the warm rule between its rows */
@@ -223,13 +224,13 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
 
       /* (s) the hours' days */
-      await openSettings(page);
+      await openSettings(page); await M.toSetting(page, "settings-availability");
       await tap(page, '[data-tour="settings-availability"]', 1000);
       /* the days stay one Card — the edge, the surface's corner — with the
          days as rows inside on the 1px hairline; Slots and lesson length
          above it on the same edge and corner */
       const daysC = await page.evaluate(() => { const c = document.querySelector('[data-tour="avail-days"]'); if (!c) return null; const cs = getComputedStyle(c); const rows = [...c.children];
-        return { n: rows.length, edge: cs.borderTopColor, w: cs.borderTopWidth, r: cs.borderTopLeftRadius, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), inner: rows.slice(0, -1).map((x) => `${getComputedStyle(x).borderBottomWidth} ${getComputedStyle(x).borderBottomColor}`) }; });
+        return { n: rows.length, edge: cs.borderTopColor, w: cs.borderTopWidth, r: cs.borderTopLeftRadius, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).map((x) => `${getComputedStyle(x).borderBottomWidth} ${getComputedStyle(x).borderBottomColor}`) }; });
       const disc = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => /Slots and lesson length/.test(x.textContent)); if (!b) return null; const cs = getComputedStyle(b); return { c: cs.borderTopColor, w: b.style.borderTopWidth || cs.borderTopWidth, r: cs.borderTopLeftRadius }; });
       await shot("s-hours-days");
       check("(s) guard: the hours' seven days are one white Card, the days as rows inside on its warm rule", !!daysC && daysC.n === 7 && daysC.white && daysC.inner.every((x) => x === `1px ${ROW_RULE}`), JSON.stringify(daysC));
@@ -243,7 +244,8 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(s3) Hours' Add a time is the app's tiles — the control's corner, never a pill — three across, as its Start times, so no time wraps at 320", addR.length > 6 && addR.every((r) => r > 0 && r < 20) && addCols === 3, JSON.stringify({ r: addR.slice(0, 4), cols: addCols }));
       await M.back(page);
 
-      /* (w) the profile's remove-sport rows */
+      /* (w) the profile's remove-sport rows — the card on Settings' first page, a Back above Coaching's */
+      if (await page.locator("[data-settings-page]").count()) await M.back(page);
       await tap(page, '[data-tour="settings-profile"]', 1100);
       const rem = await rowsOf(page, SCREEN, `return [...root.querySelectorAll("button")].filter((b) => /^Remove Tennis/.test(b.textContent.trim()));`);
       await shot("w-profile-remove-sport");
@@ -251,12 +253,13 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       const nest = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => /^Remove Tennis/.test(x.textContent.trim())); if (!b) return null;
         const own = getComputedStyle(b); let el = b.parentElement, edged = 0;
         /* an edged card: a solid side, or (28 November) the white card's line drawn as a ring of its shadow */
-        while (el && el !== document.body) { const cs = getComputedStyle(el); if ((parseFloat(cs.borderLeftWidth) >= 1 && cs.borderLeftStyle === "solid") || cs.boxShadow.includes("0px 0px 0px 1px")) edged++; el = el.parentElement; }
+        while (el && el !== document.body) { const cs = getComputedStyle(el); if ((parseFloat(cs.borderLeftWidth) >= 1 && cs.borderLeftStyle === "solid") || cs.boxShadow.includes("0px 0px 0px 1.5px")) edged++; el = el.parentElement; }
         return { ownLeft: own.borderLeftWidth, inList: !!b.closest(".nsc-list"), edged, wrapTop: getComputedStyle(b.parentElement).borderTopWidth }; });
       check("(w2) it draws no box of its own: no side edge, no list around it, one edged card around it, no rule over the rows", !!nest && parseFloat(nest.ownLeft) === 0 && !nest.inList && nest.edged === 1 && parseFloat(nest.wrapTop) === 0, JSON.stringify(nest));
       await M.back(page);
 
-      /* (z) the setup's lists — Drills, then Tips */
+      /* (z) the setup's lists — Drills, then Tips (Setup is Coaching's row) */
+      await M.toSetting(page, "settings-setup");
       await page.locator(`${SCREEN} button`, { hasText: /^Setup$/ }).first().click(); await page.waitForTimeout(1000);
       await page.locator("button", { hasText: /^Continue$/ }).first().click(); await page.waitForTimeout(800);
       const sd = await rowsOf(page, "body", `return [...root.querySelectorAll("button[aria-pressed]")].filter((b) => /drill|putting|chipping/i.test(b.textContent));`);
@@ -294,7 +297,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
         const rows = [...s.querySelectorAll("button[aria-pressed][aria-label]")].filter((b) => names.includes(b.getAttribute("aria-label")));
         const groups = [...new Set(rows.map((b) => b.closest(".nsc-group")).filter(Boolean))], g = groups[0], cs = g ? getComputedStyle(g) : null;
         return { n: rows.length, groups: groups.length, inList: rows.some((b) => !!b.closest(".nsc-list")), edge: cs && cs.borderTopColor, bw: cs && cs.borderTopWidth, radius: cs && cs.borderTopLeftRadius,
-                 white: !!cs && cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
+                 white: !!cs && cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
                  rules: g ? [...g.children].slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`) : [],
                  last: g && g.lastElementChild ? getComputedStyle(g.lastElementChild).borderBottomWidth : null, ticks: rows.filter((b) => b.querySelector("[data-tick-box]")).length };
       }, ["Cian Murphy", "Aoife Doyle", "Eoin Breathnach", "Saoirse Kelly"]);
@@ -350,7 +353,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       const ld = await rowsOf(page, SCREEN, `const s = root.querySelector('[data-tour="lesson-drills"]'); return s ? [...s.querySelectorAll("div, button")].filter((r) => /Gate drill|Towel drill/.test(r.textContent) && r.children.length >= 2 && r.parentElement && !(/Gate drill/.test(r.textContent) && /Towel drill/.test(r.textContent))) : [];`);
       const tick = await page.evaluate(() => {
         const s = document.querySelector('[data-tour="lesson-drills"]'); if (!s) return null;
-        const row = [...s.querySelectorAll("div, button")].find((r) => r.children.length >= 2 && /^Gate drill/.test(r.textContent.trim())); const c = row && [...row.querySelectorAll("span")].find((x) => Math.round(x.getBoundingClientRect().width) === 24); return c ? getComputedStyle(c).borderTopColor : null;
+        const row = [...s.querySelectorAll("div, button")].find((r) => r.children.length >= 2 && /^Gate drill/.test(r.textContent.trim())); const c = row && row.querySelector("[data-tick-box]"); return c ? getComputedStyle(c).borderTopColor : null;
       });
       await shot("x-lesson-drills");
       check("(x) the lesson page's drills are boxed rows on the card's edge, the way the Drills tab draws them", boxedRows(ld, EDGE.golf) && ld.length === 2, rowSaid(ld));
@@ -373,7 +376,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       check("(r) the Calendar view's free hours (TimeList) are rows on one white card, as the List view's day", boxedRows(fr, EDGE.golf) && fr.length >= 2 && fr.every((r) => r.inDay && r.radius === "0px") && !!frD && frD.white && frD.radius === "20px", `${rowSaid(fr)} · ${JSON.stringify(frD)}`);
 
       /* (u) the attendance record */
-      await openSettings(page, '[aria-label="Home"]');
+      await openSettings(page, '[aria-label="Home"]'); await M.toSetting(page, "settings-attendance");
       await tap(page, '[data-tour="settings-attendance"]', 1000);
       const at = await rowsOf(page, SCREEN, `return [...root.querySelectorAll("span")].filter((s) => /^\\d{2} [A-Z][a-z]{2}$|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d/.test(s.textContent.trim()) && s.parentElement.querySelector("svg")).map((s) => s.parentElement);`);
       const atDays = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] span')].map((s) => s.textContent.trim()).filter((x) => /^\d{2} [A-Z][a-z]{2}$|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/.test(x)));

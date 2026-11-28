@@ -3689,13 +3689,18 @@ begin
   end loop;
 
   -- Reading: your own folder, or any file whose lesson_media row you
-  -- are allowed to see — which is decided by the policies above.
+  -- are allowed to see — which is decided by the policies above — or a
+  -- clip's poster, <clip path>.jpg beside it in the uploader's folder
+  -- (src/lib/posters.js), read by whoever may read the clip. Only the
+  -- uploader can write into that folder, so nobody else can plant one.
   execute $p$
     create policy "media: your own folder, or a file from a lesson you can see" on storage.objects
       for select to authenticated using (
         bucket_id = 'media'
         and ((storage.foldername(name))[1] = auth.uid()::text
-             or exists (select 1 from public.lesson_media lm where lm.storage_path = name))
+             or exists (select 1 from public.lesson_media lm where lm.storage_path = name)
+             or (name like '%.jpg'
+                 and exists (select 1 from public.lesson_media lm where lm.storage_path = left(name, -4))))
       )
   $p$;
 

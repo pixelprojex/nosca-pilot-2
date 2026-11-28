@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import * as store from "./offline";
+import { keepPoster, posterFromBlob, posterOnPhone, isVisual } from "./posters";
 
 /* DOWNLOADS
  *
@@ -56,6 +57,12 @@ export function useDownloads({ owner, loader }) {
   const inFlight = useRef(new Set());
   const controllers = useRef(new Map());   // lessonId → the AbortController of the save in the air
   const persistAsked = useRef(false);
+  /* the list off the phone has been read: until then nobody can tell a
+     downloaded lesson from one that is not, so `mediaFor` waits on this
+     rather than signing a lesson the phone already holds */
+  const readyWait = useRef(null);
+  const arm = () => { const w = { done: false }; w.promise = new Promise((r) => { w.open = () => { w.done = true; r(); }; }); readyWait.current = w; };
+  if (!readyWait.current) arm();
 
   const revoke = (id) => { const list = urls.current.get(id); if (list) { list.forEach((m) => { try { URL.revokeObjectURL(m.url); } catch (e) { /* fine */ } }); urls.current.delete(id); } };
 
@@ -63,14 +70,15 @@ export function useDownloads({ owner, loader }) {
   useEffect(() => {
     let on = true;
     setReady(false);
+    if (readyWait.current.done) arm();
     urls.current.forEach((_, id) => revoke(id));
-    if (!owner || !supported) { setItems({}); setReady(true); return undefined; }
+    if (!owner || !supported) { setItems({}); setReady(true); readyWait.current.open(); return undefined; }
     store.listSaved(owner).then((rows) => {
       if (!on) return;
       const next = {};
       (rows || []).forEach((r) => { next[r.id] = { id: r.id, status: "saved", progress: 1, bytes: r.bytes || 0, savedAt: r.savedAt || 0, error: null, record: r, lesson: r.lesson || null }; });
-      setItems(next); setReady(true);
-    }).catch(() => { if (on) { setItems({}); setReady(true); } });
+      itemsRef.current = next; setItems(next); setReady(true); readyWait.current.open();
+    }).catch(() => { if (on) { setItems({}); setReady(true); readyWait.current.open(); } });
     return () => { on = false; };
   }, [owner, supported]);
   useEffect(() => () => { urls.current.forEach((_, id) => revoke(id)); stale.current.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) { /* fine */ } }); stale.current = []; }, []);
@@ -97,6 +105,7 @@ export function useDownloads({ owner, loader }) {
       if (list.some((m) => !m.url)) throw new Error("A file could not be reached");
       const have = new Set(await store.fileKeysFor(id));
       const sizes = {}, dones = {};
+      const pictures = [];   // the posters coming with the files; a download is whole once they are in (a few seconds at most)
       let lastTick = 0;
       const report = (force) => {
         const now = Date.now(); if (!force && now - lastTick < 90) return; lastTick = now;
@@ -107,16 +116,27 @@ export function useDownloads({ owner, loader }) {
       };
       const files = await Promise.all(list.map(async (m) => {
         const key = `${id}/${m.id}`;
+        /* the poster comes down with the file — the server's small one, or
+           made here from the copy just saved — so the downloaded lesson's
+           rows and cards have their picture with no network at all */
+        const poster = (blob) => {
+          if (!isVisual(m) || !m.path || posterOnPhone(m.path)) return;
+          pictures.push(m.poster
+            ? fetchBlob(m.poster, () => {}).then((b) => keepPoster(m.path, id, b)).catch(() => posterFromBlob(m.path, id, blob, m.type))
+            : posterFromBlob(m.path, id, blob, m.type));
+        };
         if (have.has(key)) {
           const f = await store.getFile(key);
-          if (f && f.blob) { sizes[key] = f.size || f.blob.size; dones[key] = sizes[key]; report(true); return { key, id: m.id, type: m.type, name: m.name || "", size: sizes[key] }; }
+          if (f && f.blob) { sizes[key] = f.size || f.blob.size; dones[key] = sizes[key]; report(true); poster(f.blob); return { key, id: m.id, type: m.type, name: m.name || "", size: sizes[key], path: m.path || null }; }
         }
         const blob = await fetchBlob(m.url, (got, total) => { if (total) sizes[key] = total; dones[key] = got; report(false); }, ac ? ac.signal : undefined);
         sizes[key] = blob.size; dones[key] = blob.size;
         await store.putFile({ key, lessonId: id, blob, type: m.type, name: m.name || "", size: blob.size });
         report(true);
-        return { key, id: m.id, type: m.type, name: m.name || "", size: blob.size };
+        poster(blob);
+        return { key, id: m.id, type: m.type, name: m.name || "", size: blob.size, path: m.path || null };
       }));
+      await Promise.race([Promise.all(pictures).catch(() => null), new Promise((r) => setTimeout(r, 4000))]);
       /* an update: files no longer on the lesson go */
       const keep = new Set(files.map((f) => f.key));
       for (const k of have) if (!keep.has(k)) await store.removeFile(k);
@@ -187,7 +207,7 @@ export function useDownloads({ owner, loader }) {
     const byKey = Object.fromEntries(files.map((f) => [f.key, f]));
     const list = (rec.files || []).map((f) => {
       const row = byKey[f.key]; if (!row || !row.blob) return null;
-      return { id: f.id, type: f.type, kind: f.type, name: f.name || "", url: URL.createObjectURL(row.blob), size: row.size || row.blob.size, local: true };
+      return { id: f.id, type: f.type, kind: f.type, name: f.name || "", url: URL.createObjectURL(row.blob), size: row.size || row.blob.size, local: true, path: f.path || null };
     }).filter(Boolean);
     urls.current.set(k, list);
     return list;
@@ -206,5 +226,6 @@ export function useDownloads({ owner, loader }) {
     return { count: saved.length, bytes: saved.reduce((a, x) => a + (x.bytes || 0), 0), saving: Object.values(items).filter((x) => x.status === "saving").length };
   }, [items]);
 
-  return { supported, ready, items, list, totals, state, has, record, save, cancel, remove, removeAll, purge, mediaOf };
+  const whenReady = useCallback(() => readyWait.current.promise, []);
+  return { supported, ready, whenReady, items, list, totals, state, has, record, save, cancel, remove, removeAll, purge, mediaOf };
 }

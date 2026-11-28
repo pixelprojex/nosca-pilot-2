@@ -45,8 +45,9 @@ const BLUSH = "rgb(248, 226, 223)", BLUSH_RING = "rgb(234, 202, 198)";
 const ACCENT = { golf: "#285937", equestrian: "#6B2935" };
 const CLOTH = { golf: "#A4C9AC", equestrian: "#D7B3B7" };   // claret's cloth capped with the reds and blues on 24 November (#DA9FA6 before)
 const mixRgb = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(", ")})`; };
-/* the chosen answer since the visual render of 28 November: the sport's deep lead with its white word */
-const SEL = (sport) => ({ face: mixRgb(ACCENT[sport], "#000000", 0), fg: "rgb(255, 255, 255)" });
+/* the chosen answer since the evening of 28 November: the paper face, the word and its tick in the sport's lead
+   (for an afternoon it was the deep lead filling the row — a chosen reason read as the action) */
+const SEL = (sport) => ({ face: "rgb(255, 255, 255)", fg: mixRgb(ACCENT[sport], "#000000", 0) });
 const GROUP = "rgb(110, 90, 147)";
 const WEEK = ["9:00 am", "10:00 am", "11:00 am", "11:30 am", "4:00 pm", "5:00 pm"];
 const TODAY = M.ymd(new Date());
@@ -108,7 +109,7 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
     const s = getComputedStyle(x), w = x.querySelector("span") || x;
     const lc = x.parentElement ? getComputedStyle(x.parentElement) : null;
     return { t: x.textContent.trim(), border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, bg: s.backgroundColor, fg: getComputedStyle(w).color, inList: !!(x.parentElement && x.parentElement.classList.contains("nsc-list")),
-             card: !!lc && lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") };
+             card: !!lc && lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") };
   }), tour);
   const reasonChecks = async (page, id, tour, pick, sport) => {
     const rs = await reasons(page, tour);
@@ -118,7 +119,7 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
     await page.locator(`[data-tour="${tour}"]`, { hasText: new RegExp(`^${pick}$`) }).first().click(); await page.waitForTimeout(500);
     const on = (await reasons(page, tour)).find((r) => r.t === pick);
     const sel = SEL(sport);
-    check(`(${id}) …and the chosen one is the chosen answer — the sport's deep lead filling the row, the word white`, !!on && on.bg === sel.face && on.fg === sel.fg, JSON.stringify({ on, sel }));
+    check(`(${id}) …and the chosen one is the chosen answer — the word in the sport's lead on the card's white, never the action's deep fill`, !!on && on.bg === sel.face && on.fg === sel.fg, JSON.stringify({ on, sel }));
   };
 
   try {
@@ -133,7 +134,7 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
       const blocks = await page.evaluate(() => [...document.querySelectorAll('[data-tour="cal-block"]')].map((b) => {
         const s = getComputedStyle(b);
         const bar = [...b.querySelectorAll("span")].find((x) => getComputedStyle(x).width === "3px");
-        return { t: b.innerText.replace(/\s+/g, " ").slice(0, 80), bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, ring: s.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), bar: bar ? getComputedStyle(bar).backgroundColor : null };
+        return { t: b.innerText.replace(/\s+/g, " ").slice(0, 80), bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, ring: s.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), bar: bar ? getComputedStyle(bar).backgroundColor : null };
       }));
       /* 28 November, the visual render: the white card on its warm line (a ring of its shadow) and a long soft shadow, 20px */
       check("(c5) each of the coach's lessons is the white card, 20px — not the deep card", blocks.length === 3 && blocks.every((b) => b.bg === "rgb(255, 255, 255)" && b.ring && b.bw === 0 && b.radius === "20px"), JSON.stringify(blocks));
@@ -150,7 +151,7 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
       await shot("02-coach-block-open");
       check("(c3) …and opened, its Length reads 60m", !!opened && opened.len === "60", JSON.stringify(opened));
       check("(c5) …with nothing inside it on the hairline", !!opened && opened.onHair === 0, JSON.stringify(opened));
-      const weather = await page.evaluate(() => { const b = document.querySelector('[data-tour="cal-weather"]'); if (!b) return null; const s = getComputedStyle(b), lc = getComputedStyle(b.parentElement); return { bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), cls: [...b.querySelectorAll("svg")].map((x) => x.getAttribute("class")).join(" ") }; });
+      const weather = await page.evaluate(() => { const b = document.querySelector('[data-tour="cal-weather"]'); if (!b) return null; const s = getComputedStyle(b), lc = getComputedStyle(b.parentElement); return { bg: s.backgroundColor, border: s.borderTopColor, bw: parseFloat(s.borderTopWidth), radius: s.borderTopLeftRadius, card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), cls: [...b.querySelectorAll("svg")].map((x) => x.getAttribute("class")).join(" ") }; });
       /* 23 November: a row of words carries no icon, and a row that was told apart only by its tile's colour is told by
          its word's — the calendar-and-X on the red tile is gone and the word is the family's red (#9A322A) on the box's
          16 inset, the chevron after it, a door's 60 tall. Never the rain: a coach calls off for a closed course as often */
@@ -192,7 +193,7 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
         const onHair = [...b.querySelectorAll("*")].filter((el) => { const st = getComputedStyle(el); return ["Top", "Bottom", "Left", "Right"].some((k) => parseFloat(st[`border${k}Width`]) > 0 && st[`border${k}Style`] !== "none" && st[`border${k}Color`] === hair); }).length;
         const lc = getComputedStyle(b.parentElement);
         return { time: time ? time.textContent.trim() : null, inList: b.parentElement.classList.contains("nsc-list"), bg: s.backgroundColor, border: [s.borderTopColor, s.borderBottomColor, s.borderLeftColor, s.borderRightColor], onHair,
-                 card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") && parseFloat(s.borderLeftWidth) === 0,
+                 card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") && parseFloat(s.borderLeftWidth) === 0,
                  cancelH: cancel ? Math.round(r(cancel).height) : null, reschedH: resched ? Math.round(r(resched).height) : null,
                  clear: cancel ? !hit(r(cancel), r(time)) && !hit(r(resched), r(time)) : null, below: cancel && len ? r(cancel).top >= r(len).bottom - 1 : null, text: b.innerText.replace(/\s+/g, " ") };
       }), HAIRLINE);

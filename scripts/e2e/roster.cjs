@@ -77,9 +77,15 @@ const fmt = (iso) => { const d = new Date(Number(iso.slice(0, 4)), Number(iso.sl
       const quietColour = await rowOf(page, "Fionn Byrne").locator("[data-standing]").evaluate((el) => getComputedStyle(el).color);
       check("(a) the caution line is a different colour from the quiet one", colour !== quietColour, `${colour} vs ${quietColour}`);
       await tap(page, '[aria-label="Today"]', 1000);
-      const driftRow = page.locator("button", { hasText: "Drifting" }).first();
-      const driftText = (await driftRow.count()) ? M.norm(await driftRow.innerText()) : "";
-      check("(a) the roster's Drifting agrees with the home's rule — its Actions row counts the same two, Dara and Eimear", /Drifting/.test(driftText) && /\b2\b/.test(driftText), driftText);
+      /* Drifting is off the home since 28 November (the founder: "everyone is drifting … annoying"); the screen is a
+         search away and reads the home's own rule (atRisk) */
+      check("(a) the home carries no Drifting row", (await page.locator('[data-scroll="screen"] button', { hasText: /^Drifting/ }).count()) === 0);
+      await tap(page, '[aria-label="Search"]', 900);
+      await page.locator('input[placeholder="Search"]').fill("drifting"); await page.waitForTimeout(450);
+      await page.evaluate(() => { const r = document.querySelector('[data-tour="search-goto-row"][data-goto="atrisk"]'); const b = r && (r.matches("button") ? r : r.querySelector("button[data-row], button")); if (b) b.click(); });
+      await page.waitForTimeout(900);
+      const driftText = await text();
+      check("(a) the roster's Drifting agrees with the rule the Drifting screen reads — the same two, Dara and Eimear, and nobody else", /Dara Ryan/.test(driftText) && /Eimear Walsh/.test(driftText) && !/Cian Murphy/.test(driftText) && !/Fionn Byrne/.test(driftText), driftText.slice(0, 240));
       await tap(page, '[aria-label="Roster"]', 1000);
 
       /* ---------- (b) the count stays on the file ---------- */

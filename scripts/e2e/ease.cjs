@@ -31,7 +31,7 @@ const CARD = "rgb(255, 255, 255)", EDGE = "rgb(228, 224, 215)", NONE = "rgba(0, 
 /* the white card's warm ring and ledge (Settings' groups, CARD_WHITE) since 28 November */
 const WHITE_RING = "rgb(230, 226, 217)", WHITE_LEDGE = "rgb(218, 213, 201)";
 /* the white card of 28 November (the visual render): its warm line as a 1px ring of its shadow */
-const CARD_LINE_RING = "rgb(230, 223, 209) 0px 0px 0px 1px";
+const CARD_LINE_RING = "rgb(230, 223, 209) 0px 0px 0px 1.5px";
 
 function freshDb() {
   const db = M.emptyDb();
@@ -49,6 +49,8 @@ function freshDb() {
   M.addBooking(db, { coachId: IDS.coach, playerId: IDS.junior, date: M.ymd(dayFrom(2)), time: "10:30 am" });
   M.addBooking(db, { coachId: IDS.coach, playerId: IDS.aoife, date: M.ymd(dayFrom(1)), time: "9:00 am", status: "requested" });
   M.addRequest(db, { playerId: IDS.eoin, coachId: IDS.coach, notify: true });
+  /* a competition ahead: Actions keeps three kinds now Drifting is off the home (28 November, the evening) */
+  db.competitions.push({ id: M.uuid(), coach_id: IDS.coach, player_id: IDS.adult, name: "Autumn Medal", kind: null, venue: null, event_date: M.ymd(dayFrom(12)), created_at: `${TODAY}T07:00:00Z` });
   M.addLesson(db, { coachId: IDS.coach, playerId: IDS.adult, date: M.ymd(dayFrom(-5)), focus: "Short game", subs: ["HI 16.4"], notes: "Keep it low.", unread: false });
   M.addMessage(db, { coachId: IDS.coach, playerId: IDS.adult, senderId: IDS.adult, body: "Grand, see you at four." });
   return db;
@@ -64,7 +66,7 @@ const rows = (page, scope) => page.evaluate((scope) => {
     /* the day's one coloured card (the lesson on now, or next — 22 November, art direction) is a box of the list and not a white row */
     const lc = getComputedStyle(el.parentElement);
     out.push({ kind: el.hasAttribute("data-next-card") ? "card" : "row", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
-               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"),
+               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
                edges: ["Top", "Right", "Bottom", "Left"].map((k) => `${cs[`border${k}Width`]} ${cs[`border${k}Color`]}`) }); });
   root.querySelectorAll(".nsc-day").forEach((el) => { if (!vis(el)) return; const cs = getComputedStyle(el);
     out.push({ kind: "day", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, edges: [`${cs.borderTopWidth} ${cs.borderTopColor}`] }); });
@@ -98,6 +100,7 @@ const actionsOf = (page) => page.evaluate(() => {
    closed", cut at 390; it is named Push, the sentence the caption under it as every row of the screen carries one.
    No label and no caption on the screen is cut (Only urgent's read "Cancellations, bookings, requests and messa…") */
 const notifications = async (page, who, shotName, shot) => {
+  await M.toSetting(page, "settings-notifications");
   await M.tap(page, '[data-tour="settings-notifications"]', 900);
   const nf = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-row]')].filter((r) => r.getBoundingClientRect().height > 0).map((r) => {
     const lab = r.querySelector("[data-row-label]"), sub = r.querySelector("[data-row-sub]");
@@ -115,11 +118,27 @@ const notifications = async (page, who, shotName, shot) => {
    are none), pointed to a messaging privacy note nobody can open, and said a coach must ask before recording injury
    or fitness details (the coach's own notes ask nobody, and nobody else reads them) */
 const dataPage = async (page, who) => {
+  await M.toSetting(page, "settings-data");
   await M.tap(page, '[data-tour="settings-data"]', 900);
   const dp = await M.rootText(page);
   check(`(l3) ${who}: Data & permissions says only what is true — no payments, no separate messaging privacy note, no "must ask before recording injury"`,
     /Data & permissions/.test(dp) && /Notes on a player/.test(dp) && /Messaging/.test(dp) && !/payment/i.test(dp) && !/separate messaging privacy note/i.test(dp) && !/must ask before recording injury/i.test(dp), dp.slice(0, 300));
   await M.back(page);
+};
+/* SETTINGS IS A FIRST PAGE OF CATEGORIES (28 November): every row, page by page — the first page's (a row a
+   category, and Sign out), then each category's own; Notifications is its own screen, read by (l1) */
+const settingsRows = async (page) => {
+  const read = async () => { const n = await page.locator('[data-scroll="screen"] .nsc-group > *').count(), rs = [];
+    for (let i = 0; i < n; i++) rs.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-group > *', i)); return rs; };
+  const all = await read();
+  const cats = await page.locator("[data-category]").evaluateAll((els) => els.map((e) => e.getAttribute("data-category")));
+  for (const id of cats) {
+    if (id === "notifications") continue;
+    await page.locator(`[data-category="${id}"]`).first().dispatchEvent("click"); await page.waitForTimeout(700);
+    all.push(...(await read()));
+    await M.back(page);
+  }
+  return all;
 };
 const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
   const from = document.querySelector(fromSel); if (!from) return null;
@@ -156,16 +175,46 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       check("(a) the coach's home: every row — the day's lessons, the folded next day, the Actions rows, All lessons — sits on its list's one white card, with no box of its own", !!home && home.filter((r) => r.kind === "row").length >= 5 && home.filter((r) => r.kind === "row").every(soft), say(home));
       /* …but one: the lesson next is the day's coloured card, filled, on its own colour's line, 16px corners — one a screen at most */
       /* 28 November: the next lesson is a card of its own over the day's list — the sport's photograph on the lead's deep ground, 20px corners */
-      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-next-card]')].map((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, inList: !!el.closest(".nsc-list"), photo: !!el.querySelector("img[data-photo]") }; }));
-      check("(a0) …and exactly one box is deep: the day's next lesson, a card of its own on the lead's deep ground with the sport's photograph, 20px corners", cards.length === 1 && cards[0].bg !== CARD && cards[0].bg !== NONE && cards[0].radius === "20px" && !cards[0].inList && cards[0].photo, JSON.stringify(cards));
+      const cards = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-next-card]')].map((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, inList: !!el.closest(".nsc-list"), photo: !!el.querySelector("img") }; }));
+      check("(a0) …and exactly one box is deep: the day's next lesson, a card of its own on the deep green ground with no photograph, 20px corners", cards.length === 1 && cards[0].bg !== CARD && cards[0].bg !== NONE && cards[0].radius === "20px" && !cards[0].inList && !cards[0].photo, JSON.stringify(cards));
+      /* THE HOME'S WEEK AND ITS LAST LESSONS (28 November, the evening): "a little bit more" on the home, real data only —
+         This week, the seven days from today on one white card with a dot a confirmed lesson and today ringed in the
+         card's gold, a tap opening the Diary on that day; Recent, the last lessons logged as poster cards, a tap opening
+         the lesson; and no Drifting row */
+      {
+        const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const week = await page.evaluate(() => { const w = document.querySelector('[data-tour="home-week"]'); if (!w) return null; const cs = getComputedStyle(w);
+          return { card: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+                   days: [...w.querySelectorAll("button[data-week-day]")].map((b) => ({ n: Number(b.getAttribute("data-count")), today: b.getAttribute("data-today") === "1",
+                     ring: getComputedStyle(b.querySelector("[data-week-date]")).boxShadow, d: b.querySelector("[data-week-date]").textContent.trim(),
+                     dots: b.querySelectorAll("span.rounded-full").length - 1 })) }; });
+        const d0 = dayFrom(0), d2 = dayFrom(2);
+        check("(a5) This week: the seven days from today on one white card, today first and ringed in the card's gold, a dot for each lesson confirmed — tomorrow's request counts nothing",
+          !!week && week.card && week.days.length === 7 && week.days[0].today && /rgb\(194, 162, 76\)/.test(week.days[0].ring) && week.days.slice(1).every((x) => !x.today && !/194, 162, 76/.test(x.ring))
+          && week.days.map((x) => x.n).join() === "1,0,1,0,0,0,0" && week.days[0].d === String(d0.getDate()) && week.days[2].d === String(d2.getDate()), JSON.stringify(week));
+        await page.locator('[data-tour="home-week"] button[data-week-day]').nth(2).click(); await page.waitForTimeout(1100);
+        const onDiary = await page.evaluate(() => { const v = document.querySelector('[data-tour="cal-view"] button[aria-pressed="true"]'); const day = document.querySelector("[data-cal-day]");
+          return { view: v ? (v.getAttribute("aria-label") || v.textContent.trim()) : null, day: day ? day.innerText.replace(/\s+/g, " ").slice(0, 80) : null }; });
+        const want = `${DAYS[d2.getDay()]} ${d2.getDate()} ${MONTHS[d2.getMonth()]}`;
+        check("(a6) …and a tap on a day opens the Diary on that day, in the Calendar view", !!onDiary.day && onDiary.view === "Calendar" && onDiary.day.includes(want) && /10:30/.test(onDiary.day), JSON.stringify({ onDiary, want }));
+        await tap(page, '[aria-label="Today"]', 900);
+        /* a Recent shelf of poster cards stood on the home for an hour; the founder: "don't overcomplicate the coach's
+           homepage … with way too many like widgets" — it came off, This week the one small thing kept */
+        check("(a7) the home carries no Recent shelf — This week is its one addition to the drop-down system", (await page.locator('[data-tour="home-recent"], [data-recent-card]').count()) === 0);
+        await tap(page, '[aria-label="Today"]', 900);
+        check("(a8) the home carries no Drifting row — the roster's standing line and the search keep it", (await page.locator('[data-scroll="screen"] button', { hasText: /^Drifting/ }).count()) === 0);
+      }
       /* since 18 November the home carries no board: the six verbs were every one on the plus already, and the founder asked for the duplicate gone */
       const board = await page.locator('[data-tour="today-board"]').count();
       await tap(page, '[data-tour="quick"]', 900);
       const add = await tile(page, "Add player");
       /* the plus's eight are filled keys since 23 November (white keys with a small coloured square before): each its
          function's light colour — Add player the olive's cloth, #B9C3A3 — with no rim at all */
-      /* 28 November: deepened and finished — Add player the olive itself, #4F5B29 */
-      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' deep colours, no rim", board === 0 && !!add && add.bg === "rgb(79, 91, 41)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
+      /* 28 November: deepened and finished — Add player the olive itself, #4F5B29 — and that evening, one deep key a
+         screen (the design study, the audit): the eight are Duolingo's paper key in its warm ring, Log a lesson the deep one */
+      /* and that evening, one deep key a screen: Log a lesson the deep one, the eight their functions' cloth tones again —
+         Add player the olive's cloth, #B9C3A3, no rim */
+      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' light colours beside the one deep Log a lesson, no rim", board === 0 && !!add && add.bg === "rgb(185, 195, 163)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
@@ -187,7 +236,21 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         jobs.length >= 3 && jobs.every((j) => M.plainRow(j) && j.h === 60 && j.inset === 16 && j.color === "rgb(29, 27, 23)") && jobs.some((j) => j.label === "Join requests") && !jobs.some((j) => j.label === "Messages") && jobs[jobs.length - 1].label === "All lessons",
         JSON.stringify(jobs.map((j) => j && `${j.label} lead ${j.lead} before ${j.before} [${j.glyphs}] h${j.h}`)));
       {
-        /* the same coach on a heavy morning: three requests, a join request, a message, a lesson to log, somebody drifting */
+        /* a day with nothing booked is a card that leads somewhere, never a lone grey line (28 November, the evening) */
+        const db3 = freshDb(); db3.bookings = db3.bookings.filter((b) => b.booking_date !== TODAY);
+        const quiet = await boot(db3, "coach");
+        await tap(quiet.page, '[aria-label="Today"]', 900);
+        const nothing = await quiet.page.evaluate(() => { const b = document.querySelector('[data-tour="today-nothing"]'); if (!b) return null; const cs = getComputedStyle(b);
+          return { t: b.innerText.replace(/\s+/g, " ").trim(), white: cs.backgroundColor === "rgb(255, 255, 255)", button: b.tagName === "BUTTON", lone: [...document.querySelectorAll('[data-scroll="screen"] p')].some((p) => p.textContent.trim() === "Nothing booked") }; });
+        await quiet.shot("01e-empty-day");
+        check("(c4) a day with nothing booked is a white card — Nothing booked today, Diary — never a lone grey line", !!nothing && nothing.white && nothing.button && /^Nothing booked today Diary$/.test(nothing.t) && !nothing.lone, JSON.stringify(nothing));
+        await quiet.page.locator('[data-tour="today-nothing"]').click(); await quiet.page.waitForTimeout(1100);
+        const qd = await quiet.page.evaluate(() => { const v = document.querySelector('[data-tour="cal-view"] button[aria-pressed="true"]'); const day = document.querySelector("[data-cal-day]"); return { view: v ? (v.getAttribute("aria-label") || v.textContent.trim()) : null, day: day ? day.innerText.replace(/\s+/g, " ").slice(0, 60) : null }; });
+        check("(c4) …and it opens the Diary on today", qd.view === "Calendar" && !!qd.day && /^Today/.test(qd.day), JSON.stringify(qd));
+        await quiet.ctx.close();
+      }
+      {
+        /* the same coach on a heavy morning: three requests, a join request, a clip to review, a lesson to log, a competition */
         const db2 = freshDb();
         M.addBooking(db2, { coachId: IDS.coach, playerId: IDS.adult, date: M.ymd(dayFrom(3)), time: "9:00 am", status: "requested" });
         M.addBooking(db2, { coachId: IDS.coach, playerId: IDS.junior, date: M.ymd(dayFrom(4)), time: "4:00 pm", status: "requested" });
@@ -195,6 +258,8 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         /* a clip to review, so the morning still runs past six rows now the Messages row is gone (28 November) —
            sent on another day than yesterday's lesson, which a lesson on its own day would mark as logged */
         M.addLesson(db2, { coachId: IDS.coach, playerId: IDS.adult, date: M.ymd(dayFrom(-3)), focus: "Chipping", sentBy: IDS.adult, unread: true });
+        /* and a competition ahead, so the morning still runs past six rows now the Drifting row is gone (28 November, the evening) */
+        db2.competitions.push({ id: M.uuid(), coach_id: IDS.coach, player_id: IDS.adult, name: "Autumn Medal", kind: null, venue: null, event_date: M.ymd(dayFrom(12)), created_at: `${TODAY}T07:00:00Z` });
         for (const [id, email, name] of [["00000000-0000-4000-8000-0000000da2a0", "dara@t.ie", "Dara Quinn"], ["00000000-0000-4000-8000-0000000f1011", "fionn@t.ie", "Fionn Daly"]]) {
           M.addUser(db2, { id, email }); M.addProfile(db2, { id, role: "player", name, type: "adult", coachId: IDS.coach, dob: "1990-02-02" });
         }
@@ -224,20 +289,20 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
                  own: kids.filter((k) => getComputedStyle(k).backgroundColor !== "rgba(0, 0, 0, 0)").length,
                  rules: kids.slice(0, -1).filter((k) => getComputedStyle(k).borderBottomWidth === "1px").length, lastRule: kids.length ? getComputedStyle(kids[kids.length - 1]).borderBottomWidth : null }; }));
       check("(f) Settings' rows sit in groups: each a white box at 20px, iOS's grouped list, the rows inside on a fine rule, the last with none",
-        groups.length >= 3 && groups.reduce((n, g) => n + g.n, 0) >= 8 && groups.every((g) => g.bg === CARD && g.radius === "20px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
+        groups.length >= 2 && groups.reduce((n, g) => n + g.n, 0) >= 7 && groups.every((g) => g.bg === CARD && g.radius === "20px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
       /* 23 November: "I don't want you to have the icons in the settings, as it makes it look very tacky." A Settings row
          is label · value · chevron and nothing leading it: the label on the group's 16 inset with nothing before it, 56
          tall, the only glyph a chevron (none beside a switch or a value that opens nothing); what a row holds is its
          value, whole, in the sub grey on the label's line at the right — never a small line under the label on some rows
          and a value on the right on others */
-      const nRows = await page.locator('[data-scroll="screen"] .nsc-group > *').count(), srows = [];
-      for (let i = 0; i < nRows; i++) srows.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-group > *', i));
+      const srows = await settingsRows(page);
       const badLead = srows.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.h !== 56 || r.glyphs.some((g) => g !== "chevron-right") || r.glyphs.length > 1 || r.size !== "16px");
       check("(f2) no Settings row leads with a glyph: every row is its label on the group's 16 inset, 56 tall, and its only glyph a chevron",
         srows.length >= 8 && badLead.length === 0 && srows.filter((r) => r.glyphs.length === 1).length >= 6, `${srows.length} rows · ` + JSON.stringify(badLead.slice(0, 3)));
       const valued = srows.filter((r) => r && r.value), subs = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-group [data-row] span')].filter((s) => s.children.length === 0 && s.textContent.trim() && getComputedStyle(s).fontSize === "13px").map((s) => s.textContent.trim()));
       check("(f3) a Settings row's value sits on the label's line at the right, whole, in the sub grey — Default view, the invite code, the build — and no row carries a small line under its label",
         valued.length >= 3 && valued.every((r) => r.valueLine === "beside" && !r.valueCut && r.valueColor === "rgb(93, 89, 80)") && valued.some((r) => r.label === "Invite code" && r.value === "QW7X2M") && subs.length === 0, JSON.stringify({ valued: valued.map((r) => `${r.label}: ${r.value} ${r.valueLine} ${r.valueColor}`), subs }));
+      await M.toSetting(page, "settings-view");
       const view = page.locator('[data-tour="settings-view"]');
       if (await view.count()) {
         await view.first().click(); await page.waitForTimeout(600);
@@ -254,6 +319,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       /* the profile behind Settings' head: its Sign-in rows are the words alone (an envelope, a padlock and a red bin
          led them) — Email with the address as its value, Change password and its chevron, Delete account told by its
          red word, with no bin and no tick box */
+      if (await page.locator("[data-settings-page]").count()) await M.back(page);
       if (await page.locator('[data-tour="settings-profile"]').count()) {
         await tap(page, '[data-tour="settings-profile"]', 1000);
         const acct = [];
@@ -307,8 +373,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const { ctx, page, shot } = await boot(db, role, width);
       await tap(page, '[data-tour="profile-pill"]', 900);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
-      const n = await page.locator('[data-scroll="screen"] .nsc-group > *').count(), rs = [];
-      for (let i = 0; i < n; i++) rs.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-group > *', i));
+      const rs = await settingsRows(page);
       const bad = rs.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.glyphs.length > 1 || r.glyphs.some((g) => g !== "chevron-right") || r.labelCut || r.valueCut
         || (r.value && r.valueColor !== "rgb(93, 89, 80)") || (r.value ? (r.valueLine === "beside" ? r.h !== 56 : r.valueLine !== "under") : r.h !== 56));
       if (width === 320) await shot(`09-settings-${role}-320`);
@@ -328,6 +393,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const { ctx, page, shot } = await boot(db, "coach", width);
       await tap(page, '[data-tour="profile-pill"]', 900);
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
+      await M.toSetting(page, "settings-lessons-as-a-player");
       const row = page.locator('[data-scroll="screen"] .nsc-group [data-row]', { hasText: /^Lessons as a player$/ });
       const onSettings = async () => (await row.count()) === 1 && (await M.codeBoxes(page).count()) === 0;
       await row.first().dispatchEvent("click"); await page.waitForTimeout(900);
@@ -374,20 +440,21 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const heroOf = (page) => page.evaluate(() => {
         const hs = [...document.querySelectorAll('[data-scroll="screen"] [data-empty-hero]')], h = hs[0]; if (!h) return { n: 0 };
         const disc = h.querySelector("[data-hero-disc]"), line = h.querySelector("[data-hero-line]"), dr = disc.getBoundingClientRect(), lr = line.getBoundingClientRect(), ls = getComputedStyle(line), ds = getComputedStyle(disc), glyph = disc.querySelector("svg");
-        const photo = h.querySelector("img[data-photo]"), card = photo && photo.parentElement, cr = card && card.getBoundingClientRect();
+        const card = disc && disc.parentElement, cr = card && card.getBoundingClientRect(), cs2 = card ? getComputedStyle(card) : null;
         return { n: hs.length, disc: [Math.round(dr.width), Math.round(dr.height)], round: parseFloat(ds.borderTopLeftRadius) >= 26, discBg: ds.backgroundColor, glyph: glyph ? Math.round(glyph.getBoundingClientRect().width) : 0,
-                 photo: photo ? new URL(photo.src).pathname : null, lineOn: !!cr && lr.top >= cr.top && lr.bottom <= cr.bottom && dr.top >= cr.top,
+                 photo: !!h.querySelector("img"), deep: !!cs2 && /gradient/.test(cs2.backgroundImage), stripes: !!(card && card.querySelector("[data-pinstripe]")), lineOn: !!cr && lr.top >= cr.top && lr.bottom <= cr.bottom && dr.top >= cr.top,
                  line: line.textContent.trim(), size: ls.fontSize, weight: ls.fontWeight, under: lr.top >= dr.bottom, centred: Math.abs((dr.left + dr.width / 2) - (lr.left + lr.width / 2)) <= 1, boxed: !!h.closest(".nsc-list, .nsc-day"),
                  buttons: [...h.querySelectorAll("button")].map((b) => ({ tour: b.getAttribute("data-tour"), text: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })) };
       });
-      /* 28 November, the visual render: the empty tab is the sport's photograph in a card — the tab's glyph in a 52px
-         gold-ringed disc on it, the line in the serif at 30/700 over the picture, under the disc — never a box of a list */
+      /* 28 November, the visual render: the empty tab is the business card in the page — the sport's deep ground with the
+         gold pinstripes (no stock photograph inside the app), the tab's glyph in a 52px gold-ringed disc, the line in the
+         serif at 30 on the card under the disc (Fraunces at 620 since the evening, the condensed serif's 700 before) — never a box of a list */
       const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "700" && o.under && !o.boxed
-        && /^\/sport\/golf-card\.webp$/.test(o.photo || "") && o.lineOn;
+        && !o.photo && o.deep && o.stripes && o.lineOn;
       const c = await bootAs(E.coach);
       await tap(c.page, '[aria-label="Today"]', 900);
       const h1 = await heroOf(c.page); await c.shot("09-empty-coach-home");
-      check("(m) a coach with nobody yet: No players yet over the sport's photograph, under the sport's glyph in its gold ring, and the one next step — Add player, the app's Button",
+      check("(m) a coach with nobody yet: No players yet on the card's deep ground, under the sport's glyph in its gold ring, and the one next step — Add player, the app's Button",
         hero(h1, "No players yet") && h1.buttons.length === 1 && h1.buttons[0].tour === "today-add-player" && h1.buttons[0].text === "Add player" && h1.buttons[0].h >= 50, JSON.stringify(h1));
       await tap(c.page, '[aria-label="Chat"]', 900);
       const h2 = await heroOf(c.page); await c.shot("10-empty-coach-chat");

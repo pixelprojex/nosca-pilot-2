@@ -13,6 +13,10 @@
  *                     drills, attendance, files: [{ key, id, type, name, size }] }
  *   files      key ("<lessonId>/<mediaId>") → { key, lessonId, blob, type, name, size }
  *   snapshots  owner → { owner, at, data }
+ *   posters    "<clip path>" → { key, owner, lessonId, blob, at } — a clip's or a
+ *              photo's poster after its first view (posters.js); and
+ *              "lead:<owner>:<lesson>" → { path, type }, the file a lesson's
+ *              row shows, so the next open draws it before anything is signed
  *   imports    "<owner>|<chatHash>" → an import's manifest (docs/import/SPEC.md):
  *              the choices, the sorted verdicts, the batches, what is up
  *              and what is written, so a reload or a closed app picks up
@@ -22,7 +26,7 @@
  * a phone two people sign into never shows one the other's downloads.
  */
 const DB_NAME = "nosca-offline";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 let opening = null;
 
 export const offlineSupported = () => typeof indexedDB !== "undefined" && indexedDB !== null;
@@ -39,6 +43,7 @@ function open() {
       if (!db.objectStoreNames.contains("files")) db.createObjectStore("files", { keyPath: "key" }).createIndex("lessonId", "lessonId");
       if (!db.objectStoreNames.contains("snapshots")) db.createObjectStore("snapshots", { keyPath: "owner" });
       if (!db.objectStoreNames.contains("imports")) db.createObjectStore("imports", { keyPath: "key" }).createIndex("owner", "owner");
+      if (!db.objectStoreNames.contains("posters")) db.createObjectStore("posters", { keyPath: "key" });
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -87,6 +92,22 @@ export const putSnapshot = (owner, data) => run("snapshots", "readwrite", (s) =>
 export const getSnapshot = (owner) => run("snapshots", "readonly", (s) => s.get(owner)).then((r) => r || null);
 export const clearSnapshot = (owner) => run("snapshots", "readwrite", (s) => s.delete(owner));
 
+/* ---------- posters ---------- */
+export const allPosters = () => run("posters", "readonly", (s) => s.getAll()).then((r) => r || []);
+export const putPoster = (rec) => run("posters", "readwrite", (s) => s.put(rec));
+export const getPoster = (key) => run("posters", "readonly", (s) => s.get(key)).then((r) => r || null);
+export const removePoster = (key) => run("posters", "readwrite", (s) => s.delete(key));
+/* the oldest pictures go once there are more than `cap` */
+export const trimPosters = async (cap) => {
+  const rows = (await allPosters()).filter((r) => r.blob).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const gone = rows.slice(0, Math.max(0, rows.length - cap)).map((r) => r.key);
+  if (gone.length) await run("posters", "readwrite", (s) => { gone.forEach((k) => s.delete(k)); });
+};
+export const clearPosters = async (owner) => {
+  const gone = (await allPosters()).filter((r) => r.owner === owner).map((r) => r.key);
+  if (gone.length) await run("posters", "readwrite", (s) => { gone.forEach((k) => s.delete(k)); });
+};
+
 /* ---------- an import's manifest ---------- */
 export const putImport = (rec) => run("imports", "readwrite", (s) => s.put(rec));
 export const getImport = (key) => run("imports", "readonly", (s) => s.get(key)).then((r) => r || null);
@@ -100,6 +121,7 @@ export const clearOwner = async (owner) => {
   for (const r of rows) await removeSaved(r.id);
   try { await clearSnapshot(owner); } catch (e) { /* fine */ }
   try { await clearImports(owner); } catch (e) { /* fine */ }
+  try { await clearPosters(owner); } catch (e) { /* fine */ }
 };
 
 /* Ask the browser to keep this origin's storage rather than evict it

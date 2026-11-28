@@ -91,8 +91,8 @@ const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now
       const { ctx, page, text, shot } = await boot("adult");
       await tap(page, '[aria-label="Chat"]', 900);
       await page.locator("button", { hasText: "Niamh Byrne" }).first().click(); await page.waitForTimeout(1200);
-      await until(async () => (await page.locator('[data-tour="thread-clip-card"] video').count()) >= 1, 6000);
-      check("(a) the two Sent a clip lines in the thread are drawn as cards with the clip's poster", (await cards(page).count()) === 2 && (await page.locator('[data-tour="thread-clip-card"] video').count()) >= 1, `cards=${await cards(page).count()} video=${await page.locator('[data-tour="thread-clip-card"] video').count()}`);
+      await until(async () => (await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()) >= 1, 15000);
+      check("(a) the two Sent a clip lines in the thread are drawn as cards with the clip's poster", (await cards(page).count()) === 2 && (await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()) >= 1, `cards=${await cards(page).count()} pictures=${await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()}`);
       await shot("01-player-thread");
       await cards(page).first().click(); await page.waitForTimeout(1500);
       await until(async () => (await standing(page).count()) === 1, 5000);
@@ -129,9 +129,9 @@ const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now
       await tap(page, '[aria-label="Back"]', 700); await tap(page, '[aria-label="Back"]', 900);
       await tap(page, '[aria-label="Chat"]', 900);
       await page.locator("button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(1500);
-      await until(async () => (await page.locator('[data-tour="thread-clip-card"] video').count()) >= 2, 6000);
+      await until(async () => (await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()) >= 2, 15000);
       const t5 = await text();
-      check("(h) in Chat the reply is a bubble of the coach's own carrying the words and Open the clip, the clip's poster on it like the player's lines", new RegExp(WORDS).test(t5) && (await cards(page).count()) === 3 && (await page.locator('[data-tour="thread-clip-card"] video').count()) >= 2, `cards=${await cards(page).count()} video=${await page.locator('[data-tour="thread-clip-card"] video').count()} ${t5.slice(-200)}`);
+      check("(h) in Chat the reply is a bubble of the coach's own carrying the words and Open the clip, the clip's poster on it like the player's lines", new RegExp(WORDS).test(t5) && (await cards(page).count()) === 3 && (await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()) >= 2, `cards=${await cards(page).count()} pictures=${await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()} ${t5.slice(-200)}`);
       await shot("05-coach-thread");
       await cards(page).last().click(); await page.waitForTimeout(1500);
       check("(h2) …and the card on the reply opens the clip", /Chipping/.test(await text()) && /Sent by Cian Murphy/.test(await text()), (await text()).slice(0, 160));
@@ -189,7 +189,7 @@ const until = async (fn, ms = 15000) => { const t0 = Date.now(); while (Date.now
       const line = page.locator("button").filter({ hasText: "Niamh Byrne replied to Saoirse" }).first();
       check("(m) the parent's bell carries Niamh Byrne replied to Saoirse with the words", (await line.count()) === 1 && new RegExp(WORDS_K).test(await line.innerText()), (await line.count()) ? await line.innerText() : (await text()).slice(0, 200));
       await line.click(); await page.waitForTimeout(1800);
-      await until(async () => (await page.locator('[data-tour="thread-clip-card"] video').count()) >= 1, 6000);
+      await until(async () => (await page.locator('[data-tour="thread-clip-card"] [data-poster-src] img, [data-tour="thread-clip-card"] video').count()) >= 1, 15000);
       const t9 = await text();
       check("(m2) …landing on the child's thread, where the reply is the coach's bubble with the words and the clip's card", /For Saoirse|Saoirse/.test(t9) && new RegExp(WORDS_K).test(t9) && (await cards(page).count()) === 2, `cards=${await cards(page).count()} ${t9.slice(-220)}`);
       await shot("09-parent-thread");

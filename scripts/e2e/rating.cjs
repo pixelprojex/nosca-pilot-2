@@ -140,7 +140,7 @@ const { check, results, summary } = M.checker("rating");
         burst: [...document.querySelectorAll('[aria-live="polite"]')].some((el) => /logged today/.test(el.innerText || "")),
         log: !!document.querySelector('[data-tour="wiz-focus"]'),
         /* the log's title, at TYPE.screen's size: 40 in the bold serif since the visual render of 28 November (32 that morning, 30 before) */
-        hero: [...document.querySelectorAll("span")].filter((s) => getComputedStyle(s).fontSize === "40px").map((s) => s.textContent.trim()).find((x) => /Aoife|Cian/.test(x)) || null,
+        hero: [...document.querySelectorAll("span")].filter((s) => getComputedStyle(s).fontSize === "36px").map((s) => s.textContent.trim()).find((x) => /Aoife|Cian/.test(x)) || null,
       }));
       check("(n) Log next clears the burst and opens the log on the other lesson, Aoife's", !opened.burst && opened.log && opened.hero === "Aoife Doyle", JSON.stringify(opened));
       await shot("07-log-next-opened");
