@@ -19627,6 +19627,9 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
      founder found the boxed rows "heavy and tacky … like a page" */
   const Thread = ({ c, tour }) => (
     <PersonRow key={c.id || c.name} tour={tour} onTap={() => { haptic(6); push("thread:" + (c.id || c.name)); }} minHeight={76}
+               /* the row's own air (28 November, the final hour): a name on two lines over two of the last word is taller than the
+                  row's 76, and with no padding it sat on the rule above it */
+               style={{ paddingTop: 12, paddingBottom: 12 }}
                face={<Avatar name={c.name} size={54} group={c.group} />}
                name={`${c.name}${c.group ? ` · ${c.n}` : ""}`} faceName={c.name} group={c.group} bold={c.unread > 0} subTone="ink" subLines={2}
                meta={<span className="flex items-center gap-1.5">
@@ -19692,7 +19695,8 @@ function BroadcastBody({ nouns, say, done, close, onSend, group = null, members 
   const named = firsts.length > 4 ? `${firsts.slice(0, 3).join(" · ")} · +${firsts.length - 3}` : firsts.join(" · ");
   return (
     <>
-      <h2 className="mb-1" data-tour={group ? "group-message" : undefined} style={{ ...TYPE.head, color: t.ink }}>{group ? `${tr("Message")} ${group}` : tr("Message everyone")}</h2>
+      {/* the title stands off the field by the same air with or without the line of names (Everyone's sat 4 over its box) */}
+      <h2 className={group && named ? "mb-1" : "mb-5"} data-tour={group ? "group-message" : undefined} style={{ ...TYPE.head, color: t.ink }}>{group ? `${tr("Message")} ${group}` : tr("Message everyone")}</h2>
       {group && named && <p className="mb-5" data-tour="group-message-to" style={{ ...TYPE.small, color: t.sub }}>{named}</p>}
       <div className="mb-6"><VoiceArea value={text} onChange={setText} rows={4} ph={tr("Message")} /></div>
       <Button disabled={!text.trim() || busy} onClick={send}>{busy ? tr("Sending…") : tr("Send")}</Button>
@@ -19885,14 +19889,16 @@ function ThreadBubble({ m, mine, end, live }) {
           thread is the app's and not a copy of Apple's (the founder, on the
           iOS look: "our own personal twist on it") */}
       <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : "#FFFFFF", border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
-                                          /* nothing of content stands on a ledge (28 November, the evening — the audit): mine the colour flat,
-                                             theirs the card's white on its warm line with the card's soft fall of light */
-                                          boxShadow: mine ? "none" : `0 0 0 1.5px ${CARD_LINE}, 0 1px 2px rgba(24,24,32,0.06), 0 8px 18px -12px rgba(24,24,32,0.22)`, marginBottom: 2 }}>
+                                          /* CRISP (28 November, the final hour): theirs is the card — white on its warm line and the card's own
+                                             solid two-point ledge — and mine the colour on a ledge of itself made deeper; never a blurred
+                                             shadow under a bubble (it was a soft fall of light, the one blur left on the screen) */
+                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
         {m.via && <span className="block mb-0.5" style={{ ...TYPE.caption, color: t.faint }}>{m.via}</span>}
-        <p style={{ fontFamily: ui, fontSize: 17, lineHeight: 1.35, letterSpacing: "-0.015em", color: mine ? "#fff" : t.ink }}>{body}</p>
+        {/* the words at a row's own 16 (they were 17, the largest running text in the app) */}
+        <p style={{ fontFamily: ui, fontSize: 16, lineHeight: 1.4, letterSpacing: "-0.01em", color: mine ? "#fff" : t.ink }}>{body}</p>
         {/* a line that carries a clip opens it, and looks like one */}
         {m.lessonId && live && live.openLesson && <ClipCard lessonId={m.lessonId} live={live} mine={mine} />}
       </div>
@@ -19952,8 +19958,11 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
   return (
     <SwipeBack onBack={pop}>
       <div className="flex flex-col h-full" style={{ background: t.page }}>
-        <div className="shrink-0 flex items-center px-1.5 relative z-20" style={{ height: 52, background: t.page, borderBottom: `1px solid ${t.hair}` }}>
-          <button onClick={() => { haptic(); pop(); }} aria-label={tr("Back")} className="p-2 active:opacity-40"><ChevronLeft size={25} color={t.ink} strokeWidth={2.1} /></button>
+        {/* the header every pushed screen has (28 November, the final hour): TOP_AIR above it and a row of 46, so Back stands where it
+            does on Alerts and a lesson, and the rule under it where a scrolled screen's is — it was a bar of 52 from the very top,
+            Back ten higher than on every other screen and the name under the phone's own bar */}
+        <div className="shrink-0 flex items-center px-1.5 relative z-20" style={{ height: 46 + TOP_AIR, paddingTop: TOP_AIR, background: t.page, borderBottom: `1.5px solid ${ROW_RULE}` }}>
+          <button onClick={() => { haptic(); pop(); }} aria-label={tr("Back")} className="relative p-2 active:opacity-40"><span aria-hidden="true" className="absolute" style={{ inset: -1.5 }} /><ChevronLeft size={25} color={t.ink} strokeWidth={2.1} /></button>
           {(() => {
             const inner = (<>
               <Avatar name={name} size={32} group={group} />
@@ -19979,29 +19988,36 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
               <ThreadBubble m={m} mine={m.from === role} end={runs[i].end} live={live} />
             </React.Fragment>
           ))}
-          {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, border: `1px solid ${t.hair}`, borderBottomLeftRadius: 8 }}>
+          {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, borderBottomLeftRadius: 8 }}>
             {[0, 1, 2].map((i) => (<span key={i} className="rounded-full" style={{ width: 6, height: 6, background: t.faint, animation: `bl 1.2s ${i * 0.16}s infinite` }} />))}</div></div>)}
         </div>
         {/* the dock is the page's own paper (28 November, the evening): a white strip on the ivory read as a second surface under the thread */}
-        <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.page, borderTop: `1px solid ${t.hair}` }}>
-          <div className="flex items-end gap-2">
+        {/* nothing hairline: the header's line and the dock's are the row's own rule, 1.5 (they were 1px of the hair) */}
+        <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.page, borderTop: `1.5px solid ${ROW_RULE}` }}>
+          {/* ONE SIZE, LEVEL (28 November, the final hour — the founder, of the chat's microphones: "really tiny … tacky"): the camera,
+              the microphone and Send are each a 40 disc with a glyph of 22 in the app's bold stroke, level with one another and with
+              the field, which is 40 tall too and the one thing that gives way on a narrow phone. The camera and the microphone
+              stand on the wash, a glyph's own disc; Send is the sport's colour once there are words. The microphone was a glyph
+              inside the field (15, then 18), the camera a bare glyph beside it, and Send a 36 disc — three sizes in one row */}
+          <div className="flex items-end gap-2" data-tour="thread-dock">
             {/* a clip to the coach: the camera itself, then Send — the
                 asynchronous loop every video-coaching product is built on */}
             {live && live.sendClip && (
               <button data-tour="thread-clip" onClick={() => { haptic(8); live.sendClip(); }} aria-label={tr("Send a clip")}
-                      className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: "transparent" }}>
-                <Camera size={24} color={t.sub} strokeWidth={2.2} />
+                      className="rounded-full flex items-center justify-center shrink-0 active:opacity-60" style={{ width: 40, height: 40, background: t.wash }}>
+                <Camera size={22} color={t.sub} strokeWidth={2.2} />
               </button>
             )}
             {/* the composer is a field like every other, recessed into the dock (28 November, the evening) */}
-            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 py-2 flex items-center gap-2" style={FIELD_FACE}>
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 17, color: t.ink, background: "transparent" }} />
-              {/* the field gives way, never the mic or Send: an input's own
-                  width at 17px pushed the mic over Send on a narrow phone */}
-              {/* the microphone the send disc's size (28 November, the evening): at 28 with a 13px glyph it read as a speck beside the 36 Send */}
-              <span className="flex shrink-0" style={{ margin: "-6px -10px -6px 0" }}><MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={36} /></span>
+            <div data-field="" className="flex-1 min-w-0 rounded-3xl px-4 flex items-center" style={{ minHeight: 40, ...FIELD_FACE }}>
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(); }} placeholder="Message" className="flex-1 min-w-0 w-full outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
             </div>
-            <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 36, height: 36, marginBottom: 2, background: draft.trim() && !sending ? t.accent : "#D3CEC4", transition: "background 160ms" }} aria-label={tr("Send")}><Send size={17} color={t.onAccent} /></button>
+            {/* the disc is the microphone's alone: where the browser has no dictation MicBtn draws nothing, and an empty disc goes
+                with it (`empty:hidden`) — never a grey circle that does nothing. Its glyph is half its 44, so 22, in a 40 disc */}
+            <span data-tour="thread-mic" className="rounded-full flex items-center justify-center shrink-0 empty:hidden" style={{ width: 40, height: 40, background: t.wash }}>
+              <MicBtn onText={(txt) => setDraft(draft ? draft + " " + txt : txt)} size={44} />
+            </span>
+            <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: draft.trim() && !sending ? t.accent : TINT_LIP(t), transition: "background 160ms" }} aria-label={tr("Send")}><Send size={22} color={t.onAccent} strokeWidth={2.2} /></button>
           </div>
         </div>
       </div>
@@ -21479,9 +21495,11 @@ function SearchScreen({ role, cfg, library, tips, pop, go, push, lessons: given,
             field is empty, the clear cross once there is something to
             clear — never two controls at its end, which pushed Cancel
             off the right of the screen */}
-        <div className="shrink-0 flex items-center gap-3 px-4 pb-3" style={{ paddingTop: TOP_AIR + 6, borderBottom: `1px solid ${t.hair}` }}>
-          <div className="flex-1 min-w-0 flex items-center gap-2.5 rounded-full pl-4 pr-2" style={{ minHeight: 44, background: t.wash }}>
-            <Search size={17} color={t.trace || t.faint} />
+        {/* one left edge and one search field (28 November, the final hour): the field starts where the results' cards do (it stood
+            8 further out), and wears the face every other search field in the app does — it was the one grey pill */}
+        <div className="shrink-0 flex items-center gap-3 px-6 pb-3" style={{ paddingTop: TOP_AIR + 6, borderBottom: `1.5px solid ${ROW_RULE}` }}>
+          <div data-field="" className="flex-1 min-w-0 flex items-center gap-2.5 rounded-full pl-4 pr-2" style={{ minHeight: 46, ...(darkPage(t) ? { background: t.wash } : FIELD_FACE) }}>
+            <Search size={16} color={t.sub} strokeWidth={2.2} />
             {/* a placeholder is the noun of what goes in it: "Lessons, drills,
                 tips, people" read "…peopl" at 390 (24 November). The field
                 takes the focus on a fresh open only: come back to a search
@@ -21689,20 +21707,38 @@ function BellRow({ n, face, onOpen }) {
   const t = useT();
   const unread = !n.readAt;
   const parts = n.body ? String(n.body).split(" · ").filter(Boolean) : [];
+  const clock = bellClock(n);
   return (
     <button data-bell-row="" data-unread={unread ? "1" : undefined} onClick={() => { haptic(8); soft(); onOpen && onOpen(n); }}
             className="w-full flex items-start gap-3 text-left active:opacity-50" style={{ paddingTop: 12, paddingBottom: 12 }}>
       <BellFace n={n} face={face} />
       <span className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
         <span data-bell-title="" className="block" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: unread ? 700 : 600, color: t.ink, overflowWrap: "break-word" }}>{n.title}</span>
+        {parts.length === 1 ? (
+          /* WORDS (a message, a reason — one part, no dot): the time rides at the end of their LAST line where it fits there, and
+             on a line of its own only where it does not. The words keep room for it with a blank the time's own width at their
+             end; the time stands on that blank. It took a third line under every two-line message, alone at the right
+             (28 November, the final hour) */
+          <span className="block relative" style={{ marginTop: 3 }}>
+            <span data-bell-body="" className="block" style={{ ...TYPE.small, color: t.sub, overflowWrap: "break-word" }}>
+              {parts[0]}
+              <span aria-hidden="true" style={{ display: "inline-block", height: 1, ...TYPE.caption, ...FIG, width: `calc(${String(clock).length}ch + ${unread ? 26 : 12}px)` }} />
+            </span>
+            <span data-bell-time="" className="absolute flex items-center gap-1.5" style={{ right: 0, bottom: 1, ...TYPE.caption, ...FIG, color: t.faint, whiteSpace: "nowrap" }}>
+              {clock}
+              {unread && <span data-bell-dot="" className="rounded-full" style={{ width: 8, height: 8, background: t.accent }} />}
+            </span>
+          </span>
+        ) : (
         <span className="flex flex-wrap items-baseline" style={{ columnGap: 10, marginTop: 3 }}>
           {parts.length > 0 && <Facts parts={parts} attrs={{ "data-bell-body": "" }}
                                       style={{ ...TYPE.small, color: t.sub, flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }} />}
           <span data-bell-time="" className="shrink-0 ml-auto flex items-center gap-1.5" style={{ ...TYPE.caption, ...FIG, color: t.faint, whiteSpace: "nowrap" }}>
-            {bellClock(n)}
+            {clock}
             {unread && <span data-bell-dot="" className="rounded-full" style={{ width: 8, height: 8, background: t.accent }} />}
           </span>
         </span>
+        )}
       </span>
     </button>
   );
@@ -21750,7 +21786,9 @@ function BellAsk({ w }) {
     </span>
   );
   return (
-    <div data-bell-ask="" data-beside={beside ? "1" : "0"} className="w-full flex items-start gap-3" style={{ paddingTop: 12, paddingBottom: beside ? 12 : 6 }}>
+    /* even air (28 November, the final hour): the keys' ledge ends 12 over the rule, as the face starts 12 under the one above —
+       at 6 the ledge stood 9 off it — and the pair sits 8 under the words, as a person row's dropped pair does */
+    <div data-bell-ask="" data-beside={beside ? "1" : "0"} className="w-full flex items-start gap-3" style={{ paddingTop: 12, paddingBottom: beside ? 12 : 9 }}>
       <Avatar name={w.who} size={BELL_FACE} src={w.avatar} />
       <span ref={col} className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
         <span className="flex items-start justify-between" style={{ columnGap: 12 }}>
@@ -21758,7 +21796,7 @@ function BellAsk({ w }) {
           {beside && actions}
         </span>
         {w.facts && w.facts.length > 0 && <Facts parts={w.facts} attrs={{ "data-ask-facts": "" }} style={{ ...TYPE.small, color: t.sub, marginTop: 3 }} />}
-        {!beside && <span className="flex justify-end" style={{ marginTop: 2 }}>{actions}</span>}
+        {!beside && <span className="flex justify-end" style={{ marginTop: 6 }}>{actions}</span>}
       </span>
     </div>
   );
@@ -21776,7 +21814,8 @@ function BellDays({ items, row, head }) {
   });
   return days.map((d) => (
     <section key={d.key} data-bell-day={d.label || ""} style={{ marginBottom: SPACE.block }}>
-      {d.label && <h2 className="px-1" data-bell-head="" style={head || { ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{d.label}</h2>}
+      {/* one left edge: a day's head stands where its card starts, as the title over it does (it sat 4 in) */}
+      {d.label && <h2 data-bell-head="" style={head || { ...TYPE.head, color: t.ink, marginBottom: SPACE.tight }}>{d.label}</h2>}
       <div className="nsc-group" data-group="" data-bell-card="">{d.items.map(row)}</div>
     </section>
   ));
@@ -21846,7 +21885,7 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
               <section data-bell-day="requests" style={{ marginBottom: SPACE.block }}>
                 {/* the bell's Requests and its days are the page's sections, in
                     the titles' serif as Settings' groups are (28 November) */}
-                <h2 className="px-1" data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{tr("Requests")}</h2>
+                <h2 data-bell-head="" style={{ ...TYPE.head, color: t.ink, marginBottom: SPACE.tight }}>{tr("Requests")}</h2>
                 <div className="nsc-group" data-group="" data-bell-card="requests">{waiting.map((w) => <BellAsk key={w.id} w={w} />)}</div>
               </section>
             )}
@@ -22754,7 +22793,9 @@ function CatchUpBody({ items, faceFor, onOpen, onDone }) {
       {/* the one key stays in reach while a long list scrolls under it: it
           stands on the sheet's own foot (its 28 of padding), so nothing of
           the list shows under the key, and gives the foot back at the end */}
-      <div className="sticky" style={{ bottom: -28, background: t.surface, paddingTop: SPACE.tight, paddingBottom: 28, marginBottom: -28 }}>
+      {/* …and a little wider than the list: a card's line and ledge stand 1.5 outside its box, and under a foot the list's own
+          width they ran on down both sides of the key (28 November, the final hour — seen at 320, where the list scrolls) */}
+      <div className="sticky" style={{ bottom: -28, background: t.surface, paddingTop: SPACE.tight, paddingBottom: 28, marginBottom: -28, marginLeft: -6, marginRight: -6, paddingLeft: 6, paddingRight: 6 }}>
         <Button tour="catchup-done" onClick={onDone}>{tr("Done")}</Button>
       </div>
     </div>
