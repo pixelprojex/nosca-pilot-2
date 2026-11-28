@@ -1664,7 +1664,10 @@ export const ui = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
    face that could not load moves and cuts nothing. */
 export const serif = "'Fraunces', 'Fraunces Fallback', Georgia, 'Times New Roman', serif";
 /* Fraunces soft, as Lares sets it: the soft axes, optical sizes on, no synthesised weight (28 November) */
-export const SOFT = { fontVariationSettings: '"SOFT" 100, "WONK" 1', fontOpticalSizing: "auto", fontSynthesis: "none" };
+/* BOLDER AND CRISPER (28 November, late): "make everything a little bit more bold and … less kind of elegant …
+   because it is still a sporting app". Fraunces with all four axes, the soft axis at a quarter and no wonk — at 700
+   and over the super-soft, wonky cut read whimsical — the weight carrying the voice */
+export const SOFT = { fontVariationSettings: '"SOFT" 25, "WONK" 0', fontOpticalSizing: "auto", fontSynthesis: "none" };
 /* THE SERIF'S OWN HEIGHT (28 November). A display serif stands more than
    its size from ascent to descent (the didone of that afternoon 1.362,
    Fraunces 1.233), so a title
@@ -1709,20 +1712,20 @@ export const TYPE = {
      step, the log's who). The bold serif since 24 November, at 32: the
      narrow bold sets "Wednesday 30 September" in 336, on one line at 390
      and on two at 320, never cut (it was the system face at 30/700) */
-  screen:   { fontFamily: serif,   fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.012em", fontWeight: 650, ...SOFT },
+  screen:   { fontFamily: serif,   fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.014em", fontWeight: 760, ...SOFT },
   /* A HEADING INSIDE A PAGE OR A SHEET (24 November): a section of a
      screen (RowHead — Today, Actions, Coming up) and every sheet's title,
      in the bold serif at 22. It was TYPE.section's 20 and TYPE.title's
      22 in the system face at 700; those two stay what they were for what
      borrows their size and is no heading — the lesson's note and the
      coach's reply at 20, the tip's title, a name in a row, a figure */
-  head:     { fontFamily: serif,   fontSize: 24, lineHeight: 1.18, letterSpacing: "-0.006em", fontWeight: 620, ...SOFT },
+  head:     { fontFamily: serif,   fontSize: 24, lineHeight: 1.18, letterSpacing: "-0.008em", fontWeight: 700, ...SOFT },
   title:    { fontFamily: display, fontSize: 22, lineHeight: 1.2, letterSpacing: "-0.015em", fontWeight: 700 },
   section:  { fontFamily: display, fontSize: 20, lineHeight: 1.25, letterSpacing: "-0.012em", fontWeight: 700 },
   /* heading sits 1px above body deliberately: the contrast is family
      plus weight, not size, which is why the two can live 1px apart. */
-  heading:  { fontFamily: display, fontSize: 17, lineHeight: 1.3, letterSpacing: "-0.01em", fontWeight: 600 },
-  subhead:  { fontFamily: display, fontSize: 15, lineHeight: 1.33, letterSpacing: "-0.005em", fontWeight: 600 },
+  heading:  { fontFamily: display, fontSize: 17, lineHeight: 1.3, letterSpacing: "-0.01em", fontWeight: 700 },
+  subhead:  { fontFamily: display, fontSize: 15, lineHeight: 1.33, letterSpacing: "-0.005em", fontWeight: 700 },
   body:     { fontFamily: ui,      fontSize: 16, lineHeight: 1.45, letterSpacing: "-0.01em", fontWeight: 400 },
   /* the one line under an H1 that says what a page holds. It was set
      in TYPE.small in t.faint — the quietest thing on the screen. It is
@@ -1740,7 +1743,7 @@ export const TYPE = {
      container the website's pictures are taken in) drew them half and half,
      "GOLf", "AbOUT NOSCA"; uppercase would change the words every reader and
      every suite reads, so the label stays as written. */
-  eyebrow:  { fontFamily: ui,      fontSize: 13, lineHeight: 1.3, letterSpacing: "0.01em", fontWeight: 600 },
+  eyebrow:  { fontFamily: ui,      fontSize: 13, lineHeight: 1.3, letterSpacing: "0.01em", fontWeight: 700 },
 
   /* THE FIGURE LADDER. A number in a document is set large and light.
      figureXL is the one number that owns a block — a player's lesson
@@ -1749,9 +1752,9 @@ export const TYPE = {
      400, so the column reads as a schedule rather than a paragraph,
      with hierarchy carried by COLOUR (time in t.sub, name in t.ink)
      and never by the time being bigger than the person. */
-  figureXL: { fontFamily: display, fontSize: 46, lineHeight: 0.92, letterSpacing: "-0.045em", fontWeight: 300, fontVariantNumeric: "tabular-nums lining" },
-  figure:   { fontFamily: serif, fontSize: 34, lineHeight: 1, letterSpacing: "-0.015em",  fontWeight: 600, fontVariantNumeric: "tabular-nums lining-nums", ...SOFT },
-  figureSm: { fontFamily: serif, fontSize: 18, lineHeight: 1.05, letterSpacing: "-0.015em",   fontWeight: 600, fontVariantNumeric: "tabular-nums lining-nums", ...SOFT },
+  figureXL: { fontFamily: display, fontSize: 46, lineHeight: 0.92, letterSpacing: "-0.045em", fontWeight: 600, fontVariantNumeric: "tabular-nums lining" },
+  figure:   { fontFamily: serif, fontSize: 34, lineHeight: 1, letterSpacing: "-0.015em",  fontWeight: 700, fontVariantNumeric: "tabular-nums lining-nums", ...SOFT },
+  figureSm: { fontFamily: serif, fontSize: 18, lineHeight: 1.05, letterSpacing: "-0.015em",   fontWeight: 700, fontVariantNumeric: "tabular-nums lining-nums", ...SOFT },
 };
 
 /* Spread onto every number that is not already inside a figure token.
@@ -2456,7 +2459,7 @@ const LEGAL = {
   licences: { title: "Licences", updated: "Open-source software used in this app", body: [
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
     /* the titles' face ships inside the app, so its notice does too (src/fonts/OFL-Fraunces.txt) */
-    ["Fraunces", "The titles are set in Fraunces, Copyright 2018 The Fraunces Project Authors, used under the SIL Open Font License, Version 1.1 (openfontlicense.org)."],
+    ["Fraunces", "The titles are set in Fraunces, Copyright 2020 The Fraunces Project Authors, used under the SIL Open Font License, Version 1.1 (openfontlicense.org)."],
     /* the sports' photographs (public/sport/CREDITS.md) */
     ["Photographs", "The photographs on the sign-in page are from Pexels, used under the Pexels Licence (pexels.com/license), by Aadil Bhat, Alari Tammsalu, Nick Gorniok and Rino Adamo. Nobody shown is a Nosca coach, player or customer."],
   ]},
@@ -2583,6 +2586,22 @@ const Pinstripes = ({ w = ABOUT_W, h = ABOUT_H, d = ABOUT_STRIPES, at = "top", o
    in gold, the name line in the serif and a quiet arrow. One tap opens
    /about/ beside the app (openAbout); the Settings row stays. At the foot,
    under the day, so it never crowds what a coach came for. */
+/* ABOUT NOSCA AS A ROW (28 November, late): the coach's home is the day and
+   its drop-downs, so the website is one slim row at its foot — the words and
+   where they go, an arrow out — where the other homes keep the card */
+export function AboutRow({ tour = "home-about" }) {
+  const t = useT();
+  return (
+    <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
+      <button data-tour={tour} data-about-card="" data-about-row="" aria-label={tr("About Nosca")} onClick={() => { haptic(8); soft(); openAbout(); }}
+              className="w-full flex items-center gap-3 text-left" style={{ minHeight: 56 }}>
+        <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{tr("About Nosca")}</span>
+        <span className="shrink-0" style={{ ...TYPE.body, color: t.sub }}>{tr("Website")}</span>
+        <ExternalLink size={16} color={t.faint} strokeWidth={2.2} />
+      </button>
+    </div>
+  );
+}
 export function AboutCard({ tour = "home-about", style }) {
   const ground = CLUB.olive;
   const p = press3d(LIP(ground), LIP_H, LIP_PRESS, "0 18px 34px -18px rgba(36,42,14,0.55)");
@@ -2598,7 +2617,7 @@ export function AboutCard({ tour = "home-about", style }) {
         <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} weight={2.6} color={FOIL} /></span>
         <span className="flex-1 min-w-0">
           <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("About Nosca")}</span>
-          <span className="block" style={{ fontFamily: serif, ...SOFT, fontSize: 22, lineHeight: 1.2, fontWeight: 620, letterSpacing: "-0.006em", color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
+          <span className="block" style={{ fontFamily: serif, ...SOFT, fontSize: 22, lineHeight: 1.2, fontWeight: 700, letterSpacing: "-0.006em", color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
         </span>
         <ArrowRight size={19} color={FOIL_LIGHT} strokeWidth={1.8} className="shrink-0" />
       </span>
@@ -2975,7 +2994,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
         </svg>
       </div>
 
-      <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: 500, color: IVORY, marginTop: 40,
+      <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: 600, color: IVORY, marginTop: 40,
                     opacity: 0, animation: `tighten 1200ms cubic-bezier(.32,.72,0,1) ${T.word}ms forwards` }}>{BRAND}</div>
 
       {/* the rule in the foil, its light in the middle, as the card's back carries it */}
@@ -3034,7 +3053,7 @@ function VideoCompare({ cfg, lessons, onClose }) {
   const Pane = ({ lesson, side, onPick }) => (
     <div className="flex-1 min-w-0">
       <button onClick={onPick} className="w-full flex items-center gap-1.5 mb-2 active:opacity-60">
-        <span className="flex-1 text-left truncate" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.sub }}>
+        <span className="flex-1 text-left truncate" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.sub }}>
           {lesson.d} {lesson.m}
         </span>
         <ChevronDown size={12} color={t.trace || t.faint} />
@@ -3063,12 +3082,12 @@ function VideoCompare({ cfg, lessons, onClose }) {
 
       <div className="flex gap-2.5">
         <button onClick={() => { haptic(8); setPlaying(!playing); }} className="flex-1 flex items-center justify-center gap-2 n-key"
-                style={{ "--key-lip": LIP(t.accent), minHeight: 48, borderRadius: R.control, background: t.accent, fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.onAccent }}>
+                style={{ "--key-lip": LIP(t.accent), minHeight: 48, borderRadius: R.control, background: t.accent, fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.onAccent }}>
           {playing ? <Pause size={16} color={t.onAccent} /> : <Play size={16} color={t.onAccent} />}
           {playing ? tr("Pause") : tr("Play both")}
         </button>
         <button onClick={() => { haptic(7); onClose && onClose(); }} className="px-5 n-key"
-                style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.sub }}>
+                style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.sub }}>
           {tr("Close")}
         </button>
       </div>
@@ -3277,7 +3296,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                     className={`shrink-0 flex flex-col items-center justify-center ${keyed ? "n-key" : "active:opacity-60"}`}
                     style={{ width: 50, height: 68, borderRadius: 16, background: face, ...(keyed ? { "--key-lip": SEL(t).lip } : null),
                              border: `${on ? EDGE_W : 2}px solid ${on ? SEL(t).ring : isToday ? FOIL : "transparent"}` }}>
-              <span style={{ ...TYPE.caption, fontWeight: 600, color: on ? SEL(t).fg : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
+              <span style={{ ...TYPE.caption, fontWeight: 700, color: on ? SEL(t).fg : t.sub }}>{DAY_NAMES[dowOf(day.m, day.d, cx)].slice(0, 3)}</span>
               <span style={{ ...TYPE.figureSm, fontSize: 19, fontWeight: 700, lineHeight: 1.15, color: on ? SEL(t).fg : t.ink }}>{day.d}</span>
               <span className="rounded-full" style={{ width: 5, height: 5, marginTop: 3, background: any ? t.accent : "transparent" }} />
             </button>
@@ -3382,7 +3401,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                     {/* Not going under the group's name, never beside it: at 320
                         beside it cut "Saturday clinic" to "Saturday…" */}
                     <span className="flex-1 min-w-0">
-                      <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{mn.groupName || coachName || tr("Your coach")}</span>
+                      <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 700, color: ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{mn.groupName || coachName || tr("Your coach")}</span>
                       {mn.out && <span data-tour="agenda-out" className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Not going")}</span>}
                     </span>
                     {mn.status === "requested" && <span className="shrink-0" style={{ ...TYPE.small, color: t.faint }}>{tr("Requested")}</span>}
@@ -3413,7 +3432,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                        style={{ minHeight: 56, paddingTop: 6, paddingBottom: 6, ...CHIP.ask }}>
                     <Rail tone={t.ink} style={TIME_LEAD}>{h}</Rail>
                     <span className="min-w-0 py-1.5" style={{ flex: "1 1 120px" }}>
-                      <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{bk.who}</span>
+                      <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 700, color: t.ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{bk.who}</span>
                       <span data-tour="agenda-ask-line" className="block" style={{ ...TYPE.small, color: t.sub, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{[tr("Requested"), bk.note].filter(Boolean).join(" · ")}</span>
                     </span>
                     {(onAccept || onDecline) && (
@@ -3449,7 +3468,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                           ellipsis, as every row's is: it read "Maximiliano Ó Súil…"
                           beside the time at 320. A row's name at 16/600, as the
                           home's day rows draw the same lesson (it was 14.5) */}
-                      <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{bk.who}</span>
+                      <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 700, color: t.ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{bk.who}</span>
                       {isGroup && bk.outIds && bk.outIds.length > 0 && <span data-tour="agenda-out-count" className="block" style={{ ...TYPE.small, color: t.sub }}>{bk.outIds.length} {tr("not going")}</span>}
                     </span>
                     <ChevronRight size={14} color={onCloth(t.accent)} />
@@ -3498,7 +3517,7 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
               {folded && (
                 <button data-tour="agenda-free" data-free={freeHere.length} onClick={() => { haptic(7); soft(); setOpenDays((o) => [...o, dk]); }}
                         className="w-full flex items-center gap-3 px-4 text-left active:opacity-50" style={{ minHeight: 56, ...CHIP.free }}>
-                  <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{tr("Free")} <span style={{ color: t.sub, fontWeight: 500 }}>· {freeHere.length}</span></span>
+                  <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{tr("Free")} <span style={{ color: t.sub, fontWeight: 600 }}>· {freeHere.length}</span></span>
                   <PlusKey />
                 </button>
               )}
@@ -3703,7 +3722,7 @@ function RecordTransfer({ name, fromCoach, toCoach, onDone, close }) {
           <div key={r.id} className="flex items-center gap-3 px-4 py-3" style={{ borderRadius: R.control, background: t.wash }}>
             <Check size={14} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.28,1.4,.5,1) both" }} />
             <span className="flex-1" style={{ fontFamily: ui, fontSize: 13.5, color: t.ink }}>{tr(r.label)}</span>
-            {r.sensitive && <span className="rounded-full px-2 py-0.5" style={{ background: `${DANGER}18`, fontFamily: ui, fontSize: 12, fontWeight: 600, color: DANGER }}>{tr("Sensitive")}</span>}
+            {r.sensitive && <span className="rounded-full px-2 py-0.5" style={{ background: `${DANGER}18`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: DANGER }}>{tr("Sensitive")}</span>}
           </div>
         ))}
       </div>
@@ -3780,7 +3799,7 @@ function EventCard({ event, sport, onPress, delay = 0 }) {
         </span>
         <span className="flex-1 min-w-0">
           {event.kind && <span className="block mb-1" style={{ ...TYPE.caption,
-                         fontWeight: 600, color: tone || t.faint }}>{tr(event.kind)}</span>}
+                         fontWeight: 700, color: tone || t.faint }}>{tr(event.kind)}</span>}
           <span className="block truncate" style={{ ...TYPE.subhead, color: t.ink }}>{event.name}</span>
           {/* the harness writes one sentence into `when`; a real
               competition carries a date and a venue and no `when` at
@@ -3887,10 +3906,10 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
               {live && removing === e.id && (
                 <div className="flex gap-2.5 mb-4" style={{ animation: "liftIn 300ms cubic-bezier(.22,1,.36,1) both" }}>
                   <button onClick={() => { haptic(6); setRemoving(null); }} className="px-4 n-key"
-                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, fontFamily: ui, fontSize: 13.5, fontWeight: 500, color: t.sub }}>{tr("Keep it")}</button>
+                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.sub }}>{tr("Keep it")}</button>
                   <button onClick={async () => { const r = onRemove ? await onRemove(e.id) : null; if (r && r.error) { say(r.error.message); return; } hapticWarn(); setRemoving(null); }}
                           className="flex-1 n-key"
-                          style={{ "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: "#fff" }}>{tr("Remove")}</button>
+                          style={{ "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, fontFamily: ui, fontSize: 13.5, fontWeight: 700, color: "#fff" }}>{tr("Remove")}</button>
                 </div>
               )}
             </React.Fragment>
@@ -3953,19 +3972,19 @@ function Credentials({ pop, say }) {
                   <span className="flex items-center gap-2">
                     <span className="truncate" style={{ ...TYPE.body, color: t.ink }}>{tr(d.name)}</span>
                     {d.required && <span className="rounded-full px-2 py-0.5 shrink-0"
-                                         style={{ background: t.wash, fontFamily: ui, fontSize: 12, fontWeight: 600, letterSpacing: "0.06em", color: t.sub }}>
+                                         style={{ background: t.wash, fontFamily: ui, fontSize: 12, fontWeight: 700, letterSpacing: "0.06em", color: t.sub }}>
                                      {tr("Required")}</span>}
                   </span>
                   <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: t.faint }}>{d.body}</span>
                 </span>
                 <span className="text-right shrink-0">
                   {d.expires ? (<>
-                    <span className="block" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: tone(d.months) }}>
+                    <span className="block" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: tone(d.months) }}>
                       {d.months <= 12 ? `${d.months} ${tr("months")}` : tr("Current")}
                     </span>
                     <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{d.expires}</span>
                   </>) : (
-                    <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.accent }}>{tr("Add")}</span>
+                    <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.accent }}>{tr("Add")}</span>
                   )}
                 </span>
               </div>
@@ -4057,7 +4076,7 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
           {(!live || code) && <button onClick={share}
                   className="w-full mt-4 flex items-center justify-center gap-2 n-key"
                   style={{ "--key-lip": LIP(t.accent), minHeight: 54, borderRadius: R.surface, background: t.accent,
-                           fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.onAccent }}>
+                           fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.onAccent }}>
             <Share2 size={16} color={t.onAccent} />
             {tr("Share your profile")}
           </button>}
@@ -4142,7 +4161,7 @@ function MediaRow({ item, cfg, sport, onAnnotate, onTranscribe, onRemove, delay 
         <button onClick={onTranscribe} className="w-full mt-3 flex items-center justify-center gap-2 n-key"
                 style={{ minHeight: 38, borderRadius: R.field, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}>
           <FileText size={12} color={t.sub} />
-          <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.ink }}>{tr("Turn the talking into notes")}</span>
+          <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.ink }}>{tr("Turn the talking into notes")}</span>
         </button>
       )}
       {isVideo && item.working && <div className="mt-3"><Bone h={30} /></div>}
@@ -4288,7 +4307,7 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
         {line.length > 0 && (
           <div className="w-full flex flex-col items-center text-center" style={{ marginTop: AIR_ROWS }}>
             <span data-burst-line="" ref={lineRef}
-                  style={{ fontFamily: serif, fontSize: lineFit.size, lineHeight: 1.25, fontWeight: 600, color: "rgba(255,255,255,0.92)", textWrap: "balance",
+                  style={{ fontFamily: serif, fontSize: lineFit.size, lineHeight: 1.25, fontWeight: 700, color: "rgba(255,255,255,0.92)", textWrap: "balance",
                            display: "inline-block", maxWidth: lineFit.wrap ? "100%" : "none", whiteSpace: lineFit.wrap ? "normal" : "nowrap",
                            animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 640ms both" }}>
               {line.map((part, j) => (
@@ -4337,7 +4356,7 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
                              boxShadow: askP.rest,
                              opacity: ask === "busy" ? 0.6 : 1,
                              transition: "transform 140ms ease-out, box-shadow 140ms ease-out, background 180ms, color 180ms",
-                             fontFamily: ui, fontSize: 17, fontWeight: 600, color: ask === "done" ? SEL(t).fg : t.ink }}>
+                             fontFamily: ui, fontSize: 17, fontWeight: 700, color: ask === "done" ? SEL(t).fg : t.ink }}>
               {ask === "done" ? <Check size={18} color={SEL(t).fg} strokeWidth={2.4} /> : <Star size={18} color={STAR} strokeWidth={2} />}
               {ask === "done" ? tr("Asked") : ask === "busy" ? tr("Asking…") : ask === "error" ? tr("Try again") : tr("Ask for a rating")}
             </button>
@@ -4386,7 +4405,7 @@ function NewLessonArrival({ lesson, coach, onOpen }) {
       </div>
 
       <div className="absolute" style={{ bottom: 60, animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 900ms both" }}>
-        <span className="flex items-center gap-2" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: "rgba(244,246,243,0.55)" }}>
+        <span className="flex items-center gap-2" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 700, color: "rgba(244,246,243,0.55)" }}>
           {tr("Opening it now")} <ArrowRight size={14} color="rgba(244,246,243,0.55)" />
         </span>
       </div>
@@ -4682,7 +4701,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
         <span className="flex-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Times")}</span>
         {(free.length > 0 || editing) && (
           <button data-tour="editday-edit" onClick={() => { haptic(6); setEditing(!editing); setAdding(false); }} aria-pressed={editing} className="px-2 active:opacity-60"
-                  style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>{editing ? tr("Done") : tr("Edit")}</button>
+                  style={{ ...TYPE.small, fontWeight: 700, color: t.accent }}>{editing ? tr("Done") : tr("Edit")}</button>
         )}
       </div>
       {tiles.length === 0 && !away && (
@@ -4693,7 +4712,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
           const bk = bookedAt(h);
           const face = { minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t),
                          boxShadow: bk ? "none" : lipOf(TINT_LIP(t), 3),
-                         ...TYPE.small, fontWeight: 600, color: bk ? t.faint : t.ink };
+                         ...TYPE.small, fontWeight: 700, color: bk ? t.faint : t.ink };
           const inner = (<>
             {/* the start time alone: the length is one value for the day and
                 reads in the sheet's sub; "10:00–10:45 am" wrapped at 320 */}
@@ -4721,7 +4740,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
           <button data-tour="editday-add" onClick={() => { haptic(6); setAdding(!adding); }} aria-label={tr("Add a time")} aria-pressed={adding}
                   className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
                   style={{ minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: adding ? SEL(t).face : TINT(t),
-                           boxShadow: lipOf(adding ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: adding ? SEL(t).fg : t.ink }}>
+                           boxShadow: lipOf(adding ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 700, color: adding ? SEL(t).fg : t.ink }}>
             <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
           </button>
         )}
@@ -4788,7 +4807,7 @@ function CaptureNow({ booking, sport, cfg, captured, setCaptured, pop, say }) {
                       style={{ minHeight: 96, borderRadius: R.surface, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
                                animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
                 <o.Icon size={20} color={i < 2 ? t.accent : t.sub} strokeWidth={1.6} />
-                <span className="truncate w-full text-left" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.ink }}>{o.label}</span>
+                <span className="truncate w-full text-left" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 700, color: t.ink }}>{o.label}</span>
                 <span className="truncate w-full text-left" style={{ ...TYPE.caption, color: t.faint }}>{o.sub}</span>
               </button>
             ))}
@@ -4858,7 +4877,7 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
                   <span className="block" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>
                     {x.until ? tr("Until") : ""}
                   </span>
-                  {x.until && <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.ink }}>{x.until}</span>}
+                  {x.until && <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.ink }}>{x.until}</span>}
                 </span>
               </div>
 
@@ -4875,7 +4894,7 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
                       return (<button key={k} aria-label={d} onClick={() => { haptic(5); soft(); onEdit(x, { day: k }); }}
                                       className="flex-1 n-key"
                                       style={{ minHeight: 44, borderRadius: R.control, ...keyPick(t, on),
-                                               ...TYPE.small, fontWeight: 600 }}>
+                                               ...TYPE.small, fontWeight: 700 }}>
                                 {d.slice(0, 2)}</button>);
                     })}
                   </div>
@@ -4890,14 +4909,14 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
                     {/* an end date is not kept for a real account yet, so the two are not offered */}
                     {!real && <button onClick={() => { haptic(8); onExtend(x, "month"); }} className="px-3 n-key"
                             style={{ minHeight: 40, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                                     fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.ink }}>{tr("+1 month")}</button>}
+                                     fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.ink }}>{tr("+1 month")}</button>}
                     {!real && <button onClick={() => { haptic(8); onExtend(x, "open"); }} className="px-3 n-key"
                             style={{ minHeight: 40, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                                     fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.ink }}>{tr("No end")}</button>}
+                                     fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.ink }}>{tr("No end")}</button>}
                     {/* End asks why, lists the lessons it booked and takes the password — the End sheet */}
                     <button data-tour="recur-end" onClick={() => { haptic(9); onEnd(x); }} className="px-3 n-key"
                             style={{ minHeight: 40, borderRadius: R.control, ...redKey(t),
-                                     fontFamily: ui, fontSize: 12, fontWeight: 600 }}>{tr("End")}</button>
+                                     fontFamily: ui, fontSize: 12, fontWeight: 700 }}>{tr("End")}</button>
                   </div>
                 </>
               )}
@@ -5122,7 +5141,7 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
         <Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={foilPaint(true)} />
         <span className="flex-1" />
         <button onClick={() => { haptic(6); onClose(); }} className="px-3 active:opacity-60"
-                style={{ minHeight: 44, ...TYPE.body, fontWeight: 500, color: t.ink }}>{tr("Skip")}</button>
+                style={{ minHeight: 44, ...TYPE.body, fontWeight: 600, color: t.ink }}>{tr("Skip")}</button>
       </div>
 
       {/* the app itself, at whatever size is left */}
@@ -5174,7 +5193,7 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
         <button onClick={next}
                 className="w-full flex items-center justify-center n-key"
                 style={{ "--key-lip": LIP(t.accent), minHeight: 54, borderRadius: R.control, background: t.accent,
-                         fontFamily: ui, fontSize: 15.5, fontWeight: 600, letterSpacing: "-0.01em", color: t.onAccent }}>
+                         fontFamily: ui, fontSize: 15.5, fontWeight: 700, letterSpacing: "-0.01em", color: t.onAccent }}>
           {last ? tr("Done") : tr("Next")}
         </button>
       </div>
@@ -5420,10 +5439,10 @@ function CheckIns({ role, list, onAnswer, onSend, pop, say }) {
                 <div className="flex gap-2.5">
                   <button onClick={() => { haptic(8); say(tr("Opens the mark-up tools")); }} className="px-4 n-key"
                           style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                                   ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Mark it up")}</button>
+                                   ...TYPE.small, fontWeight: 700, color: t.ink }}>{tr("Mark it up")}</button>
                   <button onClick={() => { hapticCommit(); onAnswer(c); }} className="flex-1 n-key"
                           style={{ "--key-lip": LIP(t.accent), minHeight: 46, borderRadius: R.control, background: t.accent,
-                                   ...TYPE.small, fontWeight: 600, color: t.onAccent }}>{tr("Reply")}</button>
+                                   ...TYPE.small, fontWeight: 700, color: t.onAccent }}>{tr("Reply")}</button>
                 </div>
               ) : (
                 <p style={{ ...TYPE.small, color: t.faint }}>{tr("Waiting on your coach")}</p>
@@ -5697,7 +5716,7 @@ function QuickMenu({ liveLesson, onLog, onRun, order, onEdit }) {
         <div className="flex justify-center" style={{ marginTop: 14 }}>
           {/* a text action that acts: the sport's colour, in TextBtn's type */}
           <button onClick={() => { haptic(6); soft(); onEdit(); }} className="px-3 active:opacity-50"
-                  style={{ minHeight: 44, fontFamily: ui, fontSize: 15, fontWeight: 500, color: t.accent }}>{tr("Edit")}</button>
+                  style={{ minHeight: 44, fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.accent }}>{tr("Edit")}</button>
         </div>
       )}
     </>
@@ -5999,7 +6018,7 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
                                      background: on ? tone : TINT(t), "--key-lip": on ? LIP(tone) : TINT_LIP(t),
                                      border: `${EDGE_W}px solid ${on ? tone : KEY_RING(t)}`,
                                      /* the white key's word is the ink, at 600 — never 650 in grey */
-                                     ...TYPE.small, fontWeight: 600,
+                                     ...TYPE.small, fontWeight: 700,
                                      color: on ? "#fff" : t.ink }}>
                       {lbl}
                     </button>
@@ -6357,7 +6376,7 @@ function LiveCapture({ lessons, chosen, onChoose, items, onAdd, onDrop, close, s
             )}
             {lessons && lessons.length > 0 ? (
               <button onClick={cycle} disabled={live} aria-label={tr("Filing under")} data-tour="capture-filing" className="min-w-0 flex items-center gap-1.5 px-3 active:opacity-70 disabled:opacity-60"
-                      style={{ minHeight: 36, paddingTop: 4, paddingBottom: 4, borderRadius: R.pill, ...glass, fontFamily: ui, fontSize: 13, fontWeight: 600, lineHeight: 1.25, textAlign: "left" }}>
+                      style={{ minHeight: 36, paddingTop: 4, paddingBottom: 4, borderRadius: R.pill, ...glass, fontFamily: ui, fontSize: 13, fontWeight: 700, lineHeight: 1.25, textAlign: "left" }}>
                 <Facts parts={filing} className="min-w-0" />
                 <ChevronRight size={14} color={t.ink} strokeWidth={2.2} style={{ transform: "rotate(90deg)", flexShrink: 0 }} />
               </button>
@@ -6686,7 +6705,7 @@ function DownloadSheetBody({ lesson, onOpen, onUpdate, onShare, onRemove, onCanc
     : status === "saving" ? `${tr("Saving")} · ${pct}%`
     : status === "failed" ? tr("Download failed")
     : tr("Not downloaded");
-  const quiet = { minHeight: 48, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink };
+  const quiet = { minHeight: 48, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink };
   return (
     <div data-tour="download-sheet" data-download-sheet={status || "none"}>
       <h2 style={{ ...TYPE.head, color: t.ink }}>{lesson.focus}</h2>
@@ -6780,7 +6799,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
             {dot && <span role="img" aria-label={tr("Unread")} className="rounded-full shrink-0" style={{ width: 6, height: 6, marginTop: 9, background: t.accent }} />}
             {/* what was worked on is the row's name, at a name's 16/600 (it was
                 400 beside every person row's 600, so the date under it read as loud) */}
-            <Facts parts={areas} attrs={{ "data-focus": "" }} className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+            <Facts parts={areas} attrs={{ "data-focus": "" }} className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }} />
           </span>
           <Facts parts={sub} attrs={{ "data-sub": "" }} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
         </span>
@@ -6822,7 +6841,7 @@ function GeneratedField({ lesson, mark }) {
         <rect width="100%" height="100%" filter={`url(#gr${s % 9999})`} />
       </svg>
       <div className="absolute" style={{ left: -8, bottom: "30%", right: 0, overflow: "hidden" }}>
-        <span style={{ fontFamily: display, fontSize: 76, fontWeight: 300, lineHeight: 0.92,
+        <span style={{ fontFamily: display, fontSize: 76, fontWeight: 600, lineHeight: 0.92,
                        letterSpacing: "-0.045em", color: "#fff", opacity: 0.09, whiteSpace: "nowrap", display: "block" }}>
           {(lesson.focus || "").toUpperCase()}
         </span>
@@ -7250,7 +7269,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                                                      /* the titles' bold serif (28 November): the lesson is
                                                         titled as every screen is; the narrow face only ever
                                                         sets the measure the sizing allowed for, never more */
-                                                     fontFamily: serif, ...SOFT, fontWeight: 650, fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
+                                                     fontFamily: serif, ...SOFT, fontWeight: 740, fontSize: titleSize, lineHeight: 1.08, letterSpacing: "-0.012em", color: "#fff",
                                                      /* room under the last line for the serif's descent: held to 1.08 inside
                                                         the clamp, "Course management · Mental game" lost the tails of its g's */
                                                      ...serifRoom(1.08) }}>
@@ -7310,7 +7329,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
             <button data-tour="feed-open" onClick={open} aria-label={tr("View lesson")}
                     className="flex-1 flex items-center justify-center gap-2 n-key"
                     /* the white key on a grey lip, as Lares's light button on its dark card */
-                    style={{ "--key-lip": "rgba(255,255,255,0.42)", minHeight: 46, borderRadius: 12, background: "rgba(255,255,255,0.96)", ...TYPE.body, fontWeight: 600, color: "#111" }}>
+                    style={{ "--key-lip": "rgba(255,255,255,0.42)", minHeight: 46, borderRadius: 12, background: "rgba(255,255,255,0.96)", ...TYPE.body, fontWeight: 700, color: "#111" }}>
               {tr("View lesson")}
               <ArrowRight size={16} color="#111" strokeWidth={2.2} />
             </button>
@@ -7334,7 +7353,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                     style={{ height: scrub ? 4 : 2, borderRadius: 2, background: "rgba(255,255,255,0.26)", overflow: "hidden", transition: "height 160ms" }}>
                 <span className="block h-full" style={{ width: `${Math.round((current.type === "video" ? (scrub ? scrub.f : prog) : 1) * 1000) / 10}%`, background: "#fff", transition: scrub ? "none" : "width 240ms linear" }} />
               </span>
-              <span data-tour="feed-strip-count" className="shrink-0" style={{ ...TYPE.caption, fontWeight: 600, color: "rgba(255,255,255,0.86)", fontVariantNumeric: "tabular-nums", marginLeft: 6 }}>{frame + 1} / {items.length}</span>
+              <span data-tour="feed-strip-count" className="shrink-0" style={{ ...TYPE.caption, fontWeight: 700, color: "rgba(255,255,255,0.86)", fontVariantNumeric: "tabular-nums", marginLeft: 6 }}>{frame + 1} / {items.length}</span>
             </>)}
             {!many && items.map((it, i) => {
               const fill = i < frame ? 1 : i > frame ? 0 : it.type === "video" ? (scrub ? scrub.f : prog) : 1;
@@ -7349,7 +7368,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
               <span className="absolute px-2" data-tour="feed-scrub-time"
                     style={{ bottom: 20, left: `clamp(30px, ${(many ? scrub.f : (frame + scrub.f) / (items.length || 1)) * 100}%, calc(100% - 30px))`, transform: "translateX(-50%)",
                              height: 24, lineHeight: "24px", borderRadius: 12, background: "rgba(255,255,255,0.94)",
-                             fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#111", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+                             fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#111", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
                 {clock(scrub.t)} · {clock(scrub.d)}
               </span>
             )}
@@ -7433,7 +7452,7 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
                         background: "rgba(0,0,0,0.45)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
                         border: `0.5px dashed rgba(255,255,255,0.4)` }}>
           <Plus size={12} color="rgba(255,255,255,0.85)" strokeWidth={2.4} />
-          <span style={{ ...TYPE.caption, fontWeight: 600, color: "rgba(255,255,255,0.85)" }}>
+          <span style={{ ...TYPE.caption, fontWeight: 700, color: "rgba(255,255,255,0.85)" }}>
             {tr("Test media")}{loaded ? ` · ${loaded}` : ""}
           </span>
           <input type="file" accept="video/*,image/*,audio/*" multiple className="hidden"
@@ -7648,10 +7667,10 @@ function CoachProfile({ coachName, sport, reviewSummary, myReview, onSubmitRevie
                   {leaveErr && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{leaveErr}</p>}
                   <div className="flex gap-2">
                     <button onClick={() => { haptic(6); setLeaving(false); }} className="flex-1 n-key"
-                            style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Stay")}</button>
+                            style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.sub }}>{tr("Stay")}</button>
                     <button onClick={async () => { hapticWarn(); setLeaveBusy(true); const r = await onLeaveCoach(); setLeaveBusy(false); if (r && r.error) { setLeaveErr(r.error.message); return; } }}
                             className="flex-1 n-key"
-                            style={{ "--key-lip": LIP(DANGER), minHeight: 46, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" }}>{leaveBusy ? "…" : `${tr("Leave")} ${first}`}</button>
+                            style={{ "--key-lip": LIP(DANGER), minHeight: 46, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 700, color: "#fff" }}>{leaveBusy ? "…" : `${tr("Leave")} ${first}`}</button>
                   </div>
                 </div>
               ) : (
@@ -7723,7 +7742,7 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
           </p>
           {familyName && (
             <button onClick={() => { haptic(6); onOpenFamily && onOpenFamily(); }} className="mt-6 active:opacity-50"
-                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>{tr("Meanwhile, your family")} · {familyName}</button>
+                    style={{ ...TYPE.small, fontWeight: 700, color: t.accent }}>{tr("Meanwhile, your family")} · {familyName}</button>
           )}
         </div>
         <div className="px-7 shrink-0" style={{ paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))" }}>
@@ -8087,13 +8106,13 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
               <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{code}</span>
               <div className="mt-5 flex items-center justify-center gap-2.5">
                 <button onClick={copy} className="inline-flex items-center gap-2 px-5 n-key"
-                        style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
+                        style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.ink }}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
                 {/* one accent a screen: while the name is being changed, Save
                     below is the action and Share steps back to the white key, as Copy */}
                 <button data-tour="family-share" onClick={share} className="inline-flex items-center gap-2 px-5 n-key"
                         style={renaming
-                          ? { minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }
-                          : { "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+                          ? { minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.ink }
+                          : { "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 700, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
               </div>
             </Card>
           </>)}
@@ -8114,9 +8133,9 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                     <MicBtn onText={(txt) => setNewName(newName ? `${newName} ${txt}` : txt)} size={32} />
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Cancel")}</button>
+                    <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.sub }}>{tr("Cancel")}</button>
                     <button onClick={async () => { haptic(8); setBusy(true); const r = await onRename(newName); setBusy(false); if (r && r.error) { say && say(r.error.message); return; } setRenaming(false); say && say(tr("Saved")); }}
-                            className="flex-1 n-key" style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}>{busy ? "…" : tr("Save")}</button>
+                            className="flex-1 n-key" style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 700, color: t.onAccent }}>{busy ? "…" : tr("Save")}</button>
                   </div>
                 </div>
               ) : <Row label={tr("Name")} value={family.name || ""} chevron onToggle={() => { setNewName(family.name || ""); setRenaming(true); }} />}
@@ -8127,9 +8146,9 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                 <div className="px-5 py-4" style={{ borderTop: `1px solid ${t.hair}` }}>
                   <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{tr("You'll stop seeing their lessons. Rejoin any time with the code")}</p>
                   <div className="flex gap-2">
-                    <button onClick={() => setLeaving(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Stay")}</button>
+                    <button onClick={() => setLeaving(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.sub }}>{tr("Stay")}</button>
                     <button onClick={async () => { hapticWarn(); setBusy(true); const r = await onLeave(); setBusy(false); if (r && r.error) { say && say(r.error.message); return; } say && say(tr("You've left the family")); }}
-                            className="flex-1 n-key" style={{ "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" }}>{busy ? "…" : tr("Leave")}</button>
+                            className="flex-1 n-key" style={{ "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 700, color: "#fff" }}>{busy ? "…" : tr("Leave")}</button>
                   </div>
                 </div>
               ) : <Row label={tr("Leave")} danger last right={<span aria-hidden="true" />} onToggle={() => setLeaving(true)} />}
@@ -8162,7 +8181,7 @@ function ManageKey({ tour, label, onTap }) {
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onTap && onTap(); }} aria-label={label} className="shrink-0 relative n-key"
             style={{ minHeight: 38, padding: "0 14px", marginTop: 4, borderRadius: 12, border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t),
-                     ...TYPE.body, fontSize: 15, fontWeight: 600, color: t.ink }}>
+                     ...TYPE.body, fontSize: 15, fontWeight: 700, color: t.ink }}>
       <span aria-hidden="true" className="absolute" style={{ top: -5, bottom: -5, left: 0, right: 0 }} />
       {tr("Manage")}
     </button>
@@ -8326,11 +8345,11 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               ledge was — never the key faded, which read as broken */}
           <div className="flex gap-2 mb-7">
             <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key"
-                    style={{ "--key-lip": LIP(t.accent), minHeight: 52, borderRadius: R.surface, background: t.accent, ...TYPE.subhead, fontWeight: 600, color: t.onAccent, ...(canBook ? null : asleep) }}>
+                    style={{ "--key-lip": LIP(t.accent), minHeight: 52, borderRadius: R.surface, background: t.accent, ...TYPE.subhead, fontWeight: 700, color: t.onAccent, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
             </button>
             <button onClick={() => { haptic(8); onMessage && onMessage(kid); }} disabled={!kid.coachId} className="flex-1 n-key"
-                    style={{ minHeight: 52, borderRadius: R.surface, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.subhead, fontWeight: 600, color: t.ink, ...(kid.coachId ? null : asleep) }}>{tr("Message coach")}</button>
+                    style={{ minHeight: 52, borderRadius: R.surface, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.subhead, fontWeight: 700, color: t.ink, ...(kid.coachId ? null : asleep) }}>{tr("Message coach")}</button>
           </div>
 
           <div className="mb-7 nsc-list">
@@ -8960,7 +8979,7 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
             )}
           </span>
           <span className="text-right shrink-0">
-            <span className="block" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: item.done ? t.accent : t.sub }}>
+            <span className="block" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: item.done ? t.accent : t.sub }}>
               {item.done ? tr("Log lesson") : hoursUntil == null ? "" : untilText(hoursUntil)}
             </span>
             <ChevronDown size={15} color={t.trace || t.faint} className="inline-block mt-1.5"
@@ -9013,13 +9032,13 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
                   the button took only the second, so the diary's Cancel did nothing */}
               <button data-tour="block-cancel" onClick={() => { hapticWarn(); const act = onCancel || onNoShow; act && act(item); }} className="px-4 n-key"
                       style={{ minHeight: 46, borderRadius: R.control, ...redKey(t),
-                               fontFamily: ui, fontSize: 15, fontWeight: 600 }}>{tr("Cancel")}</button>
+                               fontFamily: ui, fontSize: 15, fontWeight: 700 }}>{tr("Cancel")}</button>
               <button onClick={() => { haptic(8); push("player:" + item.who); }} className="flex-1 n-key"
                       style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                               fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.ink }}>{tr("Profile")}</button>
+                               fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.ink }}>{tr("Profile")}</button>
               <button onClick={() => { hapticCommit(); onLog && onLog(item); }} className="flex-1 n-key"
                       style={{ "--key-lip": LIP(t.accent), minHeight: 46, borderRadius: R.control, background: t.accent,
-                               fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.onAccent }}>
+                               fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.onAccent }}>
                 {tr("Log")}
               </button>
             </div>
@@ -9042,7 +9061,7 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
 function AskBlock({ item, duration, delay = 0, onAccept, onDecline }) {
   const t = useT();
   const len = item.duration || duration;
-  const key = { minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, fontFamily: ui, fontSize: 15, fontWeight: 600 };
+  const key = { minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, fontFamily: ui, fontSize: 15, fontWeight: 700 };
   return (
     /* a request is sky, as every request is (28 November) */
     <Tile tour="cal-ask" delay={delay} className="mb-4" style={{ overflow: "hidden", ...cardOf(t, HUE.blue) }}>
@@ -9079,7 +9098,7 @@ function FreeDay({ onSetHours }) {
   return (
     <div className="px-6 py-14 text-center">
       <p style={{ ...TYPE.body, color: t.faint }}>{tr("Nothing booked")}</p>
-      <button onClick={onSetHours} className="mt-4 active:opacity-50" style={{ ...TYPE.small, fontWeight: 500, color: t.ink }}>
+      <button onClick={onSetHours} className="mt-4 active:opacity-50" style={{ ...TYPE.small, fontWeight: 600, color: t.ink }}>
         {tr("Set hours")}
       </button>
     </div>
@@ -9386,7 +9405,7 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
                 {tb.badge && (<span className="absolute rounded-full" style={{ top: -2, right: tight ? -3 : -5, width: 7, height: 7, background: DANGER }} />)}
                 {tb.count > 0 && (<span className="absolute rounded-full flex items-center justify-center"
                                         style={{ top: -6, right: tight ? -5 : -9, minWidth: 15, height: 15, padding: "0 4px", background: DANGER,
-                                                 fontFamily: ui, fontSize: 9, fontWeight: 600, color: "#fff" }}>{tb.count}</span>)}
+                                                 fontFamily: ui, fontSize: 9, fontWeight: 700, color: "#fff" }}>{tb.count}</span>)}
               </span>
             </button>
           );
@@ -9589,7 +9608,7 @@ function Toast({ msg }) {
           </span>
         )}
         <span className="min-w-0">
-          <span className="block truncate" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: "#fff" }}>{(m && m.text) || ""}</span>
+          <span className="block truncate" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 700, color: "#fff" }}>{(m && m.text) || ""}</span>
           {m && m.sub && (
             <span className="block truncate" style={{ fontFamily: ui, fontSize: 12, color: "rgba(255,255,255,0.62)" }}>{m.sub}</span>
           )}
@@ -9910,7 +9929,7 @@ const Rail = ({ children, tone, style = {} }) => {
    figure in Fraunces and everything else in the system face (28 November, the evening) — on the column's left
    edge, so a column of times starts where it starts (the grammar round: right-aligned in a column narrower than
    "10:00 am" at the serif's 20, the column jagged); 74 holds "10:00 am" at 17 */
-const TIME_LEAD = { fontFamily: ui, fontSize: 17, lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.015em", width: 74, textAlign: "left", fontVariantNumeric: "tabular-nums lining-nums" };
+const TIME_LEAD = { fontFamily: ui, fontSize: 17, lineHeight: 1.25, fontWeight: 700, letterSpacing: "-0.015em", width: 74, textAlign: "left", fontVariantNumeric: "tabular-nums lining-nums" };
 
 const Card = ({ children, className = "", style = {}, delay = 0, tour }) => {
   const t = useT();
@@ -9962,7 +9981,7 @@ export function Button({ children, onClick, tone = "accent", disabled, tour }) {
             className="w-full"
             {...(disabled ? {} : p.handlers)}
             /* 50 drawn and the lip under it: the same 54 it always took */
-            style={{ minHeight: 52, marginBottom: LIP_H, borderRadius: R.surface, fontFamily: ui, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em",
+            style={{ minHeight: 52, marginBottom: LIP_H, borderRadius: R.surface, fontFamily: ui, fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em",
                      boxShadow: disabled ? "none" : p.rest, transform: disabled ? `translateY(${LIP_H - 1}px)` : undefined,
                      transition: `transform 140ms ease-out, box-shadow 140ms ease-out, background 180ms, color 180ms`,
                      ...face }}>{children}</button>
@@ -10079,7 +10098,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
   const badge = count > 0 ? (
     <span className="absolute flex items-center justify-center rounded-full"
           style={{ top: (Icon && !block) || wordCount ? -3 : 9, right: (Icon && !block) || wordCount ? -3 : 9, minWidth: 20, height: 20, padding: "0 5px", background: t.ink,
-                   boxShadow: (Icon && !block) || wordCount ? `0 0 0 2px ${t.page}` : "none", fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.page }}>{count}</span>
+                   boxShadow: (Icon && !block) || wordCount ? `0 0 0 2px ${t.page}` : "none", fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.page }}>{count}</span>
   ) : dot ? (() => {
     const at = wordCount ? -1 : Icon && !block ? 2 : 12;
     return <span data-dot="" className="absolute rounded-full" style={{ top: at, right: at, width: 8, height: 8, background: t.accent, boxShadow: `0 0 0 2px ${t.page}` }} />;
@@ -10105,7 +10124,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
               style={{ minHeight: h, padding: "8px 12px", borderRadius: R.surface, background: bg,
                        boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? fill.ring : quietTile ? quietRing : "transparent"}`, animation: enter,
                        transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
-        <span className="min-w-0" style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{label}</span>
+        <span className="min-w-0" style={{ fontFamily: ui, fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{label}</span>
         {badge}
       </button>
     );
@@ -10127,7 +10146,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
             line at its space before an ellipsis — two across at 320 the
             keys read "Add pl…" and "New g…" */}
         <span className={wrap ? "min-w-0" : stacked ? "min-w-0 max-w-full truncate" : "min-w-0"}
-              style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg,
+              style={{ fontFamily: ui, fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg,
                        ...(!wrap && !stacked ? { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } : null) }}>{label}</span>
         {badge}
       </button>
@@ -10165,7 +10184,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
             past that does it end on an ellipsis */}
         {!iconOnly && (
           <span className={wrap ? "px-0.5 text-center" : "truncate"}
-                style={{ marginTop: lip, fontFamily: ui, fontSize: 13, fontWeight: 600, lineHeight: 1.2, letterSpacing: "-0.005em",
+                style={{ marginTop: lip, fontFamily: ui, fontSize: 13, fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.005em",
                          ...(wrap ? null : { maxWidth: cols ? `calc(100% + ${TILE_GAP}px)` : "100%" }),
                          color: tone === "danger" || redWord ? DANGER : rk ? (rk.word || rk.fg) : tone === "accent" ? t.ink : t.sub }}>{label}</span>
         )}
@@ -10194,7 +10213,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
           under it, are 17/600 on a 58 key — the page's question, not a
           row of small options */}
       <span className={Icon && !wrap ? (block ? "truncate" : "truncate px-2") : wrap ? "px-1 text-center" : "px-2 text-center"}
-            style={{ fontFamily: ui, fontSize: block && Icon ? 15.5 : big && cols && cols <= 2 ? 17 : cols && cols <= 2 ? 15 : 13.5, fontWeight: 600, letterSpacing: big ? "-0.015em" : "-0.005em", lineHeight: wrap ? 1.15 : big ? 1.2 : 1.25, color: fg }}>{label}</span>
+            style={{ fontFamily: ui, fontSize: block && Icon ? 15.5 : big && cols && cols <= 2 ? 17 : cols && cols <= 2 ? 15 : 13.5, fontWeight: 700, letterSpacing: big ? "-0.015em" : "-0.005em", lineHeight: wrap ? 1.15 : big ? 1.2 : 1.25, color: fg }}>{label}</span>
       {/* CHOSEN, AND SAYS SO: the answer picked keeps SEL and carries the
           sport's tick in a disc on its corner, as a phone marks a picked
           photo — it pops in as the key takes the colour. Never beside a
@@ -10272,7 +10291,7 @@ const HomeRow = ({ label, value, tone, onPress, tour, boxed = false, danger = fa
             className={`w-full flex items-center gap-3.5 text-left ${boxed ? "" : "active:opacity-50"}`}
             style={{ minHeight: 60, borderBottom: boxed ? undefined : RULE.hair(t.ink), ...(hue ? cardOf(t, hue) : danger && boxed ? cardOf(t, HUE.red) : null) }}>
       {/* a door's word at 600, as a name in a row is (28 November, the evening: the founder asked for the labels heavier) */}
-      <span data-row-label="" className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: danger ? DANGER : t.ink }}>{label}</span>
+      <span data-row-label="" className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 700, color: danger ? DANGER : t.ink }}>{label}</span>
       {pill && value != null && value !== "" ? <CountPill n={value} hue={hue} />
         : <span className="shrink-0 truncate" style={{ ...TYPE.body, color: tone || t.sub, maxWidth: "55%" }}>{value}</span>}
       <ChevronRight size={15} color={t.trace || t.faint} />
@@ -10308,7 +10327,7 @@ const TimeGrid = ({ times, picked, onToggle, cols = 4, tour, cellTour, disabled 
                   {...p.handlers}
                   style={{ minHeight: 46, borderRadius: R.control, background: on ? sel.face : TINT(t),
                            boxShadow: off ? "none" : p.rest, border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`, opacity: off ? 0.35 : 1,
-                           fontFamily: ui, fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em", ...FIG,
+                           fontFamily: ui, fontSize: 13, fontWeight: 700, letterSpacing: "-0.01em", ...FIG,
                            color: on ? sel.fg : t.ink,
                            transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>{x}</button>
         );
@@ -10464,7 +10483,7 @@ export const SportGrid = ({ ids, picked, onPick, cols = 3, tour, add, mainId }) 
               {add
                 ? <Plus size={18} color={th.mark} strokeWidth={2.2} />
                 : <span className="rounded-full" style={{ width: 20, height: 20, background: on ? "#fff" : th.mark }} />}
-              <span className="truncate px-2" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: on ? "#fff" : t.ink }}>{sp.label}</span>
+              <span className="truncate px-2" style={{ fontFamily: ui, fontSize: 15, fontWeight: 700, color: on ? "#fff" : t.ink }}>{sp.label}</span>
               {isMain && <span style={{ ...TYPE.caption, lineHeight: 1, marginTop: -4, color: on ? "rgba(255,255,255,0.78)" : t.sub }}>· {tr("main")}</span>}
             </button>
           );
@@ -10496,7 +10515,7 @@ const HeaderAdd = ({ onTap, label, tour, open = false }) => {
 const TextBtn = ({ children, onClick, color, tour, quiet }) => {
   const t = useT();
   /* `quiet`: the caller's handler buzzes itself, so the button does not — two beats in one tap read as a stutter */
-  return (<button data-tour={tour} onClick={() => { if (!quiet) haptic(6); onClick(); }} className="px-1 active:opacity-40" style={{ fontFamily: ui, fontSize: 15, fontWeight: 500, color: color || t.ink }}>{children}</button>);
+  return (<button data-tour={tour} onClick={() => { if (!quiet) haptic(6); onClick(); }} className="px-1 active:opacity-40" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: color || t.ink }}>{children}</button>);
 };
 /* ONE PERSON ROW. A face, a name, one grey line and what sits on the
    right — drawn ten ways in this file (faces 30 to 46, the name 57 to
@@ -10685,11 +10704,11 @@ function Clip({ angle, dur = "0:12", size = "lg", onRemove, onMinimise, saved })
       )}
       {saved && (
         <span className="absolute top-2.5 left-2.5 rounded-full px-2.5 py-1 flex items-center gap-1.5" style={{ background: "rgba(0,0,0,0.45)" }}>
-          <Check size={10} color="#fff" strokeWidth={2.1} /><span style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff" }}>{tr("Offline")}</span>
+          <Check size={10} color="#fff" strokeWidth={2.1} /><span style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{tr("Offline")}</span>
         </span>
       )}
       <div className="absolute left-0 right-0 bottom-0 flex items-center justify-between px-3 py-2">
-        <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff" }}>{angle}</span>
+        <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{angle}</span>
         {dur && <span style={{ fontFamily: ui, fontSize: 12, color: "rgba(255,255,255,0.7)" }}>{dur}</span>}
       </div>
       {onRemove && (
@@ -10715,7 +10734,7 @@ function MiniPlayer({ clip, onClose, onExpand }) {
         <button onClick={() => { haptic(8); onClose(); }} aria-label={tr("Close video")} className="absolute top-1.5 right-1.5 rounded-full p-1.5 active:opacity-60" style={{ background: "rgba(0,0,0,0.5)" }}>
           <X size={11} color="#fff" />
         </button>
-        <div className="absolute left-0 right-0 bottom-0 px-2 py-1.5 pointer-events-none"><span style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff" }}>{clip}</span></div>
+        <div className="absolute left-0 right-0 bottom-0 px-2 py-1.5 pointer-events-none"><span style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{clip}</span></div>
         <div className="absolute left-0 right-0 pointer-events-none" style={{ bottom: 0, height: 2, background: "rgba(255,255,255,0.2)" }}><div style={{ height: 2, width: "38%", background: t.accent }} /></div>
       </div>
     </div>
@@ -10781,8 +10800,8 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
     <span className="rounded-full flex items-center justify-center shrink-0 overflow-hidden"
           style={{ width: size, height: size, background: disc, boxShadow: tone && tone.ring && !pic ? `inset 0 0 0 ${tone.mono && size >= 40 ? 1.5 : 1}px ${tone.ring}` : undefined,
                    /* a monogram's initials in the serif (28 November); a tint or a picture keeps the face's own */
-                   ...(tone && tone.mono ? { fontFamily: serif, ...SOFT, fontSize: Math.max(12, size * 0.42), fontWeight: 620, letterSpacing: "0em" }
-                     : { fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 600, letterSpacing: "-0.02em" }),
+                   ...(tone && tone.mono ? { fontFamily: serif, ...SOFT, fontSize: Math.max(12, size * 0.42), fontWeight: 700, letterSpacing: "0em" }
+                     : { fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 700, letterSpacing: "-0.02em" }),
                    color: mark }}>
       {pic ? <img src={pic} alt="" className="w-full h-full" style={{ objectFit: "cover", display: "block" }} onError={() => setBroken(pic)} />
         : group ? <Users size={size * 0.42} color={mark} /> : initials}
@@ -10803,7 +10822,7 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       {/* the app's one stroke (28 November, the evening): 2.2 on the 24 grid, as every glyph's — the header's were 1.6, a pencil line beside the type */}
       <C size={21} color={t.ink} strokeWidth={2.2} />
-      {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -6, right: -7, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `1.5px solid ${t.page}`, fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff" }}>{count}</span>)}
+      {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -6, right: -7, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `1.5px solid ${t.page}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
     </button>
   );
 };
@@ -10871,7 +10890,7 @@ function CameraView({ angles, onCapture, onClose }) {
     <div className="absolute inset-0 z-50 flex flex-col" style={{ background: "#0A0D0A" }}>
       <div className="flex items-center justify-between px-4 shrink-0" style={{ height: 52 }}>
         <button onClick={() => { haptic(); onClose(); }} aria-label={tr("Close")} className="p-2 active:opacity-50"><X size={22} color="#fff" /></button>
-        {rec && (<span className="flex items-center gap-2"><span className="rounded-full" style={{ width: 8, height: 8, background: DANGER }} /><span style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: "#fff" }}>0:{String(secs % 60).padStart(2, "0")}</span></span>)}
+        {rec && (<span className="flex items-center gap-2"><span className="rounded-full" style={{ width: 8, height: 8, background: DANGER }} /><span style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, color: "#fff" }}>0:{String(secs % 60).padStart(2, "0")}</span></span>)}
         <span style={{ width: 38 }} />
       </div>
       <div className="flex-1 relative mx-3 rounded-2xl overflow-hidden" style={{ background: "#151917" }}>
@@ -10885,7 +10904,7 @@ function CameraView({ angles, onCapture, onClose }) {
       <div className="flex gap-2 overflow-x-auto px-4 py-4 shrink-0" style={{ scrollbarWidth: "none" }}>
         {angles.map((a) => { const on = angle === a; return (
           <button key={a} onClick={() => { haptic(6); setAngle(a); }} className="rounded-full px-4 shrink-0"
-                  style={{ minHeight: 34, background: on ? "#fff" : "rgba(255,255,255,0.1)", fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: on ? "#12180F" : "rgba(255,255,255,0.75)" }}>{a}</button>
+                  style={{ minHeight: 34, background: on ? "#fff" : "rgba(255,255,255,0.1)", fontFamily: ui, fontSize: 12.5, fontWeight: 700, color: on ? "#12180F" : "rgba(255,255,255,0.75)" }}>{a}</button>
         ); })}
       </div>
       <div className="flex items-center justify-center shrink-0 pb-7">
@@ -11498,7 +11517,7 @@ function CoachPlan({ onDone, onBack }) {
             return (
               <button key={b} onClick={() => pick(b)} className="rounded-full px-4 active:opacity-60"
                       style={{ minHeight: 42, background: on ? t.ink : t.surface, border: `${EDGE_W}px solid ${on ? t.ink : EDGE(t)}`,
-                               fontFamily: ui, fontSize: 14, fontWeight: 600, color: on ? "#fff" : t.sub }}>{b}</button>
+                               fontFamily: ui, fontSize: 14, fontWeight: 700, color: on ? "#fff" : t.sub }}>{b}</button>
             );
           })}
         </div>
@@ -11518,7 +11537,7 @@ function CoachPlan({ onDone, onBack }) {
                     <div className="flex items-baseline justify-between">
                       <span className="flex items-center gap-2">
                         <span style={{ fontFamily: display, fontSize: 23, color: on ? "#fff" : t.ink }}>{p.name}</span>
-                        {rec && <span className="rounded-full px-2.5 py-1" style={{ background: on ? STEADY : t.wash, fontFamily: ui, fontSize: 12, fontWeight: 600, color: on ? t.onAccent : t.ink }}>{tr("BEST FIT")}</span>}
+                        {rec && <span className="rounded-full px-2.5 py-1" style={{ background: on ? STEADY : t.wash, fontFamily: ui, fontSize: 12, fontWeight: 700, color: on ? t.onAccent : t.ink }}>{tr("BEST FIT")}</span>}
                       </span>
                       <span style={{ fontFamily: display, fontSize: 22, color: on ? "#fff" : t.ink }}>€{p.price}<span style={{ fontFamily: ui, fontSize: 12, color: on ? "rgba(255,255,255,0.55)" : t.faint }}>/mo</span></span>
                     </div>
@@ -11554,7 +11573,7 @@ function CoachCode({ sport, club, plan, onDone, onBack }) {
         <div className="flex flex-col items-center mt-9">
           <div style={{ fontFamily: display, fontSize: 44, letterSpacing: "0.16em", color: t.ink }}>RD4K9P</div>
           <div className="rounded-3xl mt-6 p-5" style={{ border: `1px solid ${t.hair}` }}><QrSvg accent={s.theme.accent} /></div>
-          <button className="mt-7 flex items-center gap-2 active:opacity-50" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}><Share2 size={16} /> Share invite</button>
+          <button className="mt-7 flex items-center gap-2 active:opacity-50" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 700, color: t.ink }}><Share2 size={16} /> Share invite</button>
         </div>
         <Card className="mt-8 mb-4">
           {club && <Row label={tr("Club")} value={club} />}
@@ -11587,7 +11606,7 @@ function ConnectPlayer({ sport, onDone, onBack }) {
             <div className="text-center" style={{ minHeight: 46 }}>
               {found ? (
                 <div className="flex items-center gap-3 text-left"><Avatar name={coach.name} size={40} />
-                  <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.ink }}>{coach.name}</span>
+                  <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.ink }}>{coach.name}</span>
                     <span className="block" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{s.label} · {coach.club}</span></span>
                   <Check size={19} color={s.theme.accent} strokeWidth={2.1} /></div>
               ) : <span style={{ ...TYPE.small, color: t.faint }}>{tr("Six characters from your coach")}</span>}
@@ -11622,7 +11641,7 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
                     background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <Avatar name={name} size={26} tint={tint} src={src} group={group} />
-      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: t.ink, maxWidth: 96 }}>{word}</span>}
+      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 700, color: t.ink, maxWidth: 96 }}>{word}</span>}
       <ChevronDown size={13} color={t.sub} strokeWidth={2.4} />
     </button>
   );
@@ -11652,7 +11671,7 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
       <div className="mb-4" style={{ minHeight: 44 }}>
         {found ? (
           <div className="flex items-center gap-3"><Avatar name={found.name} size={38} />
-            <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.ink }}>{found.name}</span>
+            <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.ink }}>{found.name}</span>
               <span className="block" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{found.club}</span></span>
             <Check size={19} color={STEADY} strokeWidth={2.1} /></div>
         ) : <p className="text-center pt-3" style={{ ...TYPE.small, color: t.faint }}>{tr("Six characters from the coach")}</p>}
@@ -11717,7 +11736,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
       <div className="mb-4" style={{ minHeight: 44 }}>
         {found ? (
           <div className="flex items-center gap-3"><Avatar name={found.name} size={38} />
-            <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.ink }}>{found.name}</span>
+            <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.ink }}>{found.name}</span>
               <span className="block" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{found.club}</span></span>
             <Check size={19} color={STEADY} strokeWidth={2.1} /></div>
         ) : <p className="text-center pt-3" style={{ ...TYPE.small, color: t.faint }}>{tr("Six characters from the coach")}</p>}
@@ -11905,7 +11924,7 @@ function TipsHistory({ cfg, tips, pop }) {
                 <Card key={tip.id} className="p-5 mb-3">
                   <div className="flex items-center justify-between mb-2">
                     {tip.focus
-                      ? <span className="rounded-full px-2.5 py-1" style={{ background: t.wash, fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.ink }}>{tip.focus}</span>
+                      ? <span className="rounded-full px-2.5 py-1" style={{ background: t.wash, fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.ink }}>{tip.focus}</span>
                       : <span />}
                     <span style={{ ...TYPE.caption, color: t.faint }}>{tip.date}</span>
                   </div>
@@ -11987,7 +12006,7 @@ function PlayerHome({ conn, lessons, go, push, right, nextBooking, upcoming = []
             <PageHead pad={false} tour="home-next" title={when || tr("No lesson booked")} meta={underWhen}
                       action={!juvenile && onRequest ? (
                         <button data-tour="home-request" onClick={() => { hapticCommit(); soft(); onRequest(); }} className="shrink-0 n-key"
-                                style={{ "--key-lip": LIP(t.accent), minHeight: 44, padding: "0 18px", borderRadius: R.control, background: t.accent, ...TYPE.body, fontWeight: 600, color: t.onAccent }}>{tr("Book")}</button>
+                                style={{ "--key-lip": LIP(t.accent), minHeight: 44, padding: "0 18px", borderRadius: R.control, background: t.accent, ...TYPE.body, fontWeight: 700, color: t.onAccent }}>{tr("Book")}</button>
                       ) : null} />
           </div>
 
@@ -12032,7 +12051,7 @@ function PlayerHome({ conn, lessons, go, push, right, nextBooking, upcoming = []
                   {off.when || [off.d && off.m ? `${off.d} ${off.m}` : null, off.time].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <span className="shrink-0" style={{ ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Rebook")}</span>
+              <span className="shrink-0" style={{ ...TYPE.small, fontWeight: 700, color: t.ink }}>{tr("Rebook")}</span>
             </button>
           ); })()}
 
@@ -12195,7 +12214,7 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
           {lessons.length > shownCount && (
             <div className="px-6 pb-6">
               <button data-tour="log-more" onClick={() => { haptic(7); setShownCount((n) => n + ARCHIVE_PAGE); }} className="w-full n-key"
-                      style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                      style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.ink }}>
                 {tr("Show more")}
               </button>
             </div>
@@ -12488,7 +12507,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
       return (
         <div className="flex items-center justify-between px-4" style={{ minHeight: 64, borderRadius: 16, background: t.wash }}>
           <span style={{ ...TYPE.small, color: t.sub }}>{tr("Couldn't load this clip")}</span>
-          <button onClick={() => { haptic(6); setFailed(false); setTries((n) => n + 1); }} className="active:opacity-60" style={{ ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Try again")}</button>
+          <button onClick={() => { haptic(6); setFailed(false); setTries((n) => n + 1); }} className="active:opacity-60" style={{ ...TYPE.small, fontWeight: 700, color: t.ink }}>{tr("Try again")}</button>
         </div>
       );
     }
@@ -12522,7 +12541,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
           are there, so no label is cut. */}
       {item.id && (onAnnotate || onCompare || onStudy) && (() => {
         const three = !!(onAnnotate && onCompare && onStudy);
-        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px" };
+        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink, padding: "0 6px" };
         return (
         <div className="flex gap-2 mt-3" data-tour="lesson-ways">
           {onAnnotate && (
@@ -12573,7 +12592,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
       {onAnnotate && (
         <button onClick={() => { haptic(8); onAnnotate(item); }} className="w-full flex items-center justify-center gap-2 active:opacity-60"
                 style={{ minHeight: 44, background: "#191D1B", borderTop: "0.5px solid rgba(255,255,255,0.12)" }}>
-          <PenLine size={14} color="#fff" strokeWidth={2.2} /><span style={{ fontFamily: ui, fontSize: 13, fontWeight: 600, color: "#fff" }}>{tr("Mark it up")}</span>
+          <PenLine size={14} color="#fff" strokeWidth={2.2} /><span style={{ fontFamily: ui, fontSize: 13, fontWeight: 700, color: "#fff" }}>{tr("Mark it up")}</span>
         </button>
       )}
     </div>
@@ -12753,7 +12772,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
 
           {onRate && lesson.ratingRequested && (
             <div className="py-5">
-              <button onClick={() => { hapticCommit(); soft(); onRate(); }} className="w-full flex items-center gap-1.5 active:opacity-50" style={{ minHeight: 44, ...TYPE.body, fontWeight: 600, color: t.ink }}>
+              <button onClick={() => { hapticCommit(); soft(); onRate(); }} className="w-full flex items-center gap-1.5 active:opacity-50" style={{ minHeight: 44, ...TYPE.body, fontWeight: 700, color: t.ink }}>
                 {first(coachName) || tr("Your coach")} {tr("asked for a rating")} <ArrowRight size={13} color={t.ink} strokeWidth={2.2} />
               </button>
             </div>
@@ -12784,7 +12803,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                     <div className="flex gap-2 mt-2.5">
                       {rest.map((a) => (
                         <button key={a.k} onClick={() => { haptic(8); soft(); a.act(); }} className="flex-1 n-key"
-                                style={{ minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink }}>{a.lbl}</button>
+                                style={{ minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink }}>{a.lbl}</button>
                       ))}
                     </div>
                   )}
@@ -12800,7 +12819,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 : tr("Download");
               return (
                 <button data-tour="lesson-save" data-download={s0 || "none"} onClick={() => { haptic(8); onDownload(list); }} className="w-full flex items-center justify-center gap-2 active:opacity-50"
-                        style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: s0 === "failed" ? DANGER : t.sub }}>
+                        style={{ minHeight: 44, ...TYPE.small, fontWeight: 700, color: s0 === "failed" ? DANGER : t.sub }}>
                   {s0 === "saved" ? <Check size={14} color={t.sub} strokeWidth={2.4} /> : <Download size={14} color={s0 === "failed" ? DANGER : t.sub} strokeWidth={2} />}{word}
                 </button>
               );
@@ -13495,7 +13514,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
       <button onClick={undo} disabled={!marks} aria-label={tr("Undo")}
               className="p-1.5 active:opacity-60 disabled:opacity-30"><Undo2 size={20} color={t.ink} strokeWidth={2} /></button>
       <button onClick={clearAll} disabled={!marks} aria-label={tr("Clear")}
-              className="px-1 active:opacity-60 disabled:opacity-30" style={{ ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Clear")}</button>
+              className="px-1 active:opacity-60 disabled:opacity-30" style={{ ...TYPE.small, fontWeight: 700, color: t.ink }}>{tr("Clear")}</button>
     </>
   ) : null;
 
@@ -13527,7 +13546,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
                 {(live || rendering) && (
                   <span className="absolute flex items-center gap-2 px-3 py-1.5" style={{ top: 10, left: 10, borderRadius: R.pill, background: "rgba(0,0,0,0.55)" }}>
                     <span className="rounded-full" style={{ width: 8, height: 8, background: live ? DANGER : "#fff", animation: "pulseDot 1.2s ease-in-out infinite" }} />
-                    <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff", fontVariantNumeric: "tabular-nums" }}>
+                    <span style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff", fontVariantNumeric: "tabular-nums" }}>
                       {rendering ? `${tr("Saving")} · ${secsLabel(secs)}` : secsLabel(secs)}
                     </span>
                   </span>
@@ -13600,7 +13619,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
                 {phase === "draw" && (
                   <div className="flex gap-2">
                     <button onClick={talk} disabled={!dims || broken} className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key"
-                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink }}>
+                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink }}>
                       <Mic size={16} strokeWidth={2} />{tr("Talk over it")}
                     </button>
                     <div style={{ flex: 1.3 }}><Button onClick={saveNow} disabled={!dims || broken}>{tr("Save")}</Button></div>
@@ -13608,20 +13627,20 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
                 )}
                 {live && (
                   <button onClick={stopRec} className="w-full flex items-center justify-center gap-2 n-key"
-                          style={{ "--key-lip": LIP(DANGER), minHeight: 52, borderRadius: R.control, background: DANGER, color: "#fff", ...TYPE.body, fontWeight: 600 }}>
+                          style={{ "--key-lip": LIP(DANGER), minHeight: 52, borderRadius: R.control, background: DANGER, color: "#fff", ...TYPE.body, fontWeight: 700 }}>
                     <Square size={15} color="#fff" fill="#fff" />{tr("Stop")} · {secsLabel(secs)}
                   </button>
                 )}
                 {(rendering || (phase === "sending" && !take)) && (
                   <div className="w-full flex items-center justify-center" aria-live="polite"
-                       style={{ minHeight: 52, borderRadius: R.control, background: t.wash, ...TYPE.body, fontWeight: 600, color: t.sub }}>
+                       style={{ minHeight: 52, borderRadius: R.control, background: t.wash, ...TYPE.body, fontWeight: 700, color: t.sub }}>
                     {tr("Saving…")}{rendering ? ` ${secsLabel(secs)}${dur ? ` / ${secsLabel(dur)}` : ""}` : ""}
                   </div>
                 )}
                 {busy && take && (
                   <div className="flex gap-2">
                     <button onClick={again} disabled={phase === "sending"} className="flex-1 disabled:opacity-40 n-key"
-                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink }}>
+                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink }}>
                       {tr("Again")}
                     </button>
                     <div style={{ flex: 2 }}>
@@ -13935,7 +13954,7 @@ function ClipStudy({ lesson, mediaId, mediaFor, who, pop }) {
                 </button>
                 <button onClick={loopTap} disabled={!ready} data-tour="study-loop" data-loop={!loop ? "off" : loop.b == null ? "from" : "on"} aria-pressed={!!(loop && loop.b != null)}
                         className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key"
-                        style={{ minHeight: 46, borderRadius: R.control, ...keyPick(t, !!(loop && loop.b != null)), ...TYPE.body, fontWeight: 600 }}>
+                        style={{ minHeight: 46, borderRadius: R.control, ...keyPick(t, !!(loop && loop.b != null)), ...TYPE.body, fontWeight: 700 }}>
                   <Repeat size={15} color={loop && loop.b != null ? SEL(t).fg : t.ink} strokeWidth={2} />{loopLabel}
                 </button>
               </div>
@@ -14113,7 +14132,7 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
                   className="flex items-center justify-center active:opacity-60 disabled:opacity-30" style={{ width: 32, height: 30 }}>
             <ChevronLeft size={14} color="#fff" strokeWidth={2.4} />
           </button>
-          <span className="truncate" data-compare-label={side} style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: "#fff", maxWidth: 150 }}>{clipLabel(x)}</span>
+          <span className="truncate" data-compare-label={side} style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff", maxWidth: 150 }}>{clipLabel(x)}</span>
           <button onClick={() => nudge(side, 1)} disabled={!on || playing} aria-label={`${tr("On a frame")} · ${lessonDay(x.lesson)}`}
                   className="flex items-center justify-center active:opacity-60 disabled:opacity-30" style={{ width: 32, height: 30 }}>
             <ChevronRight size={14} color="#fff" strokeWidth={2.4} />
@@ -14142,7 +14161,7 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
     return [lessonDay(x.lesson), same.length > 1 ? `${tr("Clip")} ${same.indexOf(x) + 1}` : null].filter(Boolean).join(" · ");
   };
   const others = all ? all.filter((x) => x !== a) : null;
-  const quiet = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink };
+  const quiet = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink };
 
   return (
     <SwipeBack onBack={pop}>
@@ -14160,7 +14179,7 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
                     worked on at a name's 16/600 and the day under it, each part
                     whole — "Custom fitting · Me…" at 320 */}
                 <span className="flex-1 min-w-0">
-                  <Facts parts={String(a.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                  <Facts parts={String(a.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 700, color: t.ink }} />
                   <Facts parts={clipLabel(a).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
                 </span>
                 <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("This clip")}</span>
@@ -14174,7 +14193,7 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
                         style={{ ...rowStyle, animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
                   <Poster item={x.item} />
                   <span className="flex-1 min-w-0">
-                    <Facts parts={String(x.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                    <Facts parts={String(x.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 700, color: t.ink }} />
                     <Facts parts={clipLabel(x).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
                   </span>
                   {b === x ? <Check size={16} color={t.accent} strokeWidth={2.4} /> : <ChevronRight size={14} color={t.trace || t.faint} />}
@@ -14411,7 +14430,7 @@ function DayRow({ l, variant, last, avatar, until, onLogFor, onPeek }) {
       <span className="flex-1 min-w-0">
         {/* the whole name — two players with one first name are two rows — on a second line, and a third, rather than an ellipsis */}
         {/* a row's name is 16/600, here and in the Actions request row under it */}
-        <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{l.who}</span>
+        <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 700, color: t.ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{l.who}</span>
         {until && <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: t.faint }}>{until}</span>}
       </span>
     </>
@@ -14430,7 +14449,7 @@ function DayRow({ l, variant, last, avatar, until, onLogFor, onPeek }) {
       {body}
       {/* a text action that acts is the sport's colour, in TextBtn's type, as Accept is */}
       {variant === "log"
-        ? <span className="shrink-0" style={{ fontFamily: ui, fontSize: 15, fontWeight: 500, color: t.accent }}>{tr("Log")}</span>
+        ? <span className="shrink-0" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.accent }}>{tr("Log")}</span>
         : <ChevronRight size={14} color={t.trace || t.faint} />}
     </button>
   );
@@ -14509,13 +14528,13 @@ function NextCard({ l, live, until, avatar, onPeek, onRegister }) {
   const content = (
     <span className="block min-w-0">
       <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foil }}>{live ? tr("Now") : until || tr("Next")}</span>
-      <span className="block" data-next-time="" style={{ fontFamily: serif, ...SOFT, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 600, color: fg, ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{l.time}</span>
+      <span className="block" data-next-time="" style={{ fontFamily: serif, ...SOFT, fontSize: 36, lineHeight: 1.1, letterSpacing: "-0.015em", fontWeight: 700, color: fg, ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{l.time}</span>
       <span className="flex items-center gap-2.5" style={{ marginTop: 10 }}>
         <RingedFace>{grp
           ? <span className="rounded-full flex items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF" }}><Users size={14} color={t.accent} strokeWidth={2.2} /></span>
           : <Avatar name={l.who} size={28} src={avatar} />}</RingedFace>
         {/* the whole name on a second line, and a third, before an ellipsis, as every row's is */}
-        <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: fg, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{l.who}</span>
+        <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 700, color: fg, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{l.who}</span>
       </span>
     </span>
   );
@@ -14532,7 +14551,7 @@ function NextCard({ l, live, until, avatar, onPeek, onRegister }) {
       <button data-card-body="" onClick={() => { haptic(7); soft(); onPeek(l); }} className="text-left" style={{ flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }}>{content}</button>
       <button data-tour="day-register" onClick={() => { hapticCommit(); soft(); onRegister(l); }} className="shrink-0 ml-auto px-4 n-key"
               style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: "#FFFFFF",
-                       ...TYPE.subhead, fontWeight: 600, color: t.accent }}>{tr("Register")}</button>
+                       ...TYPE.subhead, fontWeight: 700, color: t.accent }}>{tr("Register")}</button>
     </div>
   );
   return (
@@ -14684,7 +14703,7 @@ function ArrangeGrid({ ids, cols, onReorder, onRemove, onNudge, canRemove, accen
                              border: `${EDGE_W}px solid transparent`,
                              boxShadow: lifted ? E.float : lipOf(accent ? LIP(t.accent) : fl ? fl.lip : TINT_LIP(t), 3),
                              opacity: lifted ? 0.96 : 1, cursor: "grab" }}>
-              <span style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{tr(A.label)}</span>
+              <span style={{ fontFamily: ui, fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{tr(A.label)}</span>
             </button>
             {/* taking one off is on the tile, not four rows down a list —
                 iOS's delete control, the red disc and the white minus Hours'
@@ -14770,7 +14789,7 @@ function LayoutEditor({ layout = {}, onSave, pop, say }) {
           <button onClick={() => { haptic(9); soft(); onSave({ quick: QUICK_ORDER }); }}
                   className="w-full n-key"
                   style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                           ...TYPE.small, fontWeight: 600, color: t.sub }}>
+                           ...TYPE.small, fontWeight: 700, color: t.sub }}>
             {tr("Reset")}
           </button>
         </div>
@@ -14832,7 +14851,7 @@ function WeekStrip({ days, onOpen }) {
                    own tile name ("Sun 29 Nov · 1 lesson"), which a sheet over the home would then read twice */
                 aria-label={`${d.long}${d.n ? `, ${d.n} ${d.n === 1 ? tr("lesson") : tr("lessons")}` : ""}`}
                 className="flex flex-col items-center active:opacity-60" style={{ minHeight: 82, paddingTop: 8, paddingBottom: 8 }}>
-          <span style={{ ...TYPE.caption, fontWeight: 600, color: i === 0 ? t.ink : t.sub }}>{d.wk}</span>
+          <span style={{ ...TYPE.caption, fontWeight: 700, color: i === 0 ? t.ink : t.sub }}>{d.wk}</span>
           <span data-week-date="" className="flex items-center justify-center rounded-full"
                 style={{ width: 34, height: 34, marginTop: 4, ...TYPE.figureSm, fontSize: 17, color: t.ink,
                          ...(i === 0 ? { boxShadow: `inset 0 0 0 2px ${FOIL}` } : null) }}>{d.d}</span>
@@ -14844,44 +14863,9 @@ function WeekStrip({ days, onOpen }) {
     </div>
   );
 }
-/* THE LAST LESSONS AS CARDS (28 November, the evening): the poster the
-   archive's row carries at the card's width, what was worked on, who and the
-   day — two across, a grid that fills its rows */
-function RecentCards({ lessons, sport, posterFor, needFor, onOpen }) {
-  const t = useT();
-  const cols = lessons.length === 1 ? 1 : 2;
-  return (
-    <div data-tour="home-recent" className="grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 12 }}>
-      {lessons.map((l) => <RecentCard key={l.id} l={l} sport={sport} wide={cols === 1} poster={posterFor ? posterFor(l) : null} need={needFor ? needFor(l) : null} onOpen={onOpen} />)}
-    </div>
-  );
-}
-function RecentCard({ l, sport, wide, poster, need, onOpen }) {
-  const t = useT();
-  const asked = useRef(false);
-  useEffect(() => { if (need && !asked.current) { asked.current = true; need(); } }, [need]);
-  const when = l.iso ? fmtIsoDay(l.iso) : `${l.d} ${l.m}`;
-  return (
-    <button data-recent-card="" onClick={() => { haptic(8); soft(); onOpen(l); }} className="text-left active:opacity-70 flex flex-col"
-            style={{ ...CARD_FACE, borderRadius: 20, overflow: "hidden", padding: 0 }}>
-      {/* the poster is the row's, drawn at the card's width */}
-      <span className="block relative w-full [&>span]:!w-full [&>span]:!h-full [&>span]:!rounded-none [&>span]:!shadow-none [&>span[data-poster-blank]]:!bg-transparent"
-            style={{ aspectRatio: wide ? "16 / 9" : "4 / 3", background: "#F3EEE3" }}>
-        <Poster item={poster} sport={sport} size={wide ? 96 : 72} radius={0} lessonId={l.id} pending={(l.media ?? l.videos ?? 0) > 0} />
-      </span>
-      <span className="block" style={{ padding: "10px 12px 12px" }}>
-        <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{l.focus || tr("Lesson")}</span>
-        {/* the whole name — two players with one first name are two files — then the day */}
-        <span className="block mt-0.5" style={{ ...TYPE.small, color: t.sub, overflowWrap: "anywhere" }}>{l.who}</span>
-        <span className="block" style={{ ...TYPE.small, color: t.sub, fontVariantNumeric: "tabular-nums" }}>{when}</span>
-      </span>
-    </button>
-  );
-}
-
 function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = [], events = [],
                       roster, toWriteUp = [], toReview = [], onReview, upcoming = [], unread = 0,
-                      week = null, onOpenDay, recent = [], posterFor, needFor, onOpenLesson,
+                      week = null, onOpenDay,
                       onLogFor, onNoShow, onPeek, onRegister, onWriteUp, onMessages,
                       onLog, onCapture, onAttend, onAddPlayer, onTip, onDrills, code,
                       onAccept, onDecline, onInvite, push, go,
@@ -15032,7 +15016,7 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
           <Ruled style={{ marginBottom: SPACE.section, ...cardOf(t, HUE.blue) }}>
             <button onClick={() => { haptic(6); soft(); setNextOpen(!nextOpen); }} aria-expanded={nextOpen} data-tour="today-nextday"
                     className="w-full flex items-center gap-3 text-left active:opacity-60" style={{ minHeight: 60 }}>
-              <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{nextDay}</span>
+              <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{nextDay}</span>
               <span className="shrink-0" style={{ ...TYPE.body, color: t.sub, fontVariantNumeric: "tabular-nums" }}>{nextRows.length}</span>
               <ChevronDown size={15} color={t.trace || t.faint} style={{ transform: nextOpen ? "rotate(180deg)" : "none", transition: "transform 200ms" }} />
             </button>
@@ -15043,19 +15027,6 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
               </div>
             ))}
           </Ruled>
-        )}
-
-        {/* ---- THIS WEEK (28 November, the evening) ----
-             The founder found the home bland once Drifting went: the seven
-             days from today, a dot a lesson, today ringed in the foil, a tap
-             opening the Diary on that day — the week read off the diary,
-             nothing the plus holds and nothing made up */}
-        {week && !rosterEmpty && (
-          /* a new subject stands a section's air under the day, whether or not the next day's row sits between */
-          <div style={{ marginBottom: SPACE.section, marginTop: nextRows.length ? 0 : SPACE.section - SPACE.block }}>
-            <RowHead>{tr("This week")}</RowHead>
-            <WeekStrip days={week} onOpen={(i) => onOpenDay && onOpenDay(i)} />
-          </div>
         )}
 
         {/* ---- WAITING ON YOU ----
@@ -15128,13 +15099,18 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
           </>);
         })()}
 
-        {/* ---- RECENT (28 November, the evening): the last lessons logged,
-             as poster cards — the clip's first frame or the sport's ground, what
-             was worked on and who — a tap opens the lesson */}
-        {recent.length > 0 && (
-          <div style={{ marginBottom: SPACE.block }}>
-            <RowHead>{tr("Recent")}</RowHead>
-            <RecentCards lessons={recent} sport={sport} posterFor={posterFor} needFor={needFor} onOpen={(l) => onOpenLesson && onOpenLesson(l)} />
+        {/* ---- THIS WEEK (28 November, the evening): the one small thing the
+             home gained, under the drop-down system the founder liked — Today,
+             the next day folded, Actions — and kept exactly as it was ("don't
+             overcomplicate the coach's homepage … what we had before, the system
+             with the drop downs was really good. All I wanted was like 1 or 2
+             extra little things"). The seven days from today, a dot a lesson,
+             today ringed in the gold, a tap opening the Diary on that day. A
+             Recent shelf of poster cards stood here for an hour; it came off. */}
+        {week && !rosterEmpty && (
+          <div style={{ marginTop: SPACE.section - SPACE.block, marginBottom: SPACE.section }}>
+            <RowHead>{tr("This week")}</RowHead>
+            <WeekStrip days={week} onOpen={(i) => onOpenDay && onOpenDay(i)} />
           </div>
         )}
 
@@ -15146,8 +15122,9 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
           </Ruled>
         )}
 
-        {/* the website, at the foot of the day (28 November) */}
-        <AboutCard tour="home-about" />
+        {/* the website, at the foot of the day: a slim row on the coach's home
+            (late on 28 November — the card was one widget too many there) */}
+        <AboutRow tour="home-about" />
 
         <div style={{ height: 26 }} />
       </div>
@@ -15394,9 +15371,9 @@ function FaceTile({ person, group, caption, on, onTap, tour }) {
           group by its whole name, on two lines before an ellipsis — the
           first word alone read "Saturday" for Saturday clinic (C1) */}
       {group
-        ? <span data-name="" className="px-2 text-center" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, lineHeight: 1.25, color: on ? sel.fg : t.ink,
+        ? <span data-name="" className="px-2 text-center" style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, lineHeight: 1.25, color: on ? sel.fg : t.ink,
                          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "normal", wordBreak: "normal" }}>{person.name}</span>
-        : <span data-name="" className="truncate px-2" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: on ? sel.fg : t.ink }}>{wizFirst(person.name)}</span>}
+        : <span data-name="" className="truncate px-2" style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, color: on ? sel.fg : t.ink }}>{wizFirst(person.name)}</span>}
       {/* the caption's line is always there, so two tiles in one row share a
           baseline whether or not one of them carries a time */}
       <span className="truncate px-2" style={{ ...TYPE.caption, minHeight: 16, color: on ? sel.fg : t.faint }}>{caption || ""}</span>
@@ -15764,7 +15741,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       const on = filterOn === f.key; const sel = SEL(t);
                       return (
                         <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
-                                style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
+                                style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 700,
                                          background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? "transparent" : KEY_RING(t)}`,
                                          boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
                       );
@@ -15970,7 +15947,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                         answer — never a control labelled "Level" holding
                         nothing. It never blocks Log it: a coach's first
                         lesson with a new player is still one tap. */}
-                    <span style={{ ...TYPE.small, fontWeight: 600, color: t.ink }}>{stageValue || tr("Set level")}</span>
+                    <span style={{ ...TYPE.small, fontWeight: 700, color: t.ink }}>{stageValue || tr("Set level")}</span>
                     <ChevronRight size={12} color={t.faint} strokeWidth={2} />
                   </button>
                 </>
@@ -16044,7 +16021,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       {it.kind === "video" && it.file && (
                         <button data-tour="wiz-markup" onClick={() => { haptic(8); soft(); setReviewing(it); setView("review"); }}
                                 className="shrink-0 px-3 n-key"
-                                style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                                style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.ink }}>
                           {tr("Mark it up")}
                         </button>
                       )}
@@ -16269,8 +16246,8 @@ function LevelLine({ points, tag, color, ink, faint }) {
       <line x1={PX} x2={W - PX} y1={H - PY} y2={H - PY} stroke={faint} strokeWidth="0.5" />
       <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       {points.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.v)} r={i === points.length - 1 ? 4 : 2.5} fill={i === points.length - 1 ? color : "#FFFFFF"} stroke={color} strokeWidth="1.5" />)}
-      <text x={x(0)} y={y(points[0].v) - 8} textAnchor={points.length > 1 ? "start" : "middle"} style={{ font: `600 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 100, "WONK" 1', fontVariantNumeric: "tabular-nums lining-nums" }}>{points[0].v}</text>
-      {points.length > 1 && <text x={x(points.length - 1)} y={y(last.v) - 9} textAnchor="end" style={{ font: `600 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 100, "WONK" 1', fontVariantNumeric: "tabular-nums lining-nums" }}>{last.v}</text>}
+      <text x={x(0)} y={y(points[0].v) - 8} textAnchor={points.length > 1 ? "start" : "middle"} style={{ font: `700 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 25, "WONK" 0', fontVariantNumeric: "tabular-nums lining-nums" }}>{points[0].v}</text>
+      {points.length > 1 && <text x={x(points.length - 1)} y={y(last.v) - 9} textAnchor="end" style={{ font: `700 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 25, "WONK" 0', fontVariantNumeric: "tabular-nums lining-nums" }}>{last.v}</text>}
     </svg>
   );
 }
@@ -16303,7 +16280,7 @@ function MonthBars({ months, color, ink, sub, faint }) {
           return (
             <g key={`${m.y}-${m.m}`}>
               {m.n > 0 && <rect x={cx - bw / 2} y={BASE - h} width={bw} height={h} rx="3" fill={color} />}
-              {m.n > 0 && <text x={cx} y={BASE - h - 5} textAnchor="middle" style={{ font: `600 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 100, "WONK" 1', fontVariantNumeric: "tabular-nums lining-nums" }}>{m.n}</text>}
+              {m.n > 0 && <text x={cx} y={BASE - h - 5} textAnchor="middle" style={{ font: `700 13px ${serif}`, fill: ink, fontVariationSettings: '"SOFT" 25, "WONK" 0', fontVariantNumeric: "tabular-nums lining-nums" }}>{m.n}</text>}
               {/* the month's initial is read, so it is the sub grey (the trace grey is the rule's) */}
               <text x={cx} y={H - 4} textAnchor="middle" style={{ font: `400 12px ${ui}`, fill: sub }}>{PROGRESS_MONTHS[m.m][0]}</text>
             </g>
@@ -16396,7 +16373,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                     <div key={label} style={{ padding: "9px 0", borderBottom: i === p.areas.length - 1 ? "none" : RULE.hair(t.ink) }}>
                       <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
                         <span className="min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{label}</span>
-                        <span className="shrink-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{count}</span>
+                        <span className="shrink-0" style={{ ...TYPE.body, fontWeight: 700, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{count}</span>
                       </div>
                       <div style={{ height: 5, borderRadius: 3, background: t.wash }}>
                         <div style={{ height: 5, borderRadius: 3, background: t.accent, width: `${Math.round((count / p.areas[0][1]) * 100)}%` }} />
@@ -16484,7 +16461,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                 parent is handed at the end of a term */}
             <button data-tour="progress-report" onClick={() => { hapticCommit(); soft(); shareSeasonReport({ name: name || title, coach, cfg, lessons, drills: mineDrills, tips: tips || [], today, say, attendance, practice }); }}
                     className="w-full flex items-center justify-center gap-2 n-key"
-                    style={{ minHeight: 50, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink }}>
+                    style={{ minHeight: 50, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink }}>
               {tr("Share a report")}
             </button>
           </>)}
@@ -16631,7 +16608,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {f.tip && (
             <div className="nsc-list" style={{ marginBottom: SPACE.block, ...cardOf(t, HUE.gold) }}>
               <div className="flex items-center gap-3 py-3" style={{ minHeight: 56 }}>
-                <span style={{ ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Tip")}</span>
+                <span style={{ ...TYPE.small, fontWeight: 700, color: t.sub }}>{tr("Tip")}</span>
                 <span className="flex-1 min-w-0" style={{ ...TYPE.body, color: t.ink }}>{f.tip}</span>
               </div>
             </div>
@@ -16704,7 +16681,7 @@ function JuvenileJoin({ sport, onDone, onBack }) {
         <div className="text-center" style={{ minHeight: 46 }}>
           {found ? (
             <div className="flex items-center gap-3 text-left"><Avatar name={found} size={40} />
-              <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.ink }}>{found}</span>
+              <span className="flex-1"><span className="block" style={{ fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.ink }}>{found}</span>
                 <span className="block" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{tr("Managed by a parent")}</span></span>
               <Check size={19} color={STEADY} strokeWidth={2.1} /></div>
           ) : <span style={{ ...TYPE.small, color: t.faint }}>{tr("Six characters")}</span>}
@@ -16917,7 +16894,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
           <button onClick={() => { haptic(6); onClearPlayer(); }} className="w-full flex items-center gap-3 px-6 text-left active:opacity-50"
                   style={{ minHeight: 52, borderTop: RULE.section(t.ink) }}>
             <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.sub }}>{tr("Only")}</span>
-            <span className="shrink-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{forPlayer}</span>
+            <span className="shrink-0 truncate" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{forPlayer}</span>
             <X size={14} color={t.trace || t.faint} strokeWidth={2.2} />
           </button>
         )}
@@ -16973,7 +16950,7 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
             <button onClick={() => { haptic(7); setShownCount((n) => n + ARCHIVE_PAGE); }}
                     className="w-full mb-6 n-key"
                     style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                             ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                             ...TYPE.small, fontWeight: 700, color: t.ink }}>
               {tr("Show more")}
             </button>
           )}
@@ -17008,7 +16985,7 @@ function RecurringSetup({ name, existing, slots, duration, onSave, onEnd, close,
           return (<button key={n} onClick={() => { haptic(5); setDay(i); }} className="flex-1 n-key"
                           /* the chosen day is Duolingo's chosen answer, the rest white keys — the accent's fill is Save's */
                           style={{ minHeight: 44, borderRadius: R.control, ...keyPick(t, on),
-                                   fontFamily: ui, fontSize: 14, fontWeight: 600 }}>{n.slice(0, 2)}</button>);
+                                   fontFamily: ui, fontSize: 14, fontWeight: 700 }}>{n.slice(0, 2)}</button>);
         })}
       </div>
 
@@ -17136,7 +17113,7 @@ function SportTool({ cfg, sport, rows, onAdd, onRemove, pop, say }) {
           <div className="flex px-1 pb-2.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
             {tool.columns.map((c, i) => (
               <span key={c} className="uppercase" style={{ flex: i === 0 ? 1.6 : 1, fontFamily: ui, fontSize: 12,
-                             letterSpacing: "0.2em", fontWeight: 600, color: t.faint, textAlign: i === 0 ? "left" : "right" }}>{c}</span>
+                             letterSpacing: "0.2em", fontWeight: 700, color: t.faint, textAlign: i === 0 ? "left" : "right" }}>{c}</span>
             ))}
             <span style={{ width: 22 }} />
           </div>
@@ -17483,7 +17460,7 @@ function VideoAnnotate({ angle, transcript, onSave, pop, say }) {
               return (<button key={id} onClick={() => { haptic(6); soft(); setTool(id); }} className="flex-1 active:opacity-60"
                               style={{ minHeight: 42, borderRadius: R.control, background: on ? t.ink : TINT(t),
                                        border: `${EDGE_W}px solid ${on ? t.ink : KEY_RING(t)}`, transition: "background 220ms cubic-bezier(.22,1,.36,1)",
-                                       fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: on ? "#fff" : t.sub }}>{lbl}</button>);
+                                       fontFamily: ui, fontSize: 12.5, fontWeight: 700, color: on ? "#fff" : t.sub }}>{lbl}</button>);
             })}
             <button onClick={() => { haptic(8); setShapes(shapes.slice(0, -1)); }} disabled={!shapes.length}
                     className="disabled:opacity-25 n-key" style={{ width: 44, minHeight: 42, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}
@@ -17694,7 +17671,7 @@ function ImportRoster({ close, say, noun, nouns, code }) {
 
       <div className="px-5 py-4 mb-5 flex items-center gap-3" style={{ borderRadius: R.surface, background: t.wash }}>
         <span className="flex-1 truncate" style={{ fontFamily: ui, fontSize: 14, color: t.ink }}>{shown || "—"}</span>
-        <span className="rounded-full px-2.5 py-1" style={{ background: t.surface, fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.sub }}>
+        <span className="rounded-full px-2.5 py-1" style={{ background: t.surface, fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.sub }}>
           {joinCode || "——————"}
         </span>
       </div>
@@ -17767,7 +17744,7 @@ function CreateGroup({ roster, nouns, times: own, onCreate, close, say }) {
                           /* the chosen day is Duolingo's chosen answer, the rest white
                              keys — the accent's fill is Create group's */
                           style={{ minHeight: 44, borderRadius: R.control, ...keyPick(t, on),
-                                   fontFamily: ui, fontSize: 14, fontWeight: 600 }}>{d.slice(0, 2)}</button>);
+                                   fontFamily: ui, fontSize: 14, fontWeight: 700 }}>{d.slice(0, 2)}</button>);
         })}
       </div>
       <div className="mb-5">
@@ -18161,7 +18138,7 @@ function CoachPractice({ items, sheet, push, right, live, roster, drills, onRemo
               </div>
             ))}
             {r.list.length === 0 && <p className="pt-3" style={{ fontFamily: ui, fontSize: 13, color: t.faint }}>{tr("Nothing set")}</p>}
-            <button onClick={() => { haptic(8); sheet(r); }} className="mt-3 active:opacity-50" style={{ fontFamily: ui, fontSize: 13, fontWeight: 600, color: t.accent }}>{tr("Set drills")}</button>
+            <button onClick={() => { haptic(8); sheet(r); }} className="mt-3 active:opacity-50" style={{ fontFamily: ui, fontSize: 13, fontWeight: 700, color: t.accent }}>{tr("Set drills")}</button>
           </div>
         )}
         </div>
@@ -18246,7 +18223,7 @@ function DrillLibrary({ cfg, sport, library, addDrill, removeDrill, pop, assign,
                         <p className="pt-3 pb-4" style={{ fontFamily: ui, fontSize: 13.5, lineHeight: 1.6, color: t.sub }}>{d.d}</p>
                         <div className="flex gap-2">
                           <button onClick={() => { hapticCommit(); assign(null, d.focus); }} className="flex-1 n-key"
-                                  style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.onAccent }}>{tr("Set drills")}</button>
+                                  style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, fontFamily: ui, fontSize: 13.5, fontWeight: 700, color: t.onAccent }}>{tr("Set drills")}</button>
                           {/* the last drill keeps no bin: an empty list is the
                               starter set again, which would put back twelve
                               drills the coach never chose */}
@@ -18412,7 +18389,7 @@ function AssignBody({ cfg, library, preset, focusHint, onAssign, onSaveDrill, cl
 
       {rest.length > 0 && (!showAll && recommended.length > 0 ? (
         /* in ink: the accent on this sheet is Set's */
-        <button data-tour="assign-more" onClick={() => { haptic(8); soft(); setShowAll(true); }} className="w-full text-left mb-4 active:opacity-50" style={{ ...TYPE.small, fontWeight: 600, color: t.ink, minHeight: 44 }}>{tr("Show")} {rest.length} {tr("more")}</button>
+        <button data-tour="assign-more" onClick={() => { haptic(8); soft(); setShowAll(true); }} className="w-full text-left mb-4 active:opacity-50" style={{ ...TYPE.small, fontWeight: 700, color: t.ink, minHeight: 44 }}>{tr("Show")} {rest.length} {tr("more")}</button>
       ) : (<>
         {/* a heading only where there is a second list to tell apart: with
             nothing recommended the drills sit under the title, which already
@@ -18473,7 +18450,7 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
       <Screen title={tr("Hours")} onBack={pop} meta={total ? `${total} ${tr("slots a week")}` : ""} right={<TextBtn color={t.accent} onClick={() => { setAvail(draft); say("Hours saved"); pop(); }}>{tr("Save")}</TextBtn>}>
         <div className="px-6 mb-5">
           <button onClick={() => { haptic(6); setEditSlots(!editSlots); }} className="w-full flex items-center gap-3.5 px-5 n-key" style={{ minHeight: 58, borderRadius: 18, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}>
-            <span className="flex-1 text-left"><span className="block" style={{ fontFamily: ui, fontSize: 14.5, fontWeight: 600, color: t.ink }}>{tr("Slots and lesson length")}</span>
+            <span className="flex-1 text-left"><span className="block" style={{ fontFamily: ui, fontSize: 14.5, fontWeight: 700, color: t.ink }}>{tr("Slots and lesson length")}</span>
               <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{slots.length} times · {duration} min</span></span>
             <ChevronDown size={16} color={t.trace || t.faint} style={{ transform: editSlots ? "rotate(180deg)" : "none", transition: "transform 200ms" }} />
           </button>
@@ -18492,13 +18469,13 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
               <div className="flex items-center mb-2.5">
                 <span className="flex-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start times")}</span>
                 <button onClick={() => { haptic(6); setRemoving(!removing); setAddingTime(false); }} aria-pressed={removing} className="px-2 active:opacity-60"
-                        style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>{removing ? tr("Done") : tr("Edit")}</button>
+                        style={{ ...TYPE.small, fontWeight: 700, color: t.accent }}>{removing ? tr("Done") : tr("Edit")}</button>
               </div>
               <div className="grid gap-2 mb-3" data-tour="avail-times" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
                 {slots.map((sl) => (
                   <button key={sl} onClick={() => { if (removing) dropTime(sl); }} aria-label={removing ? `${tr("Remove")} ${sl}` : sl}
                           className="relative flex items-center justify-center n-key"
-                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t), ...TYPE.small, fontWeight: 600, color: t.ink,
+                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t), ...TYPE.small, fontWeight: 700, color: t.ink,
                                    animation: removing ? "wiggle 420ms ease-in-out infinite" : "none" }}>
                     {sl}
                     {removing && (
@@ -18512,7 +18489,7 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
                   <button onClick={() => { haptic(6); setAddingTime(!addingTime); }} aria-label={tr("Add a time")} aria-pressed={addingTime}
                           className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
                           style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: addingTime ? SEL(t).face : TINT(t),
-                                   boxShadow: lipOf(addingTime ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: addingTime ? SEL(t).fg : t.ink }}>
+                                   boxShadow: lipOf(addingTime ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 700, color: addingTime ? SEL(t).fg : t.ink }}>
                     <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
                   </button>
                 )}
@@ -18530,14 +18507,14 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
           <div key={name} style={{ borderBottom: day === 6 ? "none" : `1px solid ${t.hair}` }}>
             <div className="flex items-center gap-3 px-5" style={{ minHeight: 62 }}>
               <button onClick={() => { haptic(6); setOpenDay(expanded ? -1 : day); }} className="flex-1 text-left active:opacity-50">
-                <span className="block" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span>
+                <span className="block" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 700, color: t.ink }}>{name}</span>
                 <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>{on ? `${times[0]}${times.length > 1 ? ` + ${times.length - 1} more` : ""}` : "Not coaching"}</span>
               </button>
               <Toggle on={on} onChange={(v) => { togDay(day, v); setOpenDay(v ? day : -1); }} />
             </div>
             {expanded && on && (<div className="px-5 pb-4 pt-3" style={{ background: "rgba(255, 255, 255, 0.55)" }}>
               <TimeGrid cols={3} times={TIMES} picked={times} onToggle={(time) => togTime(day, time)} />
-              {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, fontFamily: ui, fontSize: 13, fontWeight: 600, color: t.ink }}>{tr("Copy to all weekdays")}</button>)}
+              {day <= 4 && (<button onClick={() => copyDown(day)} className="mt-3 active:opacity-50" style={{ minHeight: 44, fontFamily: ui, fontSize: 13, fontWeight: 700, color: t.ink }}>{tr("Copy to all weekdays")}</button>)}
             </div>)}
           </div>
         ); })}</Card></div>
@@ -18565,7 +18542,7 @@ function AwayLine({ role, name, booked = 0, onEdit }) {
     <div className="nsc-list mb-4" style={cardOf(t, HUE.blue)}>
       <div data-tour="cal-away" className="flex items-center gap-3.5" style={{ minHeight: 62 }}>
         <span className="flex-1 min-w-0">
-          <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{tr("Away")}</span>
+          <span className="block" style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{tr("Away")}</span>
           <span className="block truncate" style={{ ...TYPE.small, color: t.sub }}>{booked ? `${booked} ${booked === 1 ? tr("lesson still booked") : tr("lessons still booked")}` : tr("Nothing offered")}</span>
         </span>
         {onEdit && <TextBtn color={t.accent} onClick={() => { haptic(6); onEdit(); }}>{tr("Edit")}</TextBtn>}
@@ -18849,7 +18826,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                 return (
                   <button key={n} onClick={() => { haptic(5); setFamFilter(n); }} className="px-3.5 shrink-0 active:opacity-60"
                           style={{ minHeight: 32, borderRadius: R.surface, background: on ? t.ink : "transparent",
-                                   border: `${EDGE_W}px solid ${on ? t.ink : EDGE(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 600,
+                                   border: `${EDGE_W}px solid ${on ? t.ink : EDGE(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700,
                                    color: on ? "#fff" : t.sub }}>{n}</button>
                 );
               })}
@@ -18894,7 +18871,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
           <button data-tour="cal-hours" onClick={() => { haptic(9); soft(); push("availability"); }}
                   className="w-full flex items-center gap-3 n-key"
                   style={{ "--key-lip": LIP(t.accent), minHeight: 54, borderRadius: R.control, background: t.accent, paddingLeft: 18, paddingRight: 14 }}>
-            <span className="flex-1 text-left" style={{ ...TYPE.body, fontWeight: 600, color: t.onAccent }}>{tr("Set your hours")}</span>
+            <span className="flex-1 text-left" style={{ ...TYPE.body, fontWeight: 700, color: t.onAccent }}>{tr("Set your hours")}</span>
             <ChevronRight size={16} color={t.onAccent} />
           </button>
         </div>
@@ -18970,7 +18947,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
           </span>
         </div>
         <div className={`grid mb-1.5`} style={{ gridTemplateColumns: `repeat(${prefs.weekends ? 7 : 5}, minmax(0, 1fr))` }}>
-          {DOW.map((d, i) => (prefs.weekends || i < 5) && (<div key={i} className="text-center" style={{ ...TYPE.caption, fontWeight: 600, color: t.sub }}>{d}</div>))}
+          {DOW.map((d, i) => (prefs.weekends || i < 5) && (<div key={i} className="text-center" style={{ ...TYPE.caption, fontWeight: 700, color: t.sub }}>{d}</div>))}
         </div>
         <div className="gap-y-1" style={{ display: "grid", gridTemplateColumns: `repeat(${prefs.weekends ? 7 : 5}, minmax(0, 1fr))` }}>
           {cells.map((d, i) => {
@@ -19059,7 +19036,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                         <div className="flex mt-3">
                           <button data-tour="day-out" data-out={myDay.out ? "1" : "0"} onClick={() => { haptic(8); onGroupOut(myDay, !myDay.out); }} className="flex-1 n-key"
                                   style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                                           fontFamily: ui, fontSize: 15, fontWeight: 600, color: myDay.out ? t.accent : t.ink }}>{myDay.out ? tr("Going") : tr("Not going")}</button>
+                                           fontFamily: ui, fontSize: 15, fontWeight: 700, color: myDay.out ? t.accent : t.ink }}>{myDay.out ? tr("Going") : tr("Not going")}</button>
                         </div>
                       )}
                     </>
@@ -19073,13 +19050,13 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                           its own. The harness keeps the one-tap cancel. */}
                       <button data-tour="day-cancel" onClick={() => { haptic(8); if (live && onCancelWithReason && myDay.id) { onCancelWithReason({ ...myDay, label: [forName, `${myDay.date ? fmtIsoDay(myDay.date) : dayLabel} · ${myDay.time}`].filter(Boolean).join(" · ") }); return; } onCancel(myDay); say("Cancelled"); }} className="flex-1 n-key"
                               style={{ minHeight: 46, borderRadius: R.control, ...redKey(t),
-                                       fontFamily: ui, fontSize: 15, fontWeight: 600 }}>{tr("Cancel")}</button>
+                                       fontFamily: ui, fontSize: 15, fontWeight: 700 }}>{tr("Cancel")}</button>
                       {/* a real account asks for the lesson to move — one write, a
                           request at the new time; a project without the function, and
                           the harness, keep the cancel and "Pick a new time" */}
                       <button data-tour="day-reschedule" onClick={() => { hapticCommit(); if (live && onMove && myDay.id) { onMove(myDay); return; } onCancel(myDay, "Rescheduling"); say("Pick a new time"); }} className="flex-1 n-key"
                               style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                                       fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.ink }}>{tr("Reschedule")}</button>
+                                       fontFamily: ui, fontSize: 15, fontWeight: 700, color: t.ink }}>{tr("Reschedule")}</button>
                     </div>}
               </div>
             ))}
@@ -19442,7 +19419,7 @@ function ClipCard({ lessonId, live, mine }) {
     <button data-tour="thread-clip-card" onClick={() => { haptic(7); live.openLesson(lessonId); }}
             className="mt-2 flex items-center gap-2.5 active:opacity-60"
             style={{ minHeight: pill ? 34 : 48, padding: pill ? "0 12px 0 10px" : "4px 12px 4px 4px", borderRadius: pill ? R.pill : 10,
-                     background: mine ? "rgba(255,255,255,0.14)" : t.wash, ...TYPE.caption, fontWeight: 600, color: mine ? "#fff" : t.ink }}>
+                     background: mine ? "rgba(255,255,255,0.14)" : t.wash, ...TYPE.caption, fontWeight: 700, color: mine ? "#fff" : t.ink }}>
       {pill ? <VideoIcon size={14} color={mine ? "#fff" : t.ink} strokeWidth={2} /> : <Poster item={poster} size={40} radius={7} sport={live.sport} lessonId={lessonId} pending />}
       {tr("Open the clip")}<ChevronRight size={13} color={mine ? "#fff" : t.ink} />
     </button>
@@ -19578,7 +19555,7 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
           {(() => {
             const inner = (<>
               <Avatar name={name} size={32} group={group} />
-              <span className="flex-1 ml-2.5 min-w-0 text-left"><span className="block truncate" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span><span className="block" style={{ ...TYPE.caption, color: t.faint }}>{group ? tr("Group") : live && live.sub ? live.sub : role === "coach" ? "" : tr("Your coach")}</span></span>
+              <span className="flex-1 ml-2.5 min-w-0 text-left"><span className="block truncate" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 700, color: t.ink }}>{name}</span><span className="block" style={{ ...TYPE.caption, color: t.faint }}>{group ? tr("Group") : live && live.sub ? live.sub : role === "coach" ? "" : tr("Your coach")}</span></span>
             </>);
             /* a coach taps the name to open the player's file; nobody else has anywhere to go */
             return live && live.onDetails
@@ -19654,7 +19631,7 @@ function Branding({ swatch, setSwatch, clubName, setClubName, nouns, pop, say, l
         {!live && (
           <div className="px-6 mb-6"><Card className="p-6 flex flex-col items-center">
             <div className="rounded-2xl flex items-center justify-center mb-4" style={{ width: 74, height: 74, background: t.wash, border: `1px dashed ${t.hair}` }}><Plus size={22} color={t.trace || t.faint} /></div>
-            <span style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.accent }}>{tr("Upload your logo")}</span>
+            <span style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 700, color: t.accent }}>{tr("Upload your logo")}</span>
             <span className="mt-1" style={{ ...TYPE.caption, color: t.faint }}>Square PNG, 512px or larger</span>
           </Card></div>
         )}
@@ -19672,7 +19649,7 @@ function Branding({ swatch, setSwatch, clubName, setClubName, nouns, pop, say, l
           <div className="mb-3" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Preview")}</div>
           <div className="rounded-2xl p-4 flex items-center gap-3" style={{ background: `${t.accent}0F`, border: `0.5px solid ${t.accent}2E` }}>
             <Mark size={26} color={t.accent} /><span className="flex-1" style={{ ...TYPE.heading, color: t.ink }}>{clubName || "Your club"}</span>
-            <span className="rounded-full px-3 py-1.5" style={{ background: t.accent, fontFamily: ui, fontSize: 12, fontWeight: 600, color: t.onAccent }}>{tr("Request")}</span>
+            <span className="rounded-full px-3 py-1.5" style={{ background: t.accent, fontFamily: ui, fontSize: 12, fontWeight: 700, color: t.onAccent }}>{tr("Request")}</span>
           </div>
         </Card></div>
       </Screen>
@@ -19716,7 +19693,7 @@ function LessonLogs({ role, lessons, onDownload, onOpen, pop, liveMedia, onNeedM
           )}
           {left > 0 && (
             <button onClick={() => { haptic(6); setShownCount((n) => n + ARCHIVE_PAGE); }} className="w-full mt-4 n-key"
-                    style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                    style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.ink }}>
               {tr("Show")} {Math.min(ARCHIVE_PAGE, left)} {tr("more")} · {left} {tr("left")}
             </button>
           )}
@@ -19798,7 +19775,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
                 <Camera size={14} color={t.onAccent} strokeWidth={2} />
               </span>
             </button>
-            <button onClick={() => { haptic(6); fileRef.current && fileRef.current.click(); }} className="mt-3 active:opacity-50" style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>
+            <button onClick={() => { haptic(6); fileRef.current && fileRef.current.click(); }} className="mt-3 active:opacity-50" style={{ ...TYPE.small, fontWeight: 700, color: t.accent }}>
               {picBusy ? tr("Saving…") : avatar ? tr("Change photo") : tr("Add a photo")}
             </button>
             {avatar && <button onClick={async () => { haptic(6); const r = await onRemoveAvatar(); if (r && r.error) say(r.error.message); }} className="mt-1 active:opacity-50" style={{ ...TYPE.caption, color: t.faint }}>{tr("Remove")}</button>}
@@ -20365,7 +20342,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         <div className="px-6 mb-6"><Segmented options={["Instant", "Daily digest"]} value={mode} onChange={setMode} /></div>
         {mode === "Daily digest" && (<div className="px-6 mb-6"><Card className="p-5">
           <p style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.sub }}>One summary at 7:00 am: {role === "coach" ? "today's lessons, new messages, videos to review, completed drills and revenue." : "your lessons, drills still to do and anything coming up."}</p>
-          <button className="mt-4 active:opacity-50" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.accent }}>{tr("Change delivery time")}</button>
+          <button className="mt-4 active:opacity-50" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 700, color: t.accent }}>{tr("Change delivery time")}</button>
         </Card></div>)}
         <Eyebrow>{tr("Categories")}</Eyebrow>
         <div className="px-6 mb-6"><Card>{cats.map(([l, s], i) => (<Row key={l} label={l} sub={s} last={i === cats.length - 1} right={<Toggle on={state[i]} onChange={(v) => setState(state.map((x, j) => (j === i ? v : x)))} />} />))}</Card></div>
@@ -20606,7 +20583,7 @@ function InsScene({ kind, alt, hi }) {
       {lead}<span className="flex-1 min-w-0" style={{ height: 5, borderRadius: 3, background: t.hair, margin: "0 6px" }} />{trail}
     </span>
   );
-  const word = (w) => <span style={{ fontFamily: ui, fontSize: 14, fontWeight: 500, color: t.trace }}>{w}</span>;
+  const word = (w) => <span style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.trace }}>{w}</span>;
   const row = {
     ios27: <>{bar(spot("lines"))}{faint("tabs")}</>,
     ios26: <>{faint("back")}{bar()}{spot("dots")}</>,
@@ -20615,7 +20592,7 @@ function InsScene({ kind, alt, hi }) {
     chrome: <>{bar()}{spot("dotsV")}</>,
     samsung: <span className="flex items-center justify-between w-full" style={{ padding: "0 6px" }}>{faint("back")}{faint("fwd")}{faint("home")}{faint("tabs")}{spot("lines")}</span>,
     desktop: <>{bar(null, spot("monitorDown"))}</>,
-    mac: <span className="flex items-center" style={{ gap: 18, padding: "0 6px" }}>{word("Safari")}<InsSpot hi={hi} wide><span style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.ink }}>File</span></InsSpot>{word("Edit")}{word("View")}</span>,
+    mac: <span className="flex items-center" style={{ gap: 18, padding: "0 6px" }}>{word("Safari")}<InsSpot hi={hi} wide><span style={{ fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink }}>File</span></InsSpot>{word("Edit")}{word("View")}</span>,
   }[kind];
   if (!row) return null;
   return (
@@ -20633,7 +20610,7 @@ function InsAppIcon({ size = 60 }) {
       <span className="inline-flex items-center justify-center overflow-hidden" style={{ width: size, height: size, borderRadius: size * 0.225, background: BRAND_COLOUR }}>
         <img src="/icons/apple-touch-icon.png" alt="" width={size} height={size} draggable={false} style={{ display: "block", width: size, height: size }} />
       </span>
-      <span style={{ fontFamily: ui, fontSize: 13, lineHeight: 1.2, fontWeight: 500, color: t.ink }}>Nosca</span>
+      <span style={{ fontFamily: ui, fontSize: 13, lineHeight: 1.2, fontWeight: 600, color: t.ink }}>Nosca</span>
     </span>
   );
 }
@@ -20798,7 +20775,7 @@ export function InstallGuide({ tour = "install", dress = "app", wait = 0, onDone
         <div style={{ paddingTop: SPACE.row }}>
           <Button tone="accent" onClick={install} tour={`${tour}-now`}>{tr("Install Nosca")}</Button>
           <button data-tour={`${tour}-hand`} aria-expanded={byHand} onClick={() => { haptic(6); setByHand(!byHand); }}
-                  className="w-full flex items-center justify-center active:opacity-60" style={{ minHeight: 44, gap: 4, ...TYPE.small, fontWeight: 600, color: t.sub }}>
+                  className="w-full flex items-center justify-center active:opacity-60" style={{ minHeight: 44, gap: 4, ...TYPE.small, fontWeight: 700, color: t.sub }}>
             {tr("Or by hand")}
             <ChevronDown size={16} strokeWidth={2.2} style={{ transform: byHand ? "rotate(180deg)" : "none", transition: `transform ${MOTION.settle}ms` }} />
           </button>
@@ -20814,7 +20791,7 @@ export function InstallGuide({ tour = "install", dress = "app", wait = 0, onDone
                   className="w-full flex items-center justify-between text-left active:opacity-60" style={{ minHeight: 44, gap: 12 }}>
             {/* each half kept whole: a narrow phone breaks the row at the dot, never inside a name */}
             <span className="min-w-0" style={{ ...TYPE.small, color: t.sub }}><span style={{ whiteSpace: "nowrap" }}>{tabName}</span> <span style={{ whiteSpace: "nowrap" }}>· {subName}</span></span>
-            <span className="shrink-0" style={{ ...TYPE.small, fontWeight: 600, color: gold }}>{choose ? tr("Done") : tr("Change")}</span>
+            <span className="shrink-0" style={{ ...TYPE.small, fontWeight: 700, color: gold }}>{choose ? tr("Done") : tr("Change")}</span>
           </button>
           {choose && (
             <div data-tour={`${tour}-choices`} style={{ paddingTop: 4, paddingBottom: SPACE.tight }}>
@@ -20935,7 +20912,7 @@ function InviteBody({ code, say }) {
       <span aria-hidden="true" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, marginBottom: 24 }} />
       <Button onClick={share} disabled={!code}><span className="flex items-center justify-center gap-2"><Share2 size={17} /> {tr("Share invite")}</span></Button>
       <button onClick={copy} disabled={!code} className="mt-3 w-full active:opacity-50 disabled:opacity-30"
-              style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, fontWeight: 600, color: t.sub }}>{tr("Copy code")}</button>
+              style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, fontWeight: 700, color: t.sub }}>{tr("Copy code")}</button>
     </div>
   );
 }
@@ -21199,10 +21176,10 @@ function PushPrompt({ userId, say }) {
       {/* the row is 56 tall: each answer takes 44 of it for a finger */}
       {state === "ask" && (
         <button onClick={() => { haptic(8); turnOn(); }} disabled={busy} className="shrink-0 active:opacity-60 disabled:opacity-40"
-                style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.accent }}>{busy ? "…" : tr("Turn on")}</button>
+                style={{ minHeight: 44, ...TYPE.small, fontWeight: 700, color: t.accent }}>{busy ? "…" : tr("Turn on")}</button>
       )}
       <button onClick={() => { haptic(6); remember(); setState("hidden"); }} className="shrink-0 active:opacity-60"
-              style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.faint }}>{state === "ask" ? tr("Not now") : tr("OK")}</button>
+              style={{ minHeight: 44, ...TYPE.small, fontWeight: 700, color: t.faint }}>{state === "ask" ? tr("Not now") : tr("OK")}</button>
     </div></div>
   );
 }
@@ -21376,7 +21353,7 @@ function BellAsk({ w }) {
       <Avatar name={w.who} size={BELL_FACE} src={w.avatar} />
       <span ref={col} className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
         <span className="flex items-start justify-between" style={{ columnGap: 12 }}>
-          <span ref={nameEl} data-name="" className="min-w-0" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: 600, color: t.ink, overflowWrap: "break-word" }}>{w.who}</span>
+          <span ref={nameEl} data-name="" className="min-w-0" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: 700, color: t.ink, overflowWrap: "break-word" }}>{w.who}</span>
           {beside && actions}
         </span>
         {w.facts && w.facts.length > 0 && <Facts parts={w.facts} attrs={{ "data-ask-facts": "" }} style={{ ...TYPE.small, color: t.sub, marginTop: 3 }} />}
@@ -21913,7 +21890,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
             )}
             {paused && (
               <div className="nsc-day px-4 py-4" data-tour="import-resume">
-                <p style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{who}</p>
+                <p style={{ ...TYPE.body, fontWeight: 700, color: t.ink }}>{who}</p>
                 <p className="mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{`${rs.lessonsIn || 0} ${tr("of")} ${nOf(rs.lessons || 0, "lesson", "lessons")} · ${rs.filesUp || 0} ${tr("of")} ${nOf(rs.files || 0, "file", "files")}`}</p>
                 <div className="mt-3"><Button tour="import-choose-same" onClick={pick}>{mine.reading ? tr("Reading…") : tr("Choose the same file")}</Button></div>
                 <div className="mt-2.5">
@@ -22252,7 +22229,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                     <button onClick={() => { haptic(6); lib.openedDay(r.iso); lib.view("day", r.iso); }} className="flex-1 min-w-0 flex items-center gap-3.5 text-left active:opacity-50" style={{ paddingTop: 8, paddingBottom: 8 }}>
                       <ImportRowPoster lib={lib} row={r} sport={mine.sport} />
                       <span className="flex-1 min-w-0">
-                        <Facts parts={String(r.focus || "").split(" · ")} attrs={{ "data-focus": "" }} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                        <Facts parts={String(r.focus || "").split(" · ")} attrs={{ "data-focus": "" }} style={{ ...TYPE.body, fontWeight: 700, color: t.ink }} />
                         <span className="block mt-0.5" style={{ ...TYPE.small, color: t.sub }}>
                           {fmtDayYear(r.iso)}{second ? <> · <span data-reason={said ? "1" : undefined} style={{ color: said ? CAUTION : t.sub }}>{second}</span></> : null}
                         </span>
@@ -22324,7 +22301,7 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
                     data-tour="upload-retry" className="relative shrink-0 active:opacity-60 disabled:opacity-40"
                     /* the control's corner, not the one pill on the home, and a
                        finger's 44 past its 36 (it answered 30) */
-                    style={{ minHeight: 36, padding: "0 12px", borderRadius: R.control, background: t.ink, ...TYPE.caption, fontWeight: 600, color: "#fff" }}>
+                    style={{ minHeight: 36, padding: "0 12px", borderRadius: R.control, background: t.ink, ...TYPE.caption, fontWeight: 700, color: "#fff" }}>
               <span aria-hidden="true" className="absolute" style={{ top: "calc(50% - 22px)", bottom: "calc(50% - 22px)", left: 0, right: 0 }} />
               {busy ? "…" : tr("Retry")}</button>
           )}
@@ -22440,7 +22417,7 @@ function LessonEditBody({ lesson, cfg, onSave, onAddFiles, say, close }) {
                onChange={(e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) { onAddFiles(f); close(); } }} />
         <button onClick={() => { haptic(8); fileRef.current && fileRef.current.click(); }}
                 className="w-full flex items-center justify-center gap-2 mb-4 n-key"
-                style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}>
+                style={{ minHeight: 48, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 700, color: t.ink }}>
           <Plus size={15} color={t.sub} strokeWidth={2.2} />{tr("Add a clip, photo or voice note")}
         </button>
       </>)}
@@ -23675,10 +23652,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const mineOnly = (list) => (list || []).filter((l) => !account || l.playerId === account.id || (l.attendeeIds || []).includes(account.id));
   /* the coach's archive is everything they gave; anyone else's is their own */
   const archive = data ? (role === "coach" ? taught(data.lessons) : mineOnly(data.lessons)).map((l) => ({ ...l, who: l.who || "—" })) : freshAccount ? [] : buildArchive(cfg, live);
-  const homeRecent = (() => {
-    const logged = archive.filter((l) => !l.practice && !isSentClip(l));
-    return logged.slice(0, logged.length >= 4 ? 4 : logged.length >= 2 ? 2 : logged.length);
-  })();
   const base = inApp ? cfg.theme : NEUTRAL_PAPER;
   const tinted = inApp && swatch.accent ? { ...base, accent: swatch.accent, onAccent: swatch.onAccent } : base;
   /* Depth is computed AFTER darkify, so the dark palette gets a
@@ -25847,7 +25820,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                          onRemove={kind === "downloads" ? (l) => downloads.remove(l.id) : null}
                          foot={kind === "downloads" && nSaved > 1 ? (
                            <button onClick={() => { hapticWarn(); downloads.removeAll(); }} className="w-full mb-6 n-key"
-                                   style={{ minHeight: 46, borderRadius: R.control, ...redKey(theme), ...TYPE.small, fontWeight: 600 }}>{tr("Remove all")}</button>
+                                   style={{ minHeight: 46, borderRadius: R.control, ...redKey(theme), ...TYPE.small, fontWeight: 700 }}>{tr("Remove all")}</button>
                          ) : null}
                          pop={pop} push={push} say={say} />;
   } else if (screen === "groups") {
@@ -26002,9 +25975,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                   events={data ? liveEvents : freshAccount ? [] : (EVENTS[coachSport] || [])}
                   upcoming={upcomingForCoach} unread={unread}
                   week={homeWeek} onOpenDay={(i) => { const d = homeWeek[i]; if (!d) return; landOnDay(d.at, null); go("calendar"); }}
-                  recent={homeRecent} onOpenLesson={(l) => push(`clesson:${l.id}:${l.who}`)}
-                  posterFor={(l) => { const m = data && liveMedia ? liveMedia[l.id] : null; return m && m.length ? m[0] : null; }}
-                  needFor={(l) => (data && liveMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0 ? () => needMedia(l) : null)}
                   toWriteUp={openUnlogged}
                   onWriteUp={() => push("unlogged")}
                   toReview={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []}
@@ -26091,28 +26061,28 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
 
         {demo && (<>
         <div className="flex flex-wrap items-center justify-center gap-2 mb-5">
-          <button onClick={restart} className="rounded-full px-4 py-1.5" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: !inApp ? "#FFFFFF" : "#19211A", color: !inApp ? "#0B0F0C" : "#889684" }}>{tr("Sign-up")}</button>
+          <button onClick={restart} className="rounded-full px-4 py-1.5" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: !inApp ? "#FFFFFF" : "#19211A", color: !inApp ? "#0B0F0C" : "#889684" }}>{tr("Sign-up")}</button>
           <button onClick={() => { haptic(10); soft(); loadFamily(); }} className="rounded-full px-3.5 py-1.5"
-                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 600,
+                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 700,
                            background: famLoaded ? "#FFFFFF" : "#19211A", color: famLoaded ? "#0B0F0C" : "#889684" }}>
             Breathnach
           </button>
           <button onClick={() => { haptic(8); setOffline(!offline); }} className="rounded-full px-3.5 py-1.5"
-                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: offline ? CAUTION : "#19211A", color: offline ? "#fff" : "#889684" }}>
+                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: offline ? CAUTION : "#19211A", color: offline ? "#fff" : "#889684" }}>
             Offline
           </button>
           <button onClick={() => { haptic(8); setLoader(!loader); }} className="rounded-full px-3.5 py-1.5"
-                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: loader ? "#FFFFFF" : "#19211A", color: loader ? "#0B0F0C" : "#889684" }}>
+                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: loader ? "#FFFFFF" : "#19211A", color: loader ? "#0B0F0C" : "#889684" }}>
             Loader
           </button>
           <button onClick={() => { haptic(8); setScenarios(!scenarios); }} className="rounded-full px-3.5 py-1.5"
-                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: scenarios ? "#FFFFFF" : "#19211A", color: scenarios ? "#0B0F0C" : "#889684" }}>
+                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: scenarios ? "#FFFFFF" : "#19211A", color: scenarios ? "#0B0F0C" : "#889684" }}>
             Scenarios
           </button>
           {/* Test-only: load real clips into the feed. Never shipped —
               a player has no reason to upload into their own history. */}
           <label className="rounded-full px-3.5 py-1.5 shrink-0 inline-flex items-center gap-1.5"
-                 style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: "#19211A",
+                 style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: "#19211A",
                           color: "#8FA394", cursor: "pointer", whiteSpace: "nowrap" }}
                  title="Load your own clips into the lesson feed">
             Test media{Object.keys(ownMedia).length ? ` · ${Object.keys(ownMedia).length}` : ""}
@@ -26120,11 +26090,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                    onChange={(e) => { addOwnMedia(0, Array.from(e.target.files || [])); e.target.value = ""; }} />
           </label>
           <button onClick={() => { setSplashKey((k) => k + 1); setSplash(true); haptic(10); }} className="rounded-full px-3.5 py-1.5"
-                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: splash ? "#FFFFFF" : "#19211A", color: splash ? "#0B0F0C" : "#889684" }}>
+                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: splash ? "#FFFFFF" : "#19211A", color: splash ? "#0B0F0C" : "#889684" }}>
             Splash
           </button>
           <button onClick={() => { setFreshAccount(!freshAccount); haptic(8); }} className="rounded-full px-3.5 py-1.5"
-                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: freshAccount ? "#FFFFFF" : "#19211A", color: freshAccount ? "#0B0F0C" : "#889684" }}>
+                  style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: freshAccount ? "#FFFFFF" : "#19211A", color: freshAccount ? "#0B0F0C" : "#889684" }}>
             {freshAccount ? "Empty ✓" : "Empty"}
           </button>
           <div className="flex gap-1 rounded-full p-0.5" style={{ background: "#19211A" }}>
@@ -26141,7 +26111,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                 : role === "player" && !juvenile && !hasFamily);
               return (
                 <button key={v.id} onClick={() => viewAs(v.id)} className="rounded-full px-3 py-1.5 shrink-0"
-                        style={{ fontFamily: ui, fontSize: 12, fontWeight: 600,
+                        style={{ fontFamily: ui, fontSize: 12, fontWeight: 700,
                                  background: active ? "#FFFFFF" : "transparent", color: active ? "#0B0F0C" : "#889684" }}>
                   {v.label}
                 </button>
@@ -26149,7 +26119,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             })}
           </div>
           <div className="flex gap-1 rounded-full p-0.5 overflow-x-auto" style={{ background: "#19211A", maxWidth: 384, scrollbarWidth: "none" }}>{Object.keys(SPORTS).map((sp) => (
-            <button key={sp} onClick={() => swapSport(sp)} className="rounded-full px-3 py-1.5 shrink-0" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: sport === sp ? SPORTS[sp].theme.accent : "transparent", color: sport === sp ? SPORTS[sp].theme.onAccent : "#889684" }}>{SPORTS[sp].label}</button>
+            <button key={sp} onClick={() => swapSport(sp)} className="rounded-full px-3 py-1.5 shrink-0" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, background: sport === sp ? SPORTS[sp].theme.accent : "transparent", color: sport === sp ? SPORTS[sp].theme.onAccent : "#889684" }}>{SPORTS[sp].label}</button>
           ))}</div>
         </div>
 
@@ -26223,7 +26193,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
               content clears the real status bar. */}
           {demo ? (
             <div className={`flex items-center justify-between px-7 pt-3 shrink-0 z-30 ${bleed ? "absolute inset-x-0" : "relative"}`}>
-              <span style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 600,
+              <span style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 700,
                              color: bleed ? "#fff" : theme.ink,
                              textShadow: bleed ? "0 1px 4px rgba(0,0,0,0.6)" : "none" }}>9:41</span>
               <span style={{ fontFamily: ui, fontSize: 12.5,
@@ -26256,11 +26226,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             <div className="shrink-0 relative z-30 flex items-center gap-2.5 px-6 py-2" role="status" data-tour="offline-strip"
                  style={{ background: CAUTION, animation: "liftIn 320ms cubic-bezier(.22,1,.36,1) both" }}>
               <WifiOff size={13} color={theme.ink} strokeWidth={2.1} />
-              <span className="flex-1" style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, color: theme.ink }}>
+              <span className="flex-1" style={{ fontFamily: ui, fontSize: 12, fontWeight: 700, color: theme.ink }}>
                 {tr("Offline")}{downloads.totals.count ? ` · ${downloads.totals.count} ${downloads.totals.count === 1 ? tr("download") : tr("downloads")}` : ""}
               </span>
               {queued > 0 && (
-                <span className="rounded-full px-2 py-0.5" style={{ background: "rgba(255,255,255,0.25)", fontFamily: ui, fontSize: 12, fontWeight: 600, color: theme.ink }}>
+                <span className="rounded-full px-2 py-0.5" style={{ background: "rgba(255,255,255,0.25)", fontFamily: ui, fontSize: 12, fontWeight: 700, color: theme.ink }}>
                   {queued} {tr("queued")}
                 </span>
               )}

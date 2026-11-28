@@ -198,11 +198,9 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         const want = `${DAYS[d2.getDay()]} ${d2.getDate()} ${MONTHS[d2.getMonth()]}`;
         check("(a6) …and a tap on a day opens the Diary on that day, in the Calendar view", !!onDiary.day && onDiary.view === "Calendar" && onDiary.day.includes(want) && /10:30/.test(onDiary.day), JSON.stringify({ onDiary, want }));
         await tap(page, '[aria-label="Today"]', 900);
-        const recent = await page.evaluate(() => [...document.querySelectorAll('[data-tour="home-recent"] [data-recent-card]')].map((c) => ({ t: c.innerText.replace(/\s+/g, " ").trim(), white: getComputedStyle(c).backgroundColor === "rgb(255, 255, 255)" })));
-        check("(a7) Recent: the last lesson logged as a white poster card — what was worked on, the whole name and the day", recent.length === 1 && recent[0].white && /Short game/.test(recent[0].t) && /Cian Murphy/.test(recent[0].t), JSON.stringify(recent));
-        await page.locator('[data-tour="home-recent"] [data-recent-card]').first().click(); await page.waitForTimeout(1100);
-        const lessonTxt = await M.rootText(page);
-        check("(a7) …and a tap opens the lesson", /Short game/.test(lessonTxt) && /Keep it low/.test(lessonTxt), lessonTxt.slice(0, 160));
+        /* a Recent shelf of poster cards stood on the home for an hour; the founder: "don't overcomplicate the coach's
+           homepage … with way too many like widgets" — it came off, This week the one small thing kept */
+        check("(a7) the home carries no Recent shelf — This week is its one addition to the drop-down system", (await page.locator('[data-tour="home-recent"], [data-recent-card]').count()) === 0);
         await tap(page, '[aria-label="Today"]', 900);
         check("(a8) the home carries no Drifting row — the roster's standing line and the search keep it", (await page.locator('[data-scroll="screen"] button', { hasText: /^Drifting/ }).count()) === 0);
       }
@@ -451,7 +449,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       /* 28 November, the visual render: the empty tab is the business card in the page — the sport's deep ground with the
          gold pinstripes (no stock photograph inside the app), the tab's glyph in a 52px gold-ringed disc, the line in the
          serif at 30 on the card under the disc (Fraunces at 620 since the evening, the condensed serif's 700 before) — never a box of a list */
-      const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "620" && o.under && !o.boxed
+      const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "700" && o.under && !o.boxed
         && !o.photo && o.deep && o.stripes && o.lineOn;
       const c = await bootAs(E.coach);
       await tap(c.page, '[aria-label="Today"]', 900);
