@@ -11880,7 +11880,10 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
           {profiles.map((pf, i) => (
             <Row key={pf.id} label={pf.name}
                  sub={pf.kin ? [pf.age ? `Age ${pf.age}` : null, pf.coach ? `${tr("with")} ${pf.coach}` : tr("in your family")].filter(Boolean).join(" · ") : !pf.age ? "You" : pf.turns18 ? `Age ${pf.age} · yours until ${pf.turns18}` : `Age ${pf.age} · managed by you`}
-                 checked={pf.id === activeProfileId} last={i === profiles.length - 1}
+                 /* a tick only where a tap moves it: on a real account these
+                    rows switch nothing, and a tick on a row that cannot be
+                    chosen read as an answer picked (28 November, the final hour) */
+                 checked={!live && pf.id === activeProfileId} last={i === profiles.length - 1}
                  icon={<Avatar name={pf.name} size={38} />} onToggle={live ? undefined : () => { onSwitchProfile(pf.id); close(); }} />
           ))}
         </Card>
@@ -11896,7 +11899,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
             /* a coach is a person in a list, so the row carries their face
                like the family rows above it — it carried a 10px sport dot,
                and the sport is on the grey line */
-            <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={c.id === activeConnId} last={i === myConns.length - 1}
+            <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={!live && c.id === activeConnId} last={i === myConns.length - 1}
                  icon={<Avatar name={c.coach} size={38} />}
                  onToggle={live ? undefined : () => { onPickConn(c.id); close(); }} />
           ))}
