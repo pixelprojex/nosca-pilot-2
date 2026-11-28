@@ -258,9 +258,14 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check("(g) the log's title takes a second line for a long name rather than cutting it", !!hero && !hero.trunc && hero.over <= 1 && hero.h > 40 && hero.h <= 90, JSON.stringify(hero));
       await shot("g-log-hero-320");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      const drift = page.locator("button", { hasText: /Drifting/ }).first();
+      /* Drifting is off the home since the evening of 28 November (the founder: "everyone is drifting … annoying"):
+         the search reaches the screen */
+      await M.tap(page, '[aria-label="Search"]', 900);
+      await page.locator('input[placeholder="Search"]').fill("drifting"); await page.waitForTimeout(450);
+      const drift = page.locator('[data-tour="search-goto-row"][data-goto="atrisk"]').first();
       if (await drift.count()) {
-        await drift.click(); await page.waitForTimeout(900);
+        await page.evaluate(() => { const r = document.querySelector('[data-tour="search-goto-row"][data-goto="atrisk"]'); const b = r && (r.matches("button") ? r : r.querySelector("button[data-row], button")); if (b) b.click(); });
+        await page.waitForTimeout(900);
         const row = page.locator("[data-person-row]").filter({ hasText: "Dara Ryan" }).first();
         const sub = (await row.count()) ? await row.locator("[data-sub]").first().innerText() : "";
         const msg = row.locator("button", { hasText: /^Message$/ }).first();
@@ -268,7 +273,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
         /* a text action that acts is the sport's colour (21 November), as Log and Accept are beside it — it was the ink */
         check("(g) Drifting reads the day of the last lesson, never an age, and Message is the sport's colour", /^Last lesson · (Sun|Mon|Tue|Wed|Thu|Fri|Sat) \d/.test(sub.replace(/\s+/g, " ")) && msgColor === ACCENT, `${sub} · ${msgColor}`);
         await shot("g-drifting-320");
-      } else check("(g) Drifting reads the day of the last lesson, never an age, and Message is the sport's colour", false, "no Drifting row on Today");
+      } else check("(g) Drifting reads the day of the last lesson, never an age, and Message is the sport's colour", false, "no Drifting row in the search");
       await ctx.close();
     }
 
@@ -552,12 +557,15 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await tap(page, '[data-tour="wiz-drills"]', 800);
       const tk = await page.evaluate(() => {
         const keys = [...document.querySelectorAll('[data-tour="wiz-focus"] button')], k = keys[0], tick = k.querySelector("[data-tick]"), kr = k.getBoundingClientRect(), r = tick ? tick.getBoundingClientRect() : null;
-        return { tick: r ? { w: Math.round(r.width), h: Math.round(r.height), corner: r.right > kr.right && r.top < kr.top && r.left > kr.left + kr.width / 2, glyph: !!tick.querySelector("svg") } : null,
-                 chosenFace: getComputedStyle(k).backgroundColor !== getComputedStyle(keys[1]).backgroundColor, others: keys.slice(1).filter((b) => b.querySelector("[data-tick]")).length,
+        /* the chosen answer is the paper in a ring of the lead since the evening of 28 November, so it is told by its ring;
+           the disc is the lead's with a white tick — SEL's word was white on the deep face, and the disc drew white on white */
+        return { tick: r ? { w: Math.round(r.width), h: Math.round(r.height), corner: r.right > kr.right && r.top < kr.top && r.left > kr.left + kr.width / 2, glyph: !!tick.querySelector("svg"),
+                             disc: getComputedStyle(tick).backgroundColor, mark: tick.querySelector("svg") ? getComputedStyle(tick.querySelector("svg")).color : null } : null,
+                 chosenFace: getComputedStyle(k).borderTopColor !== getComputedStyle(keys[1]).borderTopColor, others: keys.slice(1).filter((b) => b.querySelector("[data-tick]")).length,
                  next: document.querySelectorAll('[data-tour="wiz-next-block"] [data-tick]').length, all: document.querySelectorAll("[data-tick]").length };
       });
       await shot("l-log-tick");
-      check("(l) a chosen area carries the tick disc on its top-right corner (22px), an unchosen one none, and Drills · Tip never", !!tk && !!tk.tick && tk.tick.w === 22 && tk.tick.h === 22 && tk.tick.corner && tk.tick.glyph && tk.chosenFace && tk.others === 0 && tk.next === 0 && tk.all === 1, JSON.stringify(tk));
+      check("(l) a chosen area carries the tick disc on its top-right corner (22px) — the lead's disc, never white on white — an unchosen one none, and Drills · Tip never", !!tk && !!tk.tick && tk.tick.w === 22 && tk.tick.h === 22 && tk.tick.corner && tk.tick.glyph && tk.tick.disc === ACCENT && tk.chosenFace && tk.others === 0 && tk.next === 0 && tk.all === 1, JSON.stringify(tk));
       await ctx.close();
     }
 
