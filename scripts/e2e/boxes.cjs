@@ -469,9 +469,10 @@ const metaOf = (page, title) => page.evaluate((title) => {
         .filter((b) => ["Message coach", "Progress"].includes(b.textContent.trim()))
         .map((b) => `${b.textContent.trim()} ${getComputedStyle(b).borderTopWidth} ${getComputedStyle(b).borderTopColor}`));
       /* the lessons' rows and the Next and Drills rows — not the doors under the lessons, which carry a tour */
-      const days = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-list > button:not([data-tour]) > span:first-child')].map((s) => s.textContent.trim()));
+      const days = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-tour="kid-lessons"] [data-sub]')].map((s) => s.textContent.replace(/\s+/g, " ").split("·")[0].trim()));
       const t = await text(); await shot("11-family-kid");
-      check("(n) the child's Next and Drills and lessons are boxed rows on the edge", fine(kid) && kid.lists >= 2 && /Next/.test(t) && /Ladder drill|1 drill/.test(t), said(kid));
+      check("(n) the child's next lesson, Drills and lessons: the card, then boxed rows on the list's one card", fine(kid) && kid.lists >= 2 && /Next/.test(t) && /Ladder drill|1 drill/.test(t)
+        && (await page.locator('[data-scroll="screen"] [data-tour="kid-next"]').count()) === 1, said(kid));
       const kidKeys = await keysIn(page, '[data-scroll="screen"]', /^Message coach$/);
       check("(n2) Message coach is the white key — the white face on its grey ledge, never the old hairline", kidKeys.length === 1 && isStone(kidKeys), `${JSON.stringify(outlines)} · ${toldK(kidKeys)}`);
       /* A DOOR IS A ROW, NEVER A BUTTON (22 November): the child's Progress is a HomeRow in a
@@ -484,11 +485,12 @@ const metaOf = (page, title) => page.evaluate((title) => {
       check("(n5) the child's Progress is a door — a row in a box of its own, the word on the box's inset and the chevron, no glyph before it, 60 tall, never a key",
         !!door && door.boxed && doorKey === false && door.h === 60 && M.plainRow(door) && door.inset === 16 && door.label === "Progress" && door.color === "rgb(29, 27, 23)", JSON.stringify(door));
       check("(n3) the child's lessons read the app's one day form", days.length === 2 && days.every((d) => DAY_FORM.test(d)) && days[0] === nice(dayFrom(-9)), JSON.stringify(days));
-      /* Next, Drills and the lessons under them: one value column down the page */
-      const vcol = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-list > :not([data-tour]) > span:first-child')]
-        .map((s) => ({ l: s.textContent.trim(), at: Math.round(s.nextElementSibling.getBoundingClientRect().left) })));
-      check("(n4) the child's Next and Drills put their values in the lessons' column, one line down the page",
-            vcol.length === 4 && vcol.every((c) => Math.abs(c.at - vcol[0].at) <= 1), JSON.stringify(vcol));
+      /* 28 November, the render of the player's side: the child's lessons are the app's one lesson row (the
+         poster or the sport's tile, what was worked on at 16/600, the day under it), and Drills a value on the
+         card's row — where Next, Drills and the lessons were a two-column table with one value column */
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-tour="kid-lessons"] [data-focus]')].map((f) => { const cs = getComputedStyle(f); return { text: f.textContent.trim(), size: cs.fontSize, weight: cs.fontWeight }; }));
+      check("(n4) the child's lessons are the app's lesson row — what was worked on at a name's 16/600 over the day",
+            rows.length === 2 && rows.every((r) => r.size === "16px" && r.weight === "600"), JSON.stringify(rows));
       await ctx.close();
     }
 
