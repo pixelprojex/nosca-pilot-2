@@ -6326,7 +6326,9 @@ function LiveCapture({ lessons, chosen, onChoose, items, onAdd, onDrop, close, s
         <div className="flex items-center justify-between px-2" style={{ marginTop: 14 }}>
           <button onClick={() => { if (list.length) { haptic(6); setRoll(true); } }} aria-label={`${tr("Captured")} · ${list.length}`} disabled={!list.length}
                   className="relative flex items-center justify-center n-key"
-                  style={{ width: 46, height: 46, borderRadius: 10, background: t.wash, border: `${EDGE_W}px solid ${KEY_RING(t)}`, opacity: list.length ? 1 : 0.4 }}>
+                  /* with nothing captured the slot is kept, so the shutter stays in the middle, and draws
+                     nothing: at 40% it was a blank key on a ledge beside the shutter */
+                  style={{ width: 46, height: 46, borderRadius: 10, background: t.wash, border: `${EDGE_W}px solid ${KEY_RING(t)}`, opacity: list.length ? 1 : 0, transition: "opacity 200ms" }}>
             <span className="absolute inset-0 overflow-hidden" style={{ borderRadius: 8 }}>
               {thumb && thumb.url && thumb.type === "video" ? <video src={thumb.url} muted playsInline preload="metadata" className="w-full h-full" style={{ objectFit: "cover" }} />
                 : thumb && thumb.url ? <img src={thumb.url} alt="" className="w-full h-full" style={{ objectFit: "cover" }} /> : null}
@@ -12686,7 +12688,15 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 ? `${role === "coach" ? tr("Sent by") : tr("Sent to")} ${withWhom} · ${when}`
                 : <>{when}{withWhom ? ` · ${withWhom}` : ""}{groupLesson ? ` · ${tr("Group")}` : ""}</>}
             </span>
-            <h1 className="mt-2" style={{ ...TYPE.screen, color: t.ink }}>{lesson.focus}</h1>
+            {/* the dot rides with the first word of the area after it, so a line of the title never ends
+                on it ("Short game ·" over "Putting" at 320); the words read as they always did */}
+            <h1 className="mt-2" style={{ ...TYPE.screen, color: t.ink }}>
+              {String(lesson.focus || "").split(" · ").map((area, i) => {
+                if (!i) return area;
+                const [head, ...rest] = area.split(" ");
+                return <React.Fragment key={i}>{" "}<span style={{ whiteSpace: "nowrap" }}>{`· ${head}`}</span>{rest.length ? ` ${rest.join(" ")}` : ""}</React.Fragment>;
+              })}
+            </h1>
             <LessonTags lesson={lesson} cfg={cfg} className="mt-2.5" />
             {/* an imported lesson says so, and who brought it in */}
             {importLine && (
@@ -13643,7 +13653,7 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
                 {phase === "draw" && (
                   <div className="flex gap-2">
                     <button onClick={talk} disabled={!dims || broken} className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key"
-                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 700, color: t.ink }}>
+                            style={{ minHeight: 52, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink }}>
                       <Mic size={16} strokeWidth={2} />{tr("Talk over it")}
                     </button>
                     <div style={{ flex: 1.3 }}><Button onClick={saveNow} disabled={!dims || broken}>{tr("Save")}</Button></div>
@@ -15769,7 +15779,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       const on = filterOn === f.key; const sel = SEL(t);
                       return (
                         <button key={f.key} aria-pressed={on} onClick={() => { haptic(7); soft(); setWhoFilter(f.key); }} className="shrink-0 relative active:opacity-70"
-                                style={{ minHeight: 44, padding: "0 16px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
+                                style={{ minHeight: 44, padding: "0 14px", borderRadius: R.control, whiteSpace: "nowrap", ...TYPE.small, fontWeight: 600,
                                          background: on ? sel.face : TINT(t), color: on ? sel.fg : t.ink, border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`,
                                          boxShadow: lipOf(on ? sel.lip : TINT_LIP(t), 2), transition: "background 160ms" }}>{f.label}</button>
                       );
@@ -16067,14 +16077,27 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
           {/* THE TIP IS OPTIONAL (28 November, the founder: "make the tip more
               of an optional thing"). It was a key the size of Drills and of
               every area, so the page read as asking for one. It is a quiet
-              text action under the note now — the words a coach may add to the
-              words they wrote — which opens the same field and tick rows in
-              place; once there is a tip the line reads it back. Drills is the
-              one key of the block, across the page. */}
-          <div ref={nextBlock} data-tour="wiz-next-block" className="px-6" style={{ marginTop: SPACE.knit, scrollMarginBottom: 12 }}>
+              text action now, the last and quietest line of the page under
+              Drills, which opens the same field and tick rows in place; once
+              there is a tip the line reads it back. Drills is the one key of
+              the block, across the page. */}
+          <div ref={nextBlock} data-tour="wiz-next-block" className="px-6" style={{ marginTop: SPACE.block, scrollMarginBottom: 12 }}>
+            <div>
+              <TileGrid cols={1}>
+                {/* the areas' own height and word (58, 17); no tick here — the corner is the count's */}
+                <ActTile tour="wiz-drills" h={58} big label={tr("Drills")} count={nextDrills.length} on={drillsOpen} onTap={() => { setDrillsOpen(!drillsOpen); setTipOpen(false); }} />
+              </TileGrid>
+            </div>
+            {drillsOpen && (
+              <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+                <DrillPicker drills={drillRows} picked={nextDrills}
+                             onToggle={(name) => setNextDrills(nextDrills.includes(name) ? nextDrills.filter((x) => x !== name) : [...nextDrills, name])} />
+                <div className="mt-2.5"><InlineField ph={tr("Add a drill")} onCommit={addOwnDrill} onCancel={() => {}} autoFocus={false} /></div>
+              </div>
+            )}
             <button data-tour="wiz-tip" data-set={nextTip ? "" : undefined} aria-expanded={tipOpen}
                     onClick={() => { haptic(6); soft(); setTipOpen(!tipOpen); setDrillsOpen(false); }}
-                    className="flex items-baseline gap-2 text-left active:opacity-50" style={{ minHeight: 44, maxWidth: "100%", paddingTop: 11, paddingBottom: 11 }}>
+                    className="flex items-baseline gap-2 text-left active:opacity-50" style={{ minHeight: 44, maxWidth: "100%", marginTop: SPACE.knit, paddingTop: 11, paddingBottom: 11 }}>
               {nextTip && !tipOpen
                 ? <>
                     <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("Tip")}</span>
@@ -16083,7 +16106,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                 : <span style={{ ...TYPE.small, fontWeight: 600, color: tipOpen ? t.ink : t.accent }}>{tr("Add a tip")}</span>}
             </button>
             {tipOpen && (
-              <div style={{ marginBottom: SPACE.row, animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
+              <div style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
                 <VoiceInput value={nextTip} onChange={setNextTip} ph={tr("Tip")} />
                 {prompts.length > 0 && (
                   <div className="mt-2" style={{ borderTop: hair }}>
@@ -16097,19 +16120,6 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                     ))}
                   </div>
                 )}
-              </div>
-            )}
-            <div style={{ marginTop: SPACE.knit }}>
-              <TileGrid cols={1}>
-                {/* the areas' own height and word (58, 17); no tick here — the corner is the count's */}
-                <ActTile tour="wiz-drills" h={58} big label={tr("Drills")} count={nextDrills.length} on={drillsOpen} onTap={() => { setDrillsOpen(!drillsOpen); setTipOpen(false); }} />
-              </TileGrid>
-            </div>
-            {drillsOpen && (
-              <div className="mt-2.5" style={{ animation: "fadeUp 220ms cubic-bezier(.22,1,.36,1) both" }}>
-                <DrillPicker drills={drillRows} picked={nextDrills}
-                             onToggle={(name) => setNextDrills(nextDrills.includes(name) ? nextDrills.filter((x) => x !== name) : [...nextDrills, name])} />
-                <div className="mt-2.5"><InlineField ph={tr("Add a drill")} onCommit={addOwnDrill} onCancel={() => {}} autoFocus={false} /></div>
               </div>
             )}
             {showReviewAsk && (
@@ -22336,8 +22346,11 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
   const noun = (n) => (n === 1 ? tr("file") : tr("files"));
   return (
     <div className="px-6 pt-2 pb-1" data-tour="upload-status" style={{ animation: "contentRise 320ms cubic-bezier(.22,1,.36,1) both" }}>
+      {/* NOTHING HAIRLINE, NO BLACK KEY (28 November): the failed banner stood on a 0.5px red line with
+          Retry as a black key — the one ink key left in the app — and cut its reason at the box's
+          edge. The card's own line weight, Retry the paper key, the reason whole on two lines */}
       <div className="px-4 py-3" style={{ borderRadius: R.control, background: failed.length ? `${DANGER}10` : t.wash,
-                                        border: `0.5px solid ${failed.length ? `${DANGER}55` : "transparent"}` }}>
+                                        border: `${EDGE_W}px solid ${failed.length ? `${DANGER}55` : "transparent"}` }}>
         <div className="flex items-center gap-3">
           {moving.length > 0
             ? <span className="rounded-full shrink-0" style={{ width: 8, height: 8, background: t.accent, animation: "breathe 1.4s ease-in-out infinite" }} />
@@ -22354,7 +22367,7 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
                     data-tour="upload-retry" className="relative shrink-0 active:opacity-60 disabled:opacity-40"
                     /* the control's corner, not the one pill on the home, and a
                        finger's 44 past its 36 (it answered 30) */
-                    style={{ minHeight: 36, padding: "0 12px", borderRadius: R.control, background: t.ink, ...TYPE.caption, fontWeight: 600, color: "#fff" }}>
+                    style={{ minHeight: 36, padding: "0 14px", borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.caption, fontWeight: 600, color: t.ink }}>
               <span aria-hidden="true" className="absolute" style={{ top: "calc(50% - 22px)", bottom: "calc(50% - 22px)", left: 0, right: 0 }} />
               {busy ? "…" : tr("Retry")}</button>
           )}
@@ -22367,7 +22380,7 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
           )}
         </div>
         {failed.map((it) => (
-          <p key={it.key} className="mt-2 truncate" style={{ ...TYPE.caption, color: DANGER }}>{it.name}: {it.error}</p>
+          <p key={it.key} className="mt-2" style={{ ...TYPE.caption, color: DANGER, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{it.name}: {it.error}</p>
         ))}
       </div>
     </div>
