@@ -2896,12 +2896,14 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      shaded edge dark, a soft specular along the crown, and a shadow under
      it that lifts the mark off the ground; the link carries its own, so it
      passes over the right ring with a shadow at both crossings), the foil's
-     travelling light along the ring as before — at 2.3 of the mark's 40
-     units, between the afternoon's 2 and the evening's 2.6; the wedges back,
+     travelling light along the ring as before — at the evening's 2.6 of the
+     mark's 40 units (the eye between the rings still open), its shaded edge
+     a deep bronze and never black, its highlight subtle, the shadow under it
+     soft, wide and faint, so the mark floats; the wedges back,
      smaller and finer; the word 600 and the 2px rule kept. It is a filter
      on what is drawn, so it follows the rings as they draw, with nothing
      added to the sequence. */
-  const MARK_W = 192, WEIGHT = 2.3, RIPPLE = Math.round(190 * (MARK_W / 148));
+  const MARK_W = 192, WEIGHT = 2.6, RIPPLE = Math.round(190 * (MARK_W / 148));
   const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2, ORBIT = 272, POOL = 448, POOL_BLUR = 142;
   /* the light on the metal: the foil's stops repeated every 60 of the
      mark's 40 units along a slight diagonal, its highlight resting on the
@@ -2972,19 +2974,20 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
                 shades it across (the lit edge full, the shaded edge dark), specular light lays a bright edge and a soft
                 line along the crown — and a shadow under it, so the gold stands off the ground */}
             <filter id="nsc-splash-metal" x="-25%" y="-35%" width="150%" height="180%" colorInterpolationFilters="sRGB">
-              <feGaussianBlur in="SourceAlpha" stdDeviation="0.34" result="surface" />
-              <feSpecularLighting in="surface" surfaceScale="2.6" specularConstant="1.05" specularExponent="16" lightingColor="#FFF4D2" result="spec">
-                <feDistantLight azimuth="225" elevation="40" />
+              <feGaussianBlur in="SourceAlpha" stdDeviation="0.38" result="surface" />
+              <feSpecularLighting in="surface" surfaceScale="2.4" specularConstant="0.9" specularExponent="18" lightingColor="#FFF4D2" result="spec">
+                <feDistantLight azimuth="225" elevation="52" />
               </feSpecularLighting>
               <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn" />
-              <feDiffuseLighting in="surface" surfaceScale="2.6" diffuseConstant="1.32" lightingColor="#FFFFFF" result="diffuse">
-                <feDistantLight azimuth="225" elevation="40" />
+              <feDiffuseLighting in="surface" surfaceScale="2.4" diffuseConstant="1.2" lightingColor="#FFFFFF" result="diffuse">
+                <feDistantLight azimuth="225" elevation="52" />
               </feDiffuseLighting>
-              <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="shaded" />
-              <feComposite in="specIn" in2="shaded" operator="arithmetic" k1="0" k2="0.8" k3="1" k4="0" result="metal" />
-              <feGaussianBlur in="SourceAlpha" stdDeviation="0.9" result="shadowBlur" />
-              <feOffset in="shadowBlur" dx="0" dy="0.85" result="shadowOff" />
-              <feFlood floodColor="#000000" floodOpacity="0.34" />
+              {/* the gold times (0.58 + 0.42 × the light): the shaded edge falls to a deep bronze, never to black */}
+              <feComposite in="SourceGraphic" in2="diffuse" operator="arithmetic" k1="0.42" k2="0.58" k3="0" k4="0" result="shaded" />
+              <feComposite in="specIn" in2="shaded" operator="arithmetic" k1="0" k2="0.45" k3="1" k4="0" result="metal" />
+              <feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="shadowBlur" />
+              <feOffset in="shadowBlur" dx="0" dy="1.3" result="shadowOff" />
+              <feFlood floodColor="#000000" floodOpacity="0.16" />
               <feComposite in2="shadowOff" operator="in" result="shadow" />
               <feMerge><feMergeNode in="shadow" /><feMergeNode in="metal" /></feMerge>
             </filter>

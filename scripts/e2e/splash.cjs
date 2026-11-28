@@ -70,9 +70,9 @@ const sequence = (t) => [
 ].sort();
 
 /* the sizes: the mark; the ripples, which are the mark's; the orbit and the pool, which are the column's; the wordmark and its rule */
-/* bolder since 28 November, late: the rings 2.3 of the mark's 40 units (2 that afternoon, 2.6 for an hour, 1.6 before), struck metal;
+/* bolder since 28 November, late: the rings 2.6 of the mark's 40 units (2 that afternoon, 1.6 before), struck metal;
    the word 600 (500), the rule 2 tall (1) */
-const MARK_W = 192, WEIGHT = 2.3, RIPPLE = 246, ORBIT = 272, POOL = 448, POOL_BLUR = 142, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
+const MARK_W = 192, WEIGHT = 2.6, RIPPLE = 246, ORBIT = 272, POOL = 448, POOL_BLUR = 142, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
 const INK_W = (29.2 + WEIGHT) * (MARK_W / 40);   // the rings' ink across: centres 12 apart, two radii of 8.6, and the stroke
 
 const { check, summary } = M.checker("splash");

@@ -395,14 +395,17 @@ seeded data and no account.
     rings, "like 2D objects")**: a filter on what is drawn
     (`nsc-splash-metal`) takes the stroke's own alpha as a surface lit from
     the top left — diffuse light shades it across the stroke, the lit edge
-    full and the shaded edge dark, specular light lays a bright edge and a
-    soft line along the crown — and puts a soft shadow under it, so the
+    full and the shaded edge a deep bronze, specular light lays a subtle
+    bright edge along the crown — and puts a faint shadow under it, so the
     rings stand off the ground as objects; the link carries its own, so it
     passes over the right ring with a shadow at both crossings. Being a
     filter, it follows the rings as they draw and adds nothing to the
-    sequence. The rings and the link are 2.3 of the mark's 40 units (2
-    that afternoon, 2.6 for an hour), the word 600 (500), the line under
-    the rule 600, the rule 2 tall (1). `splash.cjs` (c), (e), (j).
+    sequence. The shaded edge is the gold at 0.58 and over (a deep bronze,
+    never black — a black edge read as an old emboss), the highlight
+    subtle, the shadow soft, wide and faint, so the mark floats. The rings
+    and the link are 2.6 of the mark's 40 units (2 that afternoon; the eye
+    between the rings still open), the word 600 (500), the line under the
+    rule 600, the rule 2 tall (1). `splash.cjs` (c), (e), (j).
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
     the wedges, a foil rim, one serif line — and the Celebration the same,
