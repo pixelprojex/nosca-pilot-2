@@ -20,6 +20,26 @@
 >   `.plx` pictures, a tile's loop), which drift across `cover 0% cover 100%`. Where the browser cannot tie an animation
 >   to the scroll, nothing moves. `data-rise`, `data-rule`, `data-pins`, `data-draw` and `data-weave` are kept as
 >   markers and move nothing now.
+> - **A statement that lights as it passes** (`data-light`, or `data-light="16 52"` for the part of its view timeline,
+>   in cover percentages, over which it lights): `build.mjs` wraps each word in `<span class="w">` with its own slice of
+>   that range (`--a`, `--b`), and each word animates its opacity from dim to full on the statement's named timeline
+>   (`--lit`), a step after the word before. Dim is never under 3:1 on its ground (.52 of the ink on ivory, .56 of the
+>   light words on the olive or the deep green: a new ground needs its own figure). Set it on a statement in the ink at
+>   a large size (`p.lit`), never on words over a photograph.
+> - **Every view timeline follows the page only if no box between it and the page scrolls**: a box with
+>   `overflow: hidden` is a scroll container, and a view timeline inside it follows that box, which never scrolls, so
+>   nothing inside it moves. A part or a picture that clips its contents clips with `overflow: clip` (after `hidden`,
+>   for the browsers without it).
+> - **A loop drifts by the box round it** (`.vid__in`, on its figure's `--vid` timeline): a transform on the `<video>`
+>   itself is painted on every frame (the trace showed paint five times over), and on the box round it it is not.
+> - **More, on the scroll and nowhere else**: every `.phone` is a timeline (`--phone`) and its `.phone__lift` rises 4%
+>   across the screen; the band's stripes drift 4% along it as it crosses the screen; the pictures behind the parts settle
+>   from 1.2 to 1.13 in scale as they drift (never less than their drift needs to cover their frame). On a desk
+>   (`hover: hover` and `pointer: fine`) a key rises 2px toward the pointer with its ledge, a tile's picture leans in,
+>   a plan and a Features still lift a little.
+> - **The header**: from 1100 wide every part of the home page and Features as words, and Open Nosca; under 1100 the
+>   mark, Open Nosca and the menu, a `<details class="hdr__more">` (it opens and closes with no script; `live.js` closes
+>   it once a link in it is chosen, by Escape, and when the screen grows wide), over the deep green.
 > - **The opening alone has an entrance as the page loads** (index.css: `rise`, `line`, `op-zoom`, `op-phone`, keyed on
 >   `html.glide` with a `backwards` fill), and the launch card its `lx-in`.
 > - **`src/js/live.js`** (no library) only plays the loops (each set playing two screens before it reaches the screen,
@@ -36,11 +56,11 @@
 >   let go at its stop: nothing may change then), every piece wholly on the screen whole and in its place mid-fling and
 >   at the stop, no shift while the pictures load late, and the clocks. `tools/frames.cjs` is the frame meter.
 > - Also new in the render: the `.g-olive` ground (the olive card's); `{{home}}` ('' on the home page, `index.html` on
->   any other, so a shared partial's `{{home}}#pricing` works from both); `engine: gsap` in a page's front matter loads
+>   any other, so a shared partial's `{{home}}#coach` works from both); `engine: gsap` in a page's front matter loads
 >   the old engine instead (the kit page alone, `html.old-engine`, which also scopes the old engine's waiting states;
 >   a release ships neither `site.js` nor `vendor/`); `features.html` (and `features.css`), the companion page; on the
 >   home page the launch card (`.lx`), the sports from the air (`.sx`), the why on the olive (`.why`), the player's
->   record (`.cl`) and Pricing (`.px`). Everything below about `site.js` and arrivals describes the kit's old engine.
+>   record (`.cl`) and the close (`.pi`). Everything below about `site.js` and arrivals describes the kit's old engine.
 >
 > **Since 28 November the site is one page and has one mode.** `index.html` is the whole site (the opening, the
 > product, the six sports, the story, the pilot); `product.html`, `story.html` and `partners.html` are three-line
@@ -73,8 +93,8 @@
 > `<picture>`. `<!-- @include phone film="feed-demo" … -->` puts a film of the app in a phone (a muted loop that plays
 > only in view, its poster first). The band is no longer used on the page.
 >
-> Since the fourth pass (the elevation): headlines are `--title` (Nosca Serif, the app's title face; `fonts/NoscaSerif-*`,
-> preloaded by the shell) and every other word `--display` (Instrument Sans; the body is no longer the system face).
+> Since the bold pass of 28 November, headlines are `--title` (the sport face, `fonts/InstrumentSans-Var.woff2`,
+> preloaded by the shell; it was Nosca Serif) and every other word `--display` (Instrument Sans; the body is no longer the system face).
 > The grounds are ivory (`#FAF7F0` paper, `#F2ECE0` rest) with warm greys (`--fg-2 #57554F`, `--fg-3 #6B6A64`) and
 > `--gold-text-on-white #7A5C17`. `.wrap` and `.wrap--wide` are one measure (1240). New: `.seal` (the mark or the weave
 > inside a fine double ring of gold; `--seal` its size, `--seal-c` its colour), `.fine` (a short gold rule), and every
@@ -82,10 +102,10 @@
 > stops `--veil-a/-b/-c`, deepest where the words stand; set them on the loop's own class). The page's grid, scale and
 > parts are in `src/css/index.css`.
 >
-> The WhatsApp import (`#import`, `.im`): the import's own stills in a fan of three phones (`.im__fan`, the review in
-> front), a programme's caption, and the safeguards as a `<dl>` (`.im__list`: a small-caps term in the ground's gold
-> over each, a hairline above, three across on a desk). The import, the coach's part and the player's part stand in one
-> `<div id="product">`, so the header's Product lands on the first and stays marked through all three.
+> The WhatsApp import is on Features alone, one card among the coach's (28 November, the founder): the home page's import
+> part (`#import`, `.im`) and the opening's line to it are gone, and the header reads Coach · Player · Sports · Story ·
+> Features (pricing is off the site). The coach's part and the player's part stand in one `<div id="product">`, so product.html's old
+> address lands on the first.
 
 Read `BRIEF.md` first (the founder's words and this round's direction). This file says how to build a page on
 the shared kit. Every piece below is on one page, working: build with `--kit` and open `_kit.html`
@@ -216,8 +236,8 @@ Retired, kept as aliases so nothing breaks, **do not write them in new work**: `
 
 ## Type
 
-Every headline is Nosca Serif (`--title`), the app's own title face, bold and extra-condensed, set large and close and
-balanced over its lines. Instrument Sans (`--display`) is every other word, the body included, and the few labels are
+Every headline is the sport face (`--title`: "Nosca Sport", Instrument Sans with its width and weight axes, at
+`--title-wd` 78% and 700, in capitals; preloaded by the shell), set large and close and balanced over its lines. Instrument Sans (`--display`) is every other word, the body included, and the few labels are
 its small capitals tracked .16 to .42em. Instrument Serif's italic (`--serif`, OFL, self-hosted) speaks only in the
 Irish word, the one quotation and a caption. The table below is the kit's; the page's own scale is in `index.css`.
 Each web font has a fallback face cut with `size-adjust` and its own ascent and descent, so nothing moves when it lands.

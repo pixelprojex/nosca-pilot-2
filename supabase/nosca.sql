@@ -3772,6 +3772,23 @@ end
 $storage$;
 
 
+-- PILOT FEEDBACK (28 November, the evening). The About page's pilot section
+-- takes a few words from anyone who tried the pilot and posts them here with
+-- the public key (the build writes /public-config.json). The table takes
+-- inserts only: nobody reads it through the API; the project's owner reads it
+-- in the dashboard's table editor.
+create table if not exists public.pilot_feedback (
+  id         uuid primary key default gen_random_uuid(),
+  body       text not null check (char_length(btrim(body)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+alter table public.pilot_feedback enable row level security;
+revoke all on public.pilot_feedback from anon, authenticated;
+grant insert (body) on public.pilot_feedback to anon, authenticated;
+drop policy if exists "pilot_feedback: anyone may leave a few words" on public.pilot_feedback;
+create policy "pilot_feedback: anyone may leave a few words" on public.pilot_feedback
+  for insert to anon, authenticated with check (true);
+
 -- ============================================================
 -- 14 · CHECK IT WORKED
 --

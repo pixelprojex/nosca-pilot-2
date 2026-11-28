@@ -7,7 +7,7 @@
      loop that starts late is there all along, never blank);
    - keeps the phones' clocks: the visitor's own time in each phone's status bar, in the iPhone's form, from one timer
      for the whole page that wakes once a minute (without a script the bars read 9:41);
-   - glides a link to a part of the page and lands it under the header;
+   - glides a link to a part of the page and lands it under the header, and closes the menu once a link is chosen;
    - sinks a key under the finger.
    Under Reduce Motion (no html.glide) a loop is its first frame. */
 (function () {
@@ -60,6 +60,45 @@
     Site.clock = say;
   }
 
+  /* ───────── the menu: a <details> that opens and closes by itself; closed again once a link in it is chosen (the
+     link then glides to its part), by Escape, and when the screen grows wide enough to carry the links itself ───────── */
+  function menu() {
+    const d = $('.hdr__more'); if (!d) return;
+    d.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('.menu a'); if (a) d.open = false; });
+    D.addEventListener('keydown', (e) => { if (e.key === 'Escape' && d.open) { d.open = false; const s = $('summary', d); if (s) s.focus(); } });
+    if (W.matchMedia) { const mq = W.matchMedia('(min-width:1100px)'); const shut = () => { if (mq.matches) d.open = false; }; if (mq.addEventListener) mq.addEventListener('change', shut); }
+  }
+
+  /* ───────── the pilot's feedback: Send, awake once there are words, posts them to the app's own database (the address
+     and the public key the app's build writes beside it, /public-config.json); a 201 thanks the visitor, anything else
+     says so and keeps the words */
+  document.querySelectorAll('[data-fb-form]').forEach((f) => {
+    const box = f.querySelector('textarea'), send = f.querySelector('button'), msg = f.querySelector('[data-fb-msg]');
+    const sync = () => { send.disabled = !box.value.trim() || f.classList.contains('is-busy'); };
+    box.addEventListener('input', () => { msg.textContent = ''; sync(); }); sync();
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const words = box.value.trim(); if (!words || f.classList.contains('is-busy')) return;
+      f.classList.add('is-busy'); sync(); msg.textContent = '';
+      let ok = false;
+      try {
+        const cfg = await (await fetch('../public-config.json', { cache: 'no-store' })).json();
+        const r = await fetch(`${String(cfg.url).replace(/\/+$/, '')}/rest/v1/pilot_feedback`, {
+          method: 'POST',
+          headers: { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ body: words.slice(0, 2000) })
+        });
+        ok = r.status === 201;
+      } catch (err) { ok = false; }
+      f.classList.remove('is-busy');
+      if (ok) {
+        const d = f.closest('details'); d.open = false; d.classList.add('is-sent');
+        d.querySelector('[data-fb-q]').textContent = 'Thank you'; box.value = '';
+      } else msg.textContent = 'Couldn\u2019t send. Try again';
+      sync();
+    });
+  });
+
   /* ───────── keys sink under the finger ───────── */
   function keys() {
     let down = null, t0 = 0;
@@ -103,7 +142,7 @@
 
   function start() {
     if (started) return;
-    try { keys(); anchors(); loops(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); loops(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');

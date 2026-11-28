@@ -45,6 +45,10 @@ const buildStamp = (env) => ({
   generateBundle(_, bundle) {
     this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ built: BUILT }) });
     if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) this.emitFile({ type: "asset", fileName: READY, source: readFileSync(new URL("./public/icons/icon-192.png", import.meta.url)) });
+    /* the About page's pilot feedback posts its few words to the database with
+       the public address and key (both already in every bundle; the table takes
+       inserts only, supabase/nosca.sql) */
+    if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) this.emitFile({ type: "asset", fileName: "public-config.json", source: JSON.stringify({ url: env.VITE_SUPABASE_URL, key: env.VITE_SUPABASE_ANON_KEY }) });
     const built = Object.keys(bundle).filter((f) => !/^(version|precache)\.json$/.test(f) && f !== "sw.js").map((f) => "/" + f);
     const files = Array.from(new Set([...SHELL_EXTRAS, ...built]));
     this.emitFile({ type: "asset", fileName: "precache.json", source: JSON.stringify({ built: BUILT, files }) });

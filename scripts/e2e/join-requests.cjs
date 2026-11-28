@@ -99,24 +99,26 @@ const line = (r) => `${r.name.slice(0, 14)} face ${r.face} ${r.fs}/${r.fw} sub "
       await toRequests(page);
       const t0 = await text(); const R = await rows(page); await shot("01-requests-375");
       /* no subtitle (22 November): "2 waiting" over two rows said the count twice */
-      check("(a) Requests opens from Today's strip with no subtitle counting them, and each request is a person row in one list, a sky Lares card at 18px — no card of its own",
-        /Requests/.test(t0) && !/\d waiting/.test(t0) && R.length === 2 && R.every((r) => r.person && r.inList && r.bg === SKY && r.radius === "18px") && (await page.locator('[data-scroll="screen"] .nsc-list').count()) === 1,
+      check("(a) Requests opens from Today's strip with no subtitle counting them, and each request is a person row in one list — no card of its own",
+        /Requests/.test(t0) && !/\d waiting/.test(t0) && R.length === 2 && R.every((r) => r.person && r.inList)   /* the list is one white card since the render (boxes.cjs reads it) */ && (await page.locator('[data-scroll="screen"] .nsc-list').count()) === 1,
         `${t0.slice(0, 80)} · ${R.map(line).join(" | ")}`);
-      check("(b) the one row: the face 44, the name 58px in at 16px/700, the grey line 14px", R.length === 2 && R.every((r) => r.face === 44 && r.inset === 58 && r.fs === "16px" && r.fw === "700" && r.sub && r.sub.fs === "14px"), R.map(line).join(" | "));
+      check("(b) the one row: the face 44, the name 58px in at a row's 16px/600, the grey line 14px", R.length === 2 && R.every((r) => r.face === 44 && r.inset === 58 && r.fs === "16px" && r.fw === "600" && r.sub && r.sub.fs === "14px"), R.map(line).join(" | "));
       const eoin = R.find((r) => r.name === "Eoin Walsh"), max = R.find((r) => r.name === LONG);
       check("(c) the grey line is the facts, the day in the app's one date form: Eoin's \"Golf · " + nice(dayFrom(-2)) + "\", the junior's \"Golf · Under 18 · " + nice(dayFrom(-1)) + "\" (it read \"8 Nov\")",
         !!eoin && eoin.sub.t === `Golf · ${nice(dayFrom(-2))}` && !!max && max.sub.t === `Golf · Under 18 · ${nice(dayFrom(-1))}`, `${eoin && eoin.sub.t} | ${max && max.sub.t}`);
-      check("(d) Accept · Decline are the row's text actions — no outline, no fill, 44 tall, Accept in the sport's colour and Decline quieter — beside Eoin's short name at 375",
-        R.every((r) => r.btns.length === 2 && r.btns[0].label === "Accept" && r.btns[1].label === "Decline" && r.btns.every((b) => b.bg === "rgba(0, 0, 0, 0)" && (b.bw === "0px" || b.bs === "none") && b.h >= 44) && r.btns[0].fg === ACCENT_GOLF && r.btns[1].fg !== ACCENT_GOLF && r.btns[1].fg !== r.ink && r.actsH >= 44) && !!eoin && eoin.under === false,
+      /* 28 November, the night: a request is answered on keys — Accept the deep lead with the white word on its
+         ledge, Decline the red quiet key — 40 tall, on a line of their own under the name so the facts keep theirs */
+      check("(d) Accept · Decline are keys — Accept the sport's deep lead with the white word, Decline the paper key with the brick's word — 40 tall, on a line of their own under the name at 375",
+        R.every((r) => r.btns.length === 2 && r.btns[0].label === "Accept" && r.btns[1].label === "Decline" && r.btns.every((b) => b.h >= 40) && r.btns[0].bg === ACCENT_GOLF && r.btns[0].fg === "rgb(255, 255, 255)" && r.btns[1].bg !== ACCENT_GOLF && r.btns[1].fg !== ACCENT_GOLF && r.actsH >= 44) && !!eoin && eoin.under === true,
         R.map(line).join(" | "));
-      check("(e) nothing is cut at 375: both names whole — the long one on a second line beside its actions, as the one row keeps a pair beside a name at 375 — no grey line past its box, both buttons inside the row", R.every((r) => !r.nameCut && r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)) && !!max && max.wrapped && max.under === false, R.map((r) => `${r.name.slice(0, 12)} cut ${r.nameCut} wrapped ${r.wrapped} over ${r.sub && r.sub.over} right ${r.btns.map((b) => b.right).join("/")} box ${r.boxRight}`).join(" | "));
+      check("(e) nothing is cut at 375: both names whole, the keys on their own line under the long one too — no grey line past its box, both keys inside the row", R.every((r) => !r.nameCut && r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)) && !!max && max.under === true, R.map((r) => `${r.name.slice(0, 12)} cut ${r.nameCut} wrapped ${r.wrapped} over ${r.sub && r.sub.over} right ${r.btns.map((b) => b.right).join("/")} box ${r.boxRight}`).join(" | "));
       /* no card: nothing of the old shape — a 46px face, a filled Accept, a disc with a tick */
       const old = await page.evaluate(() => {
         const fills = [...document.querySelectorAll('[data-scroll="screen"] button')].filter((b) => b.textContent.trim() === "Accept" && getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)").length;
         const big = [...document.querySelectorAll('[data-scroll="screen"] [data-tour="request-card"] > *')].filter((e) => Math.round(e.getBoundingClientRect().width) === 46).length;
         return { fills, big };
       });
-      check("(f) no filled Accept and no 46px face anywhere on the screen", old.fills === 0 && old.big === 0, JSON.stringify(old));
+      check("(f) no 46px face anywhere on the screen (the filled Accept is the key it is meant to be since 28 November)", old.big === 0, JSON.stringify(old));
 
       /* the answers still go where they went */
       await rowOf(page, "Eoin Walsh").locator("button", { hasText: /^Accept$/ }).click(); await page.waitForTimeout(1800);
@@ -151,7 +153,7 @@ const line = (r) => `${r.name.slice(0, 14)} face ${r.face} ${r.fs}/${r.fw} sub "
          own under both names (the one row's rule, as Today's requests and the bell's); with the
          row's width the long name sits whole on one line */
       check("(i) at 320 Accept · Decline sit on a line of their own under both names, 44 tall, and the long name is whole; nothing runs past its box",
-        R.length === 2 && !!max && !max.nameCut && max.under === true && max.btns.every((b) => b.h >= 44) && !!eoin && !eoin.nameCut && eoin.under === true && eoin.btns.every((b) => b.h >= 44) && R.every((r) => r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)),
+        R.length === 2 && !!max && !max.nameCut && max.under === true && max.btns.every((b) => b.h >= 40) && !!eoin && !eoin.nameCut && eoin.under === true && eoin.btns.every((b) => b.h >= 40) && R.every((r) => r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)),
         R.map((r) => `${line(r)} wrapped ${r.wrapped} cut ${r.nameCut} right ${r.btns.map((b) => b.right).join("/")} box ${r.boxRight}`).join(" | "));
       await ctx.close();
     }

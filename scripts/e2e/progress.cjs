@@ -207,7 +207,7 @@ const { check, results, summary } = M.checker("progress");
         if (!a || !b) return null; const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         return { switchWidth: ra.width, gap: rb.left - ra.right, pillRight: rb.right, top: Math.abs(ra.top + ra.height / 2 - (rb.top + rb.height / 2)) };
       });
-      check("(m2) the feed's List · Feed switch gives way to the header pill: one row, a gap between them, nothing off the right", !!g && g.gap >= 8 && g.switchWidth >= 108 && g.pillRight <= 390 && g.top < 4, JSON.stringify(g));
+      check("(m2) the feed's List · Feed switch gives way to the header pill: one row, a gap between them, nothing off the right", !!g && g.gap >= 8 && g.switchWidth >= 100 && g.pillRight <= 390 && g.top < 4   /* 100: the header's two keys since 28 November, the night */, JSON.stringify(g));
       await shot("05-junior-feed-header");
       await ctx.close();
     }

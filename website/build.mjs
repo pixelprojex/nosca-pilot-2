@@ -71,8 +71,10 @@ function edgeBand(where) {
   /* the strip is a window (.band__top / .band__foot) with the stripes laid inside it (.band__lay): on arrival the window
      slides across while the stripes inside it hold still, so the gold is laid from one side by two transforms on the
      compositor (eighty-odd stroke draws were a style and a paint every frame) */
-  return `<span class="band__${where}"><span class="band__lay"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
-    out.map((d) => `<path d="${d}"/>`).join('') + '</svg></span></span>';
+  /* .band__win, the window that moves; .band__lay, the stripes that move against it; .band__drift, their slow drift
+     along the band (an HTML box, so the compositor carries it: a transform on the <svg> itself is painted) */
+  return `<span class="band__${where}"><span class="band__win"><span class="band__lay"><span class="band__drift"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
+    out.map((d) => `<path d="${d}"/>`).join('') + '</svg></span></span></span></span>';
 }
 
 /* an image sequence's manifest (assets/seq/<name>/manifest.json, written by the capture tools) */
@@ -135,7 +137,8 @@ const GEN = {
     const focus = a.focus || e.focus;
     const lqip = /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(e.lqip || '') ? e.lqip : '';
     const fig = `<figure class="vid${a.class ? ' ' + a.class : ''}" style="--ar:${w}/${h};${focus ? `--focus:${esc(focus)};` : ''}${tone ? `--tone:${tone};` : ''}${lqip ? `--lqip:url(${lqip});` : ''}"${a.attrs ? ' ' + a.attrs : ''}>` +
-      `<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}" src="${dir}${e.file}"${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}></video></figure>`;
+      /* .vid__in carries the loop's drift with the scroll: a transform on the <video> itself is painted on every frame */
+      `<span class="vid__in"><video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}" src="${dir}${e.file}"${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}></video></span></figure>`;
     return credit ? `<div class="photo-wrap">${fig}${credit}</div>` : fig;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
@@ -185,13 +188,14 @@ const GEN = {
       `<img src="assets/seq/${seq.name}/${frameName(seq, a.poster === 'last' ? seq.frames - 1 : +a.poster || 0)}" width="${seq.w}" height="${seq.h}" alt="${esc(a.seqalt || alts[0] || '')}" decoding="async"${a.eager ? ' fetchpriority="high"' : ' loading="lazy"'}></div>` : '';
     const film = a.film && exists(path.join(ROOT, 'assets', a.film + '.mp4')) ?
       `<video class="screen is-on" data-video muted playsinline loop preload="metadata" width="600" height="1298" poster="assets/${a.film}-poster.webp" src="assets/${a.film}.mp4"${a.alt ? ` aria-label="${esc(a.alt)}"` : ' aria-hidden="true"'}></video>` : '';
-    if (film) return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''} data-phone>` +
+    if (film) return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''} data-phone><div class="phone__lift">` +
       `<div class="phone__body"><div class="phone__screen" style="background:#0B0F10 url(assets/${a.film}-poster.webp) center/cover">${film}</div>` +
-      STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div>`;
+      STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div></div>`;
     const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp" width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>`).join('');
-    return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''}${a.settle ? ` data-phone="${esc(a.settle)}"` : ' data-phone'}>` +
+    /* .phone__lift: the phone and its shadow, which rise a little as they pass (site.css 15b) */
+    return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''}${a.settle ? ` data-phone="${esc(a.settle)}"` : ' data-phone'}><div class="phone__lift">` +
       `<div class="phone__body"><div class="phone__screen"${names.length + (seq ? 1 : 0) > 1 || a.mode ? ` data-screens="${esc(a.mode || 'fade')}"` : ''}${a.autoplay ? ` data-autoplay="${esc(a.autoplay)}"` : ''}>${imgs}</div>` +
-      STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i><i class="phone__sheen" aria-hidden="true"><b></b></i></div><i class="phone__floor" aria-hidden="true"></i></div>`;
+      STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i><i class="phone__sheen" aria-hidden="true"><b></b></i></div><i class="phone__floor" aria-hidden="true"></i></div></div>`;
   }
 };
 
@@ -204,6 +208,27 @@ const STATUS_BAR = '<span class="phone__bar" aria-hidden="true"><b class="phone_
   '<svg class="phone__wifi" viewBox="0 0 15.4 11"><path d="M7.7 2.3c2.2 0 4.3.8 5.9 2.3l1.2-1.3A10.3 10.3 0 0 0 7.7.5 10.3 10.3 0 0 0 .6 3.3l1.2 1.3a8.5 8.5 0 0 1 5.9-2.3Zm0 3.4c1.3 0 2.5.5 3.5 1.3l1.2-1.3a6.8 6.8 0 0 0-9.4 0L4.2 7a5.1 5.1 0 0 1 3.5-1.3ZM7.7 11l2.4-2.5a3.5 3.5 0 0 0-4.8 0Z"/></svg>' +
   '<svg class="phone__batt" viewBox="0 0 25.5 12"><rect class="phone__batt-case" x=".5" y=".5" width="22" height="11" rx="3.4"/><rect x="2" y="2" width="16.4" height="8" rx="2"/><path class="phone__batt-cap" d="M24 4.1v3.8c.8-.3 1.4-1.1 1.4-1.9s-.6-1.6-1.4-1.9Z"/></svg>' +
   '</span></span>';
+
+/* THE HIGHLIGHT, as Apple's pages light a statement: an element marked data-light (optionally data-light="16 52", the
+   part of its view timeline, in cover percentages, over which its words light) has each word wrapped in
+   <span class="w">, with the slice of that range in which it lights (--a, --b), each a step after the last and a
+   little overlapping, so the words light one after another as the page scrolls through them (site.css 15b). Tags
+   inside it (an <i lang="ga">) are kept; a word is whatever stands between spaces, &nbsp; included. */
+function lightWords(html) {
+  return html.replace(/<(p|h2|h3|blockquote)(\s[^>]*?\bdata-light(?:="([^"]*)")?[^>]*)>([\s\S]*?)<\/\1>/g, (all, tag, attrs, range, inner) => {
+    const [r0, r1] = (range || '16 52').split(/\s+/).map(Number);
+    const parts = inner.split(/(<[^>]+>)/);
+    const isWord = (t) => t && !/^\s+$/.test(t);
+    const n = parts.filter((p) => !p.startsWith('<')).reduce((k, p) => k + p.split(/(\s+)/).filter(isWord).length, 0) || 1;
+    const span = r1 - r0; let i = 0;
+    const out = parts.map((p) => p.startsWith('<') ? p : p.split(/(\s+)/).map((t) => {
+      if (!isWord(t)) return t;
+      const a = r0 + span * i / n, b = Math.min(r1, a + span * 3 / n); i++;
+      return `<span class="w" style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%">${t}</span>`;
+    }).join('')).join('');
+    return `<${tag}${attrs}>${out}</${tag}>`;
+  });
+}
 
 /* ---------- the template language: includes, variables, conditions ---------- */
 function attrsOf(str) {
@@ -314,6 +339,7 @@ function build() {
     let html = meta.raw ? render(body.trim() + '\n', vars) : render(shell, { ...vars, content: '%%CONTENT%%' });
     if (!meta.raw) html = html.replace('%%CONTENT%%', () => render(body, vars));
     html = html.replace(/\n[ \t]*\n[ \t]*\n+/g, '\n\n');
+    html = lightWords(html);
     /* guard rails: nothing absolute, nothing third-party but the app's own links */
     const bad = [...html.matchAll(/(?:src|href)="(\/[^"]*|https?:\/\/[^"]*)"/g)].map((m) => m[1])
       .filter((u) => !(config.appUrl && u.startsWith(config.appUrl.replace(/\/$/, ''))));
