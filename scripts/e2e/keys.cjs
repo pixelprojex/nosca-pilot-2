@@ -121,10 +121,11 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
        cloth tone, #A4C9AC — with no ring, the word in the hue's ink, on a three-point ledge of the same hue */
     /* DEEPENED AND FINISHED (28 November, the visual render): a function's tile is its deep heritage colour — Register
        the lead itself, #285937 — with no ring, the word white, on a short three-point ledge a third deeper */
-    /* ONE DEEP KEY A SCREEN (28 November, the evening — the design study and the audit): Log a lesson is the one deep
-       key; every function key beside it is Duolingo's paper key on its own ledge — the white face, the warm ring
-       (#E2DACB), a three-point ledge (#DED5C4), the word in the ink — where for an afternoon each was its own deep colour */
-    check("(a) Register on the plus is the paper key: the white face in its warm ring on a three-point ledge, the word in the ink — never a second deep key", regTile && !!reg && reg.bg === "rgb(255, 255, 255)" && reg.border === "rgb(226, 218, 203)" && lipOf(reg.shadow) === 3 && /rgb\(222, 213, 196\)/.test(reg.shadow) && reg.fg === "rgb(29, 27, 23)" && reg.w > reg.h, JSON.stringify(reg));
+    /* ONE DEEP KEY A SCREEN, EVERY OTHER KEY FILLED (28 November, the evening): Log a lesson is the one deep key; every
+       function key beside it is its function's cloth tone — Register the lead's, #A4C9AC — with no ring, the word in the
+       hue's ink, on a three-point ledge of the same hue (the colour study's rule of 23 November), where for an afternoon
+       each was its own deep colour and for an hour the white paper key */
+    check("(a) Register on the plus is a filled tile: the lead's cloth tone on the face, no ring, a three-point ledge of the same hue, the word in its ink — never a white key, never a second deep key", regTile && !!reg && reg.bg === "rgb(164, 201, 172)" && reg.border === "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && /rgb\(102, 145, 114\)/.test(reg.shadow) && reg.fg === "rgb(22, 49, 30)" && reg.w > reg.h, JSON.stringify(reg));
     /* Call off is filled like its neighbours, in the brick's light colour with the brick's ink — #E0B1AA since the
        cloth of the reds and the blues was capped (24 November; #DAA198 before, a salmon) */
     check("(a) …Call off the red quiet key on the same paper: the brick's pale ring and ledge, the word in the brick", !!off && off.bg === "rgb(255, 255, 255)" && off.border === "rgb(234, 202, 198)" && off.fg === "rgb(154, 50, 42)" && lipOf(off.shadow) === 3 && /rgb\(224, 184, 179\)/.test(off.shadow), JSON.stringify(off));
@@ -294,9 +295,9 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       check("(i) …and its eyebrow, in the light foil, reads 4.5:1 and over on the card in all six sports", read.length === 6 && read.every((r) => r.foil === FOIL_LIGHT && r.foilRatio >= 4.5), JSON.stringify(read.map((r) => [r.sport, r.foil, r.foilRatio])));
       /* NO TWO KEYS OF A SPORT THE SAME COLOUR (24 November): the cool and red cloth tones were capped, and in rowing
          the lead's blue and Capture's met at one grey-blue (0.005 apart) — the sets were changed so every pair stays apart */
-      /* ONE DEEP KEY A SCREEN (28 November, the evening): the eight were eight deep colours — golf's read as four greens
-         beside Log a lesson's — and the study's three hues a screen settles it: the eight are the paper key in every sport */
-      check("(a2) the plus sheet's eight keys are the paper key in every sport, beside the one deep Log a lesson", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 8), JSON.stringify(apart));
+      /* the eight are their functions' cloth tones again since the evening of 28 November (deep for an afternoon), Call off
+         the brick's quiet key on the paper: no two of a sport closer than the palette script's separation */
+      check("(a2) the plus sheet's eight keys are eight colours in every sport: no two closer than 0.018 in OKLab", apart.length === 6 && apart.every((x) => x.n === 8 && x.d >= 0.018), JSON.stringify(apart));
     }
     /* (j) A RED QUIET KEY (24 November): what cancels, where it is not the one confirm, is the brick's own pale on
        the pale's ledge with the word in the brick — never the sport's pale with a red word on it. A player's own

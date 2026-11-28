@@ -724,17 +724,20 @@ export const clothLip = (c) => MIX(lightsOf(c)[2], inkOf(c), 0.5);
 export const fillOf = (t, hue) => {
   const c = hueOf(t, hue);
   if (darkPage(t)) return { face: c, fg: onHue(c), lip: LIP(c), ring: "transparent", glyph: onHue(c) };
-  /* ONE DEEP KEY A SCREEN (28 November, the evening — the design study and
-     the audit): the one action is the sport's deep lead; every function key
-     beside it is Duolingo's paper key on its own ledge — the white face, the
-     warm ring, the word in the ink and the glyph in the lead — and what calls
-     off is the brick's on the same paper. For an afternoon each function was
-     its own deep colour: a screen of five deep keys (Register and Message in
-     Log's green beside Log, Tip a mustard face, golf's plus four greens) had
-     no one thing to press first. Three hues a screen: the lead, the brick,
-     the greys. */
+  /* ONE DEEP KEY A SCREEN, AND EVERY OTHER KEY FILLED (28 November, the
+     evening). The one action is the sport's deep lead (Log a lesson, Log);
+     every function key beside it is filled with its function's CLOTH tone,
+     the word and the glyph in the hue's own ink, on a ledge of the same hue
+     (the colour study's rule of 23 November: "I do want fulfilled buttons
+     throughout … I want light colors too that also match the same color
+     family"; and today: "it is good to have a bit of colour … not a
+     rainbow"). For an afternoon each function was its own deep colour —
+     five deep keys a screen — and for an hour a white paper key with an ink
+     word, which went back on the founder's own words. The gold's cloth is a
+     brass with a dark word, never a mustard face; what calls off stays the
+     brick's quiet key on the paper. */
   if (hue === HUE.red) { const k = RED_KEY(t); return { face: k.face, fg: k.fg, lip: k.lip, ring: k.ring, glyph: k.fg }; }
-  return { face: TINT(t), fg: t.ink, lip: TINT_LIP(t), ring: KEY_RING(t), glyph: t.accent };
+  return { face: clothOf(c), fg: onCloth(c), lip: clothLip(c), ring: "transparent", glyph: onCloth(c) };
 };
 /* A ROUND KEY, LARES'S WAY (24 November, the founder's call): the round
    keys — a player's file, a lesson's peek, a group's page, the log's
@@ -748,12 +751,12 @@ export const fillOf = (t, hue) => {
 export const roundOf = (t, hue) => {
   const c = hueOf(t, hue);
   if (darkPage(t)) return { face: c, ring: LIP(c), fg: clothOf(c), lip: LIP(c) };
-  /* the paper disc on its ledge, the glyph in the lead and the word under it
-     in the ink (28 November, the evening: the words under a row of round keys
-     were olive, navy, green, brown and red — a rainbow); the brick's for what
-     calls off */
-  const f = fillOf(t, hue);
-  return { face: f.face, ring: f.ring, fg: f.glyph, lip: f.lip, word: f.fg };
+  /* the founder's round key of 24 November, Lares's practice node: the hue's
+     pale in a fine ring of its cloth tone, the glyph and the word in the hue's
+     own ink, on the cloth's ledge; the brick's quiet key for what calls off */
+  if (hue === HUE.red) { const k = RED_KEY(t); return { face: k.face, ring: k.ring, fg: k.fg, lip: k.lip, word: k.fg }; }
+  const [pale, , cloth] = lightsOf(c);
+  return { face: pale, ring: cloth, fg: inkOf(c), lip: MIX(cloth, inkOf(c), 0.22), word: inkOf(c) };
 };
 /* EVERY KEY FILLED: a quiet key (an option, a second button) is the
    sport's own pale on its ledge and a chosen one its cloth tone, where

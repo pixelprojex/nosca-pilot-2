@@ -214,7 +214,9 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
          function's light colour — Add player the olive's cloth, #B9C3A3 — with no rim at all */
       /* 28 November: deepened and finished — Add player the olive itself, #4F5B29 — and that evening, one deep key a
          screen (the design study, the audit): the eight are Duolingo's paper key in its warm ring, Log a lesson the deep one */
-      check("(b) the home has no board of actions — they live on the plus, whose eight are the paper key in its warm ring beside the one deep Log a lesson", board === 0 && !!add && add.bg === "rgb(255, 255, 255)" && /226, 218, 203/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
+      /* and that evening, one deep key a screen: Log a lesson the deep one, the eight their functions' cloth tones again —
+         Add player the olive's cloth, #B9C3A3, no rim */
+      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' light colours beside the one deep Log a lesson, no rim", board === 0 && !!add && add.bg === "rgb(185, 195, 163)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
