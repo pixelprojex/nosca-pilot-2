@@ -53,4 +53,4 @@ svg.lucide[stroke-width="1.9"], svg.lucide[stroke-width="2"], svg.lucide[stroke-
    in the app (a burst's figure, a card's name) takes the ladder's own cut — the
    soft axis at a quarter and no wonk since late that evening, bolder and
    crisper for a sporting app (it was Lares's super-soft, wonky cut) */
-[style*="Fraunces"] { font-variation-settings: "SOFT" 25, "WONK" 0; font-synthesis: none; }
+[style*="Fraunces"] { font-variation-settings: "SOFT" 100, "WONK" 1; font-synthesis: none; }  /* Lares's cut again (28 Nov, 21:40): one cut of the face everywhere */

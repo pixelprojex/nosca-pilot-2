@@ -25,7 +25,7 @@ const SPORT = opt("sport", "golf"), PORT = +opt("port", "5851"), OUT = path.reso
 const FRAMES = path.resolve(opt("frames", path.join(os.tmpdir(), "nosca-feed-demo")));
 /* the phone's screen, 390 x 844; the app in the 790 under its status bar (lib.cjs, BAR), the bar laid above every
    frame blank in the app's own ground, where the website draws the visitor's own time over the film as HTML */
-const W = 390, H = 844 - L.BAR, SCALE = +opt("scale", "1.5");
+const W = 390, H = 844, SCALE = +opt("scale", "1.5"), DPR = +opt("dpr", "2.4"), SLOW = +opt("slow", "8");   /* the take runs SLOW times slower and is sped up again, so every frame of the film is a real one */   /* the whole screen: the feed runs under the status bar, as an installed app's does */
 
 /* each sport's three newest lessons and what the coach filmed at them, newest first: [kind, fixture] */
 const PLAN = {
@@ -74,13 +74,21 @@ async function main() {
     execFileSync("npx", ["vite", "build", "--outDir", dist], { cwd: ROOT, stdio: "inherit", env: { ...process.env, VITE_SUPABASE_URL: "https://mock.supabase.co", VITE_SUPABASE_ANON_KEY: "mock", VITE_SUPPORT_EMAIL: "help@nosca.ie" } });
   }
   const server = await L.serve(path.resolve(dist), PORT);
-  const browser = await L.launch();
+  /* the screencast paints at the browser's own scale, so the film is taken at the phone's: 2.4 a point, 936 x 2026 */
+  const browser = await L.launch([`--force-device-scale-factor=${DPR}`]);
   const db = seed();
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-IE", timezoneId: "Europe/Dublin" });
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
-  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, bottom: 34, left: 0, right: 0 } });
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 59, bottom: 34, left: 0, right: 0 } });   /* a Dynamic Island iPhone's, as an installed app: the picture to the top, the header clear of the island */
   await page.clock.setFixedTime(new Date(D.FIXED));
+  /* slowed: every clip plays at 1/SLOW of the rate the app asks for (the app reads back its own), and every CSS
+     animation and transition runs at 1/SLOW */
+  await page.addInitScript((k) => {
+    const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "playbackRate");
+    Object.defineProperty(HTMLMediaElement.prototype, "playbackRate", { configurable: true, get() { return d.get.call(this) * k; }, set(v) { this.__slow = true; d.set.call(this, v / k); } });
+    document.addEventListener("play", (e) => { const v = e.target; if (v instanceof HTMLMediaElement && !v.__slow) { v.__slow = true; d.set.call(v, d.get.call(v) / k); } }, true);
+  }, SLOW);
   await M.attach(page, db);
   /* the coach's files: registered after the mock's own route, so it is asked first */
   await page.route(`${M.SB}/storage/v1/object/sign/**`, (route) => {
@@ -97,6 +105,10 @@ async function main() {
   await M.settle(page, { carryOn: true });
   await page.waitForSelector('[data-feed-card="0"] video, [data-feed-card="0"] img', { timeout: 20000 });
   await page.waitForTimeout(2600);
+  /* the feed's header row is placed for a browser tab (26 + its top air); on the website's phone the status bar and the
+     island stand over the top 59 points, so the row goes below them, as it would under an iPhone's top inset */
+  await page.addStyleTag({ content: '[style*="top: 38px"][style*="z-index: 30"]{top:71px!important}[style*="top: 88px"][style*="z-index: 30"]{top:121px!important}' });
+  await page.waitForTimeout(200);
 
   if (argv.includes("--probe")) return probe(page, cdp, browser, server);
   /* the film: every frame the compositor paints, with its time */
@@ -108,9 +120,10 @@ async function main() {
     frames.push({ file, t: f.metadata.timestamp });
     cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
   });
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 88, maxWidth: W * SCALE, maxHeight: H * SCALE, everyNthFrame: 1 });
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, maxWidth: Math.round(W * DPR), maxHeight: Math.round(H * DPR), everyNthFrame: 1 });
 
-  const hold = (s) => page.waitForTimeout(s * 1000);
+  await cdp.send("Animation.enable"); await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / SLOW });
+  const hold = (s) => page.waitForTimeout(s * 1000 * SLOW);
   /* a thumb across the picture (clear of the glass panel and its strip, which would take the touch as a scrub), as real touch events: the app's own scroll-snap and momentum take it from there
      (the DevTools' synthetic scroll gesture lands on the picture's pause button and moves nothing) */
   const swipe = async (dx, dy, ms = 180) => {
@@ -138,28 +151,46 @@ async function main() {
     return `lesson ${i + 1}, file ${rail ? Math.round(rail.scrollLeft / rail.clientWidth) + 1 : 1}`;
   }).then((w) => console.log(`  ${label}: ${w}`));
 
-  /* A PERSON'S PACE, not a machine's: already moving from the first frame (a peek at the photo and back), a quick
-     pass over two lessons, a long watch on one (slowed, then starred), a look at another's photo, and a fling back up
-     to the top, so the film ends where it began and loops. Flicks are short and fast; the holds vary. */
-  const flickUp = (ms) => swipe(0, -455, ms), flickDown = async (ms) => {
-    const x0 = W * 0.5, y0 = H * 0.3, n = 10, ease = (k) => 0.35 * k + 0.65 * k * k;
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: y0 }] });
-    for (let i = 1; i <= n; i++) { const k = ease(i / n); await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0, y: y0 + 470 * k }] }); await page.waitForTimeout(ms / n); }
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  };
-  await hold(0.25);
-  await swipe(-220, 0, 140); await hold(0.85); await where("a peek at the photo");
-  await swipe(220, 0, 150); await hold(0.6); await where("back to the clip");
-  await flickUp(130); await hold(0.55); await where("a quick pass");
-  await flickUp(130); await hold(0.6); await where("and another");
-  await flickUp(200); await hold(1.0); await where("a lesson to watch");
-  await tapIn(3, 'button[aria-label="Slow motion"]'); await hold(1.7);           /* watched at half speed */
-  await tapIn(3, '[data-tour="feed-star"]'); await hold(1.9);                   /* starred */
-  await flickUp(170); await hold(1.3); await where("the next");
-  await swipe(-220, 0, 170); await hold(1.6); await where("its photo");
-  await flickUp(160); await hold(1.1); await where("the last");
-  for (let i = 0; i < 7; i++) { await flickDown(110); await hold(0.16); }   /* one more than the lessons, so it is surely back at the first */
-  await hold(0.9); await where("back at the top");
+  /* A PERSON'S PACE, as the founder asked on 28 November: "one smooth swipe … not … pausing slowly … hesitating and
+     creeping". Every move is one eased motion drawn frame by frame in the page (snap held off while it moves, so the
+     browser adds no step of its own): down the feed, ONE quick flick that glides and settles on the next lesson (400 ms,
+     a single ease-out); across a lesson's files, one slower full swipe (800 ms, ease-in-out); calm, even rests between.
+     A look at a photo and back, three lessons passed, one watched at half speed and starred, another's photo, and one
+     long glide back to the top, so the film ends where it began and loops. */
+  const glide = (axis, steps, ms, how) => page.evaluate(({ axis, steps, ms, how }) => new Promise((done) => {
+    const c = document.querySelector('[data-feed-card="0"]'); let sc = c && c.parentElement;
+    while (sc && sc !== document.body && !(sc.scrollHeight > sc.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+    let el = sc;
+    if (axis === "x") {
+      const i = Math.round(sc.scrollTop / sc.clientHeight), card = document.querySelector(`[data-feed-card="${i}"]`);
+      el = card && [...card.querySelectorAll("div")].find((d) => /auto|scroll/.test(getComputedStyle(d).overflowX) && d.scrollWidth > d.clientWidth + 4);
+      if (!el) return done("no rail");
+    }
+    const size = axis === "x" ? el.clientWidth : el.clientHeight, from = axis === "x" ? el.scrollLeft : el.scrollTop;
+    const to = Math.max(0, Math.round(from / size + steps) * size);
+    const ease = how === "out" ? (p) => 1 - Math.pow(1 - p, 3) : (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+    const snap = el.style.scrollSnapType, beh = el.style.scrollBehavior; el.style.scrollSnapType = "none"; el.style.scrollBehavior = "auto";
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / ms), v = from + (to - from) * ease(p);
+      if (axis === "x") el.scrollLeft = v; else el.scrollTop = v;
+      if (p < 1) requestAnimationFrame(tick); else { el.style.scrollSnapType = snap; el.style.scrollBehavior = beh; done("ok"); }
+    };
+    requestAnimationFrame(tick);
+  }), { axis, steps, ms: ms * SLOW, how });
+  const flick = (n = 1) => glide("y", n, 400, "out"), across = (n) => glide("x", n, 800, "inout");
+  await hold(0.6);
+  await across(1); await hold(1.4); await where("a look at the photo");
+  await across(-1); await hold(1.2); await where("back to the clip");
+  await flick(); await hold(1.2); await where("a lesson");
+  await flick(); await hold(1.2); await where("another");
+  await flick(); await hold(1.3); await where("a lesson to watch");
+  await tapIn(3, 'button[aria-label="Slow motion"]'); await hold(1.9);           /* watched at half speed */
+  await tapIn(3, '[data-tour="feed-star"]'); await hold(1.5);                   /* starred */
+  await flick(); await hold(1.2); await where("the next");
+  await across(1); await hold(1.5); await where("its photo");
+  await flick(); await hold(1.2); await where("the last");
+  await glide("y", -5, 1100, "inout"); await hold(1.0); await where("back at the top");
 
   await cdp.send("Page.stopScreencast");
   await page.waitForTimeout(300);
@@ -167,17 +198,23 @@ async function main() {
   if (errors.length) console.warn("page errors:", errors.slice(0, 3).join(" | "));
   if (frames.length < 60) throw new Error(`only ${frames.length} frames were painted`);
 
-  /* each frame held until the next one, then a steady 30 a second, H.264 for every browser */
-  const list = path.join(FRAMES, "list.txt");
-  fs.writeFileSync(list, frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1] || f).t - f.t) || 1 / 30).toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].file}'\n`);
+  /* SIXTY A SECOND, EACH ONE A PICTURE (the demos' own way): output frame k, k / 60 s into the film, is the last
+     picture taken at or before that moment of the film (its time since the first, over SLOW), laid out as a numbered
+     sequence and read at exactly 60. The concat demuxer this used before put every picture on the image reader's 1/25 s
+     clock, so a take came out as 25 pictures a second inside 60: a new one, then one or two repeats. */
+  const seq = path.join(FRAMES, "out"); fs.rmSync(seq, { recursive: true, force: true }); fs.mkdirSync(seq);
+  const t0 = frames[0].t, n = Math.max(2, Math.round((frames[frames.length - 1].t + 0.05 - t0) / SLOW * 60));
+  for (let k = 0, j = 0; k < n; k++) {
+    while (j + 1 < frames.length && (frames[j + 1].t - t0) / SLOW <= k / 60 + 1e-6) j++;
+    fs.symlinkSync(frames[j].file, path.join(seq, `o${String(k).padStart(5, "0")}.jpg`));
+  }
   fs.mkdirSync(OUT, { recursive: true });
   const mp4 = path.join(OUT, "feed-demo.mp4"), poster = path.join(OUT, "feed-demo-poster.webp");
-  /* the bar above the app, blank in the app's own ground (#FFFFFF, its theme-color), then the phone's whole screen at 600 x 1298 */
-  const bar = Math.round(L.BAR * SCALE);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=30,pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,scale=600:1298:flags=lanczos,format=yuv420p`,
-    "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-maxrate", "1500k", "-bufsize", "3000k", "-profile:v", "high", "-g", "60", "-movflags", "+faststart", mp4], { stdio: "inherit" });
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", "select=eq(n\\,0)", "-frames:v", "1", "-c:v", "libwebp", "-quality", "70", poster], { stdio: "inherit" });
-  const secs = (frames[frames.length - 1].t - frames[0].t).toFixed(1);
+  /* the whole screen, the feed under the status bar (the website draws the clock in white over it), 900 x 1948 */
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", "60", "-i", path.join(seq, "o%05d.jpg"), "-vf", "scale=900:1948:flags=lanczos,setsar=1,format=yuv420p", "-r", "60",
+    "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "6000k", "-bufsize", "12000k", "-profile:v", "high", "-level", "4.2", "-g", "120", "-movflags", "+faststart", mp4], { stdio: "inherit" });
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", "select=eq(n\\,0)", "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster], { stdio: "inherit" });
+  const secs = ((frames[frames.length - 1].t - frames[0].t) / SLOW).toFixed(1);
   console.log(`${frames.length} frames over ${secs} s -> ${path.relative(ROOT, mp4)} (${(fs.statSync(mp4).size / 1048576).toFixed(2)} MB), ${path.relative(ROOT, poster)} (${Math.round(fs.statSync(poster).size / 1024)} KB)`);
 }
 /* --probe: try the gestures and say where each one left the feed and the card's rail, filming nothing */
