@@ -403,54 +403,50 @@ seeded data and no account.
   The design study's word for these: the splash is the one signature
   moment, quiet everywhere else; gold only as foil, a hairline or a
   medal's rim. So:
-  - **The splash is the business card's front.** Before a sport its
-    ground is the brand's green (`BRAND`, the launch screen's and the
-    icon's); inside one, the sport's lead taken toward black (`deepOf`,
-    the next lesson's card and the burst's ground) — a deep fairway, a
-    deep claret, never the near-black ink and never a grey, which is what
-    the founder saw. The card's pinstripes stand in two opposing corners
-    from the first frame, refined (`SPLASH_STRIPES`: 36% of the width, 190
-    at most, at the card's slope, 10 apart and fine, one hairline of the
-    foil on each wedge's edge, clear of Made in Ireland at 320 — they went
-    for an hour that night as "too much going on", and the founder, seeing
-    both, asked for "a hybrid of the two"); the rings and the
-    link are the foil (`nsc-splash-foil`: the stops repeated every 60 of
-    the mark's 40 units, so a run that moves them one period carries the
-    light across the mark and lays the next highlight where the last one
-    rested — no jump at either end); the light crosses twice, while the
-    rings draw and slide together and while the word comes in, then
-    rests on the right ring, where the card's own catches it — SMIL on
-    the gradient (`animateTransform`, the mark's clock reset on mount),
-    not a CSS animation, so the sixteen animations `splash.cjs` (b) holds
-    are untouched; under Reduce Motion (the phone's, or Settings', passed
-    as `calm`) there is no run and the light rests. The rule is the foil
-    with its light in the middle, the word ivory (`#F3ECDB`: gold words
-    read as costume), the line under the rule ivory at 0.82, Made in
-    Ireland at 0.36; the pool is the ground's own colour lit (the sport's
-    lead a little toward white; for the brand `#2A7560`), so the middle
-    glows in its colour where the cloth tone on near-black greyed it; the
-    ripples and the orbit are hairlines of the gold. The splash keeps a
-    solid background, which the shell reads to set the status bar. **The
-    gold is one cast piece of real gold (late that night; the founder, of a
-    bevelled mark: "why is it so broken up … two rings … molded into each
-    other … it does not look like real gold")**: the two rings and the link
-    are one group under one filter (`nsc-splash-metal`), so the union is
-    lit once and the rings melt into each other at the crossings — no
-    weave, no gap, no shadow there (the header's and every other mark keep
-    the weave). A warm base across the piece (`nsc-splash-foil`: pale gold
-    to the top left, deep old gold to the bottom right, never black or
-    olive); the union's alpha softened into a rounded surface; one light
-    from the top left (diffuse, the gold at 0.6 and over, so the far edges
-    are a deeper gold) with a broad soft highlight (specular, exponent 7);
-    a faint warm light thrown up from below; a faint lift (a shadow at
-    0.14). The light's own angle moves once as the rings close and once as
-    the word comes in (SMIL on `feDistantLight`), then rests; under Reduce
-    Motion it is still. The travelling glint on the link is light (warm,
-    `screen`), not paint. It is a filter on what is drawn, so it follows the
-    rings as they draw and adds nothing to the sequence. The rings and the
-    link are 2.6 of the mark's 40 units (2 that afternoon), the word 600
-    (500), the line under the rule 600, the rule 2 tall (1). `splash.cjs`
-    (c), (e), (j).
+  - **The splash is the business card's front: a sketch, the cast, one
+    shine (28 November, the last of the night).** The founder: "the rings
+    in the background … the circles that are pulsing … get rid of them …
+    they overcomplicate it"; "a quick sketch of the 2 rings pops up, and
+    then they get filled with the cast … and then the shine goes across
+    them … fast enough to happen within the time that a usual splash would
+    happen in, but while still being elegant, curated, specialist and
+    premium … no glitching, no faltering, no pausing"; and of the cast
+    gold, "that splash looks very, very good". So:
+    - **The ground** is the brand's green before a sport and the sport's
+      lead taken toward black inside one (`deepOf`) — a deep fairway, a deep
+      claret, never the near-black ink, never grey; the card's pinstripes
+      stand in two opposing corners from the first frame, refined
+      (`SPLASH_STRIPES`: 36% of the width, 190 at most, 10 apart and fine,
+      a hairline of the foil on each wedge's edge, clear of Made in Ireland
+      at 320). Nothing else is behind the mark: the ripples, the orbit, the
+      pool, the breath and the glint are gone.
+    - **The timeline**, the same for the brand and a sport: 0.06–0.54 s a
+      fine gold line (0.7 of the mark's 40 units) sketches both rings
+      together, one easing (`draw`); 0.52–0.97 s the cast — the two rings
+      as one piece of gold, lit once by its filter (`nsc-splash-metal`: the
+      union's alpha softened into a rounded surface, one light from the top
+      left, the far edges a deeper gold and never black, a broad soft
+      highlight, a faint warm light from below, a faint lift) — fades in
+      over the line (`castIn`: opacity and a hair of scale, ease-out, no
+      overshoot), 2.6 of the units, the rings melting into each other where
+      they meet (every other mark keeps the weave); 0.90–1.42 s one shine
+      sweeps across the piece (`castShine`: a band moved by transform alone,
+      seen through a mask of the mark, `SPLASH_MASK`); from 0.8 s the word
+      (23 at 600, ivory, tracked 0.34em), the rule (64 by 2, the foil) and
+      the line under it rise in (`fadeUp`, `trackFill`); all at rest by
+      1.6 s; the opening lifts at 2.4 s and is gone 0.7 s on. After the
+      sketch nothing animates a filter, a layout or a paint: the cast is a
+      layer that fades, the shine a layer that moves. The haptics fall on
+      the cast (0.52 s) and the shine (0.9 s). A tap skips it; Reduce Motion
+      (the phone's, or Settings' passed as `calm`) shows the settled cast at
+      once, with no shine.
+    - **Measured** under Chrome's CPU throttle at 390 (rAF intervals): at
+      4× the brand drops 2 frames and a sport 5, every one of them in the
+      first 0.3 s, where the app mounts under the splash (its own long
+      tasks, 87–115 ms; the old opening dropped them too); from 0.3 s to the
+      lift, none. The filter, re-lit every frame in the evening's version,
+      runs once. `splash.cjs` holds the timeline, the sizes, the colours,
+      the hold, the skip and Reduce Motion.
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
     the wedges, a foil rim, one serif line — and the Celebration the same,
