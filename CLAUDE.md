@@ -4507,6 +4507,30 @@ seeded data and no account.
     lesson sets its time as the serif's figure (`data-mine-time`, the head's
     24).
   `narrow.cjs` (e), `boxes.cjs` (n), (n3), (n4), `families-requests.cjs` (f).
+- **The header is two keys; a request is answered on keys (28 November,
+  the night).** The founder: "There are no improvements to the top menu bar"
+  — improve it, align it with the rest of the app, Duolingo-cohesive and bold;
+  and of a request row with Accept and Decline as coloured words and its day
+  and time on two lines, "does not look like the improvement I have asked for".
+  So, on every root screen of both sides and over the feed's film:
+  - **One capsule of glyphs** (`HeaderKeys`, `data-header-keys`): the star, the
+    search and the bell inside one paper key — the white face, the warm ring,
+    the three-point ledge, 40 tall (`HEADER_KEY_H`) — each glyph a 36-wide stop
+    (34 at 350 and under) at 21 across on the bold 2.4 stroke, 44 tall to a
+    finger through `HIT_REACH` (`--hit-gap` 0 inside the capsule); **the
+    profile pill** beside it is the same height, corner, ring and ledge, the
+    face 29, the name 14/700, the chevron in the ink. The mark stays left in
+    its foil. On the feed the two stand on the film themselves (the white pill
+    round the glyphs is gone), the switch never under 100 at 320. Every
+    `aria-label` and `data-tour` (saved, search, alerts, profile-pill) is kept.
+  - **`AskKeys`**: Accept is a small Duolingo key — the sport's deep lead, the
+    white word, its own ledge (`ACCEPT_KEY`) — and Decline the red quiet key
+    beside it (`DECLINE_KEY`, `redKey`), both 40 tall: Today's Actions, the
+    bell's requests, the Diary's `agenda-ask` and Join requests; the Calendar
+    view's `cal-accept` is the deep key too. A request row gives the keys a
+    line of their own under the name (`textMin` 168) before the day and the
+    time give way, so "Tue 1 Dec · 9:00 am" reads on one line.
+  `person-row.cjs` (g), (q4), `join-requests.cjs` (d), (e), (f), (i).
 - **Nothing blurs, except the tab bar's own frosted glass.** `Screen`'s
   header, the thread's header and composer, the sheet's scrim, the
   feed's switch and glass panel, the celebration: none carries a
