@@ -9,8 +9,9 @@
      diary    the coach's Diary: a day opened on the month, its request accepted, and back to today
      markup   Mark it up on a full swing: the spine's angle, the shaft plane, a ring round the hands, then Clear
    (the player's feed is the feed's own film, tools/feed-demo.cjs)
-   stills (fx-<name>.webp, 780 x 1688, shot at 3x as shoot.cjs shoots, never over the island):
-     drills, away, recurring, group, study, import (the coach's); book, clip, downloads, practice (the player's)
+   stills (fx-<name>.webp, 780 x 1688, shot at 3x as shoot.cjs shoots, never over the island): import (the coach's
+     WhatsApp import, its opening page) and book (a player's request) are the page's; drills, away, recurring, group,
+     study, clip, downloads and practice are kept, to be asked for by name
 
    Each is filmed as feed-demo.cjs films the feed: a 390 x 844 phone, the app in the 790 under the status bar (lib.cjs,
    BAR), signed in through the repository's mocked Supabase on fixtures/db.cjs's people, every frame the compositor
@@ -31,9 +32,10 @@ const ROOT = path.resolve(__dirname, "../..");
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf("--" + k); return i > -1 && argv[i + 1] ? argv[i + 1] : d; };
 const FILM_NAMES = ["log", "diary", "markup"];
-const STILL_NAMES = ["drills", "away", "recurring", "group", "study", "import", "book", "clip", "downloads", "practice"];
+/* the stills Features shows (`stills`); the rest are kept, to be asked for by name */
+const STILL_NAMES = ["import", "book"], MORE_STILLS = ["drills", "away", "recurring", "group", "study", "clip", "downloads", "practice"];
 const ask = argv[0] && !argv[0].startsWith("--") ? argv[0] : "films,stills";
-const WANT = ask.split(",").flatMap((n) => n === "films" ? FILM_NAMES : n === "stills" ? STILL_NAMES : [n]).filter((n) => FILM_NAMES.includes(n) || STILL_NAMES.includes(n));
+const WANT = ask.split(",").flatMap((n) => n === "films" ? FILM_NAMES : n === "stills" ? STILL_NAMES : [n]).filter((n) => FILM_NAMES.includes(n) || STILL_NAMES.includes(n) || MORE_STILLS.includes(n));
 const PORT = +opt("port", "5852"), OUT = path.resolve(opt("out", path.join(ROOT, "website", "assets")));
 const FRAMES = path.resolve(opt("frames", path.join(os.tmpdir(), "nosca-demos")));
 /* Mark it up on the full swing, down the line at address (fixtures/swing.webm, portrait, so it fills the stage): the
@@ -45,6 +47,25 @@ const MARKUP = [
   { tool: "Circle", ink: 1, from: [0.535, 0.305], to: [0.61, 0.355] },
 ];
 const W = 390, H = 844 - L.BAR, SCALE = 2;
+/* SLOWED TEN TIMES, THEN PLAYED AT ITS OWN PACE. A take is the page's own pictures at 2x (Page.captureScreenshot,
+   one after another as fast as the machine gives them; the DevTools screencast hands back 1x pictures under device
+   emulation, and a busy machine paints 25 to 60 a second; a 2x picture takes 50 to 80 ms). So the take is played a tenth as fast — the page's CSS
+   animations and transitions (Animation.setPlaybackRate), its timers, its animation frames and its clock (WARP,
+   below), and the hand's every stroke and pause — and the pictures are laid back at their own pace (their times times
+   RATE): every frame of the sixty a second is a picture of its own while anything moves. */
+const RATE = 1 / 10, SLOW = 1 / RATE;
+/* the page's time, made to run at a rate set from outside (window.__setRate): setTimeout, setInterval,
+   requestAnimationFrame's time and performance.now. Date is the fixed clock the harness pins. Rate 1 until the take. */
+const WARP = () => {
+  const pn = performance.now.bind(performance), st = window.setTimeout.bind(window), si = window.setInterval.bind(window), raf = window.requestAnimationFrame.bind(window);
+  let rate = 1, vBase = pn(), rBase = vBase;
+  const v = (t) => vBase + (t - rBase) * rate;
+  window.__setRate = (r) => { const now = pn(); vBase = v(now); rBase = now; rate = r; };
+  performance.now = () => v(pn());
+  window.setTimeout = (fn, ms, ...a) => st(fn, (+ms || 0) / rate, ...a);
+  window.setInterval = (fn, ms, ...a) => si(fn, (+ms || 0) / rate, ...a);
+  window.requestAnimationFrame = (cb) => raf((ts) => cb(v(ts)));
+};
 
 async function phone(browser, db, role, scale = SCALE) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "en-IE", timezoneId: "Europe/Dublin" });
@@ -52,6 +73,7 @@ async function phone(browser, db, role, scale = SCALE) {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, bottom: 34, left: 0, right: 0 } });
   await page.clock.setFixedTime(new Date(D.FIXED));
+  await page.addInitScript(WARP);
   L.realMedia(db, "golf");   /* the coach's real clips (fixtures/): the putt under Mark it up, never the suite's drawn ball */
   await M.attach(page, db);
   await L.serveReal(page);
@@ -68,58 +90,77 @@ async function phone(browser, db, role, scale = SCALE) {
 /* the hand: a touch where the control stands on the screen now, held for a beat so the key sinks as it does under a
    finger; a stroke of the pen; a thumb's flick */
 function hand(page, cdp) {
-  const hold = (s) => page.waitForTimeout(s * 1000);
+  const hold = (s) => page.waitForTimeout(s * 1000 * SLOW);
   const tap = async (loc, label, { wait } = {}) => {
     const el = typeof loc === "string" ? page.locator(loc).first() : loc.first();
-    await el.waitFor({ state: "visible", timeout: 8000 });
+    await el.waitFor({ state: "visible", timeout: 30000 });
     const b = await el.boundingBox();
     if (!b || b.y < 0 || b.y + b.height > H) throw new Error(`${label}: not on the screen (${b ? Math.round(b.y) : "none"})`);
     const pt = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await page.waitForTimeout(95);
+    /* the finger lands on the control itself, never on what lies over it (the tab bar over a row at the foot) */
+    if (!(await el.evaluate((node, [x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && (node === hit || node.contains(hit)); }, [pt[0].x, pt[0].y])))
+      throw new Error(`${label}: something lies over it at ${Math.round(pt[0].x)}, ${Math.round(pt[0].y)}`);
+    /* held a beat of the page's time, never as long as the browser's own long press in real time */
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await page.waitForTimeout(Math.min(95 * SLOW, 320));
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    if (wait) await page.locator(wait).first().waitFor({ state: "visible", timeout: 6000 }).catch(() => { throw new Error(`${label}: ${wait} did not come`); });
+    if (wait) await page.locator(wait).first().waitFor({ state: "visible", timeout: 30000 }).catch(() => { throw new Error(`${label}: ${wait} did not come`); });
     console.log(`  tap ${label}`);
   };
   const flick = async (dy, { x = W * 0.5, y = H * 0.62, ms = 260 } = {}) => {
     const n = 14, ease = (k) => 0.5 * k + 0.5 * k * k;
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (let i = 1; i <= n; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy * ease(i / n) }] }); await page.waitForTimeout(ms / n); }
-    await page.waitForTimeout(60);   /* a slow drag that comes to rest, not a fling */
+    for (let i = 1; i <= n; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy * ease(i / n) }] }); await page.waitForTimeout(ms * SLOW / n); }
+    await page.waitForTimeout(60 * SLOW);   /* a slow drag that comes to rest, not a fling */
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   };
   return { hold, tap, flick };
 }
 
-/* every frame the compositor paints, with its time */
+/* the take: the page's pictures at 2x, one after another, each with the moment it was taken (the middle of its capture) */
 async function roll(cdp, dir) {
   fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const frames = [];
-  const on = (f) => {
-    const file = path.join(dir, `f${String(frames.length).padStart(5, "0")}.jpg`);
-    fs.writeFileSync(file, Buffer.from(f.data, "base64"));
-    frames.push({ file, t: f.metadata.timestamp, got: Date.now() / 1000 });
-    cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
-  };
-  cdp.on("Page.screencastFrame", on);
-  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: W * SCALE, maxHeight: H * SCALE, everyNthFrame: 1 });
-  return { frames, stop: async () => { await cdp.send("Page.stopScreencast"); cdp.off("Page.screencastFrame", on); } };
+  const frames = []; let on = true;
+  const loop = (async () => {
+    while (on) {
+      const a = Date.now() / 1000;
+      const r = await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 92, optimizeForSpeed: true, clip: { x: 0, y: 0, width: W, height: H, scale: SCALE } }).catch(() => null);
+      const b = Date.now() / 1000;
+      if (!r) continue;
+      const file = path.join(dir, `f${String(frames.length).padStart(5, "0")}.jpg`);
+      fs.writeFileSync(file, Buffer.from(r.data, "base64"));
+      frames.push({ file, t: (a + b) / 2, got: b });
+    }
+  })();
+  return { frames, stop: async () => { on = false; await loop; } };
 }
 
 function encode(name, frames, until) {
   if (frames.length < 40) throw new Error(`${name}: only ${frames.length} frames were painted`);
-  const dir = path.dirname(frames[0].file), list = path.join(dir, "list.txt");
-  /* each frame held until the next; the last held to the film's own end (the moment the hand stopped) */
-  const end = until || frames[frames.length - 1].t + 0.05;
-  fs.writeFileSync(list, frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1] ? frames[i + 1].t : end) - f.t)).toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].file}'\n`);
+  const dir = path.dirname(frames[0].file), seq = path.join(dir, "out");
+  /* SIXTY A SECOND, EACH ONE A PICTURE. Output frame k (k / 60 s into the film) is the picture taken nearest that
+     moment of the film (a picture's moment is its time since the first, times RATE); the last
+     is held to the film's own end (the moment the hand stopped). They go to ffmpeg as a numbered sequence at exactly
+     60: the concat demuxer, which this used before, sets each picture's time on the image reader's 1/25 s clock, and
+     every film came out as 25 pictures a second inside 60 — a new one, then one or two repeats. */
+  const t0 = frames[0].t, end = until || frames[frames.length - 1].t + 0.05, n = Math.max(2, Math.round((end - t0) * RATE * 60));
+  fs.rmSync(seq, { recursive: true, force: true }); fs.mkdirSync(seq);
+  for (let k = 0, j = 0; k < n; k++) {
+    /* the picture nearest that moment */
+    while (j + 1 < frames.length && Math.abs((frames[j + 1].t - t0) * RATE - k / 60) <= Math.abs((frames[j].t - t0) * RATE - k / 60)) j++;
+    fs.symlinkSync(frames[j].file, path.join(seq, `o${String(k).padStart(5, "0")}.jpg`));
+  }
+  fs.writeFileSync(path.join(dir, "frames.json"), JSON.stringify(frames.map((f) => [path.basename(f.file), +((f.t - t0) * RATE).toFixed(4)])));
   const bar = Math.round(L.BAR * SCALE);
+  const size = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", frames[0].file]).toString().trim();
+  if (size !== `${W * SCALE},${H * SCALE}`) throw new Error(`${name}: the take's pictures are ${size}, not ${W * SCALE} x ${H * SCALE}`);
   /* at the size it was filmed, 780 x 1688 (the phone's whole screen at 2x): a phone shows it 723 device pixels across,
      so nothing is ever enlarged and the app's words stay as sharp as the HTML clock over them */
-  const vf = `pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,fillborders=top=${bar}:mode=smear,scale=${W * SCALE}:${844 * SCALE}:flags=lanczos`;
+  const vf = `pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,fillborders=top=${bar}:mode=smear,scale=${W * SCALE}:${844 * SCALE}:flags=lanczos,setsar=1`;
   const mp4 = path.join(OUT, `demo-${name}.mp4`), poster = path.join(OUT, `demo-${name}-poster.webp`);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=60,${vf},format=yuv420p`,
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", "60", "-i", path.join(seq, "o%05d.jpg"), "-vf", `${vf},format=yuv420p`, "-r", "60",
     "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-profile:v", "high", "-level", "4.0", "-g", "120", "-movflags", "+faststart", mp4], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", frames[0].file, "-vf", vf, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster], { stdio: "inherit" });
-  const secs = (end - frames[0].t).toFixed(1);
+  const secs = ((end - frames[0].t) * RATE).toFixed(1);
   console.log(`${name}: ${frames.length} frames over ${secs} s -> ${path.relative(ROOT, mp4)} (${(fs.statSync(mp4).size / 1048576).toFixed(2)} MB), poster ${Math.round(fs.statSync(poster).size / 1024)} KB`);
 }
 
@@ -145,12 +186,23 @@ const FILMS = {
     const day = (d) => page.locator(`[data-tour="cal-month"] button[data-day="${d}"]`);
     await h.hold(0.7);
     await h.tap(day(30), "Mon 30", { wait: '[data-tour="cal-accept"]' }); await h.hold(0.8);
-    /* the day's column brought up under the month, as a thumb does, until the request stands clear of the tab bar */
-    const b = await page.locator('[data-tour="cal-accept"]').first().boundingBox();
-    const need = b ? b.y + b.height - (H - 120) : 0;
-    if (need > 0) { await h.flick(-need, { y: H * 0.7 }); await h.hold(0.75); }
+    /* the day's column brought up under the month, as a thumb does, until the request stands clear of the tab bar
+       (a slow thumb loses its first few points to the browser's slop, so it goes again for what is left) */
+    const scroller = () => page.evaluate(() => { const s = [...document.querySelectorAll('[data-scroll="screen"]')].pop(); return s ? s.scrollTop : 0; });
+    const top0 = await scroller();
+    for (let i = 0; i < 3; i++) {
+      const b = await page.locator('[data-tour="cal-accept"]').first().boundingBox();
+      const need = b ? b.y + b.height - (H - 130) : 0;
+      if (need <= 4) break;
+      await h.flick(-(need + 14), { y: H * 0.7 }); await h.hold(i ? 0.35 : 0.75);
+    }
     await h.tap('[data-tour="cal-accept"]', "Accept"); await h.hold(1.9);
-    if (need > 0) { await h.flick(need + 40, { y: H * 0.3 }); await h.hold(0.6); }
+    /* and down again to the month, today tapped */
+    for (let i = 0; i < 3; i++) {
+      const back = (await scroller()) - top0;
+      if (back <= 4) break;
+      await h.flick(back + 24, { y: H * 0.3 }); await h.hold(i ? 0.3 : 0.6);
+    }
     await h.tap(day(26), "today"); await h.hold(0.9);
   } },
   /* Mark it up on the swing: the spine's angle, the shaft plane, a ring round the hands, each drawn at a hand's pace; Clear, and it starts again */
@@ -165,7 +217,10 @@ const FILMS = {
     await page.locator("button", { hasText: "Full swing" }).first().click(); await page.waitForTimeout(1500);
     await page.locator('[data-tour="lesson-markup"]').first().dispatchEvent("click"); await page.waitForTimeout(1300);
     await page.waitForFunction(() => { const c = document.querySelector('[data-tour="markup-stage"] canvas'); return !!c && c.width > 2; }, null, { timeout: 10000 });
-    await page.waitForTimeout(1200);
+    /* the tools as the film leaves them (the ring, in red), so its last picture is its first and the loop does not jump */
+    const last = MARKUP[MARKUP.length - 1];
+    await page.locator(`[aria-label="${last.tool}"]`).first().dispatchEvent("click"); await page.waitForTimeout(200);
+    await page.locator('[aria-label="Colour"]').nth(last.ink).dispatchEvent("click"); await page.waitForTimeout(1000);
   }, play: async (page, h) => {
     const box = await page.locator('[data-tour="markup-stage"] canvas').boundingBox();
     const at = ([x, y]) => [box.x + box.width * x, box.y + box.height * y];
@@ -175,9 +230,10 @@ const FILMS = {
       await h.tap(`[aria-label="${s.tool}"]`, s.tool); await h.hold(0.28);
       /* the ink only when it changes: a hand does not pick the colour it already holds */
       if (s.ink !== ink) { await h.tap(page.locator('[aria-label="Colour"]').nth(s.ink), "ink " + s.ink); await h.hold(0.3); ink = s.ink; }
-      const pts = s.pts || Array.from({ length: 22 }, (_, i) => [s.from[0] + (s.to[0] - s.from[0]) * i / 21, s.from[1] + (s.to[1] - s.from[1]) * i / 21]);
+      /* a stroke of a third of a second with a point every frame, so the line grows on every one of the film's frames */
+      const pts = s.pts || Array.from({ length: 24 }, (_, i) => { const k = i / 23, e = k * k * (3 - 2 * k); return [s.from[0] + (s.to[0] - s.from[0]) * e, s.from[1] + (s.to[1] - s.from[1]) * e]; });
       const [x0, y0] = at(pts[0]); await page.mouse.move(x0, y0); await page.mouse.down();
-      for (const p of pts.slice(1)) { const [x, y] = at(p); await page.mouse.move(x, y, { steps: 2 }); await page.waitForTimeout(16); }
+      for (const p of pts.slice(1)) { const [x, y] = at(p); await page.mouse.move(x, y); await page.waitForTimeout(13 * SLOW); }
       await page.mouse.up(); await h.hold(0.45);
     }
     await h.hold(1.1);
@@ -330,11 +386,13 @@ async function still(browser, name) {
     const { ctx, page, cdp, errors } = await phone(browser, f.db(), f.role);
     try {
       if (f.prep) await f.prep(page);
+      await page.evaluate((r) => window.__setRate(r), RATE);
+      await cdp.send("Animation.enable"); await cdp.send("Animation.setPlaybackRate", { playbackRate: RATE });
       const r = await roll(cdp, path.join(FRAMES, name));
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(120 * SLOW);
       await f.play(page, hand(page, cdp));
-      /* the film runs to the moment the hand stopped, the last picture held until then (a still screen paints nothing) */
-      const lastF = r.frames[r.frames.length - 1], until = lastF ? lastF.t + (Date.now() / 1000 - lastF.got) : 0;
+      /* the film runs to the moment the hand stopped */
+      const until = Date.now() / 1000;
       await r.stop();
       encode(name, r.frames, until);
     } catch (e) { failed++; console.error(`${name} FAILED: ${e.message}`); await page.screenshot({ path: path.join(FRAMES, `${name}-failed.png`) }).catch(() => {}); }

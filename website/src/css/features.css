@@ -1,7 +1,7 @@
 /* Features: the companion page, in the home page's language. Three chapters, each opened on one of the cards'
    grounds (the deep green under its band, the olive under its wedges): first the films of the app in use, each a
-   phone large enough to watch, its heading and one line under it; then every other function as a programme lists a
-   piece, the app's own screen with its heading and its line beside it. No lists, no paragraphs. */
+   phone large enough to watch, its name and one plain line under it; then a few more functions as the app's own
+   screens, two across, the name alone under each. No lists, no paragraphs. */
 :root{
   --t-h2:clamp(46px,14.4vw,76px);
   --t-lede:clamp(18px,1.45vw,21px);
@@ -40,35 +40,24 @@
   .fx-demo h3{font-size:clamp(28px,2.4vw,36px)}
 }
 
-/* the functions: the app's own screens, each standing on the ground under a fine rule, as a programme lists its
-   pieces (no box, no shadow): one column of rows on a phone, two across on a tablet (an odd last one across both),
-   three across on a desk, the player's four in one row */
+/* the further functions: the app's own screens, two across on a phone at a size a screen can be read at, the name
+   alone under each; on a desk as many across as the row holds (the coach's six three by two, the player's four in a
+   row, the parent's two), so no row is left short */
 .fx-list{padding-block:clamp(40px,5vw,80px) var(--sec)}
-.fx-grid{display:grid;column-gap:clamp(20px,2.6vw,40px)}
-.fx-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,2.4vw,28px);padding:clamp(18px,2.2vw,26px) 0}
-.fx-phone{--phone-w:clamp(112px,30vw,150px)}
-.fx-card h3{font-size:clamp(26px,6.6vw,34px);line-height:1;color:var(--ink)}
-.fx-card p{margin-top:10px;font-size:16px;line-height:1.45;color:var(--fg-2);text-wrap:pretty}
-@media (min-width:640px){
-  .fx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fx-grid>.fx-card:last-child:nth-child(odd){grid-column:1/-1}
-}
-/* on a desk, three across (the player's four two by two), each still beside its heading */
-@media (min-width:1100px){
-  .fx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .fx-grid--4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fx-grid>.fx-card:last-child:nth-child(odd){grid-column:auto}
-  .fx-grid--4>.fx-card:last-child:nth-child(odd){grid-column:1/-1}
-  .fx-card{padding:clamp(26px,2.4vw,34px) 0}
-  .fx-phone{--phone-w:clamp(128px,10vw,150px)}
-  .fx-grid--4 .fx-phone{--phone-w:clamp(150px,11.6vw,176px)}
-  .fx-card h3{font-size:clamp(28px,2.2vw,34px)}
-  .fx-card p{max-width:17em}
+.fx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,4.4vw,60px) clamp(14px,2.4vw,40px)}
+.fx-card{display:grid;justify-items:center;align-content:start;gap:clamp(14px,1.6vw,20px);text-align:center}
+.fx-grid .fx-phone{--phone-w:clamp(132px,40vw,184px)}
+.fx-card h3{font-size:clamp(20px,5.4vw,26px);line-height:1.05;color:var(--ink)}
+@media (min-width:900px){
+  .fx-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fx-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fx-grid--2{max-width:640px;margin-inline:auto}
+  .fx-card h3{font-size:clamp(22px,1.9vw,26px)}
 }
 /* on a desk, the screen leans up toward the pointer */
 @media (hover:hover) and (pointer:fine){
-  .fx-card .phone{transition:transform .7s var(--ease)}
-  .fx-card:hover .phone{transform:translate3d(0,-6px,0)}
+  .fx-card .phone,.fx-demo .phone{transition:transform .7s var(--ease)}
+  .fx-card:hover .phone,.fx-demo:hover .phone{transform:translate3d(0,-6px,0)}
 }
 /* the way in */
 .fx-end{padding-block:var(--sec)}
