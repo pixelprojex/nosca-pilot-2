@@ -1,5 +1,5 @@
 """The stills shoot.cjs wrote (PNG, 1170 x 2370: the app under the phone's status bar) -> website/assets/<name>.webp at
-780 x 1688, the phone's whole screen: the status bar's 54 points laid above the app in the app's own white, blank (the
+780 x 1688, the phone's whole screen: the status bar's 54 points laid above the app in the app's own ground, blank (the
 website draws the time, the signal, the Wi-Fi and the battery over it as HTML, so they are never in a picture).
    python3 website/tools/stills.py <rawDir> <assetsDir> [name,name,...] [--present]
 Each still is its raw shot at two thirds, Lanczos, WebP at the quality below (method 6). The qualities hold each
@@ -10,7 +10,7 @@ import os, sys
 from PIL import Image
 
 DARK, SPLASH, LIGHT, PARTNERS = 94, 91, 86, 80
-BAR, PAPER = 54 * 3, (255, 255, 255)   # the status bar at 3x, in the app's white (its theme-color)
+BAR, PAPER = 54 * 3, (0xFF, 0xFF, 0xFF)   # the status bar at 3x, in the app's own ground (its theme-color, #FFFFFF)
 SPORTS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"]
 # the still, the raw shot it is made from, its quality
 STILLS = [

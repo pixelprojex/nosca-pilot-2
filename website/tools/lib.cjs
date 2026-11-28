@@ -3,7 +3,7 @@
    with the people in fixtures/db.cjs, and a phone: 390 x 844, the iPhone's status bar (BAR, 54 points: the Dynamic
    Island's) across its top and the app below it, as a Home Screen app lays itself out under a `default` status bar
    (the bar is the phone's own, so the app has no top safe area; the home indicator's 34 points stay over its foot).
-   The app is shot in the 390 x 790 under the bar, and the bar is left blank in the picture (the app's own white):
+   The app is shot in the 390 x 790 under the bar, and the bar is left blank in the picture (the app's own ground):
    the website draws the time, the signal, the Wi-Fi and the battery over it as HTML, so the time is the visitor's
    own, and nothing of the app ever sits under the island. Stills are shot at 3x and saved at 2x; the sequences and
    the plus video at 2x.

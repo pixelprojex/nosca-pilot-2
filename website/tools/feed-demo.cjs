@@ -24,7 +24,7 @@ const opt = (k, d) => { const i = argv.indexOf("--" + k); return i > -1 && argv[
 const SPORT = opt("sport", "golf"), PORT = +opt("port", "5851"), OUT = path.resolve(opt("out", path.join(ROOT, "website", "assets")));
 const FRAMES = path.resolve(opt("frames", path.join(os.tmpdir(), "nosca-feed-demo")));
 /* the phone's screen, 390 x 844; the app in the 790 under its status bar (lib.cjs, BAR), the bar laid above every
-   frame blank in the app's white, where the website draws the visitor's own time over the film as HTML */
+   frame blank in the app's own ground, where the website draws the visitor's own time over the film as HTML */
 const W = 390, H = 844 - L.BAR, SCALE = +opt("scale", "1.5");
 
 /* each sport's three newest lessons and what the coach filmed at them, newest first: [kind, fixture] */
@@ -172,9 +172,9 @@ async function main() {
   fs.writeFileSync(list, frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.001, ((frames[i + 1] || f).t - f.t) || 1 / 30).toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].file}'\n`);
   fs.mkdirSync(OUT, { recursive: true });
   const mp4 = path.join(OUT, "feed-demo.mp4"), poster = path.join(OUT, "feed-demo-poster.webp");
-  /* the bar above the app, blank and white, then the phone's whole screen at 600 x 1298 */
+  /* the bar above the app, blank in the app's own ground (#FFFFFF, its theme-color), then the phone's whole screen at 600 x 1298 */
   const bar = Math.round(L.BAR * SCALE);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=30,pad=iw:ih+${bar}:0:${bar}:color=white,scale=600:1298:flags=lanczos,format=yuv420p`,
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", list, "-vf", `fps=30,pad=iw:ih+${bar}:0:${bar}:color=0xFFFFFF,scale=600:1298:flags=lanczos,format=yuv420p`,
     "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-maxrate", "1500k", "-bufsize", "3000k", "-profile:v", "high", "-g", "60", "-movflags", "+faststart", mp4], { stdio: "inherit" });
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", "select=eq(n\\,0)", "-frames:v", "1", "-c:v", "libwebp", "-quality", "70", poster], { stdio: "inherit" });
   const secs = (frames[frames.length - 1].t - frames[0].t).toFixed(1);

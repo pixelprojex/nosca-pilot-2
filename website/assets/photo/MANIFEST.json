@@ -1547,6 +1547,80 @@
     "bytes": 23708
    },
    "lqip": "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAAAQBACdASocABAAPulmq00pJiQiMAgBIB0JZwC7ACP/l7LepouGe7qoAAD80wV/3p56bj5iYqUF7Og+CYf3iGh7rSWofqRcvqiKeODYERyvjFj7gAA="
+  },
+  {
+   "name": "loop-tennis-air-2",
+   "sport": "tennis",
+   "subject": "A red clay court straight down from a drone, two players rallying in the long shadows of the fence",
+   "alt": "Two players rallying on a clay court, seen from straight above",
+   "focal": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "focus": "50% 50%",
+   "dominant": "#5A2E26",
+   "headline": "none: a picture under the sport's name, under a shade",
+   "author": "Ahmet Kurt",
+   "source": "https://www.pexels.com/video/an-aerial-view-of-a-tennis-court-with-people-playing-20196827/",
+   "licence": "Pexels Licence",
+   "orientation": "landscape",
+   "width": 960,
+   "height": 540,
+   "ratio": 1.7778,
+   "duration": 7.0,
+   "fps": 30.0,
+   "keyframe_every": 60,
+   "codec": "H.264 (High), yuv420p, faststart, no audio",
+   "seam": "the last second dissolves into the first, so it loops without a cut",
+   "use": "tile",
+   "credit": "Ahmet Kurt / Pexels",
+   "grade": "the site's one grade: deep greens in the shadows, soft gold in the light",
+   "file": "loop-tennis-air-2.mp4",
+   "bytes": 1090594,
+   "poster": {
+    "file": "loop-tennis-air-2-poster.webp",
+    "width": 960,
+    "height": 540,
+    "bytes": 70320
+   },
+   "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAwCdASocABAAPulmq00pJiQiMAgBIB0JbACdAB6GLqKAe3z/L+gAzjnzgUF4YMSQhIBxTZhwMx9Sc0QeT4TYh4u75XmAWeY8PsgKx4+PWgXReEOpx0BUUeIj942tItT3FRSFiSgAAA=="
+  },
+  {
+   "name": "loop-sport-mix-1",
+   "sport": "all",
+   "subject": "Sport from the air, one into the next: a clay rally, a rowing eight, a putt on a green, two riders on a beach at low tide",
+   "alt": "A clay court rally, a rowing eight, a golfer putting and two riders on a beach, each seen from the air",
+   "focal": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "focus": "50% 50%",
+   "dominant": "#2E3A2A",
+   "headline": "the opening's: the name, the one line and the month, under a veil deepest at the foot",
+   "author": "Ahmet Kurt, Nick Gorniok, Kelly, Maurice Supple",
+   "source": "https://www.pexels.com/video/an-aerial-view-of-a-tennis-court-with-people-playing-20196827/ · https://www.pexels.com/photo/aerial-view-of-people-sitting-in-a-rowboat-17787835/ · https://www.pexels.com/video/a-top-view-of-a-golf-field-from-a-drone-4198770/ · https://www.pexels.com/video/drone-footage-of-two-people-riding-horses-6826580/",
+   "licence": "Pexels Licence",
+   "orientation": "landscape",
+   "width": 1280,
+   "height": 720,
+   "ratio": 1.7778,
+   "duration": 10.0,
+   "fps": 30.0,
+   "keyframe_every": 60,
+   "codec": "H.264 (High), yuv420p, faststart, no audio",
+   "seam": "each shot dissolves into the next in half a second, and the last into the first, so it loops without a cut",
+   "use": "hero",
+   "credit": "Ahmet Kurt, Nick Gorniok, Kelly and Maurice Supple / Pexels",
+   "grade": "the site's one grade: deep greens in the shadows, soft gold in the light",
+   "file": "loop-sport-mix-1.mp4",
+   "bytes": 2222269,
+   "poster": {
+    "file": "loop-sport-mix-1-poster.webp",
+    "width": 1280,
+    "height": 720,
+    "bytes": 118722
+   },
+   "lqip": "data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAADQAwCdASocABAAPulgq00pJaQiMAgBIB0JbACdAB6GkqA28kJbSYAAzjnzgUF4YMSQhIBxTZhwMx9Sc0QeT4TXGtFU1qTcxlFbGK5TTDnv3sbBQKthOGST5zVaWDm1ycYXAPMhQwAAAA=="
   }
  ],
  "files": {
