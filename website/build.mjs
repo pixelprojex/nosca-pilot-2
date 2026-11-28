@@ -148,6 +148,9 @@ const GEN = {
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {
     const st = '';
+    /* cast="1": the cast-gold piece, a picture (assets/mark-cast.webp, from scripts/cast-mark.py), wherever the mark
+       stands as the logo: the header and the seals. The drawn mark stays for the printed card and the pages' own drawings. */
+    if (a.cast) return `<img class="mark mark--cast${a.class ? ' ' + a.class : ''}" src="assets/mark-cast.webp" width="240" height="150" alt="${a.label ? esc(a.label) : ''}"${a.label ? '' : ' aria-hidden="true"'} decoding="async"${a.attrs ? ' ' + a.attrs : ''}>`;
     return `<svg class="mark${a.foil ? ' mark--gold' : ''}${a.class ? ' ' + a.class : ''}" viewBox="0 0 40 25"${a.label ? ` role="img" aria-label="${esc(a.label)}"` : ' aria-hidden="true"'} focusable="false"${a.attrs ? ' ' + a.attrs : ''}>` +
       `<path class="mark__l" pathLength="1"${st} d="${RING_L}"/><path class="mark__r" pathLength="1"${st} d="${RING_R}"/></svg>`;
   },

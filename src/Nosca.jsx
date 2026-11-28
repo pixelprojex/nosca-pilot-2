@@ -2569,7 +2569,7 @@ function EmptyState({ children, action, onAction, tour, compact = false }) {
   return (
     <div data-tour={tour} data-empty-state="" className="flex flex-col items-center text-center" style={{ paddingTop: compact ? SPACE.row : SPACE.section, paddingBottom: compact ? SPACE.row : SPACE.block }}>
       <span aria-hidden="true" className="flex items-center justify-center rounded-full" style={{ width: compact ? 52 : 64, height: compact ? 52 : 64, border: `1px solid ${FOIL}`, background: t.wash }}>
-        <Mark size={compact ? 26 : 32} weight={2.4} color={t.mark} />
+        <Mark size={compact ? 28 : 34} cast />
       </span>
       <p style={{ ...TYPE.head, color: t.ink, marginTop: SPACE.row, maxWidth: 280 }}>{children}</p>
       {action && <div className="w-full" style={{ marginTop: SPACE.block }}><Button tour={tour ? `${tour}-action` : undefined} onClick={onAction}>{action}</Button></div>}
@@ -2660,7 +2660,7 @@ export function AboutCard({ tour = "home-about", style }) {
       {/* the second corner small, clear of the gold mark (28 November, the evening — gold on gold read as one smudge) */}
       <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="bottom" opacity={0.42} />
       <span className="relative flex items-center gap-4">
-        <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} weight={2.6} color={FOIL} /></span>
+        <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} cast ground="dark" /></span>
         <span className="flex-1 min-w-0">
           <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("About Nosca")}</span>
           <span className="block" style={{ fontFamily: serif, ...SOFT, fontSize: 22, lineHeight: 1.2, fontWeight: 620, letterSpacing: "-0.006em", color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
@@ -2937,7 +2937,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      where the pen began, at the pen's pace, swelling from the pen's fine weight to the full ring as it goes —
      the approved piece seen through a mask that grows along the path — and the two rings fuse where the pours
      meet; the construction marks dissolve under it; one slow, soft glint crosses the finished piece; the word
-     and the rule come last. The piece is a picture, drawn once from its SVG by scripts/splash-cast.cjs
+     and the rule come last. The piece is a picture, rendered once as a lit surface by scripts/cast-mark.py
      (src/assets/splash-cast.webp), so the pour moves a mask over a picture and nothing is lit, at any frame,
      on the phone — drawing it on the phone was a 200ms task just as the pour began. At rest by 2.45 s; the
      lift at 3.0 s. */
@@ -3049,11 +3049,11 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
     </button>
   );
 }
-/* THE CAST PIECE AS A PICTURE: the approved gold — the two rings as one shape, lit once (the union's alpha softened
-   into a rounded surface, one light from the top left, the far edges a deeper gold and never black, a broad soft
-   highlight, a faint warm light from below, a faint lift off the ground) — rendered from its SVG by
-   scripts/splash-cast.cjs into a box 3 units wider than the mark all round (for the shadow), at two and a half
-   times the mark's size on the screen */
+/* THE CAST PIECE AS A PICTURE: the gold as a lit surface — the two rings poured as one shape with a fillet where they
+   meet, a rounded face, a window of light from the top left with a bright line in it, the far edges a deep old gold
+   and never black, warm light back off the ground, and its shadow under it — rendered by scripts/cast-mark.py into
+   a box 3 units wider than the mark all round (for the shadow), at three times the mark's size on the screen. It
+   was a filter over an 8-bit silhouette at two and a half times, which the founder came to read as "a hybrid" */
 /* the glint is seen only through the mark: the two rings, 2.6 wide, as a mask */
 const SPLASH_MASK = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 25' width='40' height='25'><g fill='none' stroke='#000' stroke-width='2.6'><circle cx='14' cy='12.5' r='8.6'/><circle cx='26' cy='12.5' r='8.6'/></g></svg>")}")`;
 /* the splash's wedge: the card's stripes in a 160 by 109 corner, 10 apart */
@@ -11167,7 +11167,7 @@ export function Frame({ step, steps, onBack, children, footer }) {
       <div className="shrink-0" style={{ height: "env(safe-area-inset-top, 0px)" }} />
       <div className="shrink-0 pt-3">
         <div className="flex items-center justify-center gap-2 pb-1" style={{ animation: "fadeUp 620ms cubic-bezier(.22,1,.36,1) both" }}>
-          <Mark size={15} color={t.faint} />
+          <Mark size={18} cast />
           <span data-tour="wordmark" style={{ fontFamily: display, fontSize: 9, letterSpacing: "0.34em", color: t.faint }}>{BRAND}</span>
         </div>
         <div className="flex items-center px-1.5" style={{ height: 46 }}>
@@ -26543,7 +26543,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                     ...(demo ? { background: "#0B0F0C" } : sc ? { background: theme.page, width: 390, height: 780, overflow: "hidden" } : { background: theme.page }) }}>
         {demo && (
         <div className="flex flex-col items-center mb-4">
-          <Mark size={30} color="#E7EBE4" />
+          <Mark size={34} cast ground="dark" />
           <div className="mt-1.5" style={{ fontFamily: display, fontSize: 13, letterSpacing: "0.32em", color: "#E7EBE4" }}>{BRAND}</div>
           <div className="mt-1" style={{ fontFamily: ui, fontSize: 12, letterSpacing: "0.12em", color: "#77857A" }}>{tr("PROVISIONAL NAME")}</div>
         </div>

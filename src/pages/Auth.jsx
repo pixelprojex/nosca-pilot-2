@@ -242,7 +242,7 @@ function Landing({ invite, onCreate, onSignIn }) {
                 style={{ background: "linear-gradient(180deg, rgba(8,12,10,0.34) 0%, rgba(8,12,10,0.06) 34%, rgba(18,60,48,0.80) 80%, #123C30 100%)" }} />
           <div className="relative flex flex-col items-center" style={{ paddingBottom: 34 }}>
             {/* the mark and the rule in the card's foil, a metal with its light in it (FoilStyle) */}
-            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={58} color={foilPaint()} /></span>
+            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={62} cast ground="dark" /></span>
             <span className="mt-5" style={{ fontFamily: display, fontSize: 15, fontWeight: 600,
                            letterSpacing: "0.42em", paddingLeft: "0.42em", color: "#FFFFFF",
                            animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 90ms both" }}>{BRAND}</span>

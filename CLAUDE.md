@@ -84,6 +84,50 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **Every gold mark is the cast piece (28 November, the logos' sprint,
+  after the 22:00 release).** The founder: "these logos look very, very
+  tacky, very, very flat … the logo for the splash page … actually does
+  look 3D now. So I would like to implement that across all of the logos
+  … the mini logo in the top corner, the logo on the login page, etc.",
+  and of the splash's own piece: "for a while it looked very, very much
+  3D. Now it's like a hybrid." So:
+  - **One renderer, `python3 scripts/cast-mark.py`** (numpy and Pillow;
+    `--preview DIR` writes a look sheet and nothing else). The piece is a
+    lit surface, not a filter: the two rings poured as one shape with a
+    fillet where they meet, a rounded face, each pixel lit from its own
+    normal — a window top left with a bright line in it, the room
+    overhead, a dark line at the horizon (the polish), warm light back
+    off the ground, the far edges a deep old gold and never black — and
+    the light mapped onto the approved golds (`#9C6C22` · `#C39236` ·
+    `#DDB65A` · `#F2D98F`). It was an SVG filter over an 8-bit
+    silhouette (`scripts/splash-cast.cjs`, gone), which banded past two
+    and a half times and so was drawn soft: the "hybrid". It writes
+    `src/assets/splash-cast.webp` (the piece with its shadow, in a box 3
+    units wider than the mark all round, at three times the splash's
+    192), `src/assets/mark-cast.webp` (the piece alone in the mark's own
+    box, a touch heavier, for a light page) and
+    `website/assets/mark-cast.webp` (the same). Change a number, run it,
+    commit what it writes.
+  - **`Mark` draws the picture wherever the mark is gold, at any size**
+    (`brandmark.jsx`: a foil paint, the foil's own hex, or `cast` asked
+    for; `ground="dark"` is the picture with its shadow): the header, the
+    walkthrough's header and the sign-up bar (as before), the sign-in
+    landing (62, on the dark band), /install's sign, an empty list's
+    disc (`EmptyState`; it was the sport's colour), the sign-up's small
+    lockup, the loader's mark after three seconds, the About card and
+    the harness's head. The splash is the same picture under its pour.
+    A mark in any other colour, or with an accent, stays the woven mark:
+    a club's preview in the club's colour, the rings that link as a
+    coach is joined, and the cards drawn on /install, which are the
+    printed card and carry its flat foil.
+  - **The website's header and seals are the picture too**
+    (`<!-- @include mark cast="1" -->` in `website/build.mjs`: an
+    `<img>` of `assets/mark-cast.webp`); the card's back keeps the drawn
+    mark, as printed.
+  - **Not done, and why:** the Home Screen icon and the favicon
+    (`scripts/icons.mjs` draws them with no image library, and an icon
+    already on a Home Screen does not change until the app is added
+    again) and the native launch screens; both still carry the flat mark.
 - **The 22:00 release of 28 November: calm, neutral, fitted — what a
   later session keeps.** The founder, of the evening's first release: "so
   busy, so heavy … the text has just gotten so big … nothing fitting into
@@ -500,10 +544,9 @@ seeded data and no account.
       mask of the mark, `SPLASH_MASK`, 2.1–2.8 s); the word, the rule and
       the line under it fade in last (opacity only, 2.25–2.8 s); the lift
       at 3.3 s, the same for the brand and a sport. **The piece is a picture**
-      (`src/assets/splash-cast.webp`, rendered from its SVG by
-      `node scripts/splash-cast.cjs` — the lit cast gold, its source the
-      same as the filter there; change them together — at 2.5 times the
-      mark's size on the screen, because at 4 the lighting banded), so the
+      (`src/assets/splash-cast.webp`, rendered by
+      `python3 scripts/cast-mark.py` at three times the mark's size on the
+      screen — the bullet "Every gold mark is the cast piece"), so the
       pour moves a mask over a picture and nothing is lit on the phone:
       drawing it on the phone was a 200 ms task just as the pour began.
       Measured under Chrome's 4× CPU throttle at 390, the best of three,
@@ -520,12 +563,11 @@ seeded data and no account.
       mark is drawn small — the header, the walkthrough's header, the
       sign-up bar — `Mark` in `brandmark.jsx` draws the cast gold itself
       (`src/assets/mark-cast.webp`: the piece with no shadow, which on
-      white read as dirt under the gold, rendered by the same
-      `scripts/splash-cast.cjs` at three times the 45 it is shown at, so it
-      is sharp on the phone), a tenth larger than the woven mark it
+      white read as dirt under the gold, from `scripts/cast-mark.py`), a tenth larger than the woven mark it
       replaced and centred on the box's middle, which the header puts on
-      its capsules' middle line; a foil mark over 44 (the landing's card
-      back), an accent or any other colour stays the woven mark.
+      its capsules' middle line; an accent or any other colour stays the woven mark (a foil mark over
+      44 did too, until the logos' sprint that night: the bullet "Every
+      gold mark is the cast piece").
       `diary.cjs` (g3) reads the rings off the picture.
   - **The Logged burst and the Celebration are main's again** (late
     that night). For an evening the burst was the card — the deep ground,
