@@ -10810,7 +10810,7 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
 const HIT_REACH = { top: "calc(50% - 22px)", bottom: "calc(50% - 22px)", left: "calc(var(--hit-gap, 10px) / -2)", right: "calc(var(--hit-gap, 10px) / -2)" };
 const IconBtn = ({ C, onOpen, label, count, tour }) => {
   const t = useT();
-  /* 34 at 350 and under, so the compact title keeps its 60 at 320 */
+  /* 33 at 350 and under, so the compact title keeps its 60 at 320 */
   const narrow = useNarrow();
   /* ONE KEY OF GLYPHS (28 November, the night): the star, the search and the
      bell sit inside one paper capsule (HeaderKeys) as Duolingo's top bar
@@ -10818,7 +10818,7 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
      face, at the bold stroke, 44 tall to a finger through the reach */
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onOpen(); }} aria-label={label} className="relative flex items-center justify-center active:opacity-50"
-            style={{ width: narrow ? 34 : 36, height: "100%" }}>
+            style={{ width: narrow ? 33 : 35, height: "100%" }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <C size={21} color={t.ink} strokeWidth={2.4} />
       {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
@@ -10852,7 +10852,9 @@ const HeaderKeys = ({ children }) => {
   return (
     <span data-header-keys="" className="relative inline-flex items-center shrink-0"
           style={{ height: HEADER_KEY_H, padding: narrow ? "0 2px" : "0 4px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
-                   boxShadow: `0 3px 0 ${TINT_LIP(t)}`, "--hit-gap": "0px" }}>
+                   /* 2 between the stops, each reaching 1 into it, so no two glyphs share an edge a
+                      finger's pixel could fall on either side of */
+                   boxShadow: `0 3px 0 ${TINT_LIP(t)}`, gap: 2, "--hit-gap": "2px" }}>
       {children}
     </span>
   );
