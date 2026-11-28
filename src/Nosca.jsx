@@ -11,6 +11,7 @@ import { FOCUS } from "./lib/taxonomy";
 import { importJob, importBusy } from "./lib/importJob";
 import { useSyncExternalStore } from "react";
 import { listImports, clearImports } from "./lib/offline";
+import { isNative, nativeHaptic, nativeShareFile, keepCopy, openExternal, onNativeOpen, PUBLIC_ORIGIN } from "./lib/native";
 import { Mark, BrandLoader, RING_L, RING_R, RING_LEN, BRAND as BRAND_COLOUR, BRAND_PAPER } from "./lib/brandmark.jsx";
 /* THE LIST'S OWN RULES, shared with the pages that render without
    Nosca mounted (pages/Install.jsx): a list is a column of soft rows,
@@ -18,38 +19,39 @@ import { Mark, BrandLoader, RING_L, RING_R, RING_LEN, BRAND as BRAND_COLOUR, BRA
    style block below at the place the rules have always held, so the
    cascade inside the app is unchanged; the comments that explain them
    are there. */
-export const LIST_CSS = `    .nsc-list { border: none !important; padding-bottom: 4px; }
-    /* THE LARES CARD (28 November, the design render's second pass): a row
-       is a card FILLED with the pale of its function's hue (--card), a 2px
-       ring of the pale's ledge (--card-ring) and a 4px ledge a step deeper
-       in the same hue (--card-ledge), 18px corners — Lares's cards,
-       Duolingo's 3D on calm colours. A list says its hue once on the
-       container (cardOf); a row may say its own. It was white on a grey
-       line (21 November), which the founder read as "the exact same". */
-    .nsc-list > * { background: var(--card, var(--surface, #fff)); border: 2px solid var(--card-ring, var(--edge, #E4E0D7)) !important; border-radius: 18px;
-                    box-shadow: 0 4px 0 var(--card-ledge, var(--edge, #E4E0D7));
-                    transition: transform .15s cubic-bezier(.2,.7,.3,1), box-shadow .15s cubic-bezier(.2,.7,.3,1), background-color .15s;
-                    margin-bottom: 12px; padding-left: 15px !important; padding-right: 15px !important; }
-    /* 15 inside the 2px ring: the row's words keep the width they had inside the 1.5px line and 16, which a
-       phone at one pixel a point draws as 1 and 16 (a long name took a fourth line and was cut at 320 with a
-       point less) */
-    /* a row that is one button sinks onto its ledge under the finger (the one press, data-down) */
-    .nsc-list > button[data-down]:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--card-ledge, var(--edge, #E4E0D7)); transition: none; opacity: 1; }
-    .nsc-list > *:last-child { margin-bottom: 0; }
-    /* SETTINGS IN GROUPS (21 November): a group of rows is one soft box on
-       its foot, the rows inside on a fine rule — iOS's grouped list, and
-       Lares's own More sheet — where it was twenty slabs down the page */
-    /* Settings keeps white groups, as Lares's settings are plain, on the warm
-       ring and ledge of the white card (28 November) */
-    .nsc-group { background: var(--surface, #fff); border: 2px solid var(--white-ring, #E6E2D9); border-radius: 18px; box-shadow: 0 4px 0 var(--white-ledge, #DAD5C9); overflow: hidden; }
+export const LIST_CSS = `    /* THE MEMBERS' CLUB CARD (28 November, the visual render). A list is ONE
+       white card on the ivory page: a fine warm hairline round it, a soft
+       long shadow under it, and its rows on it on hairlines — the way a
+       printed card holds its lines and iOS groups a list. It was a pastel
+       box per row on a chunky coloured ledge (the Lares card, that morning),
+       which the founder read as "quite a low standard … I thought we were
+       going for the epitome of luxury". Colour lives in the keys, the small
+       accents and the photographs; a card of content is white. A row comes
+       in on a short rise, one after another (rowIn, backwards: it holds the
+       first frame through its delay and lets the row go after). */
+    .nsc-list { border: none !important; background: var(--surface, #fff); border-radius: 20px; overflow: hidden;
+                box-shadow: 0 0 0 1px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
+    .nsc-list > * { background: transparent; border: 0 !important; border-bottom: 1px solid var(--row-rule, #EDE6DA) !important; border-radius: 0 !important;
+                    box-shadow: none !important; margin: 0 !important; padding-left: 16px !important; padding-right: 16px !important;
+                    transition: background-color .2s cubic-bezier(.2,.7,.3,1);
+                    animation: rowIn .5s cubic-bezier(.2,.8,.2,1) backwards; }
+    .nsc-list > *:nth-child(2) { animation-delay: 45ms; } .nsc-list > *:nth-child(3) { animation-delay: 90ms; }
+    .nsc-list > *:nth-child(4) { animation-delay: 135ms; } .nsc-list > *:nth-child(5) { animation-delay: 180ms; }
+    .nsc-list > *:nth-child(n+6) { animation-delay: 220ms; }
+    /* a row that is one button darkens a shade under the finger, as a row of a card does (the one press, data-down) */
+    .nsc-list > button[data-down]:not(:disabled) { background-color: rgba(70,54,22,0.055); transition: none; opacity: 1; }
+    .nsc-list > *:last-child { border-bottom: 0 !important; }
+    /* SETTINGS IN GROUPS: the same white card, the rows on its hairlines */
+    .nsc-group { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden;
+                 box-shadow: 0 0 0 1px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
     .nsc-group > * { background: transparent; padding-left: 16px !important; padding-right: 16px !important;
-                     border-bottom: 1.5px solid var(--white-ring, #E6E2D9) !important; border-radius: 0; }
+                     border-bottom: 1px solid var(--row-rule, #EDE6DA) !important; border-radius: 0; }
     .nsc-group > *:last-child { border-bottom: 0 !important; }
     .nsc-group > .nsc-flush { padding: 0 !important; }
     /* THE MESSENGER'S LIST (21 November): Apple Messages and WhatsApp — no
        card round a row, a fine separator that starts where the words do */
     .nsc-plain > * { position: relative; }
-    .nsc-plain > *::after { content: ""; position: absolute; left: var(--sep-in, 70px); right: 0; bottom: 0; height: 1px; background: #ECE9E2; }
+    .nsc-plain > *::after { content: ""; position: absolute; left: var(--sep-in, 70px); right: 0; bottom: 0; height: 1px; background: var(--row-rule, #EDE6DA); }
     .nsc-plain > *:last-child::after { display: none; }
     /* a swipeable row pads its sliding surface, not the box, so the
        red action behind it never peeks out at the edges */
@@ -58,7 +60,12 @@ export const LIST_CSS = `    .nsc-list { border: none !important; padding-bottom
        options so the open list's wash runs to the box's edge and the
        head's label lines up with every other row */
     .nsc-list > .nsc-flush { padding: 0 !important; overflow: hidden; }
-    .nsc-list > .nsc-swipe > div:last-child { background: var(--card, var(--surface, #fff)) !important; padding-left: 15px; padding-right: 15px; }
+    .nsc-list > .nsc-swipe > div:last-child { background: var(--surface, #fff) !important; padding-left: 16px; padding-right: 16px; }
+    /* …and in a group (the bell's day, 28 November): the sliding surface is
+       the group's white and carries the inset, so the red behind it runs
+       to the group's edge and the rule between rows stays the group's */
+    .nsc-group > .nsc-swipe { padding: 0 !important; overflow: hidden; }
+    .nsc-group > .nsc-swipe > div:last-child { background: var(--surface, #fff) !important; padding-left: 16px; padding-right: 16px; }
 `;
 
 import {
@@ -80,7 +87,11 @@ export const BRAND = "NOSCA";
    find it." It opens beside the app, never over it: in a browser a new
    tab, on a Home Screen the phone's own in-app page with its way back. */
 export const ABOUT_URL = "/about/";
-export const openAbout = () => { try { window.open(ABOUT_URL, "_blank", "noopener"); } catch { /* a browser with no window.open has no second tab to give */ } };
+export const openAbout = () => {
+  /* inside the App Store shell the page is localhost, which carries no website: the public one, in the phone's browser */
+  if (isNative()) { openExternal(PUBLIC_ORIGIN + ABOUT_URL); return; }
+  try { window.open(ABOUT_URL, "_blank", "noopener"); } catch { /* a browser with no window.open has no second tab to give */ }
+};
 /* Where "Email support" goes. Unset in a build, and the help rows are
    not shown — nothing offers a route that leads nowhere. */
 const SUPPORT_EMAIL = (import.meta.env && import.meta.env.VITE_SUPPORT_EMAIL) || "";
@@ -479,9 +490,19 @@ export const HAIR = (ink, a = 0.09) => `${ink}${Math.round(a * 255).toString(16)
    ink #1D1B17, sub #5D5950 (7.0:1), faint #6C685E (5.6:1), trace #B2ADA3,
    hair #ECE9E2, wash #F4F2ED, edge #E4E0D7, its ledge #D9D4C9, a tick
    box's ring #8B867B (3.6:1). */
-export const EDGE = (t) => (darkPage(t) ? HAIR(t.mark || t.accent || t.ink, 0.72) : "#E4E0D7");
+export const EDGE = (t) => (darkPage(t) ? HAIR(t.mark || t.accent || t.ink, 0.72) : "#E2DACB");
 /* a control whose outline is all it has (a tick box) keeps a line that reads 3:1 */
 export const LINE_STRONG = "#8B867B";
+/* THE GROUND (28 November, the visual render — the members' club). The
+   page is warm ivory, the business card's paper, and every card on it is
+   white on a fine warm hairline with a soft, long shadow: depth from
+   light, never from a coloured ledge under content. The wash (a field, a
+   track) and the hairlines lean the same warm way. White on the page read
+   as a form; pastel cards on ledges read cheap. */
+export const PAPER = "#F6F2E9", WASH = "#EEE9DD", HAIRLINE = "#E7E0D2";
+export const CARD_LINE = "#E6DFD1", ROW_RULE = "#EEE8DC";
+export const CARD_SHADOW = "0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)";
+export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1px ${"#E6DFD1"}, ${"0 1px 2px rgba(60,46,20,0.05), 0 16px 34px -18px rgba(60,46,20,0.30)"}` };
 /* THE CLUB COLOURS (22 November, the colour study). The founder, three
    times in a day: of ten bright hues, "way too colourful. Not cohesive
    or classy"; of everything in the sport's one green, "I do want
@@ -626,7 +647,10 @@ export const clothLip = (c) => MIX(lightsOf(c)[2], inkOf(c), 0.5);
 /* a function's filled key in this sport: { face, fg, lip } */
 export const fillOf = (t, hue) => {
   const c = hueOf(t, hue);
-  return { face: clothOf(c), fg: onCloth(c), lip: clothLip(c) };
+  /* DEEPENED AND FINISHED (28 November): the deep colour itself with its
+     light word, on a short ledge a third deeper — bottle, navy, oxblood,
+     ochre, slate — where it was the colour's mid tone with a dark word */
+  return { face: c, fg: onHue(c), lip: LIP(c) };
 };
 /* A ROUND KEY, LARES'S WAY (24 November, the founder's call): the round
    keys — a player's file, a lesson's peek, a group's page, the log's
@@ -640,8 +664,8 @@ export const fillOf = (t, hue) => {
 export const roundOf = (t, hue) => {
   const c = hueOf(t, hue);
   if (darkPage(t)) return { face: c, ring: LIP(c), fg: clothOf(c), lip: LIP(c) };
-  const [pale, , cloth] = lightsOf(c);
-  return { face: pale, ring: cloth, fg: inkOf(c), lip: MIX(cloth, inkOf(c), 0.22) };
+  /* the deep disc with its light glyph on a short ledge; the word under it in the deep colour (28 November) */
+  return { face: c, ring: c, fg: onHue(c), lip: LIP(c), word: inkOf(c) };
 };
 /* EVERY KEY FILLED: a quiet key (an option, a second button) is the
    sport's own pale on its ledge and a chosen one its cloth tone, where
@@ -677,7 +701,7 @@ const darkPage = (t) => { const [r, g, b] = rgbOf(t.page || "#FEFEFE"); return (
 /* under a strong face (the accent, the ink, red): the face a third deeper */
 export const LIP = (c) => MIX(c, "#000000", 0.3);
 /* under a soft face (the wash): the wash with a fifth of the sport's mark */
-export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#E4E0D7");
+export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#E2DACB");
 /* THE TINT: a saturated fill of the sport's own colour for every key that
    is not the one action (the founder, 18 November: "the saturated colors
    for the buttons … a lot of the buttons on the Nosca app are like white
@@ -703,16 +727,21 @@ export const SOFT_LIP = (t) => (darkPage(t) ? MIX(t.wash, "#000000", 0.5) : "#E4
    a colour, never a white box with a green rule round it. The founder,
    21 November: "Huge visual upgrade required! Continue to work on buttons
    and better more professional more streamlined visual experience!" */
-export const TINT = (t) => (darkPage(t) ? MIX(t.surface, t.accent, 0.12) : KEYS_TINTED ? paleOf(t.accent) : "#FFFFFF");
+/* PAPER KEYS (28 November, the visual render): a quiet key — an option, a
+   second button — is the card's own white on a fine warm ring, standing on a
+   short warm ledge: a key cut from the paper. The pale tint of the sport it
+   wore for a week read as Duolingo's pastel on the ivory. A function's key is
+   its deep colour (fillOf), the chosen answer the sport's deep lead (SEL). */
+export const TINT = (t) => (darkPage(t) ? MIX(t.surface, t.accent, 0.12) : "#FFFFFF");
 /* its ledge: the stone a fifth of the ink deep. A filled key is told by
    its face and its ledge, and its word reads 4.5:1 and over on the face;
    the 3:1 outline rule ("No control on the hairline") is for a control
    with no fill, whose outline is the only thing that says where it is.
    It was the sport's edge for three days — a white key with a green rule
    round it, the very thing the founder asked to have filled. */
-export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : KEYS_TINTED ? MIX(lightsOf(t.accent)[1], t.accent, 0.12) : "#D9D4C9");
+export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : "#DED5C4");
 /* the stone key's fine ring, Lares's inset line of its ledge at 60% */
-export const KEY_RING = (t) => (darkPage(t) ? "transparent" : KEYS_TINTED ? lightsOf(t.accent)[1] : "#E4E0D7");
+export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#E2DACB");
 /* CHOSEN (21 November): Duolingo's chosen answer — the sport's colour faint
    on the face, its ring and its ledge, the word in the sport's colour —
    where a chosen key was the ink, black among white keys */
@@ -721,8 +750,9 @@ export const KEY_RING = (t) => (darkPage(t) ? "transparent" : KEYS_TINTED ? ligh
    tenth of a deep colour over white was a grey that barely said chosen */
 export const SEL = (t) => {
   const [pale, , cloth] = lightsOf(t.accent);
-  return KEYS_TINTED ? { face: cloth, ring: clothLip(t.accent), lip: clothLip(t.accent), fg: onCloth(t.accent) }
-    : { face: pale, ring: cloth, lip: cloth, fg: MIX(t.accent, "#000000", 0.08) };
+  /* the chosen answer is the sport's deep lead with its light word, on its own ledge (28 November) */
+  if (darkPage(t)) return { face: cloth, ring: clothLip(t.accent), lip: clothLip(t.accent), fg: onCloth(t.accent) };
+  return { face: t.accent, ring: t.accent, lip: LIP(t.accent), fg: t.onAccent || "#FFFFFF", pale };
 };
 /* A RED QUIET KEY (24 November, the class study): what calls off, cancels
    or removes, where it is not the one confirm, is the brick's own pale on
@@ -750,12 +780,11 @@ export const pickRow = (t, on) => (on ? { background: SEL(t).face, "--edge": SEL
    heather (HUE.purple), a player drifting blush (HUE.red), the record
    pale gold (HUE.gold), people the teal role — a calm paint chart, the
    page itself white. */
-export const CARD_WHITE = { "--card": "#FFFFFF", "--card-ring": "#E6E2D9", "--card-ledge": "#DAD5C9" };
+export const CARD_WHITE = { "--card": "#FFFFFF", "--card-ring": CARD_LINE, "--card-ledge": "transparent" };
 export const cardOf = (t, hue) => {
   if (darkPage(t)) return { "--card": t.surface, "--card-ring": EDGE(t), "--card-ledge": EDGE(t) };
-  if (!hue) return CARD_WHITE;
-  const [pale, ledge, cloth] = lightsOf(hueOf(t, hue));
-  return { "--card": pale, "--card-ring": ledge, "--card-ledge": MIX(ledge, cloth, 0.75) };
+  /* every card of content is white since 28 November; the hue is kept for a small accent */
+  return hue ? { ...CARD_WHITE, "--hue": hueOf(t, hue) } : CARD_WHITE;
 };
 /* a small key chosen from a set (a day of the week): Duolingo's white
    key on its grey ledge at rest (an n-key), the chosen answer once picked */
@@ -843,10 +872,15 @@ const BAND_TO_PLAN = { "Just starting out": "solo", "Under 20": "solo", "20 to 6
    sport tints anything — and its text stays ink. */
 export const NEUTRAL = {
   ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3",
-  hair: "#ECE9E2", page: "#FFFFFF", surface: "#FFFFFF",
-  wash: "#F4F2ED", mark: BRAND_COLOUR, accent: BRAND_COLOUR, onAccent: BRAND_PAPER,
+  hair: HAIRLINE, page: "#FFFFFF", surface: "#FFFFFF",
+  wash: WASH, mark: BRAND_COLOUR, accent: BRAND_COLOUR, onAccent: BRAND_PAPER,
   club: CLUB_SETS.brand,
 };
+/* the same on the ivory paper of 28 November (the visual render): sign-up,
+   sign-in and arrival stand on it as the app does. NEUTRAL itself keeps the
+   white page, because /install (pages/Install.jsx) is the business card's
+   white back and reads it. */
+export const NEUTRAL_PAPER = { ...NEUTRAL, page: PAPER };
 /* Three states, learned once, applied everywhere — the WHOOP model.
    Anything outside this set is decoration and does not belong. */
 /* ------------------------------------------------------------------
@@ -879,8 +913,8 @@ export const SPORTS = {
   golf: {
     noun: "player", nouns: "players",
     label: "Golf", tagline: "Full swing, short game, on course",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: "#ECE9E2",
-             page: "#FFFFFF", surface: "#FFFFFF", wash: "#F4F2ED", mark: "#285937", accent: "#285937", onAccent: "#FFFFFF", club: CLUB_SETS.golf },
+    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+             page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#285937", accent: "#285937", onAccent: "#FFFFFF", club: CLUB_SETS.golf },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
     stages: [
@@ -958,8 +992,8 @@ export const SPORTS = {
   tennis: {
     noun: "player", nouns: "players",
     label: "Tennis", tagline: "Serve, return, rally, net",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: "#ECE9E2",
-             page: "#FFFFFF", surface: "#FFFFFF", wash: "#F4F2ED", mark: "#125856", accent: "#125856", onAccent: "#FFFFFF", club: CLUB_SETS.tennis },
+    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+             page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#125856", accent: "#125856", onAccent: "#FFFFFF", club: CLUB_SETS.tennis },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
     stages: [
@@ -1041,8 +1075,8 @@ export const SPORTS = {
   rowing: {
     noun: "rower", nouns: "rowers",
     label: "Rowing", tagline: "Technique, rhythm, racing, erg",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: "#ECE9E2",
-             page: "#FFFFFF", surface: "#FFFFFF", wash: "#F4F2ED", mark: "#264A70", accent: "#264A70", onAccent: "#FFFFFF", club: CLUB_SETS.rowing },
+    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+             page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#264A70", accent: "#264A70", onAccent: "#FFFFFF", club: CLUB_SETS.rowing },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
     stages: [
@@ -1130,8 +1164,8 @@ export const SPORTS = {
   squash: {
     noun: "player", nouns: "players",
     label: "Squash", tagline: "Drives, volleys, front court, movement",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: "#ECE9E2",
-             page: "#FFFFFF", surface: "#FFFFFF", wash: "#F4F2ED", mark: "#844925", accent: "#844925", onAccent: "#FFFFFF", club: CLUB_SETS.squash },
+    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+             page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#844925", accent: "#844925", onAccent: "#FFFFFF", club: CLUB_SETS.squash },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
     stages: [
@@ -1207,8 +1241,8 @@ export const SPORTS = {
   padel: {
     noun: "player", nouns: "players",
     label: "Padel", tagline: "Net game, overheads, walls",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: "#ECE9E2",
-             page: "#FFFFFF", surface: "#FFFFFF", wash: "#F4F2ED", mark: "#4D3566", accent: "#4D3566", onAccent: "#FFFFFF", club: CLUB_SETS.padel },
+    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+             page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#4D3566", accent: "#4D3566", onAccent: "#FFFFFF", club: CLUB_SETS.padel },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
     stages: [
@@ -1284,8 +1318,8 @@ export const SPORTS = {
   equestrian: {
     noun: "rider", nouns: "riders",
     label: "Equestrian", tagline: "Flatwork, poles, jumping, cross-country",
-    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: "#ECE9E2",
-             page: "#FFFFFF", surface: "#FFFFFF", wash: "#F4F2ED", mark: "#6B2935", accent: "#6B2935", onAccent: "#FFFFFF", club: CLUB_SETS.equestrian },
+    theme: { ink: "#1D1B17", sub: "#5D5950", faint: "#6C685E", trace: "#B2ADA3", hair: HAIRLINE,
+             page: PAPER, surface: "#FFFFFF", wash: WASH, mark: "#6B2935", accent: "#6B2935", onAccent: "#FFFFFF", club: CLUB_SETS.equestrian },
     /* the ladder a coach places a player on before anything else —
        verified against the governing bodies (see CLAUDE.md) */
     stages: [
@@ -1534,6 +1568,17 @@ export const ui = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
    Bold at the serif's own measure, so a face that could not load moves
    and cuts nothing. */
 export const serif = "'Nosca Serif', 'Nosca Serif Fallback', Georgia, 'Times New Roman', serif";
+/* THE SERIF'S OWN HEIGHT (28 November). Noto Serif Display stands 1.362 of
+   its size from ascent to descent (1.069 above the baseline, 0.293 under:
+   a g's tail reaches 0.236, an accent on a capital 0.931 up), so a title
+   held to a tighter line inside a clip — a line clamp, `truncate` — lost
+   the tails of its g's and y's on the last line: "Diary" in the compact
+   header, the feed's areas, the log's title. SERIF_LINE is the one line
+   that holds the whole face; serifRoom(lineHeight) is the room under a
+   clamped title's last line for the descent the line does not hold,
+   given back by a margin so nothing under it moves. */
+export const SERIF_LINE = 1.362;
+export const serifRoom = (lh) => { const r = Math.max(0, (SERIF_LINE - lh) / 2 + 0.01); return r ? { paddingBottom: `${r.toFixed(3)}em`, marginBottom: `-${r.toFixed(3)}em` } : {}; };
 
 /* ------------------------------------------------------------------
    TYPE SCALE
@@ -1567,14 +1612,14 @@ export const TYPE = {
      step, the log's who). The bold serif since 24 November, at 32: the
      narrow bold sets "Wednesday 30 September" in 336, on one line at 390
      and on two at 320, never cut (it was the system face at 30/700) */
-  screen:   { fontFamily: serif,   fontSize: 32, lineHeight: 1.1, letterSpacing: "-0.004em", fontWeight: 700 },
+  screen:   { fontFamily: serif,   fontSize: 40, lineHeight: 1.06, letterSpacing: "-0.004em", fontWeight: 700 },
   /* A HEADING INSIDE A PAGE OR A SHEET (24 November): a section of a
      screen (RowHead — Today, Actions, Coming up) and every sheet's title,
      in the bold serif at 22. It was TYPE.section's 20 and TYPE.title's
      22 in the system face at 700; those two stay what they were for what
      borrows their size and is no heading — the lesson's note and the
      coach's reply at 20, the tip's title, a name in a row, a figure */
-  head:     { fontFamily: serif,   fontSize: 22, lineHeight: 1.2, letterSpacing: "0em", fontWeight: 700 },
+  head:     { fontFamily: serif,   fontSize: 25, lineHeight: 1.16, letterSpacing: "0em", fontWeight: 700 },
   title:    { fontFamily: display, fontSize: 22, lineHeight: 1.2, letterSpacing: "-0.015em", fontWeight: 700 },
   section:  { fontFamily: display, fontSize: 20, lineHeight: 1.25, letterSpacing: "-0.012em", fontWeight: 700 },
   /* heading sits 1px above body deliberately: the contrast is family
@@ -1591,7 +1636,11 @@ export const TYPE = {
   /* a section label: a word, set like a word. It was 10px tracked
      uppercase — the single most repeated tell of a generated interface,
      on every section of every screen. Sentence case, the UI face, 500. */
-  eyebrow:  { fontFamily: ui,      fontSize: 13, lineHeight: 1.3, letterSpacing: "0.01em",  fontWeight: 600 },
+  /* EYEBROWS IN TRACKED SMALL CAPITALS (28 November, the visual render): the
+     editorial label of a printed card — small capitals spaced wide, warm grey
+     on the paper and gold on a deep ground — where it was sentence case at
+     600. Small capitals, not uppercase: the words stay as written. */
+  eyebrow:  { fontFamily: ui,      fontSize: 14, lineHeight: 1.3, letterSpacing: "0.1em",  fontWeight: 600, fontVariantCaps: "all-small-caps" },
 
   /* THE FIGURE LADDER. A number in a document is set large and light.
      figureXL is the one number that owns a block — a player's lesson
@@ -1601,8 +1650,8 @@ export const TYPE = {
      with hierarchy carried by COLOUR (time in t.sub, name in t.ink)
      and never by the time being bigger than the person. */
   figureXL: { fontFamily: display, fontSize: 46, lineHeight: 0.92, letterSpacing: "-0.045em", fontWeight: 300, fontVariantNumeric: "tabular-nums lining" },
-  figure:   { fontFamily: display, fontSize: 30, lineHeight: 0.94, letterSpacing: "-0.04em",  fontWeight: 300, fontVariantNumeric: "tabular-nums lining" },
-  figureSm: { fontFamily: display, fontSize: 15.5, lineHeight: 1, letterSpacing: "-0.02em",   fontWeight: 500, fontVariantNumeric: "tabular-nums lining" },
+  figure:   { fontFamily: serif, fontSize: 34, lineHeight: 1, letterSpacing: "0em",  fontWeight: 700, fontVariantNumeric: "tabular-nums lining-nums" },
+  figureSm: { fontFamily: serif, fontSize: 18, lineHeight: 1.05, letterSpacing: "0em",   fontWeight: 700, fontVariantNumeric: "tabular-nums lining-nums" },
 };
 
 /* Spread onto every number that is not already inside a figure token.
@@ -1792,6 +1841,8 @@ const _vibrate = (pattern) => {
 export const haptic = (ms = 8) => {
   if (!HAPTICS_ON) return;
   try {
+    /* inside the App Store shell, the phone's own haptic engine (lib/native.js) */
+    if (nativeHaptic("tap", ms)) return;
     if (_vibrate(ms)) return;
     _iosTick();
   } catch (e) {}
@@ -1800,9 +1851,10 @@ export const haptic = (ms = 8) => {
 /* Distinct patterns, so the hand learns the difference between a tap,
    a commitment, and something going wrong. On iOS we can only fire the
    one tick, so patterns become a short burst of them. */
-const buzz = (pattern) => {
+const buzz = (pattern, kind) => {
   if (!HAPTICS_ON) return;
   try {
+    if (nativeHaptic(kind || "commit")) return;
     if (_vibrate(pattern)) return;
     /* iOS only honours the switch trick inside the user's gesture, and a
        setTimeout — even of 0 — is outside it. Every pattern used to be
@@ -1813,9 +1865,9 @@ const buzz = (pattern) => {
     for (let i = 1; i < beats; i++) setTimeout(_iosTick, i * 70);
   } catch (e) {}
 };
-export const hapticSuccess = () => buzz([14, 40, 26]);
-export const hapticWarn    = () => buzz([28, 60, 28]);
-export const hapticCommit  = () => buzz([10, 30, 10, 30, 22]);
+export const hapticSuccess = () => buzz([14, 40, 26], "success");
+export const hapticWarn    = () => buzz([28, 60, 28], "warning");
+export const hapticCommit  = () => buzz([10, 30, 10, 30, 22], "commit");
 
 /* The harness's roster. Every row has an id because two of them are
    called Tom Beckett — which is the whole point of them: the app must
@@ -2305,6 +2357,8 @@ const LEGAL = {
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
     /* the titles' face ships inside the app, so its notice does too (src/fonts/OFL-NotoSerifDisplay.txt) */
     ["Noto Serif Display", "The titles are set in Noto Serif Display, Copyright 2016 Google Inc., used under the SIL Open Font License, Version 1.1 (openfontlicense.org)."],
+    /* the sports' photographs (public/sport/CREDITS.md) */
+    ["Photographs", "The photographs of the six sports are from Pexels, used under the Pexels Licence (pexels.com/license), by Aadil Bhat, Carlos Ramón Bonilla Miranda, Alari Tammsalu, Mudassir Ali, Nick Gorniok, Barnabas Davoti, Artem Podrez, Ercan Evcimen, Filipp Romanovski, Rino Adamo and Gantas Vaičiulėnas. Nobody shown is a Nosca coach, player or customer."],
   ]},
 };
 
@@ -2365,16 +2419,131 @@ function EmptyLine({ children, className = "", tour }) {
    the ink, and the one next step where there is one. No picture, no
    sentence of encouragement. These four tabs only: every other empty
    list, and any list a search or a filter emptied, stays an EmptyLine. */
+/* THE SPORT'S PHOTOGRAPH (28 November, the visual render). The founder:
+   "I need a massive elevation … the epitome of luxury"; the art direction:
+   photography leads — aerial and side-on pictures of the sport, large,
+   under a deep gradient for the words. Two a sport, from Pexels under the
+   Pexels Licence (public/sport/CREDITS.md, Settings › Licences): the hero
+   (the home's header, an empty tab, the front door) and the card (the next
+   lesson). Nobody in them faces the camera, and none is a Nosca person. A
+   picture that does not load leaves the sport's deep colour under it. */
+export const SPORT_PHOTOS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"];
+export const sportPhoto = (sport, kind = "hero") => (SPORT_PHOTOS.includes(sport) ? `/sport/${sport}-${kind}.webp` : null);
+export const sportOfTheme = (t) => SPORT_PHOTOS.find((k) => SPORTS[k] && SPORTS[k].theme.mark === t.mark) || null;
+/* the deep ground under a photograph: the sport's lead taken toward black */
+const deepOf = (c) => MIX(c, "#000000", 0.42);
+/* over a photograph the header's glyphs are white, the mark the card's gold
+   and the pill a dark glass of the picture */
+export const ON_PHOTO = (t) => ({ ...t, ink: "#FFFFFF", sub: "rgba(255,255,255,0.9)", faint: "rgba(255,255,255,0.86)", trace: "rgba(255,255,255,0.6)",
+                                  wash: "rgba(14,18,12,0.34)", mark: FOIL, photo: true });
+/* how far the screen under a photograph has scrolled: the words on the
+   picture fade before they reach the header's glyphs, the way a large title
+   gives way to the bar */
+const HeroYCtx = createContext(0);
+export function PhotoHero({ sport, kind = "hero", height = 300, tour, children }) {
+  const t = useT();
+  const y = useContext(HeroYCtx) || 0;
+  const fade = Math.max(0, Math.min(1, 1 - (y - 36) / 56));
+  const src = sportPhoto(sport || sportOfTheme(t), kind);
+  const deep = deepOf(t.accent);
+  return (
+    <div data-tour={tour} data-hero="" className="relative overflow-hidden" style={{ height, background: deep }}>
+      {/* the picture drifts a little slower than the page (a scroll-driven
+          animation where the browser has one, nothing where not) */}
+      <span aria-hidden="true" className="absolute inset-0 nsc-par">
+        {src && <img src={src} alt="" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full"
+                     style={{ objectFit: "cover", animation: "heroIn 1400ms cubic-bezier(.2,.8,.2,1) backwards" }} />}
+      </span>
+      <span aria-hidden="true" className="absolute inset-0"
+            style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.52) 0%, rgba(8,10,8,0.06) 30%, rgba(8,10,8,0.12) 50%, ${deep}F2 100%)` }} />
+      <div className="absolute left-0 right-0 bottom-0 px-6" style={{ paddingBottom: 24, opacity: fade, pointerEvents: fade < 0.3 ? "none" : undefined, animation: `setIn 700ms ${MOTION.curve} 120ms backwards` }}>{children}</div>
+    </div>
+  );
+}
+/* THE CARD'S PINSTRIPES as a wedge of any size: 45° lines 8 apart filling
+   the triangle above the diagonal of a W by H corner (the top right; a
+   half turn makes it the bottom left, the business card's two corners) */
+const wedgePath = (W, H, gap = 8) => {
+  const m = H / W, step = gap * Math.SQRT2, f = (n) => Number(n.toFixed(2)), out = [];
+  for (let c = step / 2; c < W + H; c += step) {
+    const x0 = c / (1 + m), x1 = Math.min(c, W);
+    if (x0 < x1) out.push(`M${f(x0)} ${f(m * x0)}L${f(x1)} ${f(c - x1)}`);
+  }
+  return out.join("");
+};
+const ABOUT_W = 104, ABOUT_H = 70, ABOUT_STRIPES = wedgePath(ABOUT_W, ABOUT_H);
+/* the home's photograph: the header's 58 over it and the date at its foot */
+const HOME_HERO_H = 300;
+const Pinstripes = ({ w = ABOUT_W, h = ABOUT_H, d = ABOUT_STRIPES, at = "top", opacity = 0.62 }) => (
+  <svg aria-hidden="true" data-pinstripe="" width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute"
+       style={{ ...(at === "top" ? { top: 0, right: 0 } : { bottom: 0, left: 0, transform: "rotate(180deg)" }), pointerEvents: "none" }}>
+    <path d={d} stroke={FOIL} strokeOpacity={opacity} strokeWidth="1" fill="none" />
+  </svg>
+);
+/* ABOUT NOSCA, ON EVERY HOME (28 November). The founder: "I would like the
+   about to be more accessible from the main page itself, as it just kind of
+   blends in with the rest of the settings, and I feel like nobody would ever
+   even open it, and I would love people to see it." So the website has a
+   card of its own at the foot of every home — the coach's day, a player's
+   lessons, the parent's family — dressed as the business card's front: the
+   olive ground, the gold pinstripes in two opposing corners, the woven mark
+   in gold, the name line in the serif and a quiet arrow. One tap opens
+   /about/ beside the app (openAbout); the Settings row stays. At the foot,
+   under the day, so it never crowds what a coach came for. */
+export function AboutCard({ tour = "home-about", style }) {
+  const ground = CLUB.olive;
+  const p = press3d(LIP(ground), LIP_H, LIP_PRESS, "0 18px 34px -18px rgba(36,42,14,0.55)");
+  return (
+    <button data-tour={tour} data-about-card="" aria-label={tr("About Nosca")} onClick={() => { haptic(8); soft(); openAbout(); }} {...p.handlers}
+            className="relative w-full overflow-hidden text-left"
+            style={{ borderRadius: 20, background: ground, boxShadow: p.rest, padding: "22px 20px 22px 22px", marginBottom: LIP_H,
+                     transition: "transform 140ms ease-out, box-shadow 140ms ease-out", ...style }}>
+      <Pinstripes at="top" />
+      <Pinstripes at="bottom" opacity={0.42} />
+      <span className="relative flex items-center gap-4">
+        <span className="shrink-0" style={{ lineHeight: 0 }}><Mark size={40} weight={2.6} color={FOIL} /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("About Nosca")}</span>
+          <span className="block" style={{ fontFamily: serif, fontSize: 23, lineHeight: 1.18, fontWeight: 700, color: "#FFFFFF", marginTop: 3 }}>{tr("From the Irish nascadh, linking.")}</span>
+        </span>
+        <ArrowRight size={19} color={FOIL_LIGHT} strokeWidth={1.8} className="shrink-0" />
+      </span>
+    </button>
+  );
+}
+/* THE NEXT LESSON'S PHOTOGRAPH: the sport's card picture under a deep
+   gradient that runs from the words on the left to the picture on the right */
+const NextPhoto = ({ sport }) => {
+  const t = useT();
+  const src = sportPhoto(sport || sportOfTheme(t), "card");
+  const deep = deepOf(t.accent);
+  return (<>
+    {src && <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full"
+                 style={{ objectFit: "cover", objectPosition: "70% 50%", zIndex: 0 }} />}
+    <span aria-hidden="true" className="absolute inset-0" style={{ zIndex: 0, background: `linear-gradient(100deg, ${deep} 0%, ${deep}EE 36%, ${t.accent}B8 66%, ${t.accent}55 100%)` }} />
+  </>);
+};
+/* A FIRST-RUN EMPTY ROOT TAB (28 November): the sport's photograph in a
+   card, the tab's glyph in a gold ring on it and the line in the serif
+   over the picture, then the one next step — where it was a glyph on a
+   pale disc over a line, the "empty pastel box" the art direction named.
+   Still the four tabs only; every other empty list stays an EmptyLine. */
 function EmptyHero({ Icon, sport, children, tour, action, className = "" }) {
   const t = useT();
+  const src = sportPhoto(sport || sportOfTheme(t), "card");
+  const deep = deepOf(t.accent);
   return (
-    <div data-tour={tour} data-empty-hero="" className={`flex flex-col items-center text-center ${className}`.trim()} style={{ paddingTop: SPACE.block, paddingBottom: SPACE.row }}>
-      <span aria-hidden="true" data-hero-disc="" className="flex items-center justify-center rounded-full"
-            style={{ width: 96, height: 96, background: TINT(t), border: `2px solid ${KEY_RING(t)}`, boxShadow: `0 4px 0 ${TINT_LIP(t)}`, marginBottom: SPACE.row + 8, animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
-        {Icon ? <Icon size={40} color={t.mark} strokeWidth={2} /> : <SportGlyph sport={sport} size={46} color={t.mark} />}
-      </span>
-      {/* the line in the titles' serif, as a heading: the empty tab says one thing, and says it as the app's own voice */}
-      <p data-hero-line="" style={{ ...TYPE.head, fontSize: 24, color: t.ink }}>{children}</p>
+    <div data-tour={tour} data-empty-hero="" className={className} style={{ paddingTop: SPACE.tight, paddingBottom: SPACE.row }}>
+      <div className="relative overflow-hidden" style={{ height: 236, borderRadius: 22, background: deep, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
+                                                          animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+        {src && <img src={src} alt="" aria-hidden="true" decoding="async" draggable={false} data-photo="" className="absolute inset-0 w-full h-full" style={{ objectFit: "cover" }} />}
+        <span aria-hidden="true" className="absolute inset-0" style={{ background: `linear-gradient(180deg, rgba(8,10,8,0.10) 0%, rgba(8,10,8,0.08) 40%, ${deep}F0 100%)` }} />
+        <span aria-hidden="true" data-hero-disc="" className="absolute flex items-center justify-center rounded-full"
+              style={{ top: 18, left: 20, width: 52, height: 52, border: `1px solid ${FOIL}`, background: "rgba(10,14,10,0.30)" }}>
+          {Icon ? <Icon size={22} color={FOIL_LIGHT} strokeWidth={1.9} /> : <SportGlyph sport={sport || sportOfTheme(t)} size={26} color={FOIL_LIGHT} />}
+        </span>
+        <p data-hero-line="" className="absolute" style={{ left: 22, right: 22, bottom: 20, ...TYPE.head, fontSize: 30, lineHeight: 1.1, color: "#FFFFFF" }}>{children}</p>
+      </div>
       {action && <div className="w-full" style={{ marginTop: SPACE.block }}>{action}</div>}
     </div>
   );
@@ -2396,11 +2565,17 @@ const ShimmerCSS = () => (
        the one action, cards and the sheet; a row of content sits on the
        wash, so a screen reads as paper with a few objects on it). The
        transparent border keeps the old width, so nothing moves. */
-${LIST_CSS}    .nsc-day { background: var(--card, var(--surface)); border: 2px solid var(--card-ring, var(--edge)); border-radius: 20px; overflow: hidden; box-shadow: 0 4px 0 var(--card-ledge, var(--edge)); }
+${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--card-line, #E8E1D4), var(--card-shadow, 0 14px 32px -18px rgba(60,46,20,.26)); }
     /* a row's rule inside a card is the card's own ring, never a grey line on the colour */
-    .nsc-day:not(.nsc-chips) > * { border-bottom-color: var(--card-ring, var(--edge)) !important; }
+    .nsc-day:not(.nsc-chips) > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
     .nsc-day.nsc-rows > * { padding-left: 16px; padding-right: 16px; }
-    [data-card] > * { border-bottom-color: var(--card-ring, var(--edge)) !important; }
+    [data-card] > * { border-bottom-color: var(--row-rule, #EDE6DA) !important; }
+    @keyframes rowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @keyframes ruleIn{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+    @keyframes heroIn{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
+    @keyframes heroPar{from{transform:translateY(0)}to{transform:translateY(22%)}}
+    @supports (animation-timeline: scroll()) { .nsc-par { animation: heroPar linear both; animation-timeline: scroll(nearest); animation-range: 0 320px; } }
+    .calm .nsc-par { animation: none !important; }
     /* A KEY: an outlined control standing on a lip of its own edge, three
        points deep, that sinks two under the finger — Lares's secondary
        button, for every control that draws its own outline. --key-lip
@@ -2849,14 +3024,18 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
      ring and ledge; a lesson the sport's cloth, a ring and a ledge of the
      same hue a step deeper; a request sky; the person's next lesson the
      deep colour on its own ledge */
+  /* THE DAY IS ONE WHITE CARD OF ROWS (28 November, the visual render):
+     every hour a row on the card's hairline — a lesson the face and the
+     name in the ink, a request a fine sky bar at its edge, a free hour the
+     time and its plus, the person's next lesson a band of the deep lead —
+     where each hour was a pastel chip on a ledge of its own */
   const CHIP = useMemo(() => {
-    const cloth = clothOf(t.accent), sky = cardOf(t, HUE.blue);
-    const r = 14;
+    const rule = { borderBottom: `1px solid ${ROW_RULE}` };
     return {
-      free: { background: "#FFFFFF", border: "2px solid var(--card-ring)", boxShadow: "0 3px 0 var(--card-ledge)", borderRadius: r },
-      booked: { background: cloth, border: `2px solid ${MIX(cloth, t.accent, 0.14)}`, boxShadow: `0 3px 0 ${MIX(cloth, t.accent, 0.42)}`, borderRadius: r },
-      ask: { background: sky["--card"], border: `2px solid ${sky["--card-ring"]}`, boxShadow: `0 3px 0 ${sky["--card-ledge"]}`, borderRadius: r },
-      lit: { border: `2px solid ${t.accent}`, boxShadow: `0 3px 0 ${LIP(t.accent)}`, borderRadius: r },
+      free: rule,
+      booked: { ...rule, boxShadow: `inset 3px 0 0 ${t.accent}` },
+      ask: { ...rule, boxShadow: `inset 3px 0 0 ${hueOf(t, HUE.blue)}` },
+      lit: rule,
     };
   }, [t]);
   /* Names are stripped for anyone who is not the coach. A player has no
@@ -3037,8 +3216,8 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                 the white key with its plus, the person's next lesson the deep
                 colour; a blocked hour and Away are words on the card. It was a
                 white box of rows on hairlines. */}
-            <div className={whole ? "nsc-day" : "nsc-day nsc-chips"} data-away={day.away ? "1" : undefined}
-                 style={whole ? { "--edge": t.accent, "--card-ring": t.accent, boxShadow: `0 ${LIP_H}px 0 ${LIP(t.accent)}` } : { padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="nsc-day" data-away={day.away ? "1" : undefined}
+                 style={whole ? { "--edge": t.accent, "--card-ring": t.accent, background: t.accent, boxShadow: `0 ${LIP_H}px 0 ${LIP(t.accent)}, ${CARD_SHADOW}` } : null}>
               {day.away && (
                 <div className="flex items-center gap-3 px-4" style={{ minHeight: 48 }}>
                   <span className="flex-1" style={{ ...TYPE.small, color: t.faint }}>{isCoach || rows.length ? tr("Away") : `${tr("Away")} · ${tr("no lessons")}`}</span>
@@ -3327,7 +3506,7 @@ function CancelLesson({ role, lesson, slots, duration, onDone, close, verify, re
                     style={{ minHeight: 52, ...pickRow(t, on), transition: "background 220ms cubic-bezier(.22,1,.36,1)",
                              animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
               <span className="flex-1" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: on ? SEL(t).fg : t.ink }}>{tr(r)}</span>
-              {on && <Check size={17} color={t.accent} strokeWidth={2.4} />}
+              {on && <Check size={17} color={SEL(t).fg} strokeWidth={2.4} />}
             </button>
           );
         })}
@@ -3920,9 +4099,16 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
   return (
     <div className="absolute inset-0 grid px-9" aria-live="polite"
          onClick={() => { if (waits) { haptic(6); onDone && onDone(); } }}
-         style={{ zIndex: 70, background: t.page, opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
+         /* THE LOGGED MOMENT IS THE CARD (28 November, the visual render): the
+            sport's deep ground with the business card's gold pinstripes in two
+            opposing corners, the medal's gold rim, Logged in white — where it
+            was the white page */
+         data-burst=""
+         style={{ zIndex: 70, background: deepOf(t.accent), opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
                   animation: waits ? "fadeIn 320ms ease both" : "celebFade 1900ms ease backwards" }}>
-      <div className="w-full flex flex-col items-center" style={{ gridRow: 2 }}>
+      <Pinstripes w={150} h={102} d={GROUND_STRIPES} at="top" opacity={0.5} />
+      <Pinstripes w={150} h={102} d={GROUND_STRIPES} at="bottom" opacity={0.36} />
+      <div className="w-full flex flex-col items-center relative" style={{ gridRow: 2 }}>
         <span className="rounded-full flex items-center justify-center shrink-0"
               /* a fine ring of the card's foil set in from the disc's edge, as
                  a medal's rim — the gold's one moment in the log (FOIL) */
@@ -3934,14 +4120,14 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
         </span>
 
         <div className="text-center" style={{ marginTop: AIR, animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 460ms both" }}>
-          <div style={{ ...TYPE.screen, color: t.ink }}>{tr("Logged")}</div>
+          <div style={{ ...TYPE.screen, color: "#FFFFFF" }}>{tr("Logged")}</div>
         </div>
 
         {/* what it amounted to, counting in, centred under Logged */}
         <div className="w-full flex flex-col items-center text-center gap-1.5" style={{ marginTop: AIR_ROWS }}>
           {rows.map((parts, i) => (
             <span key={i} data-burst-row={i ? "focus" : "who"}
-                  style={{ ...TYPE.body, color: t.sub, textWrap: "balance", maxWidth: "100%",
+                  style={{ ...TYPE.body, color: "rgba(255,255,255,0.86)", textWrap: "balance", maxWidth: "100%",
                            animation: `tally 420ms cubic-bezier(.34,1.56,.64,1) ${700 + i * 110}ms both` }}>
               {parts.map((part, j) => (
                 <React.Fragment key={j}>
@@ -3961,24 +4147,24 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
         {onLogNext && (
           <div className="w-full" onClick={(e) => e.stopPropagation()}
                style={{ marginTop: AIR, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1150ms both" }}>
-            <Button onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
+            <Button tone="quiet" onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
           </div>
         )}
       </div>
 
       {/* the foot: the running count for the day, and the rating key under it */}
-      <div className="w-full flex flex-col items-center" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
+      <div className="w-full flex flex-col items-center relative" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
              paddingBottom: onAskRating ? FOOT : `calc(${ASK_H}px + ${FOOT})` }}>
         <div className="flex items-baseline gap-2" style={{ animation: "streakUp 560ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-          <span style={{ fontFamily: display, fontSize: 38, letterSpacing: "-0.04em", color: t.accent }}>{tally}</span>
-          <span style={{ ...TYPE.caption, color: t.sub }}>
+          <span style={{ fontFamily: serif, fontSize: 44, fontWeight: 700, ...FIG, color: FOIL_LIGHT }}>{tally}</span>
+          <span style={{ ...TYPE.caption, color: "rgba(255,255,255,0.84)" }}>
             {tr("logged today")}
           </span>
         </div>
 
         {onAskRating && (
           <div className="w-full flex flex-col items-stretch gap-2" style={{ marginTop: ASK_GAP, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-            {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: DANGER, textAlign: "center" }}>{askErr}</span>}
+            {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: "#FFB9AE", textAlign: "center" }}>{askErr}</span>}
             {/* the white key on its grey ledge; once asked, the chosen answer with its tick */}
             <button key={askOff ? "off" : "on"} onClick={askNow} disabled={askOff} data-ask={ask}
                     {...(askOff ? {} : askP.handlers)}
@@ -4080,7 +4266,7 @@ function LessonPeek({ booking, duration, sport, cfg, agreed, past, comps = [], l
           {/* the whole name, a second line before an ellipsis — "Maximiliano
               Ó Súilleab…" at 320 */}
           <span data-tour="peek-title" className="block" style={{ ...TYPE.head, color: t.ink, display: "-webkit-box", WebkitLineClamp: 2,
-                       WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{booking.who}</span>
+                       WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word", ...serifRoom(TYPE.head.lineHeight) }}>{booking.who}</span>
           <span className="block mt-0.5" style={{ ...TYPE.small, color: t.faint }}>
             {/* the booking's own length — a clinic is an hour here as on its block */}
             {booking.time} · {booking.duration || duration} {tr("min")}
@@ -4126,7 +4312,8 @@ function LessonPeek({ booking, duration, sport, cfg, agreed, past, comps = [], l
             {/* the harness writes "14 Jun" into d; a real lesson keeps
                 the day and the month apart */}
             <span className="shrink-0 whitespace-nowrap" style={{ minWidth: 76, ...TYPE.caption, color: t.faint }}>{l.iso ? fmtDayYear(l.iso) : l.m ? `${l.d} ${l.m}` : l.d}</span>
-            <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{l.focus}</span>
+            {/* what was worked on, each area whole, as every lesson row reads it */}
+            <span className="flex-1 min-w-0"><Facts parts={String(l.focus || "").split(" · ")} style={{ ...TYPE.body, color: t.ink }} /></span>
             <ChevronRight size={15} color={t.trace || t.faint} />
           </button>
         ))}
@@ -4146,7 +4333,7 @@ function LessonPeek({ booking, duration, sport, cfg, agreed, past, comps = [], l
               {/* the day, never a countdown — "12d" was the one in the app */}
               <span className="shrink-0" style={{ width: 76, ...TYPE.caption,
                              color: c.days <= 7 ? CAUTION : t.faint }}>{c.iso ? fmtWeekDay(localDate(c.iso)) : c.when || fmtWeekDay((() => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() + (c.days || 0)); return x; })())}</span>
-              <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{c.name}</span>
+              <span className="flex-1 min-w-0" style={{ ...TYPE.body, color: t.ink, ...upTo(2) }}>{c.name}</span>
               {c.mine && <span style={{ ...TYPE.caption, color: t.faint }}>{tr("Yours")}</span>}
             </div>
           ))}
@@ -4235,7 +4422,7 @@ const nameShort = (name) => {
    guessed — the words' own lines are counted as laid out, before the
    first paint — and made again when the tile's width changes. A group's
    name is not a person's and is never initialled. */
-function TileName({ name, person = true, lines = 2, style }) {
+function TileName({ name, person = true, lines = 2, style, onTight }) {
   const box = useRef(null), at = useRef(null);
   const full = String(name || "").trim().replace(/\s+/g, " ");
   const short = person ? nameShort(full) : full;
@@ -4246,10 +4433,17 @@ function TileName({ name, person = true, lines = 2, style }) {
   /* the whole name is drawn first; its lines counted, the short form is
      taken only where it would run past `lines` */
   useLayoutEffect(() => {
-    const el = box.current; if (!el || fit.key === key) return;
-    at.current = el.clientWidth;
-    const tops = new Set([...el.querySelectorAll("[data-word]")].map((w) => w.offsetTop));
-    setFit({ key, short: tops.size > lines && short !== full });
+    const el = box.current; if (!el) return;
+    if (fit.key !== key) {
+      at.current = el.clientWidth;
+      const tops = new Set([...el.querySelectorAll("[data-word]")].map((w) => w.offsetTop));
+      setFit({ key, short: tops.size > lines && short !== full });
+      return;
+    }
+    /* the form chosen, laid out: a word still wider than the tile ("Maximiliano"
+       three across at 320) tells the grid, which gives its tiles more room
+       rather than cut the word (28 November) */
+    if (onTight && [...el.querySelectorAll("[data-word]")].some((w) => w.scrollWidth > w.clientWidth + 0.5)) onTight();
   });
   useEffect(() => {
     const el = box.current; if (!el || typeof ResizeObserver === "undefined") return undefined;
@@ -4294,6 +4488,13 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
   const addable = away ? [] : HALF_HOURS.filter((h) => !tiles.includes(h) && !gone(h));
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  /* THREE ACROSS, OR TWO WHERE A NAME NEEDS IT (28 November): at 320 a
+     held tile three across has 71 inside, and "Maximiliano" ended on an
+     ellipsis there — a name cut inside a word. A tile whose name has a
+     word wider than it says so (TileName's onTight), and the day's tiles
+     go two across, where the whole name stands on two lines. Measured,
+     never guessed: Cian Murphy keeps three across at every width. */
+  const [cols, setCols] = useState(3);
   /* the last free time taken off ends Edit, so Add a time is back */
   useEffect(() => { if (editing && !free.length) setEditing(false); }, [editing, free.length]);
   const times = (n) => `${n} ${n === 1 ? tr("time") : tr("times")}`;
@@ -4325,7 +4526,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
       {tiles.length === 0 && !away && (
         <p data-tour="editday-empty" className="mb-3" style={{ ...TYPE.small, color: t.faint }}>{tr("Nothing offered")}</p>
       )}
-      <div className="grid gap-2" data-tour="editday-times" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+      <div className="grid gap-2" data-tour="editday-times" data-cols={cols} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {tiles.map((h) => {
           const bk = bookedAt(h);
           const face = { minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t),
@@ -4336,7 +4537,7 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
             <span className="block" style={FIG}>{h}</span>
             {/* who, each word whole: the name where it fits in two lines,
                 else the first name and the surname's initial (TileName) */}
-            {bk && <TileName name={bk.who} person={!(bk.group || bk.groupName || String(bk.kind || "").startsWith("Group"))} style={{ color: t.faint }} />}
+            {bk && <TileName name={bk.who} person={!(bk.group || bk.groupName || String(bk.kind || "").startsWith("Group"))} style={{ color: t.faint }} onTight={() => setCols(2)} />}
             {bk && bk.status === "requested" && <span className="block w-full px-1.5" style={{ ...TYPE.caption, fontWeight: 400, color: t.sub }}>{tr("Requested")}</span>}
           </>);
           if (editing && !bk) return (
@@ -5722,9 +5923,13 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
                              animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
               <Rail>{l.time}</Rail>
               <span className="flex-1 min-w-0">
+                {/* the whole name, as every person row carries it: a second and
+                    a third line before an ellipsis, breaking at a space — two
+                    "Maximiliano Ó Súil…" are two players the coach cannot tell
+                    apart, and this is where the coach picks which register */}
                 <span className="flex items-center gap-2">
-                  <span className="truncate" style={{ ...TYPE.body, color: t.ink }}>{l.who}</span>
-                  {live && <span className="rounded-full" style={{ width: 6, height: 6, background: STEADY,
+                  <span data-name="" className="min-w-0" style={{ ...TYPE.body, color: t.ink, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{l.who}</span>
+                  {live && <span className="rounded-full shrink-0" style={{ width: 6, height: 6, background: STEADY,
                                    animation: "pulseDot 1.6s ease-in-out infinite" }} />}
                 </span>
                 {reg && (
@@ -5790,6 +5995,8 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
    depends on that copy being there, and says nothing it cannot see. */
 function saveToDevice(file, name) {
   try {
+    /* the App Store shell has no downloads: the app's own Documents (lib/native.js) */
+    if (isNative()) return keepCopy(file, name);
     if (!file || !("download" in HTMLAnchorElement.prototype)) return false;
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
@@ -6118,17 +6325,24 @@ const sportKeyOf = (cfg) => Object.keys(SPORTS).find((k) => SPORTS[k] === cfg)
    sport's own dark tone with its glyph high on the card, above the
    glass, so the card says "no clip" and nothing looks broken. Not a
    drawn field — a real lesson never gets a picture it did not take. */
+/* Since 28 November it wears the business card's front: the sport's deep
+   ground, the gold pinstripes in two opposing corners, and the glyph in the
+   gold foil — the card in the hand, never a picture the lesson did not take */
 function SportGround({ sport, mark }) {
   return (
-    <div className="absolute inset-0 flex justify-center" aria-hidden="true"
-         style={{ paddingTop: "24%",
+    <div className="absolute inset-0 flex justify-center" aria-hidden="true" data-sport-ground=""
+         style={{ paddingTop: "26%",
                   background: `linear-gradient(172deg, rgba(11,15,16,0) 0%, rgba(11,15,16,0.55) 58%, #0B0F10 100%), ${mark}` }}>
-      <span style={{ opacity: 0.22, animation: "fadeIn 600ms ease-out both" }}>
-        <SportGlyph sport={sport} size={124} color="#FFFFFF" />
+      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: 0, right: 0 }}>
+        <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
+      </svg>
+      <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
+        <SportGlyph sport={sport} size={96} color={FOIL} />
       </span>
     </div>
   );
 }
+const GROUND_STRIPES = wedgePath(150, 102);
 
 function Poster({ item, size = 56, radius = 8, sport }) {
   const t = useT();
@@ -6323,7 +6537,22 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
       <button data-tour={first ? "log-row" : undefined} onClick={() => { haptic(8); soft(); onOpen(l); }}
               className="flex-1 min-w-0 flex items-center gap-3.5 text-left active:opacity-50"
               style={{ paddingTop: 8, paddingBottom: 8 }}>
-        <Poster item={poster} sport={sport} />
+        {/* A STARRED ROW CARRIES ITS STAR ON THE POSTER'S CORNER (28 November):
+            a column of its own beside the words took 27 of them, and at 320 a
+            starred row gave its areas 95 — under the 106 "Showjumping" needs,
+            so the word broke inside itself. On the corner it is the phone's
+            own badge: the palette's gold on a white disc, cut out of the
+            poster by a ring of the card it sits on, in the gap before the
+            words, so nothing of the poster or the words is covered */}
+        <span className="relative shrink-0 flex">
+          <Poster item={poster} sport={sport} />
+          {isStar && (
+            <span role="img" aria-label={tr("Starred")} data-star-badge="" className="absolute flex items-center justify-center rounded-full"
+                  style={{ top: -6, right: -7, width: 22, height: 22, background: "#FFFFFF", boxShadow: "0 0 0 2px var(--card, #FFFFFF)" }}>
+              <Star size={12} color={STAR} fill={STAR} strokeWidth={1.6} />
+            </span>
+          )}
+        </span>
         <span className="flex-1 min-w-0">
           <span className="flex items-start gap-2">
             {/* the mark means "not yet opened" only where opening clears it —
@@ -6338,8 +6567,6 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
           </span>
           <Facts parts={sub} attrs={{ "data-sub": "" }} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
         </span>
-        {/* a star is the palette's gold, wherever it is drawn */}
-        {isStar && <span role="img" aria-label={tr("Starred")} className="shrink-0 flex"><Star size={13} color={STAR} fill={STAR} strokeWidth={1.6} /></span>}
         {!onDownload && <ChevronRight size={14} color={t.trace || t.faint} />}
       </button>
       {onDownload && <DownloadDisc lesson={l} onTap={onDownload} size={38} />}
@@ -6806,7 +7033,10 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
                                                      /* the titles' bold serif (28 November): the lesson is
                                                         titled as every screen is; the narrow face only ever
                                                         sets the measure the sizing allowed for, never more */
-                                                     fontFamily: serif, fontWeight: 700, fontSize: titleSize + 2, lineHeight: 1.08, letterSpacing: "0em", color: "#fff" }}>
+                                                     fontFamily: serif, fontWeight: 700, fontSize: titleSize + 2, lineHeight: 1.08, letterSpacing: "0em", color: "#fff",
+                                                     /* room under the last line for the serif's descent: held to 1.08 inside
+                                                        the clamp, "Course management · Mental game" lost the tails of its g's */
+                                                     ...serifRoom(1.08) }}>
                 {/* the dot rides inside the next area's nowrap span, so a line
                     breaks only in the space before it and never ends on a dot;
                     that space is the one place a line may break */}
@@ -7705,6 +7935,23 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
 /* bookings in the order they happen: "1:00 pm" sorts after "9:00 am"
    only if the clock is read, not the string */
 const byWhen = (x, y) => (x.date === y.date ? (parseTime(x.time) ?? 0) - (parseTime(y.time) ?? 0) : x.date < y.date ? -1 : 1);
+/* MANAGE, BESIDE A TITLE (28 November): the door to what runs a screen —
+   the coach's Diary (Hours, Away, Recurring lessons …) and the family (its
+   code, who is in it) — is one quiet key: the lead's pale on its ledge, the
+   word in the ink at 15/600, 38 drawn and 44 to a finger; never a glyph and
+   never the accent, which is a lesson's. */
+function ManageKey({ tour, label, onTap }) {
+  const t = useT();
+  return (
+    <button data-tour={tour} onClick={() => { haptic(6); onTap && onTap(); }} aria-label={label} className="shrink-0 relative n-key"
+            style={{ minHeight: 38, padding: "0 14px", marginTop: 4, borderRadius: 12, border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t),
+                     ...TYPE.body, fontSize: 15, fontWeight: 600, color: t.ink }}>
+      <span aria-hidden="true" className="absolute" style={{ top: -5, bottom: -5, left: 0, right: 0 }} />
+      {tr("Manage")}
+    </button>
+  );
+}
+
 function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = [], bookings = [], onOpenKid, onSettings, onSetUp, right, todayIso }) {
   const t = useT();
   const ready = useLoad();
@@ -7758,10 +8005,22 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
   };
 
   return (
-    <Screen title={family.displayName} right={right}
-            action={<button data-tour="family-settings" onClick={() => { haptic(6); onSettings && onSettings(); }} className="shrink-0 active:opacity-50" style={{ minHeight: 44, ...TYPE.body, fontWeight: 500, color: t.ink }} aria-label={tr("Family settings")}>{tr("Manage")}</button>}>
-      {!ready ? <HomeSkeleton /> : (
-        <div className="px-6">
+    /* the family's home opens on the sport's photograph, the family's name
+       over it in the serif and Manage beside it (28 November) */
+    <Screen bare right={right} heroH={HOME_HERO_H} hero={(
+      <PhotoHero tour="family-hero" height={HOME_HERO_H}>
+        <span className="flex items-end gap-3">
+          <span className="flex-1 min-w-0">
+            <span className="block" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr("Family")}</span>
+            <h1 style={{ ...TYPE.screen, color: "#FFFFFF", marginTop: 2, marginLeft: -1.5 }}>{family.displayName}</h1>
+            <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 12 }} />
+          </span>
+          <span className="shrink-0" style={{ marginBottom: 2 }}><ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} /></span>
+        </span>
+      </PhotoHero>
+    )}>
+      {!ready ? <div className="px-6" style={{ paddingTop: SPACE.section }}><HomeSkeleton /></div> : (
+        <div className="px-6" style={{ paddingTop: SPACE.section }}>
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -7825,6 +8084,8 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
               </span>
             ))}
           </div>
+          {/* the website, at the foot of the family's home (28 November) */}
+          <AboutCard tour="family-about" />
           <div style={{ height: 26 }} />
         </div>
       )}
@@ -7965,9 +8226,10 @@ function Tile({ children, onPress, accent, className = "", style = {}, delay = 0
           /* No outline unless it is carrying meaning. Whitespace and a
              hairline do the grouping; a border is reserved for emphasis. */
           /* the Lares card (28 November): the card's tokens where nothing is accented */
-          style={{ background: accent ? `${accent}0E` : "var(--card, #fff)", borderRadius: 18,
+          /* the white card of 28 November: the warm line as a ring of its shadow, the long soft shadow under it */
+          style={{ background: accent ? `${accent}0E` : "#FFFFFF", borderRadius: 20,
                    position: "relative", overflow: "hidden", zIndex: 1,
-                   border: accent ? `${EDGE_W}px solid ${accent}2E` : "2px solid var(--card-ring, #E6E2D9)", boxShadow: accent ? p.rest : "0 4px 0 var(--card-ledge, #DAD5C9)",
+                   border: accent ? `${EDGE_W}px solid ${accent}2E` : "none", boxShadow: accent ? p.rest : `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out",
                    /* backwards, never both: a held end frame beats the press's own transform */
                    animation: `liftIn 420ms cubic-bezier(.22,1,.36,1) ${delay}ms backwards`, ...style }}>
@@ -8278,7 +8540,7 @@ function EndSeries({ rec, rows, duration, group, reasonTravels = true, verify, o
                     style={{ minHeight: 52, ...pickRow(t, on), transition: "background 220ms cubic-bezier(.22,1,.36,1)",
                              animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
               <span className="flex-1" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: on ? SEL(t).fg : t.ink }}>{tr(r)}</span>
-              {on && <Check size={17} color={t.accent} strokeWidth={2.4} />}
+              {on && <Check size={17} color={SEL(t).fg} strokeWidth={2.4} />}
             </button>
           );
         })}
@@ -8408,7 +8670,7 @@ function CallOff({ days, startKeys = [], duration, onConfirm, close, verify }) {
                     style={{ minHeight: 52, ...pickRow(t, on), transition: "background 220ms cubic-bezier(.22,1,.36,1)",
                              animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
               <span className="flex-1" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: on ? SEL(t).fg : t.ink }}>{tr(r)}</span>
-              {on && <Check size={17} color={t.accent} strokeWidth={2.4} />}
+              {on && <Check size={17} color={SEL(t).fg} strokeWidth={2.4} />}
             </button>
           );
         })}
@@ -8470,7 +8732,7 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
             : <span className="rounded-full flex items-center justify-center shrink-0" style={{ width: 42, height: 42, background: t.wash }}>
                 <Users size={18} color={GROUP} strokeWidth={1.6} /></span>}
           <span className="flex-1 min-w-0">
-            <span className="block truncate" style={{ ...TYPE.heading, color: t.ink }}>{item.who}</span>
+            <span data-name="" style={{ ...TYPE.heading, color: t.ink, ...upTo(3) }}>{item.who}</span>
             {/* two facts, each kept whole: where the line must wrap at 320 it breaks
                 before the dot, which rides with the kind — a line never ends on it */}
             <span className="block mt-1" style={{ ...TYPE.small, color: t.faint }}>
@@ -8690,7 +8952,7 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
      for some people and not others is worse than a small label. */
   const tight = tabs.length >= 6;
   /* the capsule's faint lip: the mark along its foot, as Lares's tab-pill */
-  const PILL_LIP = `inset 0 -2px 0 ${theme.mark}`;
+  const PILL_LIP = "none";
   const D = barPath(w, hasRaised);
   const barRef = useRef(null);
   const bubbleRef = useRef(null);
@@ -8751,7 +9013,7 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
     S.current.dragging = true;
     hapticCommit();
     const b = bubbleRef.current;
-    if (b) { b.style.opacity = "0.24"; b.style.boxShadow = `0 8px 22px ${theme.accent}55`; }   // lifted while it is carried
+    if (b) { b.style.opacity = "0.55"; }   // lifted while it is carried
     lit(S.current.idx);
   };
 
@@ -8766,7 +9028,7 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
     if (!S.current.dragging) return;
     S.current.dragging = false;
     const b = bubbleRef.current;
-    if (b) { b.style.opacity = "0.13"; b.style.boxShadow = PILL_LIP; }
+    if (b) { b.style.opacity = "1"; }
     const target = commit && !S.current.vertical ? S.current.idx : activeIdx;
     snapTo(target);
     S.current.suppress = true;
@@ -8846,11 +9108,11 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
           </defs>
           {/* over the feed the glass goes nearly solid: a clip running
               under a translucent bar made the labels unreadable */}
-          <path d={D} fill={solid ? (dark ? "rgba(20,25,27,0.96)" : "rgba(255,255,255,0.94)") : (dark ? "rgba(20,25,27,0.84)" : "rgba(255,255,255,0.72)")}
-                stroke={`${theme.mark}16`} strokeWidth="1" filter={`url(#${clipId}-sh)`} />
+          <path d={D} fill={solid ? (dark ? "rgba(20,25,27,0.96)" : "rgba(252,250,245,0.96)") : (dark ? "rgba(20,25,27,0.84)" : "rgba(252,250,245,0.82)")}
+                stroke="rgba(98,80,44,0.14)" strokeWidth="1" filter={`url(#${clipId}-sh)`} />
           {/* a faint wash of the sport, so the bar carries a hint of it
               without losing the glass */}
-          <path d={D} fill={theme.mark} opacity={dark ? 0.09 : 0.05} />
+          {dark && <path d={D} fill={theme.mark} opacity={0.09} />}
         </svg>
 
         {/* the blur, clipped to that exact outline */}
@@ -8863,9 +9125,12 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
             the active tab rather than taking the ring's word for it */}
         <span ref={bubbleRef} className="absolute" aria-hidden="true" data-tour-pill=""
               style={{ left: `calc(${50 / tabs.length}% - ${PILL_W / 2}px)`, top: (BAR_H - PILL_H) / 2, width: PILL_W, height: PILL_H,
-                       borderRadius: PILL_H / 2, background: theme.mark, opacity: 0.13, zIndex: 1,
-                       boxShadow: PILL_LIP,
-                       willChange: "transform", transform: "translate3d(0,0,0)" }} />
+                       borderRadius: PILL_H / 2, background: "transparent", opacity: 1, zIndex: 1,
+                       willChange: "transform", transform: "translate3d(0,0,0)" }}>
+          {/* THE TAB THAT IS ON (28 November): a short bar of the card's gold under
+              its icon, where it was a tinted capsule round it */}
+          <span data-tab-mark="" className="absolute" style={{ left: "50%", bottom: 1, width: 18, height: 3, marginLeft: -9, borderRadius: 2, background: FOIL }} />
+        </span>
 
         {tabs.map((tb, i) => {
           const Icon = tb.icon;
@@ -8902,7 +9167,7 @@ const TabBar = React.memo(function TabBar({ tabs, activeIdx, theme, dark, solid,
               <span ref={(el) => { iconRefs.current[i] = el; }} className="relative flex flex-col items-center justify-center"
                     style={{ maxWidth: "100%", transition: "transform 260ms cubic-bezier(.22,1,.36,1), opacity 200ms",
                              transform: on ? "scale(1.04)" : "scale(1)", willChange: "transform" }}>
-                <Icon size={tight ? TAB_ICON_TIGHT : TAB_ICON} color={on ? theme.mark : theme.faint} strokeWidth={on ? 2.2 : 1.8} style={{ transition: "color 220ms" }} />
+                <Icon size={tight ? TAB_ICON_TIGHT : TAB_ICON} color={on ? theme.mark : theme.faint} strokeWidth={on ? 2.1 : 1.6} style={{ transition: "color 220ms" }} />
                 {tb.badge && (<span className="absolute rounded-full" style={{ top: -2, right: tight ? -3 : -5, width: 7, height: 7, background: DANGER }} />)}
                 {tb.count > 0 && (<span className="absolute rounded-full flex items-center justify-center"
                                         style={{ top: -6, right: tight ? -5 : -9, minWidth: 15, height: 15, padding: "0 4px", background: DANGER,
@@ -8935,7 +9200,7 @@ const TOP_AIR = 12;
    beside them. Its ink starts at the text margin, like theirs ends. */
 const HEADER_MARK = { size: 36, weight: 3 };
 
-function Screen({ title, meta, onBack, right, action, children, large = true, bare, fill }) {
+function Screen({ title, meta, onBack, right, action, children, large = true, bare, fill, hero, heroH = 0 }) {
   const t = useT();
   const nav = useContext(NavCtx);
   const body = useRef(null);
@@ -8963,34 +9228,45 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
     window.addEventListener("nosca:top", top);
     return () => window.removeEventListener("nosca:top", top);
   }, []);
-  const shrunk = (y > 24 || !large) && !bare;
+  /* A PHOTOGRAPH UNDER THE HEADER (28 November): the header stands over the
+     picture, clear, in white and the gold mark, until the page has scrolled
+     the picture away — then it is the page's own solid bar again */
+  const overHero = !!hero && y < heroH - 70;
+  const shrunk = hero ? !overHero : (y > 24 || !large) && !bare;
+  const photoT = useMemo(() => ON_PHOTO(t), [t]);
+  const ht = overHero ? photoT : t;
   return (
-    <div className="flex flex-col h-full" style={{ background: t.page }}>
-      <div className="shrink-0 relative z-20"
+    <div className="flex flex-col h-full relative" style={{ background: t.page }}>
+      <ThemeCtx.Provider value={ht}>
+      <div className="shrink-0 relative z-20" data-over-hero={overHero ? "" : undefined}
            /* solid, never glass: a header that blurred what scrolled
               under it hid the top of every screen */
-           style={{ background: t.page,
-                    borderBottom: `1px solid ${shrunk ? t.hair : "transparent"}`, transition: "border-color 200ms" }}>
+           style={{ background: overHero ? "transparent" : t.page, ...(hero ? { position: "absolute", top: 0, left: 0, right: 0 } : null),
+                    borderBottom: `1px solid ${shrunk ? t.hair : "transparent"}`, transition: "border-color 200ms, background-color 200ms" }}>
         <div className="flex items-center px-1.5" style={{ height: 46, marginTop: TOP_AIR }}>
           {onBack ? (
             <button onClick={() => { haptic(); onBack(); }} aria-label={tr("Back")} className="relative p-2 active:opacity-40">
               <span aria-hidden="true" className="absolute" style={{ inset: -1.5 }} />
-              <ChevronLeft size={25} color={t.ink} strokeWidth={2.1} />
+              <ChevronLeft size={25} color={ht.ink} strokeWidth={2.1} />
             </button>
           ) : (
             /* the mark, small, in the corner a root screen leaves empty: the
                one piece of branding inside the app, in the sport's own tone */
-            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: 50, height: 41, paddingLeft: 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={t.mark} /></span>
+            <span className="flex items-center" aria-hidden="true" data-tour="brand-mark" style={{ width: 50, height: 41, paddingLeft: 9 }}><Mark size={HEADER_MARK.size} weight={HEADER_MARK.weight} color={ht.mark} /></span>
           )}
           {/* the title is never cut: at 320 the pill on the right drops its
               name (`useNarrow`) rather than the title its letters; `truncate`
               stays only as the backstop narrow.cjs proves is never reached */}
+          {/* the serif's own height (its ascent and descent, 1.36 of its size): a
+              line held to 1.1 cut the tail off the y of "Diary" inside the clip
+              `truncate` draws (28 November) */}
           <span data-tour="screen-title" className="flex-1 min-w-0 text-center truncate px-1.5"
-                style={{ ...TYPE.head, fontSize: 20, lineHeight: 1.1, color: t.ink,
+                style={{ ...TYPE.head, fontSize: 20, lineHeight: SERIF_LINE, color: ht.ink,
                          opacity: shrunk ? 1 : 0, transition: "opacity 180ms" }}>{title}</span>
           <span className="flex items-center justify-end gap-2.5 pr-3" style={{ minWidth: 41 }}>{right}</span>
         </div>
       </div>
+      </ThemeCtx.Provider>
       {/* `fill`: the body is a column the children fill, for a screen that
           is one stage and a bar rather than a scroll */}
       <div ref={body} data-scroll={fill ? undefined : "screen"} className={fill ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 overflow-y-auto"} onScroll={onScroll}
@@ -9000,7 +9276,8 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
             <PageHead title={title} meta={meta} action={action} />
           </div>
         )}
-        {!large && !fill && <div style={{ height: 8 }} />}
+        {hero && <HeroYCtx.Provider value={y}>{hero}</HeroYCtx.Provider>}
+        {!large && !fill && !hero && <div style={{ height: 8 }} />}
         {children}
       </div>
     </div>
@@ -9043,12 +9320,12 @@ function Sheet({ open, onClose, children }) {
       <div data-sheet-scrim onClick={() => { haptic(7); onClose && onClose(); }} className="absolute inset-0" style={{ background: "rgba(0,0,0,0.3)",
                        opacity: open ? 1 : 0, transition: "opacity 280ms" }} />
       <div className="absolute left-0 right-0 bottom-0 overflow-hidden"
-           style={{ background: t.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, transform: `translateY(${open ? dy : 760}px)`,
-                    transition: st.current != null ? "none" : "transform 340ms cubic-bezier(.32,.72,0,1)", boxShadow: "0 -8px 40px rgba(0,0,0,0.12)" }}>
+           style={{ background: t.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, transform: `translateY(${open ? dy : 760}px)`,
+                    transition: st.current != null ? "none" : "transform 380ms cubic-bezier(.32,.72,0,1)", boxShadow: "0 -10px 44px rgba(40,30,12,0.16)" }}>
         {/* the grab handle in the trace grey: on the hairline it read 1.2:1
             and the sheet's one affordance all but vanished */}
         <div onPointerDown={down} onPointerMove={move} onPointerUp={up} className="flex justify-center py-3.5" style={{ touchAction: "none", cursor: "grab" }}>
-          <span className="rounded-full" style={{ width: 36, height: 5, background: t.trace || t.faint }} />
+          <span className="rounded-full" style={{ width: 40, height: 5, background: "#CFC6B4" }} />
         </div>
         {/* as tall as the phone allows: 540 on a 667 phone, 704 on an 844 and
             over — a fixed 540 scrolled where it need not and cut the plus
@@ -9111,19 +9388,19 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
        Duolingo's picked answer, where it was a white face on the grey — the
        one switch on every list (List · Feed, List · Calendar) now says which
        side is on at a glance */
-    <div data-tour={tour} className="relative flex p-1" style={{ borderRadius: 14, background: t.wash, boxShadow: `inset 0 0 0 1px ${SOFT_LIP(t)}` }}>
+    <div data-tour={tour} className="relative flex p-1" style={{ borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(98,80,44,0.08)" }}>
       {/* one thumb that glides to the chosen option, rather than a
           surface that jumps from one to the next */}
       <span aria-hidden="true" className="absolute" data-lip="" data-thumb=""
-            style={{ top: 4, bottom: 6, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: 10,
-                     background: SEL(t).face, boxShadow: `${lipOf(SEL(t).lip, 2)}, 0 0 0 ${EDGE_W}px ${SEL(t).ring}`, transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
+            style={{ top: 4, bottom: 4, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: 10,
+                     background: "#FFFFFF", boxShadow: "0 0 0 0.5px rgba(98,80,44,0.16), 0 1px 2px rgba(60,46,20,0.10), 0 4px 10px -3px rgba(60,46,20,0.18)", transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
       {options.map((o) => {
         const on = value === o;
         return (
           <button key={o} aria-pressed={on} aria-label={o} onClick={() => { haptic(6); onChange(o); }} className="relative flex-1 rounded-lg"
                   /* `tall`: 44 to a finger, where the control is the only way to another answer (the install guide's Change) */
                   style={{ minHeight: tall ? 44 : 38, paddingBottom: 2, background: "transparent", transition: `color ${MOTION.move}ms`,
-                           fontFamily: ui, fontSize: tall ? 14.5 : 14.5, fontWeight: on ? 700 : 600, color: on ? SEL(t).fg : t.sub }}>{o}</button>
+                           fontFamily: ui, fontSize: tall ? 14.5 : 14.5, fontWeight: on ? 700 : 600, color: on ? t.ink : t.sub }}>{o}</button>
         );
       })}
     </div>
@@ -9320,6 +9597,9 @@ const PageHead = ({ title, meta, action, tour, pad = true, onTap }) => {
         <span className="flex-1 min-w-0">
           <Head className="block" style={{ ...TYPE.screen, color: t.ink, marginLeft: -1.5, display: "block",
                        animation: `setIn 260ms ${MOTION.curve} backwards` }}>{title}</Head>
+          {/* the business card's gold rule under the name (28 November) — an ornament, 28 by 2, never a line across */}
+          <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10,
+                       transformOrigin: "left", animation: `ruleIn 520ms ${MOTION.curve} 120ms backwards` }} />
           {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: SPACE.tight, display: "block",
                                animation: `setIn 260ms ${MOTION.curve} 60ms backwards` }}>{meta}</span>}
         </span>
@@ -9371,13 +9651,14 @@ const Rail = ({ children, tone, style = {} }) => {
 /* the time that leads a row of a day (the coach's home, the Diary's List):
    a heading's size and weight, tabular, in a column wide enough for
    "10:00 am" at that size; a free hour keeps the quiet figure */
-const TIME_LEAD = { fontSize: 17, fontWeight: 600, letterSpacing: "-0.015em", width: 74 };
+/* the time in the serif, tabular, a touch larger (28 November) */
+const TIME_LEAD = { fontFamily: serif, fontSize: 20, lineHeight: 1.2, fontWeight: 700, letterSpacing: "0.005em", width: 74, fontVariantNumeric: "tabular-nums lining-nums" };
 
 const Card = ({ children, className = "", style = {}, delay = 0, tour }) => {
   const t = useT();
   /* a Lares card on the list's own tokens: the sport's pale by default, the white card where a list says so */
-  return (<div data-tour={tour} data-card="" className={className} style={{ background: "var(--card, #fff)", borderRadius: 18, border: "2px solid var(--card-ring, #E6E2D9)",
-                  boxShadow: "0 4px 0 var(--card-ledge, #DAD5C9)",
+  return (<div data-tour={tour} data-card="" className={className} style={{ background: "#FFFFFF", borderRadius: 20, border: "none",
+                  boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
                   animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${delay}ms backwards`, ...style }}>{children}</div>);
 };
 /* A label over a list of rows. Eyebrow below carries the page's own
@@ -9627,7 +9908,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
           <span className={wrap ? "px-0.5 text-center" : "truncate"}
                 style={{ marginTop: lip, fontFamily: ui, fontSize: 13, fontWeight: 600, lineHeight: 1.2, letterSpacing: "-0.005em",
                          ...(wrap ? null : { maxWidth: cols ? `calc(100% + ${TILE_GAP}px)` : "100%" }),
-                         color: tone === "danger" || redWord ? DANGER : rk ? rk.fg : tone === "accent" ? t.ink : t.sub }}>{label}</span>
+                         color: tone === "danger" || redWord ? DANGER : rk ? (rk.word || rk.fg) : tone === "accent" ? t.ink : t.sub }}>{label}</span>
         )}
       </button>
     );
@@ -9825,7 +10106,7 @@ const DrillPicker = ({ drills, picked, onToggle, tour, boxed = false }) => {
           <button key={name} aria-pressed={on} onClick={() => { haptic(7); soft(); onToggle(name); }}
                   className="w-full flex items-center gap-3 text-left active:opacity-60"
                   style={{ minHeight: 50, borderBottom: boxed ? undefined : hair }}>
-            <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink }}>{name}</span>
+            <span className="flex-1 min-w-0" style={{ ...TYPE.body, fontWeight: on ? 600 : 400, color: t.ink, ...upTo(2) }}>{name}</span>
             {on && <Check size={15} color={t.accent} strokeWidth={2.4} />}
           </button>
         );
@@ -9863,16 +10144,14 @@ const TimeList = ({ times, picked, onPick, tour, muted = false }) => {
   return (
     /* the free times are the Diary's own chips (28 November): white keys on
        the pale card, a picked one the chosen answer */
-    <div data-tour={tour} className="nsc-day nsc-chips" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 8 }}>
+    <div data-tour={tour} className="nsc-day">
       {times.map((x) => {
         const on = picked === x;
         return (
           <button key={x} onClick={() => { haptic(8); soft(); onPick(x); }}
-                  className="w-full flex items-center gap-3 px-3.5 text-left active:opacity-50"
-                  style={{ minHeight: 50, borderRadius: 14, background: on ? SEL(t).face : "#FFFFFF", border: `2px solid ${on ? SEL(t).ring : "var(--card-ring)"}`,
-                           boxShadow: `0 3px 0 ${on ? SEL(t).lip : "var(--card-ledge)"}`, transition: "background 180ms" }}>
-            <span className="flex-1 truncate" style={{ ...TYPE.body, color: on ? SEL(t).fg : t.sub,
-                           fontWeight: on ? 600 : 400, fontVariantNumeric: "tabular-nums lining" }}>{x}</span>
+                  className="w-full flex items-center gap-3 px-4 text-left active:opacity-50"
+                  style={{ minHeight: 54, background: on ? SEL(t).face : "transparent", borderBottom: `1px solid ${ROW_RULE}`, transition: "background 180ms" }}>
+            <span className="flex-1 truncate" style={{ ...TIME_LEAD, width: "auto", color: on ? SEL(t).fg : t.ink }}>{x}</span>
             {/* a read-only row (a junior's diary) offers nothing, so it carries no plus —
                 the row stays, a plain line, as the List view draws it */}
             {muted ? null : <PlusKey on={on} />}
@@ -10005,6 +10284,10 @@ function Facts({ parts, className = "", style, attrs }) {
     </span>
   );
 }
+/* A NAME IS NEVER CUT ON ONE LINE: a second and a third before an ellipsis,
+   breaking at a space (a word wider than its box alone breaks inside
+   itself) — the person row's rule, for a name or a title drawn by hand */
+const upTo = (n = 3) => ({ display: "-webkit-box", WebkitLineClamp: n, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" });
 function PersonRow({ face, faceName, name, src, group, sub, subTone = "faint", subAttrs, meta, value, actions, trailing, chevron, onTap, tour, bold = false, minHeight = 64, textMin = PERSON_TEXT_MIN, nameLines = 3, subLines = 2, muted = false, className = "", style, attrs }) {
   const t = useT();
   const Tag = onTap ? "button" : "div";
@@ -11061,7 +11344,7 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
      chevron still say it opens something; the name was the one thing
      in the header row that could give, and the title gave instead */
   return (
-    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-2 rounded-full pl-1 pr-2.5 n-key" style={{ "--key-lip": SOFT_LIP(t), minHeight: 34, background: t.wash }}>
+    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center gap-2 rounded-full pl-1 pr-2.5 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : SOFT_LIP(t), minHeight: 34, background: t.wash }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <Avatar name={name} size={26} tint={tint} src={src} group={group} />
       {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 600, color: t.ink, maxWidth: 96 }}>{word}</span>}
@@ -11338,7 +11621,7 @@ function TipsHistory({ cfg, tips, pop }) {
         ) : (
           <>
             {anyFocus && (
-              <div className="pb-4"><FilterRow label={tr("Worked on")} options={chips} value={f} onChange={setF} last /></div>
+              <div className="px-6 pb-4"><FilterBox label={tr("Worked on")} options={chips} value={f} onChange={setF} /></div>
             )}
             <div className="px-6 pb-4">
               {shown.length === 0 ? (
@@ -11628,12 +11911,12 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
           {top}
           {/* the starred ones, as a section of their own — a row that is
               there only while something is starred */}
-          <div className="px-6 pb-4 nsc-list" style={{ borderTop: "none" }}>
+          <div className="px-6 pb-4"><div className="nsc-list">
             {lessons.slice(0, shownCount).map((l, i) => (
               <LessonRow key={l.id ?? i} lesson={l} index={i} first={i === 0} poster={posterFor(l, i)} need={needFor(l)} sport={sport}
                          showWho={showWho} onOpen={(x) => push(`lesson:${x.id}`)} onDownload={onDownload} />
             ))}
-          </div>
+          </div></div>
           {lessons.length > shownCount && (
             <div className="px-6 pb-6">
               <button data-tour="log-more" onClick={() => { haptic(7); setShownCount((n) => n + ARCHIVE_PAGE); }} className="w-full n-key"
@@ -11642,6 +11925,8 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
               </button>
             </div>
           )}
+          {/* the website, at the foot of a player's lessons (28 November) */}
+          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutCard tour="lessons-about" /></div>
         </>
       )}
     </Screen>
@@ -11770,6 +12055,13 @@ function icsOf(events) {
   return lines.join("\r\n") + "\r\n";
 }
 async function shareTextFile({ text, name, type, title, say }) {
+  /* the App Store shell: the file goes to the phone's share sheet from the app's cache —
+     its WebView has no share for files and a download there goes nowhere */
+  if (isNative()) {
+    const r = await nativeShareFile({ text, name, title });
+    if (r === "failed") say && say(tr("Couldn't share"));
+    return;
+  }
   const file = new File([text], name, { type });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -12139,7 +12431,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             <div className="py-5" data-tour="lesson-tip">
               <Label>{tr("Tip")}</Label>
               {/* the tip is a card of the gold's family (28 November), as Lares's Verse is */}
-              <div data-card="" style={{ background: "var(--card)", border: "2px solid var(--card-ring)", borderRadius: 18, boxShadow: "0 4px 0 var(--card-ledge)", padding: "16px 18px", ...cardOf(t, HUE.gold) }}>
+              <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
                 <p style={{ ...TYPE.title, color: t.ink }}>{tipHere.title}</p>
                 {tipHere.body && <p className="mt-1.5" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>{tipHere.body}</p>}
               </div>
@@ -12305,6 +12597,59 @@ const REVEAL_MS = 380;                                    // one mark draws itse
 const FADE_MS = 450;                                      // the last moment's marks leave over this long
 const HOLD_MS = 900;                                      // Save rests on a moment this long after its marks arrive
 const secsLabel = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/* ONE TRANSPORT FOR THE CLIP TOOLS (28 November; C4, held since the visual
+   audit). Mark it up, Compare and Study each drew their own: a black disc
+   for play, two 32px outlined circles that answered a finger 32, a hollow
+   speed pill filled with the ink once on, the scrub in the ink — the old
+   look three times over, under keys of the app's own everywhere else. Now
+   they are the app's keys and drawn once: Play the one action, the sport's
+   deep lead on its own ledge, 44; a frame either way the round pale keys
+   the month's arrows are (36 drawn, reaching 44 through the gutter, the
+   chevron in the sport's colour); the scrub's fill the sport's colour, as
+   every progress fill is; the speed a word key, the chosen answer once it
+   is not full speed (SEL, never the ink); the time in the sub grey. The
+   selectors and the words each tool's suites read are kept (`tours`). */
+function ClipTransport({ tour, tours = {}, playing, onToggle, onStep, time, span, step = 0.05, onScrub, off = false, scrubOff = false, speed }) {
+  const t = useT();
+  /* a reach is laid from inside the key's ring (an absolute child's box is the
+     padding box, and the ring is drawn 1 or 1.5 by the screen's density):
+     sideways it is one point inside half the gutter, so two neighbours never
+     overlap at either density; up and down, where nothing neighbours it, the
+     whole of it — a 36 key answers a finger 44 square */
+  const reach = () => <span aria-hidden="true" className="absolute" style={{ top: -(4 + EDGE_W), bottom: -(4 + EDGE_W), left: -5, right: -5 }} />;
+  return (
+    <div className="flex items-center" style={{ gap: 8 }} data-tour={tour}>
+      <button onClick={onToggle} disabled={off} data-tour={tours.play} aria-label={playing ? tr("Pause") : tr("Play")}
+              className="relative flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30"
+              style={{ width: 44, height: 44, background: t.accent, "--key-lip": LIP(t.accent) }}>
+        {/* the round key's square: a finger at its corners lands on it too */}
+        <span aria-hidden="true" className="absolute" style={{ inset: 0 }} />
+        {playing ? <Pause size={17} color={t.onAccent} fill={t.onAccent} /> : <Play size={17} color={t.onAccent} fill={t.onAccent} style={{ marginLeft: 2 }} />}
+      </button>
+      {[[-1, ChevronLeft, tr("Back a frame"), tours.back], [1, ChevronRight, tr("On a frame"), tours.fwd]].map(([d, Ico, label, hook]) => (
+        <button key={d} onClick={() => onStep(d)} disabled={off} data-tour={hook} aria-label={label}
+                className="relative flex items-center justify-center shrink-0 rounded-full n-key disabled:opacity-30"
+                style={{ width: 36, height: 36, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t) }}>
+          {reach()}
+          <Ico size={18} color={t.accent} strokeWidth={2.4} />
+        </button>
+      ))}
+      <input type="range" min={0} max={Math.max(span || 0, 0.1)} step={step} value={Math.min(time, span || 0)} disabled={scrubOff} data-tour={tours.scrub}
+             onChange={(e) => onScrub(Number(e.target.value))} aria-label={tr("Scrub")}
+             className="flex-1 min-w-0" style={{ accentColor: t.accent, height: 36 }} />
+      {speed && (
+        <button onClick={speed.onTap} disabled={speed.off} aria-pressed={!!speed.on} aria-label={speed.aria} {...(speed.attrs || {})}
+                className="relative shrink-0 flex items-center justify-center n-key disabled:opacity-30"
+                style={{ minWidth: 44, height: 36, padding: "0 8px", borderRadius: 12, ...keyPick(t, !!speed.on), ...TYPE.caption, fontSize: 13, fontWeight: 700 }}>
+          {reach()}
+          {speed.label}
+        </button>
+      )}
+      <span style={{ ...TYPE.caption, color: t.sub, fontVariantNumeric: "tabular-nums", minWidth: 34, textAlign: "right" }}>{secsLabel(time)}</span>
+    </div>
+  );
+}
 
 /* One mark. `f` (0..1) is how much of it has been drawn: a line grows
    from its start, a circle from its centre, a pen stroke point by point
@@ -12850,7 +13195,10 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
   const cssW = fit ? Math.floor(dims.w * fit) : 0, cssH = fit ? Math.floor(dims.h * fit) : 0;
   fitRef.current = { w: cssW, h: cssH };
   const frozen = !dims || broken || rendering;                 // the transport while Save runs the clip itself
-  const round = (on) => ({ width: 40, height: 40, borderRadius: 20, background: on ? t.ink : "transparent" });
+  /* a tool is a round key of the app's (28 November): the sport's pale at
+     rest, the chosen answer once it is the tool in use — it was a bare glyph,
+     and the ink filled for the chosen one, black among the app's keys */
+  const round = (on) => ({ width: 40, height: 40, borderRadius: 20, ...keyPick(t, on) });
 
   /* THE SCREEN IS THE MARKUP SHEET OF A SCREENSHOT. The clip fills a dark
      stage from the header to a compact bar — no card, no 330px frame —
@@ -12917,24 +13265,9 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
             <div className="shrink-0 px-4" style={{ paddingTop: 10, paddingBottom: "calc(10px + env(safe-area-inset-bottom, 0px))", background: t.page }}>
               {!busy && (<>
                 {/* play, pause, scrub — while talking over it too: that is the point */}
-                <div className="flex items-center gap-2.5">
-                  <button onClick={toggle} disabled={frozen} aria-label={playing ? tr("Pause") : tr("Play")}
-                          className="flex items-center justify-center shrink-0 active:opacity-70 disabled:opacity-30"
-                          style={{ width: 40, height: 40, borderRadius: 20, background: t.ink }}>
-                    {playing ? <Pause size={16} color="#fff" fill="#fff" /> : <Play size={16} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />}
-                  </button>
-                  <button onClick={() => stepFrame(-1)} disabled={frozen} aria-label={tr("Back a frame")} className="flex items-center justify-center shrink-0 disabled:opacity-30 n-key"
-                          style={{ width: 32, height: 32, borderRadius: 16, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronLeft size={15} color={t.ink} strokeWidth={2.2} /></button>
-                  <button onClick={() => stepFrame(1)} disabled={frozen} aria-label={tr("On a frame")} className="flex items-center justify-center shrink-0 disabled:opacity-30 n-key"
-                          style={{ width: 32, height: 32, borderRadius: 16, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronRight size={15} color={t.ink} strokeWidth={2.2} /></button>
-                  <input type="range" min={0} max={Math.max(dur, 0.1)} step={0.05} value={Math.min(time, dur || 0)} disabled={!dur || rendering}
-                         onChange={(e) => seek(Number(e.target.value))} aria-label={tr("Scrub")}
-                         className="flex-1 min-w-0" style={{ accentColor: t.ink }} />
-                  <button onClick={toggleSlow} disabled={rendering} aria-pressed={slow} aria-label={tr("Half speed")} className="shrink-0 active:opacity-60 disabled:opacity-30"
-                          style={{ minWidth: 40, height: 32, borderRadius: 16, padding: "0 8px", background: slow ? t.ink : "transparent", border: `${EDGE_W}px solid ${slow ? t.ink : EDGE(t)}`,
-                                   ...TYPE.caption, fontWeight: 700, color: slow ? "#fff" : t.ink }}>½×</button>
-                  <span style={{ ...TYPE.caption, color: t.sub, fontVariantNumeric: "tabular-nums", minWidth: 34, textAlign: "right" }}>{secsLabel(time)}</span>
-                </div>
+                <ClipTransport tour="markup-transport" playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={dur}
+                               onScrub={seek} off={frozen} scrubOff={!dur || rendering}
+                               speed={{ label: "½×", on: slow, onTap: toggleSlow, off: rendering, aria: tr("Half speed") }} />
 
                 {/* the tools, as a phone's markup draws them: icons, the one in use
                     filled. EVERY TOOL ON THE SCREEN AND 44 TO A FINGER (24
@@ -12951,16 +13284,18 @@ function ClipReview({ lesson, mediaId, mediaFor, file, who, onSend, onStill, onQ
                     const on = tool === id;
                     return (
                       <button key={id} aria-pressed={on} aria-label={tr(label)} title={tr(label)} onClick={() => { haptic(6); setTool(id); }}
-                              className="relative flex items-center justify-center shrink-0 active:opacity-70" style={round(on)}>
-                        <span aria-hidden="true" className="absolute" style={{ inset: -2 }} />
-                        <Ico size={19} color={on ? "#fff" : t.ink} strokeWidth={1.9} />
+                              className="relative flex items-center justify-center shrink-0 n-key" style={round(on)}>
+                        {/* laid from inside the ring, which a screen draws 1 or 1.5: 1.5 to 2 beyond the key,
+                            44 to a finger, and never over a neighbour in the 4 between */}
+                        <span aria-hidden="true" className="absolute" style={{ inset: -3 }} />
+                        <Ico size={19} color={on ? SEL(t).fg : t.ink} strokeWidth={1.9} />
                       </button>
                     );
                   })}
                   <span className="flex-1" />
                   <button onClick={still} disabled={!dims || broken} aria-label={tr("Photo")} title={tr("Photo")}
-                          className="relative flex items-center justify-center shrink-0 active:opacity-70 disabled:opacity-30" style={round(false)}>
-                    <span aria-hidden="true" className="absolute" style={{ inset: -2 }} />
+                          className="relative flex items-center justify-center shrink-0 n-key disabled:opacity-30" style={round(false)}>
+                    <span aria-hidden="true" className="absolute" style={{ inset: -3 }} />
                     <Camera size={19} color={t.ink} strokeWidth={1.9} />
                   </button>
                   <span data-tour="markup-inks" className="flex items-center ml-auto">
@@ -13303,34 +13638,22 @@ function ClipStudy({ lesson, mediaId, mediaFor, who, pop }) {
 
             {/* the transport, on the paper */}
             <div className="shrink-0 px-4" style={{ paddingTop: 10, paddingBottom: "calc(10px + env(safe-area-inset-bottom, 0px))", background: t.page }}>
-              <div className="flex items-center gap-2.5" data-tour="study-transport">
-                <button onClick={toggle} disabled={!ready} data-tour="study-play" aria-label={playing ? tr("Pause") : tr("Play")}
-                        className="flex items-center justify-center shrink-0 active:opacity-70 disabled:opacity-30"
-                        style={{ width: 40, height: 40, borderRadius: 20, background: t.ink }}>
-                  {playing ? <Pause size={16} color="#fff" fill="#fff" /> : <Play size={16} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />}
-                </button>
-                <button onClick={() => stepFrame(-1)} disabled={!ready} data-tour="study-back" aria-label={tr("Back a frame")} className="flex items-center justify-center shrink-0 disabled:opacity-30 n-key"
-                        style={{ width: 32, height: 32, borderRadius: 16, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronLeft size={15} color={t.ink} strokeWidth={2.2} /></button>
-                <button onClick={() => stepFrame(1)} disabled={!ready} data-tour="study-fwd" aria-label={tr("On a frame")} className="flex items-center justify-center shrink-0 disabled:opacity-30 n-key"
-                        style={{ width: 32, height: 32, borderRadius: 16, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronRight size={15} color={t.ink} strokeWidth={2.2} /></button>
-                <input type="range" min={0} max={Math.max(span, 0.1)} step={0.02} value={Math.min(time, span || 0)} disabled={!ready} data-tour="study-scrub"
-                       onChange={(e) => { const v = vid.current; if (v) v.pause(); seek(Number(e.target.value)); }} aria-label={tr("Scrub")}
-                       className="flex-1 min-w-0" style={{ accentColor: t.ink }} />
-                <button onClick={cycleRate} disabled={!ready} data-tour="study-rate" data-rate={rate} aria-pressed={rate !== 1} aria-label={tr("Speed")} className="shrink-0 active:opacity-60 disabled:opacity-30"
-                        style={{ minWidth: 40, height: 32, borderRadius: 16, padding: "0 8px", background: rate !== 1 ? t.ink : "transparent", border: `${EDGE_W}px solid ${rate !== 1 ? t.ink : EDGE(t)}`,
-                                 ...TYPE.caption, fontWeight: 700, color: rate !== 1 ? "#fff" : t.ink }}>{rateLabel(rate)}</button>
-                <span style={{ ...TYPE.caption, color: t.sub, fontVariantNumeric: "tabular-nums", minWidth: 34, textAlign: "right" }}>{secsLabel(time)}</span>
-              </div>
+              <ClipTransport tour="study-transport" tours={{ play: "study-play", back: "study-back", fwd: "study-fwd", scrub: "study-scrub" }}
+                             playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={span} step={0.02}
+                             onScrub={(x) => { const v = vid.current; if (v) v.pause(); seek(x); }} off={!ready} scrubOff={!ready}
+                             speed={{ label: rateLabel(rate), on: rate !== 1, onTap: cycleRate, off: !ready, aria: tr("Speed"), attrs: { "data-tour": "study-rate", "data-rate": rate } }} />
+              {/* the sound and the loop: keys like every other, the chosen answer
+                  once on (it was the ink, black among the app's keys) */}
               <div className="flex gap-2 mt-3" data-tour="study-actions">
                 <button onClick={toggleSound} disabled={!ready} data-tour="study-sound" aria-pressed={sound} aria-label={sound ? tr("Mute") : tr("Sound")}
                         className="flex items-center justify-center shrink-0 disabled:opacity-40 n-key"
-                        style={{ width: 46, height: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}` }}>
-                  {sound ? <Volume2 size={17} color={t.ink} strokeWidth={1.9} /> : <VolumeX size={17} color={t.ink} strokeWidth={1.9} />}
+                        style={{ width: 46, height: 46, borderRadius: R.control, ...keyPick(t, sound) }}>
+                  {sound ? <Volume2 size={17} color={SEL(t).fg} strokeWidth={1.9} /> : <VolumeX size={17} color={t.ink} strokeWidth={1.9} />}
                 </button>
                 <button onClick={loopTap} disabled={!ready} data-tour="study-loop" data-loop={!loop ? "off" : loop.b == null ? "from" : "on"} aria-pressed={!!(loop && loop.b != null)}
-                        className="flex-1 flex items-center justify-center gap-2 active:opacity-60 disabled:opacity-40"
-                        style={{ minHeight: 46, borderRadius: R.control, background: loop && loop.b != null ? t.ink : TINT(t), border: `${EDGE_W}px solid ${loop && loop.b != null ? t.ink : KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: loop && loop.b != null ? "#fff" : t.ink }}>
-                  <Repeat size={15} color={loop && loop.b != null ? "#fff" : t.ink} strokeWidth={2} />{loopLabel}
+                        className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key"
+                        style={{ minHeight: 46, borderRadius: R.control, ...keyPick(t, !!(loop && loop.b != null)), ...TYPE.body, fontWeight: 600 }}>
+                  <Repeat size={15} color={loop && loop.b != null ? SEL(t).fg : t.ink} strokeWidth={2} />{loopLabel}
                 </button>
               </div>
             </div>
@@ -13550,11 +13873,14 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
             {a && (
               <div className="flex items-center gap-3.5" style={rowStyle}>
                 <Poster item={a.item} />
+                {/* a lesson's clip reads as a lesson row does (28 November): what was
+                    worked on at a name's 16/600 and the day under it, each part
+                    whole — "Custom fitting · Me…" at 320 */}
                 <span className="flex-1 min-w-0">
-                  <span className="block truncate" style={{ ...TYPE.body, color: t.ink }}>{a.lesson.focus}</span>
-                  <span className="block truncate mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{clipLabel(a)}</span>
+                  <Facts parts={String(a.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                  <Facts parts={clipLabel(a).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
                 </span>
-                <span style={{ ...TYPE.small, color: t.sub }}>{tr("This clip")}</span>
+                <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{tr("This clip")}</span>
               </div>
             )}
             {others === null ? [0, 1, 2].map((i) => <div key={i} className="flex items-center gap-3.5" style={rowStyle}><Bone w={56} h={56} r={8} /><span className="flex-1"><Bone w="60%" h={14} /><Bone w="40%" h={12} mb={0} /></span></div>)
@@ -13565,10 +13891,10 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
                         style={{ ...rowStyle, animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
                   <Poster item={x.item} />
                   <span className="flex-1 min-w-0">
-                    <span className="block truncate" style={{ ...TYPE.body, color: t.ink }}>{x.lesson.focus}</span>
-                    <span className="block truncate mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{clipLabel(x)}</span>
+                    <Facts parts={String(x.lesson.focus || "").split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                    <Facts parts={clipLabel(x).split(" · ")} className="mt-0.5" style={{ ...TYPE.small, color: t.sub }} />
                   </span>
-                  {b === x ? <Check size={16} color={t.ink} strokeWidth={2.4} /> : <ChevronRight size={14} color={t.trace || t.faint} />}
+                  {b === x ? <Check size={16} color={t.accent} strokeWidth={2.4} /> : <ChevronRight size={14} color={t.trace || t.faint} />}
                 </button>
               ))}
             </div>
@@ -13586,24 +13912,9 @@ function ClipCompare({ lesson, mediaId, lessons, mediaFor, who, pop, say, onSave
 
             {/* under the stages: one transport for both, then swap · change · save */}
             <div className="shrink-0 px-4" style={{ paddingTop: 10, paddingBottom: "calc(10px + env(safe-area-inset-bottom, 0px))", background: t.page }}>
-              <div className="flex items-center gap-2.5" data-tour="compare-transport">
-                <button onClick={toggle} disabled={!ready} aria-label={playing ? tr("Pause") : tr("Play")}
-                        className="flex items-center justify-center shrink-0 active:opacity-70 disabled:opacity-30"
-                        style={{ width: 40, height: 40, borderRadius: 20, background: t.ink }}>
-                  {playing ? <Pause size={16} color="#fff" fill="#fff" /> : <Play size={16} color="#fff" fill="#fff" style={{ marginLeft: 2 }} />}
-                </button>
-                <button onClick={() => stepFrame(-1)} disabled={!ready} aria-label={tr("Back a frame")} className="flex items-center justify-center shrink-0 disabled:opacity-30 n-key"
-                        style={{ width: 32, height: 32, borderRadius: 16, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronLeft size={15} color={t.ink} strokeWidth={2.2} /></button>
-                <button onClick={() => stepFrame(1)} disabled={!ready} aria-label={tr("On a frame")} className="flex items-center justify-center shrink-0 disabled:opacity-30 n-key"
-                        style={{ width: 32, height: 32, borderRadius: 16, border: `${EDGE_W}px solid ${KEY_RING(t)}` }}><ChevronRight size={15} color={t.ink} strokeWidth={2.2} /></button>
-                <input type="range" min={0} max={Math.max(span, 0.1)} step={0.05} value={Math.min(time, span || 0)} disabled={!ready}
-                       onChange={(e) => { pauseBoth(); seekBoth(Number(e.target.value)); }} aria-label={tr("Scrub")}
-                       className="flex-1 min-w-0" style={{ accentColor: t.ink }} />
-                <button onClick={toggleSlow} aria-pressed={slow} aria-label={tr("Half speed")} className="shrink-0 active:opacity-60 disabled:opacity-30"
-                        style={{ minWidth: 40, height: 32, borderRadius: 16, padding: "0 8px", background: slow ? t.ink : "transparent", border: `${EDGE_W}px solid ${slow ? t.ink : EDGE(t)}`,
-                                 ...TYPE.caption, fontWeight: 700, color: slow ? "#fff" : t.ink }}>½×</button>
-                <span style={{ ...TYPE.caption, color: t.sub, fontVariantNumeric: "tabular-nums", minWidth: 34, textAlign: "right" }}>{secsLabel(time)}</span>
-              </div>
+              <ClipTransport tour="compare-transport" playing={playing} onToggle={toggle} onStep={stepFrame} time={time} span={span}
+                             onScrub={(x) => { pauseBoth(); seekBoth(x); }} off={!ready} scrubOff={!ready}
+                             speed={{ label: "½×", on: slow, onTap: toggleSlow, aria: tr("Half speed") }} />
               {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
               <div className="flex gap-2 mt-3" data-tour="compare-actions">
                 <button onClick={swap} className="flex-1 flex items-center justify-center gap-2 disabled:opacity-40 n-key" style={quiet}>
@@ -13891,10 +14202,11 @@ const FOIL_STRIPES = (() => {
   }
   return out.join("");
 })();
-const CardFoil = () => (
+const CardFoil = ({ strong }) => (
   <svg aria-hidden="true" data-foil="" width={FOIL_W} height={FOIL_H} viewBox={`0 0 ${FOIL_W} ${FOIL_H}`} className="absolute"
        style={{ top: 0, right: 0, pointerEvents: "none", zIndex: 0 }}>
-    <path d={FOIL_STRIPES} stroke={FOIL} strokeOpacity="0.34" strokeWidth="1" fill="none" />
+    {/* over a photograph the foil is drawn at its strength, as the card's own is */}
+    <path d={FOIL_STRIPES} stroke={FOIL} strokeOpacity={strong ? "0.8" : "0.34"} strokeWidth="1" fill="none" />
   </svg>
 );
 /* a face on the colour keeps a white ring, so a green disc on golf's green reads */
@@ -13910,7 +14222,7 @@ function NextCard({ l, live, until, avatar, onPeek, onRegister }) {
   const content = (
     <span className="block min-w-0">
       <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foil }}>{live ? tr("Now") : until || tr("Next")}</span>
-      <span className="block" style={{ fontFamily: display, fontSize: 28, lineHeight: 1.12, letterSpacing: "-0.02em", fontWeight: 700, color: fg, ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{l.time}</span>
+      <span className="block" data-next-time="" style={{ fontFamily: serif, fontSize: 38, lineHeight: 1.08, letterSpacing: "0em", fontWeight: 700, color: fg, ...FIG, whiteSpace: "nowrap", marginTop: 2 }}>{l.time}</span>
       <span className="flex items-center gap-2.5" style={{ marginTop: 10 }}>
         <RingedFace>{grp
           ? <span className="rounded-full flex items-center justify-center" style={{ width: 28, height: 28, background: "#FFFFFF" }}><Users size={14} color={t.accent} strokeWidth={2.2} /></span>
@@ -13929,7 +14241,7 @@ function NextCard({ l, live, until, avatar, onPeek, onRegister }) {
        squeezed to its longest word beside the key, "Cian Murphy" on two
        lines and a long name on three at 320. Alone on its line the body
        shrinks to the card and the name wraps at its spaces. */
-    <div className="w-full flex flex-wrap items-center gap-x-3.5 gap-y-3" style={{ paddingTop: 14, paddingBottom: 16, position: "relative", zIndex: 1 }}>
+    <div className="w-full flex flex-wrap items-center gap-x-3.5 gap-y-3" style={{ paddingTop: 18, paddingBottom: 20, position: "relative", zIndex: 1 }}>
       <button data-card-body="" onClick={() => { haptic(7); soft(); onPeek(l); }} className="text-left" style={{ flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }}>{content}</button>
       <button data-tour="day-register" onClick={() => { hapticCommit(); soft(); onRegister(l); }} className="shrink-0 ml-auto px-4 n-key"
               style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: "#FFFFFF",
@@ -13937,7 +14249,7 @@ function NextCard({ l, live, until, avatar, onPeek, onRegister }) {
     </div>
   );
   return (
-    <button onClick={() => { haptic(7); soft(); onPeek(l); }} className="w-full flex items-center gap-3.5 text-left" style={{ paddingTop: 14, paddingBottom: 16, position: "relative", zIndex: 1 }}>
+    <button onClick={() => { haptic(7); soft(); onPeek(l); }} className="w-full flex items-center gap-3.5 text-left" style={{ paddingTop: 18, paddingBottom: 20, position: "relative", zIndex: 1 }}>
       <span className="flex-1 min-w-0">{content}</span>
       <ChevronRight size={18} color={foil} strokeWidth={2.2} />
     </button>
@@ -14262,13 +14574,19 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
 
 
   return (
-    <Screen bare right={right}>
+    /* THE HOME OPENS ON THE SPORT (28 November, the visual render): the
+       sport's photograph full across under the header, the date over it in
+       the serif at the screen's size in white, the card's gold rule under
+       it — where it was the date in ink on a white page */
+    <Screen bare right={right} heroH={HOME_HERO_H} hero={(
+      <PhotoHero sport={sport} tour="today-hero" height={HOME_HERO_H}>
+        {SPORTS[sport] && <span className="block" data-hero-eyebrow="" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{tr(SPORTS[sport].label)}</span>}
+        <h1 style={{ ...TYPE.screen, color: "#FFFFFF", marginTop: 2, marginLeft: -1.5 }}>{dateLine}</h1>
+        <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 12 }} />
+      </PhotoHero>
+    )}>
       {banner}
-      <div className="px-6 pt-3">
-
-        <div style={{ marginBottom: SPACE.section }}>
-          <PageHead pad={false} title={dateLine} />
-        </div>
+      <div className="px-6" style={{ paddingTop: SPACE.section }}>
 
         {/* ---- NO BOARD (18 November) ----
              The home carried the six verbs as a board — Log, Register,
@@ -14300,23 +14618,32 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
           {todayRows.length === 0 ? (
             /* nothing today: a line, never a box of its own */
             <p className="flex items-center" style={{ ...TYPE.body, color: t.faint, minHeight: 52, paddingLeft: 4, marginBottom: SPACE.block }}>{tr("Nothing booked")}</p>
-          ) : (<Ruled style={{ marginBottom: SPACE.block }}>
+          ) : (<>
+            {/* THE NEXT LESSON IS A PHOTOGRAPH (28 November): the day's one
+                coloured card stands on its own over the rest of the day — the
+                sport's picture under a deep gradient, the card's gold
+                pinstripes in its corner, the time in the serif — where it was
+                a band of the colour inside the day's list */}
+            {marked && (() => {
+              const card = press3d(LIP(t.accent), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)");
+              return (
+                <div data-tour="today-next" data-next-card={marked === liveNow ? "now" : "next"} {...card.handlers}
+                     style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, boxShadow: card.rest,
+                              marginBottom: todayRows.length > 1 ? 14 + LIP_H : SPACE.block, paddingLeft: 18, paddingRight: 16,
+                              transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                  <NextPhoto sport={sport} />
+                  <CardFoil strong />
+                  <OnAccent>
+                    <NextCard l={marked} live={marked === liveNow} until={marked === liveNow ? null : untilText(marked.hoursUntil ?? 1) || null} avatar={avatarFor(marked)}
+                              onPeek={(x) => onPeek && onPeek(x)} onRegister={(x) => onRegister && onRegister(x)} />
+                  </OnAccent>
+                </div>
+              );
+            })()}
+            {todayRows.some((l) => l !== marked) && (<Ruled style={{ marginBottom: SPACE.block }}>
             {todayRows.map((l, i) => {
               const variant = l.done ? "log" : l === liveNow ? "now" : "ahead";
-              /* the lesson on now, or next, is the day's one coloured card */
-              if (l === marked) {
-                const card = accentCard(t, i === todayRows.length - 1);
-                return (
-                  <div key={l.id || `t${i}`} data-tour="today-next" data-next-card={variant === "now" ? "now" : "next"} {...card.handlers}
-                       style={{ ...card.style, position: "relative", overflow: "hidden" }}>
-                    <CardFoil />
-                    <OnAccent>
-                      <NextCard l={l} live={l === liveNow} until={l === liveNow ? null : untilText(l.hoursUntil ?? 1) || null} avatar={avatarFor(l)}
-                                onPeek={(x) => onPeek && onPeek(x)} onRegister={(x) => onRegister && onRegister(x)} />
-                    </OnAccent>
-                  </div>
-                );
-              }
+              if (l === marked) return null;
               /* every other row: a finished lesson carries Log; with a lesson
                  running, the next one after it keeps its "In 25 min" line */
               const row = (
@@ -14333,6 +14660,7 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
                 : <div key={l.id || `t${i}`}>{row}</div>;
             })}
           </Ruled>)}
+          </>)}
         </>)}
 
         {/* ---- THE NEXT DAY, FOLDED ---- */}
@@ -14429,6 +14757,9 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             <HomeRow boxed tour="today-archive" label={tr("All lessons")} value={String(lessonCount)} hue={HUE.gold} onPress={() => push("archive")} />
           </Ruled>
         )}
+
+        {/* the website, at the foot of the day (28 November) */}
+        <AboutCard tour="home-about" />
 
         <div style={{ height: 26 }} />
       </div>
@@ -15121,7 +15452,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); setView("main"); } }}
                                  className="outline-none text-right shrink-0" style={{ width: 96, minHeight: 40, padding: "0 10px", borderRadius: R.field,
                                           background: on ? SEL(t).face : t.wash, border: `1px solid ${on ? SEL(t).ring : "transparent"}`,
-                                          fontFamily: ui, fontSize: 16, fontWeight: on ? 600 : 400, color: t.ink, fontVariantNumeric: "tabular-nums" }} />
+                                          fontFamily: ui, fontSize: 16, fontWeight: on ? 600 : 400, color: on ? SEL(t).fg : t.ink, fontVariantNumeric: "tabular-nums" }} />
                         ) : (
                           <button onClick={() => pickRung(st)} aria-label={st.label} className="py-2 active:opacity-50"><WizCircle on={on} /></button>
                         )}
@@ -15209,7 +15540,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
             <div className="flex items-center gap-3">
               <button onClick={() => { haptic(6); setAdding(false); setView("who"); }} className="flex-1 min-w-0 text-left active:opacity-60" style={{ minHeight: 44 }}>
                 <span className="flex items-end gap-1.5">
-                  <span className="min-w-0" style={{ ...TYPE.screen, color: t.ink, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{heroText}</span>
+                  <span className="min-w-0" style={{ ...TYPE.screen, color: t.ink, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word", ...serifRoom(TYPE.screen.lineHeight) }}>{heroText}</span>
                   <ChevronDown size={14} color={t.trace || t.faint} strokeWidth={2} style={{ marginBottom: 6, flexShrink: 0 }} />
                 </span>
               </button>
@@ -15615,7 +15946,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
      its subject's family — the level the sport's own, what was worked on
      sky, the months pale gold, attendance the people's teal, practice sand,
      drills heather — where every block was the white card on the grey line */
-  const boxOf = (hue) => { const c = cardOf(t, hue); return { background: c["--card"], border: `2px solid ${c["--card-ring"]}`, borderRadius: 18, boxShadow: `0 4px 0 ${c["--card-ledge"]}`, padding: "16px 18px" }; };
+  const boxOf = () => ({ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" });
   const box = boxOf(HUE.green);
   const firstPoint = p.points[0], lastPoint = p.points[p.points.length - 1];
   return (
@@ -16074,6 +16405,16 @@ function FilterRow({ options, value, onChange, label, last, plain, inset = false
   );
 }
 
+/* A FILTER ON ITS OWN IS A GROUP OF ONE (28 November): the white card of
+   Settings' groups with the filter as its row, the label in ink and the
+   value grey — the archive's filters are the same card with five rows in
+   it. They were rows ruled across the whole page under a list of cards. A
+   filter with one choice draws nothing, and nor does its card. */
+function FilterBox({ tour, ...props }) {
+  if (!props.options || props.options.length <= 1) return null;
+  return <div className="nsc-group" data-group="" data-tour={tour}><div className="nsc-flush"><FilterRow inset plain {...props} /></div></div>;
+}
+
 function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlayerId, onClearPlayer, liveMedia, onNeedMedia, sport, onDownload, title, onOpen, showWho, empty, head, plain, metaText, factsFor, onRemove, foot, startView }) {
   const openRow = onOpen || ((x) => push(`clesson:${x.id}:${x.who}`));
   const showName = showWho ?? !forPlayer;
@@ -16175,21 +16516,36 @@ function CoachArchive({ cfg, lessons, nouns, pop, push, say, forPlayer, forPlaye
           </button>
         )}
 
+        {/* THE FILTERS ARE A GROUP (28 November; C1, held since the visual
+            audit). They were rows ruled across the whole page — the one flat
+            stretch on a screen of cards. Now they are Settings' own group: one
+            white card on the warm ring and its ledge, Filter its first row, the
+            five unfolding inside it as Settings' value rows do (the label in
+            ink, the value grey, the chevron turning), each on the group's rule.
+            What is set reads on Filter while it is folded, whole — on the line
+            under the word where the row cannot hold both. */}
         {sift && (
-          <div className="mb-2">
-            <button onClick={() => { haptic(6); setFilters((v) => !v); }} className="w-full flex items-center gap-3 px-6 text-left active:opacity-50"
-                    style={{ minHeight: 52, borderTop: RULE.hair(t.ink), borderBottom: filters ? "none" : RULE.hair(t.ink) }}>
-              <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.sub }}>{tr("Filter")}</span>
-              <span className="shrink-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, maxWidth: "60%" }}>{active.length ? active.join(" · ") : tr("All")}</span>
-              <ChevronRight size={15} color={t.trace || t.faint} style={{ transform: filters ? "rotate(90deg)" : "none", transition: "transform 200ms" }} />
-            </button>
-            {filters && (<>
-              <FilterRow label={tr("Year")} options={years} value={year} onChange={setYear} />
-              <FilterRow label={tr("Month")} options={months} value={month} onChange={setMonth} />
-              {!forPlayer && people.length > 2 && <FilterRow label={tr("Player")} options={people} value={who} onChange={setWho} />}
-              <FilterRow label={tr("Worked on")} options={["All", ...cfg.focus.map((f) => f.label)]} value={focus} onChange={setFocus} />
-              <FilterRow last label={tr("Kind")} options={["All", "Private", "Group"]} value={kind} onChange={setKind} />
-            </>)}
+          <div className="px-6 mb-4">
+            <div className="nsc-group" data-group="" data-tour="archive-filter">
+              <button data-row="" onClick={() => { haptic(6); setFilters((v) => !v); }} aria-expanded={filters}
+                      className="w-full flex items-center gap-3.5 text-left active:opacity-50" style={{ minHeight: 56, paddingTop: 6, paddingBottom: 6 }}>
+                <span className="flex-1 min-w-0 flex flex-wrap items-baseline justify-between" style={{ columnGap: 14 }}>
+                  <span data-row-label="" style={{ ...TYPE.body, color: t.ink }}>{tr("Filter")}</span>
+                  <span data-filter-value="" className="min-w-0" style={{ ...TYPE.body, color: active.length ? t.ink : t.sub, fontWeight: active.length ? 600 : 400, maxWidth: "100%", overflowWrap: "anywhere" }}>{active.length ? active.join(" · ") : tr("All")}</span>
+                </span>
+                <ChevronRight size={17} color={t.trace || t.faint} style={{ transform: filters ? "rotate(90deg)" : "none", transition: "transform 200ms" }} />
+              </button>
+              {filters && [
+                [tr("Year"), years, year, setYear],
+                [tr("Month"), months, month, setMonth],
+                !forPlayer && people.length > 2 ? [tr("Player"), people, who, setWho] : null,
+                [tr("Worked on"), ["All", ...cfg.focus.map((f) => f.label)], focus, setFocus],
+                [tr("Kind"), ["All", "Private", "Group"], kind, setKind],
+              ].filter((f) => f && f[1].length > 1).map(([label, options, value, onChange]) => (
+                /* a filter with one choice draws nothing, and nor does its rule */
+                <div key={label} className="nsc-flush"><FilterRow inset plain label={label} options={options} value={value} onChange={onChange} /></div>
+              ))}
+            </div>
           </div>
         )}
 
@@ -17051,11 +17407,16 @@ function CreateGroup({ roster, nouns, times: own, onCreate, close, say }) {
    the group was made with (preferences.groups). Remove is there only when
    nothing is booked ahead — otherwise one line says so and offers no
    removal — and it is the red quiet key, then a plain confirm. */
-function GroupEditBody({ group, roster, nouns, picked: start, ahead = 0, sessions = 0, onSave, onRemove, close, say }) {
+function GroupEditBody({ group, roster, nouns, picked: start, ahead: aheadNow = 0, sessions = 0, run = null, onEnd, onSave, onRemove, close, say }) {
   const t = useT();
   const [members, setMembers] = useState(start || []);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  /* lessons ahead the diary could not see (a run past its window): the
+     server said so when Remove was pressed, and the sheet says it as the
+     diary's own count is said */
+  const [late, setLate] = useState(0);
+  const ahead = Math.max(aheadNow, late);
   const changed = members.length !== (start || []).length || members.some((id) => !(start || []).includes(id));
   const save = async () => {
     if (busy || !changed || !members.length) return;
@@ -17074,7 +17435,13 @@ function GroupEditBody({ group, roster, nouns, picked: start, ahead = 0, session
           {`${countOf(sessions, "sessions")} ${sessions === 1 ? tr("stays in All lessons") : tr("stay in All lessons")}`}
         </p>
       )}
-      <Button tone="danger" tour="group-remove-go" disabled={busy} onClick={async () => { setBusy(true); await onRemove(); }}>{tr("Remove")}</Button>
+      <Button tone="danger" tour="group-remove-go" disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const res = await onRemove();
+                /* refused: the sheet stays, back on the group, saying why */
+                if (res && (res.ahead || res.error)) { setBusy(false); setConfirm(false); if (res.ahead) setLate(res.ahead); }
+              }}>{tr("Remove")}</Button>
       <button onClick={() => { haptic(6); setConfirm(false); }} className="w-full mt-2.5 active:opacity-60"
               style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Keep it")}</button>
     </>
@@ -17092,8 +17459,18 @@ function GroupEditBody({ group, roster, nouns, picked: start, ahead = 0, session
       </div>
       <Button tour="group-edit-save" disabled={busy || !changed || !members.length} onClick={save}>{busy ? tr("Saving…") : tr("Save")}</Button>
       {ahead > 0 ? (
-        /* nothing is taken from under a booked lesson: the run is ended first */
-        <p data-tour="group-edit-ahead" className="mt-4 text-center" style={{ ...TYPE.small, color: t.sub }}>{`${countOf(ahead, "lessons")} ${tr("ahead")} — ${tr("End them first")}`}</p>
+        /* nothing is taken from under a booked lesson: the run is ended first
+           — and where the group has its run, End is here, the run's own End
+           (why, which lessons, the password), which tells the members as
+           every End does; the line alone sent the coach looking for it */
+        <>
+          <p data-tour="group-edit-ahead" className="mt-4 text-center" style={{ ...TYPE.small, color: t.sub }}>{`${countOf(ahead, "lessons")} ${tr("ahead")} — ${tr("End them first")}`}</p>
+          {run && onEnd && (
+            <div className="mt-3">
+              <Button tone="dangerQuiet" tour="group-edit-end" onClick={() => onEnd(run)}>{tr("End")}</Button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="mt-3">
           <Button tone="dangerQuiet" tour="group-edit-remove" onClick={() => setConfirm(true)}>{tr("Remove group")}</Button>
@@ -17454,7 +17831,7 @@ function DrillLibrary({ cfg, sport, library, addDrill, removeDrill, pop, assign,
         )}
 
         {library.length > 8 && (
-          <FilterRow label={tr("Area")} options={chips} value={filter} onChange={setFilter} />
+          <div className="px-6 mb-4"><FilterBox label={tr("Area")} options={chips} value={filter} onChange={setFilter} /></div>
         )}
 
         <div className="px-6 pb-2">
@@ -17469,7 +17846,7 @@ function DrillLibrary({ cfg, sport, library, addDrill, removeDrill, pop, assign,
                   <div key={d.t + i} style={{ borderBottom: i === shown.length - 1 ? "none" : `1px solid ${t.hair}` }}>
                     <button onClick={() => { haptic(6); setOpen(isOpen ? null : d.t); }} aria-expanded={isOpen} className="w-full flex items-center gap-3.5 text-left active:opacity-50" style={{ minHeight: 60 }}>
                       <span className="flex-1 min-w-0">
-                        <span className="block truncate" style={{ ...TYPE.body, color: t.ink }}>{d.t}</span>
+                        <span style={{ ...TYPE.body, color: t.ink, ...upTo(2) }}>{d.t}</span>
                         <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{focusLabel}</span>
                       </span>
                     </button>
@@ -18013,19 +18390,22 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
   })();
 
   return (
-    <Screen title={forName ? `${tr("Book for")} ${forName}` : L_CAL(role, readOnly)} right={right} meta={role === "coach" ? "" : conn ? `with ${conn.coach}` : ""}
+    /* BOOKING FOR A CHILD IS "BOOK", AND THE CHILD IS NAMED UNDER IT (28
+       November). It read "Book for Saoirse" — the carried decision of 24
+       October — and sixteen letters do not fit the 80px a root screen's
+       compact header leaves at 320, so it was cut there whatever the pill
+       did. The verb stays the title ("Book", as the request sheet's), and
+       who it is for is the grey line under it, as the For strip names each
+       face, beside the coach whose hours these are — two facts, never cut */
+    <Screen title={forName ? tr("Book") : L_CAL(role, readOnly)} right={right}
+            meta={role === "coach" ? "" : [forName ? `${tr("For")} ${forName}` : null, conn ? `with ${conn.coach}` : null].filter(Boolean).join(" · ")}
             /* the coach's one door to what runs the Diary: a word beside the
                title, as the family screen's Manage is — never a glyph, never
                the accent, which is a lesson's */
             action={role === "coach" && onManage ? (
               /* a quiet key since 28 November: the lead's pale on its ledge, the
                  word in the ink, 38 drawn and 44 to a finger */
-              <button data-tour="diary-manage" onClick={() => { haptic(6); onManage(); }} className="shrink-0 relative n-key"
-                      style={{ minHeight: 38, padding: "0 14px", marginTop: 4, borderRadius: 12, border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t),
-                               ...TYPE.body, fontSize: 15, fontWeight: 600, color: t.ink }}>
-                <span aria-hidden="true" className="absolute" style={{ top: -5, bottom: -5, left: 0, right: 0 }} />
-                {tr("Manage")}
-              </button>
+              <ManageKey tour="diary-manage" onTap={onManage} />
             ) : null}>
       {/* Who this is for. An adult in a family books for the children as
           well as themselves, so the person is picked first and the hours
@@ -18183,14 +18563,14 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
           deep ledge, today the sport's pale, a day with lessons dotted in
           the sport's colour. It was Apple Calendar's bare grid of figures. */}
       <div className="px-6 mb-8">
-        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "var(--card)", border: "2px solid var(--card-ring)", borderRadius: 20, boxShadow: "0 4px 0 var(--card-ledge)" }}>
+        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
           <span style={{ ...TYPE.head, color: t.ink }}>{mo.name}</span>
           <span className="flex items-center gap-2.5">
             {[[-1, mi === 0, tr("Previous month"), ChevronLeft], [1, mi >= months.length - 1, tr("Next month"), ChevronRight]].map(([dir, off, label, Ico]) => (
               <button key={dir} onClick={() => move(dir)} disabled={off} aria-label={label}
                       className="relative flex items-center justify-center rounded-full n-key disabled:opacity-30"
-                      style={{ width: 36, height: 36, background: "#FFFFFF", border: `${EDGE_W}px solid var(--card-ring)`, "--key-lip": "var(--card-ledge)" }}>
+                      style={{ width: 36, height: 36, background: "#FFFFFF", border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t) }}>
                 <span aria-hidden="true" className="absolute" style={{ inset: -6 }} />
                 <Ico size={18} color={t.accent} strokeWidth={2.4} />
               </button>
@@ -18219,9 +18599,9 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                                /* the chosen day a key of the sport's colour on its deep ledge,
                                   today the sport's pale, a lesson of the person's the chosen answer */
                                /* on the month's pale card, today is the white key */
-                               background: on ? t.accent : mine ? SEL(t).face : today ? "#FFFFFF" : "transparent",
-                               border: `${EDGE_W}px solid ${on ? t.accent : mine ? SEL(t).ring : today ? "var(--card-ring)" : "transparent"}`,
-                               boxShadow: on ? `0 3px 0 ${LIP(t.accent)}` : mine ? `0 2px 0 ${SEL(t).lip}` : today ? "0 2px 0 var(--card-ledge)" : "none",
+                               background: on ? t.accent : mine ? paleOf(t.accent) : "transparent",
+                               border: `${EDGE_W}px solid ${on ? t.accent : mine ? lightsOf(t.accent)[1] : today ? t.accent : "transparent"}`,
+                               boxShadow: on ? `0 3px 0 ${LIP(t.accent)}` : "none",
                                transition: "background 160ms, box-shadow 160ms",
                                fontFamily: ui, fontSize: 17, fontWeight: on || today ? 700 : available ? 600 : 400,
                                /* a day away is struck through, the way a diary crosses a day out */
@@ -18411,7 +18791,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
                         className="w-full flex items-center gap-3 text-left active:opacity-50"
                         style={{ minHeight: 62 }}>
                   <span className="flex-1 min-w-0">
-                    <span className="block truncate" style={{ ...TYPE.body, color: t.ink }}>{r.who}</span>
+                    <span data-name="" style={{ ...TYPE.body, color: t.ink, ...upTo(3) }}>{r.who}</span>
                     <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>
                       {DAY_NAMES[r.day]}s {r.time} · {r.every || r.freq}{r.total ? ` · ${r.total - r.used} of ${r.total} left` : ""}
                     </span>
@@ -18728,8 +19108,9 @@ function ThreadBubble({ m, mine, end, live }) {
           deeper — the 3D every key and card in the app stands on — so a
           thread is the app's and not a copy of Apple's (the founder, on the
           iOS look: "our own personal twist on it") */}
-      <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : t.wash, border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
-                                          boxShadow: `0 2px 0 ${mine ? LIP(t.accent) : EDGE(t)}`, marginBottom: 2 }}>
+      <div className="px-4 py-2" style={{ maxWidth: "78%", borderRadius: 20, background: mine ? t.accent : "#FFFFFF", border: "none", borderBottomRightRadius: mine && end ? 8 : 20, borderBottomLeftRadius: !mine && end ? 8 : 20,
+                                          /* theirs the card's white on its warm line and a soft shadow, on the ivory (28 November) */
+                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1px ${CARD_LINE}, 0 2px 0 ${EDGE(t)}`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
@@ -19326,18 +19707,29 @@ function Settings(props) {
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Settings")} onBack={pop}>
-        {/* who you are: a row, not a bordered card floating on the page */}
-        <div className="px-6 mb-5">
-          <button data-tour="settings-profile" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} className="w-full flex items-center gap-4 text-left active:opacity-50" style={{ minHeight: 78 }}>
-            <Avatar name={myName} size={56} src={avatar} />
-            <span className="flex-1 min-w-0">
-              <span className="block truncate" style={{ ...TYPE.title, color: t.ink }}>{myName}</span>
-              {role === "coach"
-                ? <span className="block mt-0.5 truncate" style={{ ...TYPE.small, color: t.sub }}>{cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")}</span>
-                : !live && <span className="block mt-0.5 truncate" style={{ ...TYPE.small, color: t.faint }}>{sub}</span>}
-            </span>
-            <ChevronRight size={18} color={t.trace || t.faint} />
-          </button>
+        {/* WHO YOU ARE IS A MEMBERSHIP CARD (28 November, the visual render):
+            the sport's deep ground, the business card's gold pinstripes in its
+            corner, the face in a gold ring, what you are in gold small capitals
+            and the name in the serif in white — where it was a plain row */}
+        <div className="px-6 mb-6">
+          {(() => {
+            const deep = deepOf(t.accent), mp = press3d(LIP(deep), LIP_H, LIP_PRESS, "0 18px 34px -18px rgba(20,26,16,0.5)");
+            const what = role === "coach" ? (cfg && cfg.label ? `${cfg.label} ${tr("coach")}` : tr("Coach")) : !live ? sub : (cfg && cfg.label) || null;
+            return (
+              <button data-tour="settings-profile" data-member-card="" onClick={() => { haptic(6); push(live ? "profile" : "details"); }} {...mp.handlers}
+                      className="relative w-full overflow-hidden flex items-center gap-4 text-left"
+                      style={{ minHeight: 100, padding: "18px 18px 18px 20px", marginBottom: LIP_H, borderRadius: 20, background: deep, boxShadow: mp.rest,
+                               transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }}>
+                <Pinstripes at="top" />
+                <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={myName} size={58} src={avatar} /></span>
+                <span className="relative flex-1 min-w-0">
+                  {what && <span className="block truncate" style={{ ...TYPE.eyebrow, color: FOIL_LIGHT }}>{what}</span>}
+                  <span className="block" style={{ fontFamily: serif, fontSize: 27, lineHeight: 1.12, fontWeight: 700, color: "#FFFFFF", marginTop: what ? 2 : 0, overflowWrap: "break-word" }}>{myName}</span>
+                </span>
+                <ChevronRight size={18} color={FOIL_LIGHT} className="relative shrink-0" />
+              </button>
+            );
+          })()}
         </div>
 
         <div className="px-6 mb-6">
@@ -19454,8 +19846,8 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
                    ["digest",  tr("Once a day"),     tr("One summary each morning")],
                    ["quiet",   tr("Only urgent"),    tr("Cancellations, bookings, requests and messages")]];
   const why = support === "ios-home-screen" ? tr("On an iPhone, add Nosca to your Home Screen first (Share → Add to Home Screen) and open it from there.")
-    : support === "denied" ? tr("Notifications are blocked for this site in your browser's settings. Allow them there, then come back.")
-    : support === "unsupported" ? tr("This browser can't receive notifications while the app is closed.")
+    : support === "denied" ? (isNative() ? tr("Notifications are off for Nosca in the phone's Settings. Turn them on there, then come back.") : tr("Notifications are blocked for this site in your browser's settings. Allow them there, then come back."))
+    : support === "unsupported" ? (isNative() ? tr("Notifications aren't set up in this build of the app yet.") : tr("This browser can't receive notifications while the app is closed."))
     : null;
   if (live) return (
     <SwipeBack onBack={pop}>
@@ -19985,10 +20377,28 @@ function InstallScreen({ pop }) {
 }
 /* THE IMPORT'S PARAGRAPH (docs/import/SPEC.md), a draft for legal review: Privacy and
    Messaging gain it, and the EU-servers sentence its exception — only once the region and
-   the confirmed retention are filled in at switch-on, so nothing reads a placeholder */
-const IMPORT_LEGAL = { region: null, retention: null };
+   the confirmed retention are filled in at switch-on, so nothing reads a placeholder.
+   Filled for the launch (28 November): the region is Netlify Functions' default, which the
+   founder has not changed; the retention is Anthropic's privacy centre's for the API (inputs
+   and outputs deleted within 30 days unless flagged under its usage policy or kept longer by
+   law, never used for training — the paragraph says that part itself), and its DPA with the
+   SCCs is part of its Commercial Terms, so Anthropic is a processor under it. The Terms gain
+   their Import section and Data & permissions its line on the same switch, so the import's
+   words are on every page or none */
+const IMPORT_LEGAL = {
+  region: "the United States",
+  retention: "Anthropic acts as Nosca's processor, under a data processing agreement that includes the European Commission's standard contractual clauses. It deletes the messages and its answers within 30 days, unless they are flagged under its usage policy or the law requires them to be kept longer.",
+};
+const IMPORT_TERMS = "You may import a chat into Nosca only if you took part in it and are free to share it, and by importing one you confirm both. The chat is sorted into lessons automatically and the sorting can be wrong, so nothing is added until you tick it. Every imported lesson says it was imported, and by whom. The coach, the player if they are 16 or over, and an adult who looks after the player can remove an import at any time, and its files are removed with it.";
+const IMPORT_DATA = "A chat you import is read on your phone. Nosca keeps only the lessons you choose and their files, nothing of the chat.";
 const withImportLegal = (d, key) => {
-  if (!IMPORT_LEGAL.region || !IMPORT_LEGAL.retention || (key !== "privacy" && key !== "messaging")) return d;
+  if (!IMPORT_LEGAL.region || !IMPORT_LEGAL.retention) return d;
+  /* the Terms' section sits after Content, the line after the other lines of what is kept, before Your data */
+  const put = (at, after, row) => { const i = d.body.findIndex(([h]) => h === at); const k = i < 0 ? d.body.length : i + (after ? 1 : 0);
+    return { ...d, body: [...d.body.slice(0, k), row, ...d.body.slice(k)] }; };
+  if (key === "terms") return put("Content", true, ["Import", IMPORT_TERMS]);
+  if (key === "data") return put("Your data", false, ["Import", IMPORT_DATA]);
+  if (key !== "privacy" && key !== "messaging") return d;
   const para = `If you import a chat, it is read on your phone. To sort it into lessons, only the coach's messages from it are sent, through Nosca's server (Netlify, ${IMPORT_LEGAL.region}), to Anthropic, which processes them in the United States. Before they leave your phone, names Nosca can recognise, phone numbers, email addresses, links and places are taken out, and lines with common health and payment words are held back. No other person's messages and no video, photo or voice note is sent. ${IMPORT_LEGAL.retention} Anthropic does not use them to train its models. Nosca keeps none of the chat, only the lessons you choose to import. A player or parent can import a chat with their coach only if the coach allows it, and every lesson they import is marked as theirs. We do this in our legitimate interest in keeping the coaching record the coach and the family asked for. Anyone an import is about can remove it, which also removes its files from Nosca.`;
   return { ...d, body: [...d.body.map(([h, p]) => [h, p.replace("on servers in the European Union.", "on servers in the European Union, except as described under Import.")]), ["Import", para]] };
 };
@@ -20311,7 +20721,8 @@ function PushPrompt({ userId, say }) {
     else { say && say((r && r.reason) || tr("Couldn't turn that on")); }
   };
   return (
-    <div className="nsc-list mb-5"><div className="flex items-center gap-3" data-tour="push-prompt"
+    /* on Settings' white group, as the bell's days are (it was a pale card of its own) */
+    <div className="nsc-group" data-group="" style={{ marginBottom: SPACE.block }}><div className="flex items-center gap-3" data-tour="push-prompt"
          style={{ minHeight: 56 }}>
       <span className="flex-1 min-w-0" style={{ ...TYPE.small, color: t.ink }}>
         {state === "ios" ? tr("Add to Home Screen for notifications") : tr("Phone notifications")}
@@ -20333,15 +20744,36 @@ function PushPrompt({ userId, say }) {
    happened. The first is a short section of rows carrying their own
    Accept and Decline, because a notification you have to navigate away
    from in order to answer is a to-do list wearing an inbox's clothes.
-   The second is the notifications table: Today, then Earlier, newest
-   first, a tap opens the thing and a swipe clears it.
+   The second is the notifications table, newest first: a tap opens the
+   thing it is about and a swipe clears it.
 
    There were two complete implementations in here — one for a real
    account and a second, drawn differently, for the harness, with
    coloured discs and count pills of the kind that were taken out of
    every other screen. A screen that looks like two screens depending on
    who is looking at it cannot be designed, so the harness now hands in
-   the same shape the database does and there is one list. */
+   the same shape the database does and there is one list.
+
+   A LIST THAT CAN RUN TO HUNDREDS (28 November). The founder, of the
+   bell: "the notifications place is still very messy and things don't
+   all fit on one line", and then, of the card a notice had become, "a
+   little bit over the top … imagine someone has hundreds of
+   notifications, they don't want it this format". Every notice was a
+   pale card of its own on a ledge, the title wrapping round a time
+   column on its right, and a request's "Tue 1 Dec" sat over its "9:00
+   am" beside Accept · Decline. Now a day is ONE white card (Settings'
+   own group) under its day — Today, Yesterday, then the date — and a
+   notice is a compact row on the card's rule: the face with the kind on
+   its corner, the title whole across the row's full width, and under it
+   the detail, each fact kept whole and broken only at its dot, with the
+   time at the right. Requests stay on top in a card of their own: the
+   name, the day and the time of a lesson asked for on one line, the
+   player's note, and Accept · Decline beside the name only where the
+   name fits whole beside them — a line of their own under the request
+   where it does not. Thirty are drawn, the newest; Show earlier draws
+   thirty more, so three hundred are never laid out at once. The
+   catch-up draws the same rows (CatchUpBody). notifications.cjs (f),
+   person-row.cjs (q). */
 /* WHAT KIND, IN THE SPORT'S CLUB COLOURS: the badge on a face and the
    disc where nobody is named carry the kind's glyph on its role's colour
    — a message or a lesson the lead, a request and its answer the people's
@@ -20352,10 +20784,169 @@ function PushPrompt({ userId, say }) {
 const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, accepted: HUE.teal, declined: HUE.teal, family: HUE.teal,
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
                     drill: HUE.purple, practice: HUE.purple, clip: HUE.blue };
+/* the face of a row of the bell, and how many rows are drawn at a time */
+const BELL_FACE = 40, BELL_SHOWN = 30;
+/* the day a notice landed, as the bell heads it: Today, Yesterday, then
+   the date (with the year only when it is not this one); a notice with
+   no time on it (the harness's) sits under no head */
+const bellDay = (n, now) => {
+  const d = n && n.createdAt ? new Date(n.createdAt) : null;
+  if (!d || Number.isNaN(d.getTime())) return { key: "-", label: null };
+  const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  return { key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`,
+           label: same(d, now) ? tr("Today") : same(d, y) ? tr("Yesterday") : fmtDayYear(d, now.getFullYear()) };
+};
+/* the time it landed, on the clock: the day is the card's head, so a row
+   under Yesterday reads "6:40 pm", never "Yesterday" again */
+const bellClock = (n) => {
+  const d = n && n.createdAt ? new Date(n.createdAt) : null;
+  return d && !Number.isNaN(d.getTime()) ? fmtTime(d.getHours() * 60 + d.getMinutes()) : (n && n.when) || "";
+};
+/* WHOSE IS IT. Almost everything here happened because of a person, and a
+   face is read before any word beside it; the badge on its corner says
+   which kind of thing it was without the line spelling it out. A bare
+   glyph stands in only where nobody is named — a competition, a weather
+   call-off — and then it is the disc itself, with no badge (that would
+   be the same fact twice). */
+function BellFace({ n, face }) {
+  const t = useT();
+  const K = NOTIF_ICON[n.kind] || Bell;
+  const hue = hueOf(t, KIND_ROLE[n.kind] || HUE.slate);
+  return (
+    <span className="relative shrink-0" style={{ width: BELL_FACE, height: BELL_FACE }}>
+      {face
+        ? <Avatar name={face.name} size={BELL_FACE} src={face.src} />
+        : <span className="flex items-center justify-center"
+                style={{ width: BELL_FACE, height: BELL_FACE, borderRadius: BELL_FACE / 2, background: clothOf(hue) }}>
+            {/* a disc that stands where a face would is a face's: the kind's light colour, its glyph the hue's ink */}
+            <K size={18} color={onCloth(hue)} strokeWidth={2} />
+          </span>}
+      {face && (
+        <span className="absolute flex items-center justify-center"
+              style={{ right: -3, bottom: -3, width: 17, height: 17, borderRadius: 9, background: hue, boxShadow: `0 0 0 2px ${t.surface}` }}>
+          <K size={9.5} color={onHue(hue)} strokeWidth={2.4} />
+        </span>
+      )}
+    </span>
+  );
+}
+/* ONE NOTICE. The title is the fact and reads whole across the row; the
+   detail under it keeps each fact whole (it breaks only at its dot, which
+   rides at the head of the next line), and the time sits at the right of
+   that line, or of a line of its own where the detail fills it. Unread is
+   the bold title and the sport's dot by the time — the one unread signal
+   here, as Chat's is. */
+function BellRow({ n, face, onOpen }) {
+  const t = useT();
+  const unread = !n.readAt;
+  const parts = n.body ? String(n.body).split(" · ").filter(Boolean) : [];
+  return (
+    <button data-bell-row="" data-unread={unread ? "1" : undefined} onClick={() => { haptic(8); soft(); onOpen && onOpen(n); }}
+            className="w-full flex items-start gap-3 text-left active:opacity-50" style={{ paddingTop: 12, paddingBottom: 12 }}>
+      <BellFace n={n} face={face} />
+      <span className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
+        <span data-bell-title="" className="block" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: unread ? 700 : 600, color: t.ink, overflowWrap: "break-word" }}>{n.title}</span>
+        <span className="flex flex-wrap items-baseline" style={{ columnGap: 10, marginTop: 3 }}>
+          {parts.length > 0 && <Facts parts={parts} attrs={{ "data-bell-body": "" }}
+                                      style={{ ...TYPE.small, color: t.sub, flex: "1 1 auto", minWidth: 0, maxWidth: "100%" }} />}
+          <span data-bell-time="" className="shrink-0 ml-auto flex items-center gap-1.5" style={{ ...TYPE.caption, ...FIG, color: t.faint, whiteSpace: "nowrap" }}>
+            {bellClock(n)}
+            {unread && <span data-bell-dot="" className="rounded-full" style={{ width: 8, height: 8, background: t.accent }} />}
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+/* how wide a line of words would be on one line, in an element's own type
+   (a canvas measures it; nothing is laid out twice) */
+const textWidthOf = (() => {
+  let ctx = null;
+  return (text, el) => {
+    try {
+      if (!ctx) ctx = document.createElement("canvas").getContext("2d");
+      const cs = window.getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      return ctx.measureText(String(text || "")).width;
+    } catch (e) { return Infinity; }
+  };
+})();
+/* A QUESTION STILL OPEN, answered here. The name; the day and the time of
+   a lesson asked for as ONE fact on one line (beside Accept · Decline the
+   grey line had a hundred pixels, and "Tue 1 Dec" sat over "9:00 am"),
+   then the player's note, whole; and Accept · Decline beside the name
+   where the whole name fits on its line beside them, a line of their own
+   at the foot of the request, on the right, where it does not. */
+function BellAsk({ w }) {
+  const t = useT();
+  const col = useRef(null), nameEl = useRef(null), acts = useRef(null);
+  const [beside, setBeside] = useState(false);
+  useLayoutEffect(() => {
+    const el = col.current;
+    if (!el) return undefined;
+    const fit = () => {
+      if (!nameEl.current || !acts.current) return;
+      setBeside(textWidthOf(w.who, nameEl.current) + 4 <= el.clientWidth - acts.current.offsetWidth - 12);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(fit); ro.observe(el);
+    return () => ro.disconnect();
+  }, [w.who]);
+  /* 44 to a finger; beside the name they stand in the row's air rather than making the name's line 44 tall */
+  const actions = (
+    <span ref={acts} data-ask-actions="" className="shrink-0 flex items-stretch gap-1"
+          style={{ minHeight: 44, ...(beside ? { marginTop: -11, marginBottom: -12 } : null) }}>
+      <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); soft(); w.onAccept(); }}>{tr("Accept")}</TextBtn>
+      <TextBtn quiet color={t.faint} onClick={() => { haptic(7); w.onDecline(); }}>{tr("Decline")}</TextBtn>
+    </span>
+  );
+  return (
+    <div data-bell-ask="" data-beside={beside ? "1" : "0"} className="w-full flex items-start gap-3" style={{ paddingTop: 12, paddingBottom: beside ? 12 : 6 }}>
+      <Avatar name={w.who} size={BELL_FACE} src={w.avatar} />
+      <span ref={col} className="flex-1 min-w-0" style={{ paddingTop: 1 }}>
+        <span className="flex items-start justify-between" style={{ columnGap: 12 }}>
+          <span ref={nameEl} data-name="" className="min-w-0" style={{ ...TYPE.body, lineHeight: 1.3, fontWeight: 600, color: t.ink, overflowWrap: "break-word" }}>{w.who}</span>
+          {beside && actions}
+        </span>
+        {w.facts && w.facts.length > 0 && <Facts parts={w.facts} attrs={{ "data-ask-facts": "" }} style={{ ...TYPE.small, color: t.sub, marginTop: 3 }} />}
+        {!beside && <span className="flex justify-end" style={{ marginTop: 2 }}>{actions}</span>}
+      </span>
+    </div>
+  );
+}
+/* A DAY IS ONE CARD: its head, then its notices on the card's rule */
+function BellDays({ items, row, head }) {
+  const t = useT();
+  const now = new Date();
+  const days = [];
+  const at = {};
+  items.forEach((n) => {
+    const d = bellDay(n, now);
+    if (at[d.key] == null) { at[d.key] = days.length; days.push({ ...d, items: [] }); }
+    days[at[d.key]].items.push(n);
+  });
+  return days.map((d) => (
+    <section key={d.key} data-bell-day={d.label || ""} style={{ marginBottom: SPACE.block }}>
+      {d.label && <h2 className="px-1" data-bell-head="" style={head || { ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{d.label}</h2>}
+      <div className="nsc-group" data-group="" data-bell-card="">{d.items.map(row)}</div>
+    </section>
+  ));
+}
+/* Show earlier: thirty more, a quiet line at the foot */
+function BellEarlier({ onTap, tour }) {
+  const t = useT();
+  return (
+    <button data-tour={tour} onClick={() => { haptic(6); onTap(); }} className="w-full flex items-center justify-center active:opacity-50"
+            style={{ minHeight: 48, ...TYPE.subhead, color: t.sub }}>
+      {tr("Show earlier")}
+    </button>
+  );
+}
 function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAll,
                        onMarkAllRead, userId, say, faceFor }) {
   const t = useT();
-  const hair = RULE.hair(t.ink);
   const unread = items.filter((n) => !n.readAt).length;
 
   /* opening the bell is reading it: the dots stay while you look, and
@@ -20384,70 +20975,10 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
   const kinds = [...new Set(list.map((n) => BUCKET[n.kind]).filter(Boolean))];
   const canFilter = list.length > 8 && kinds.length > 1;
   const shownList = canFilter && only !== tr("Everything") ? list.filter((n) => BUCKET[n.kind] === only) : list;
-
-  const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
-  const startOfYesterday = new Date(startOfToday); startOfYesterday.setDate(startOfYesterday.getDate() - 1);
-  const at = (n) => (n.createdAt ? new Date(n.createdAt) : startOfToday);
-  const today = shownList.filter((n) => at(n) >= startOfToday);
-  const yesterday = shownList.filter((n) => at(n) < startOfToday && at(n) >= startOfYesterday);
-  const earlier = shownList.filter((n) => at(n) < startOfYesterday);
-
-  const Eyeb = ({ children }) => (
-    /* the bell's Requests · Today · Yesterday · Earlier are the page's
-       sections, in the titles' serif as Settings' groups are (28 November) */
-    <h2 className="px-1" data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{children}</h2>
-  );
-
-  /* WHOSE IS IT. Almost everything here happened because of a person,
-     and a face is read before any word of the line beside it. A bare
-     glyph stands in only where nobody is named — a competition, a
-     weather call-off. */
-  const Line = ({ n }) => {
-    const face = faceFor ? faceFor(n) : null;
-    const K = NOTIF_ICON[n.kind] || Bell;
-    const hue = hueOf(t, KIND_ROLE[n.kind] || HUE.slate), on = onHue(hue);
-    return (
-      <SwipeRow deleteLabel={tr("Clear")} onDelete={() => onClear && onClear(n.id)}>
-        <PersonRow className="py-3" nameLines={0} onTap={() => { haptic(8); soft(); onOpen && onOpen(n); }}
-                   name={n.title} bold={!n.readAt} sub={n.body || undefined}
-                   meta={<span className="flex items-center gap-2">
-                     <span style={{ ...TYPE.caption, color: t.faint }}>{n.when}</span>
-                     {/* one unread signal a surface: the dot here, the number in the bar —
-                         the sport's 10px dot, as Chat's is */}
-                     {!n.readAt && <span className="rounded-full" style={{ width: 10, height: 10, background: t.accent }} />}
-                   </span>}
-                   face={<span className="relative shrink-0" style={{ width: PERSON_FACE, height: PERSON_FACE }}>
-            {face
-              ? <Avatar name={face.name} size={PERSON_FACE} src={face.src} />
-              : <span className="flex items-center justify-center"
-                      style={{ width: PERSON_FACE, height: PERSON_FACE, borderRadius: PERSON_FACE / 2, background: clothOf(hue) }}>
-                  {/* a disc that stands where a face would is a face's: the kind's light colour, its glyph the hue's ink */}
-                  <K size={20} color={onCloth(hue)} strokeWidth={2} />
-                </span>}
-            {/* WHO, THEN WHAT. The face is read before any word beside it;
-                the badge says which kind of thing it was without the line
-                having to spell it out. No badge where the disc is already
-                the glyph — that would be the same fact twice. */}
-            {face && (
-              <span className="absolute flex items-center justify-center"
-                    style={{ right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9,
-                             background: hue, boxShadow: `0 0 0 2px ${t.page}` }}>
-                <K size={10} color={on} strokeWidth={2.4} />
-              </span>
-            )}
-          </span>} />
-      </SwipeRow>
-    );
-  };
-
-  /* still a question, so it is answered here rather than somewhere else */
-  const Ask = ({ w }) => (
-    <PersonRow className="pr-1" name={w.who} src={w.avatar} sub={w.what} textMin={w.note ? 180 : undefined} subLines={w.note ? 0 : undefined}
-               actions={<>
-                 <TextBtn quiet color={t.accent} onClick={() => { hapticCommit(); soft(); w.onAccept(); }}>{tr("Accept")}</TextBtn>
-                 <TextBtn quiet color={t.faint} onClick={() => { haptic(7); w.onDecline(); }}>{tr("Decline")}</TextBtn>
-               </>} />
-  );
+  /* thirty at a time, the newest first; Back keeps how far down it was */
+  const [limit, setLimit] = useKept("limit", BELL_SHOWN);
+  const drawn = shownList.slice(0, limit);
+  const more = shownList.length - drawn.length;
 
   const nothing = list.length === 0 && waiting.length === 0;
   return (
@@ -20465,28 +20996,28 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
             </div>
           ) : (<>
             {waiting.length > 0 && (
-              <div style={{ marginBottom: SPACE.block }}>
-                <Eyeb>{tr("Requests")}</Eyeb>
-                <div className="nsc-list" style={cardOf(t, HUE.blue)}>{waiting.map((w) => <Ask key={w.id} w={w} />)}</div>
-              </div>
+              <section data-bell-day="requests" style={{ marginBottom: SPACE.block }}>
+                {/* the bell's Requests and its days are the page's sections, in
+                    the titles' serif as Settings' groups are (28 November) */}
+                <h2 className="px-1" data-bell-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink, marginBottom: 9 }}>{tr("Requests")}</h2>
+                <div className="nsc-group" data-group="" data-bell-card="requests">{waiting.map((w) => <BellAsk key={w.id} w={w} />)}</div>
+              </section>
             )}
             {canFilter && (
-              <div className="-mx-6" style={{ marginBottom: SPACE.block }}>
-                <FilterRow label={tr("Show")} value={only} onChange={setOnly} last
+              <div style={{ marginBottom: SPACE.block }}>
+                <FilterBox label={tr("Show")} value={only} onChange={(v) => { setOnly(v); setLimit(BELL_SHOWN); }}
                            options={[tr("Everything"), ...kinds]} />
               </div>
             )}
             {shownList.length === 0 && waiting.length === 0 && (
               <EmptyLine>{tr("Nothing here")}</EmptyLine>
             )}
-            {[[tr("Today"), today], [tr("Earlier"), [...yesterday, ...earlier]]].map(([label, group]) =>
-              group.length === 0 ? null : (
-                <div key={label} style={{ marginBottom: SPACE.block }}>
-                  {/* the split is worth a head only when both halves exist */}
-                  {today.length > 0 && yesterday.length + earlier.length > 0 && <Eyeb>{label}</Eyeb>}
-                  <div className="nsc-list">{group.map((n) => <Line key={n.id} n={n} />)}</div>
-                </div>
-              ))}
+            <BellDays items={drawn} row={(n) => (
+              <SwipeRow key={n.id} deleteLabel={tr("Clear")} onDelete={() => onClear && onClear(n.id)}>
+                <BellRow n={n} face={faceFor ? faceFor(n) : null} onOpen={onOpen} />
+              </SwipeRow>
+            )} />
+            {more > 0 && <BellEarlier tour="alerts-earlier" onTap={() => setLimit((x) => x + BELL_SHOWN)} />}
           </>)}
         </div>
       </Screen>
@@ -20524,11 +21055,56 @@ const useImportLib = () => {
 /* the player file opens on Feed once, after an import has landed the coach there */
 let IMPORT_FEED_FOR = null;
 const importFeedFirst = (id) => { if (id && IMPORT_FEED_FOR === id) { IMPORT_FEED_FOR = null; return "feed"; } return null; };
-/* the steps, in each phone's own words (rewritten from the founder's own phones before ship) */
+/* the steps, in each phone's own words (rewritten from the founder's own phones before ship); a control
+   with no name of its own is drawn in the sentence, as the Home Screen guide draws it ({dotsV}) */
 const IMPORT_STEPS = {
-  iPhone: ["Open the chat in WhatsApp", "Tap the name at the top", "Export Chat", "Attach Media", "Save to Files"],
-  Android: ["Open the chat in WhatsApp", "⋮ › More › Export chat", "Include media", "Save the file"],
+  iPhone: ["Open the chat in WhatsApp", "Tap the name at the top", "Tap Export Chat", "Tap Attach Media", "Tap Save to Files"],
+  Android: ["Open the chat in WhatsApp", "Tap {dotsV:the three dots}, then More", "Tap Export chat", "Tap Include media", "Save the file"],
 };
+/* THE OPENING PAGE (28 November, the launch). The founder asked for it "very professional, very classy", and to
+   say how the chat is kept safe. So it is the app's own page: the titles' serif, a Lares card a subject — what
+   happens in three steps in the lessons' own family, what keeps the chat private in the sky of what is sent,
+   WhatsApp's own steps in the record's gold — and one deep key, Choose file, held at the foot where the thumb is
+   while the page above it scrolls. Each safeguard is a plain fact of the code: the chat is read on the phone
+   (lib/chatImport/source.js); only the coach's lines are sent, with the names Nosca knows, numbers and links
+   taken out (scrub in the shared rules); no file is ever sent to be sorted; a day is added only once ticked; the
+   other side reads nothing until the batch is done; whoever the import is about can remove it */
+const IMPORT_HOW = [
+  ["Export the chat from WhatsApp", "With its media"],
+  ["Nosca sorts it into lessons", "Day by day, with what was worked on and that day's clips"],
+  ["Tick the ones to keep", "Each is filed on its own day"],
+];
+const importSafe = (coachSide) => [
+  ["The chat is read on your phone"],
+  [coachSide ? "Only your words go to the AI" : "Only the coach's words go to the AI", "Names Nosca knows, numbers and links are taken out first"],
+  ["Videos, photos and voice notes never go to the AI"],
+  ["Nothing is added until you tick it"],
+  ["Nobody else sees it until it is finished"],
+  ["It can be removed at any time"],
+];
+/* one card of lines: a numeral on a white chip in the card's own ink where the lines are steps; the words wrap,
+   never cut, at any width */
+function ImportLines({ hue, tour, rows, numbered = false, strong = false }) {
+  const t = useT();
+  const ink = inkOf(hueOf(t, hue));
+  return (
+    <div className="nsc-day nsc-rows" data-tour={tour} style={cardOf(t, hue)}>
+      {rows.map(([head, sub], i) => (
+        <div key={head} data-import-line="" className={`flex ${numbered ? "items-start" : "items-center"}`}
+             style={{ gap: 14, padding: "14px 16px", minHeight: 56, borderBottom: i === rows.length - 1 ? "none" : "1.5px solid" }}>
+          {numbered && (
+            <span className="shrink-0 flex items-center justify-center"
+                  style={{ width: 28, height: 28, borderRadius: 14, background: "#FFFFFF", border: "1.5px solid var(--card-ring)", fontFamily: ui, fontSize: 14, fontWeight: 700, color: ink, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
+          )}
+          <span className="flex-1 min-w-0" style={{ paddingTop: numbered ? 2 : 0 }}>
+            <span className="block" style={{ ...TYPE.body, fontWeight: strong ? 600 : 400, color: t.ink }}>{insSay(tr(head))}</span>
+            {sub && <span className="block" style={{ ...TYPE.small, color: t.sub, marginTop: 2 }}>{tr(sub)}</span>}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
 const importMonYear = (iso) => { const [y, m] = String(iso || "").split("-").map(Number); return y && m ? `${WIZ_MONTHS[m - 1]} ${y}` : ""; };
 const importSpanOf = (a, b) => (!a ? "" : importMonYear(a) === importMonYear(b || a) ? importMonYear(a) : `${importMonYear(a)} – ${importMonYear(b)}`);
 const nOf = (n, one, more) => `${n} ${n === 1 ? tr(one) : tr(more)}`;
@@ -20849,23 +21425,14 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
     const running = mine && mine.phase === "uploading";
     const rs = paused ? mine.resume || {} : null;
     const who = paused ? ((people.find((p) => p.id === (rs.forId || mine.forId)) || {}).name || "") : "";
+    const idle = !running && !paused;
     return (
       <SwipeBack onBack={pop}>
         <Screen title={tr("Import")} onBack={pop}>
+          <style>{INSTALL_CSS}</style>
           <div className="px-6 pb-8">
-            {coachSide && (
-              <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
-                <div className="flex items-center justify-between gap-3" data-tour="import-players" style={{ minHeight: 56 }}>
-                  <span style={{ ...TYPE.body, color: t.ink }}>{tr("Imports from players")}</span>
-                  <Toggle on={!!(data.prefs && data.prefs.player_imports)} onChange={(v) => {
-                    if (v) openSheet(<ImportAllowBody close={closeSheet} onAllow={async () => { const r = await data.setPlayerImports(true); if (r && r.error) { say(r.error.message || tr("That didn't save")); return r; } done(tr("Allowed")); return {}; }} />);
-                    else data.setPlayerImports(false);
-                  }} />
-                </div>
-              </div>
-            )}
             {running && (
-              <div className="nsc-day px-4 py-4" data-tour="import-running" style={{ marginBottom: SPACE.block }}>
+              <div className="nsc-day px-4 py-4" data-tour="import-running">
                 <ImportBanner pill={false} />
                 <p className="mt-2" style={{ ...TYPE.small, color: t.sub }}>{tr("Keep Nosca open until this is done")}</p>
                 <div className="mt-3"><Button tone="dangerQuiet" tour="import-stop" onClick={() => {
@@ -20876,7 +21443,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               </div>
             )}
             {paused && (
-              <div className="nsc-day px-4 py-4" data-tour="import-resume" style={{ marginBottom: SPACE.block }}>
+              <div className="nsc-day px-4 py-4" data-tour="import-resume">
                 <p style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{who}</p>
                 <p className="mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{`${rs.lessonsIn || 0} ${tr("of")} ${nOf(rs.lessons || 0, "lesson", "lessons")} · ${rs.filesUp || 0} ${tr("of")} ${nOf(rs.files || 0, "file", "files")}`}</p>
                 <div className="mt-3"><Button tour="import-choose-same" onClick={pick}>{mine.reading ? tr("Reading…") : tr("Choose the same file")}</Button></div>
@@ -20891,8 +21458,30 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                 )}
               </div>
             )}
+            {idle && (
+              <>
+                <ImportLines hue={HUE.green} tour="import-how" rows={IMPORT_HOW} numbered strong />
+                <div style={{ marginTop: SPACE.section }}>
+                  <RowHead>{tr("Privacy and security")}</RowHead>
+                  <ImportLines hue={HUE.blue} tour="import-safe" rows={importSafe(coachSide)} />
+                  <div className="mt-3"><TextBtn tour="import-start-privacy" color={t.accent} onClick={() => push("legal:privacy")}>{tr("Privacy Policy")}</TextBtn></div>
+                </div>
+                <div style={{ marginTop: SPACE.section }}>
+                  <RowHead>{tr("In WhatsApp")}</RowHead>
+                  <Segmented tour="import-platform" options={["iPhone", "Android"]} value={platform} onChange={setPlatform} />
+                  <div style={{ marginTop: SPACE.row }}><ImportLines hue={HUE.gold} tour="import-steps" rows={IMPORT_STEPS[platform].map((s) => [s])} numbered /></div>
+                </div>
+                {/* the one deep key, at the foot where the thumb is while the page scrolls above it; a refusal is one red line under it */}
+                <div className="sticky bottom-0 -mx-6 px-6" data-tour="import-foot" style={{ background: t.page, paddingTop: 14, paddingBottom: 16, marginTop: SPACE.block, zIndex: 2 }}>
+                  {/* what scrolls under the key fades into the page, never a hard cut through a card */}
+                  <span aria-hidden="true" className="absolute left-0 right-0 pointer-events-none" style={{ top: -20, height: 20, background: `linear-gradient(to bottom, ${t.page}00, ${t.page})` }} />
+                  <Button tour="import-choose" disabled={!lib || (mine && mine.reading)} onClick={pick}>{mine && mine.reading ? tr("Reading…") : tr("Choose file")}</Button>
+                  {mine && mine.error && <p className="mt-3" data-tour="import-error" style={{ ...TYPE.small, color: DANGER }}>{mine.error}</p>}
+                </div>
+              </>
+            )}
             {batches.length > 0 && (
-              <div style={{ marginBottom: SPACE.block }}>
+              <div style={{ marginTop: SPACE.section }}>
                 <RowHead>{tr("Imported")}</RowHead>
                 <div className="nsc-list">
                   {batches.map((b) => {
@@ -20907,20 +21496,16 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                 </div>
               </div>
             )}
-            {!running && !paused && (
-              <>
-                <Segmented tour="import-platform" options={["iPhone", "Android"]} value={platform} onChange={setPlatform} />
-                <div className="nsc-list" style={{ marginTop: SPACE.tight, marginBottom: SPACE.block }}>
-                  {IMPORT_STEPS[platform].map((s, i) => (
-                    <div key={s} className="flex items-center gap-3" style={{ minHeight: 52 }}>
-                      <span className="shrink-0 flex items-center justify-center rounded-full" style={{ width: 26, height: 26, background: t.wash, ...TYPE.caption, fontWeight: 600, color: t.sub }}>{i + 1}</span>
-                      <span style={{ ...TYPE.body, color: t.ink }}>{tr(s)}</span>
-                    </div>
-                  ))}
+            {coachSide && (
+              <div className="nsc-group" style={{ marginTop: SPACE.section }}>
+                <div className="flex items-center justify-between gap-3" data-tour="import-players" style={{ minHeight: 56 }}>
+                  <span className="flex-1 min-w-0" style={{ ...TYPE.body, color: t.ink }}>{tr("Imports from players")}</span>
+                  <Toggle on={!!(data.prefs && data.prefs.player_imports)} onChange={(v) => {
+                    if (v) openSheet(<ImportAllowBody close={closeSheet} onAllow={async () => { const r = await data.setPlayerImports(true); if (r && r.error) { say(r.error.message || tr("That didn't save")); return r; } done(tr("Allowed")); return {}; }} />);
+                    else data.setPlayerImports(false);
+                  }} />
                 </div>
-                <Button tour="import-choose" disabled={!lib || (mine && mine.reading)} onClick={pick}>{mine && mine.reading ? tr("Reading…") : tr("Choose file")}</Button>
-                {mine && mine.error && <p className="mt-3" data-tour="import-error" style={{ ...TYPE.small, color: DANGER }}>{mine.error}</p>}
-              </>
+              </div>
             )}
             <input ref={input} type="file" multiple className="hidden" data-tour="import-file" onChange={(e) => onFiles(e.target.files)} />
           </div>
@@ -21032,7 +21617,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               {showFor && <ImportDoor label={tr("For")} tour="import-day-for" value={forP ? forP.name : null}
                                       onTap={() => openSheet(<ImportWhoBody people={coachImport ? people : people.filter((p) => kids.some((k) => k.id === p.id))} label={lib.mainSide(mine) || ""} close={closeSheet} onPick={(id) => lib.setDayFor(r.iso, id)} />)} />}
             </div>
-            <div style={{ marginTop: SPACE.block }}>
+            <div style={{ marginTop: SPACE.block }} data-focus-ids={(r.focusIds || []).join(",")}>
               <RowHead>{tr("Worked on")}</RowHead>
               <FocusGrid areas={areas} picked={r.focusIds} cols={2} h={46} tour="import-day-focus"
                          onToggle={(id) => lib.setDayFocus(r.iso, r.focusIds.includes(id) ? r.focusIds.filter((x) => x !== id) : [...r.focusIds, id])} />
@@ -21050,12 +21635,13 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                 <div className="nsc-list">
                   {r.files.map((x) => (
                     /* a tap opens the file from the zip; its tick is its own key */
-                    <div key={x.name} data-tour="import-day-file" data-file={x.name} data-on={x.ticked ? "1" : "0"} className="flex items-center gap-2" style={{ minHeight: 56 }}>
+                    <div key={x.name} data-tour="import-day-file" data-file={x.name} data-src={x.src} data-on={x.ticked ? "1" : "0"} className="flex items-center gap-2" style={{ minHeight: 56 }}>
                       <button onClick={() => { haptic(6); openSheet(<ImportFileBody lib={lib} file={x} />); }} className="flex-1 min-w-0 text-left active:opacity-60" style={{ paddingTop: 6, paddingBottom: 6 }}>
                         <span className="block" style={{ ...TYPE.body, color: t.ink }}>{x.kind === "video" ? tr("Video") : x.kind === "photo" ? tr("Photo") : tr("Voice note")}</span>
-                        <Facts parts={[x.time, firstOfName(x.who), x.reason]} style={{ ...TYPE.small, color: x.reason ? CAUTION : t.sub }} />
+                        {/* a recap day's file names the day it was sent, on the lesson it joins */}
+                        <Facts parts={[x.day, x.time, firstOfName(x.who), x.reason]} style={{ ...TYPE.small, color: x.reason ? CAUTION : t.sub }} />
                       </button>
-                      <button data-tour="import-day-file-tick" aria-label={tr("In the import")} onClick={() => { haptic(6); lib.setDayFile(r.iso, x.name, !x.ticked); }}
+                      <button data-tour="import-day-file-tick" aria-label={tr("In the import")} onClick={() => { haptic(6); lib.setDayFile(x.into || r.iso, x.name, !x.ticked); }}
                               className="shrink-0 flex items-center justify-center" style={{ width: 44, height: 44 }}><TickBox on={x.ticked} /></button>
                     </div>
                   ))}
@@ -21286,55 +21872,37 @@ function UploadStatus({ uploads, onRetry, onDismiss }) {
   );
 }
 
-/* SINCE YOU WERE AWAY
-
-   What landed while the app was closed, shown once on opening, over
-   everything: a lesson logged, a request answered, a booking
-   confirmed. Tap one to go there, or clear the lot. */
-function CatchUp({ items, onOpen, onDone }) {
+/* SINCE YOU WERE AWAY (28 November). What landed while the app was
+   closed, shown once on opening. It was a dark takeover over everything —
+   six rows cut to a line each, "and 4 more under the bell", a Dismiss pill
+   — and the founder found it "not very simplified … it doesn't contain the
+   full notification, it's only a shortened version. And then when you
+   click on it, it just brings you into the main app." It is the app's one
+   sheet now, in the app's own light: the title in the serif, the count,
+   and the bell's own rows on their days' white cards, every notice whole —
+   the title and the detail wrap, nothing is cut — and a tap opens what the
+   notice is about (openNotification) and marks that one read. Done is the
+   one key: it marks every one read, as Dismiss did, and closes the sheet;
+   the scrim and a pull on the handle do the same. Thirty are drawn, Show
+   earlier the next thirty. notifications.cjs (a), (b), (f). */
+function CatchUpBody({ items, faceFor, onOpen, onDone }) {
   const t = useT();
-  const tone = (k) => k === "weather" || k === "declined" ? DANGER : k === "accepted" || k === "lesson" ? STEADY : k === "request" || k === "booking" ? CAUTION : t.accent;
-  const shown = items.slice(0, 6);
+  const [limit, setLimit] = useState(BELL_SHOWN);
+  const drawn = items.slice(0, limit), more = items.length - drawn.length;
   return (
-    <div className="absolute inset-0 flex flex-col" style={{ zIndex: 70, background: t.ink, animation: "fadeIn 320ms ease-out both" }}>
-      <div className="flex-1 min-h-0 flex flex-col justify-center px-7">
-        <span style={{ ...TYPE.eyebrow, color: t.accent,
-                       animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 120ms both" }}>
-          {tr("While you were away")}
-        </span>
-        <h2 className="mt-3" style={{ ...TYPE.screen, color: "#F4F6F3",
-                                       animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 220ms both" }}>
-          {items.length === 1 ? tr("One thing happened") : `${items.length} ${tr("things happened")}`}
-        </h2>
-        <div className="mt-7" data-tour="catchup-list" style={{ borderTop: "0.5px solid rgba(244,246,243,0.18)" }}>
-          {shown.map((n, i) => (
-            <button key={n.id} onClick={() => { haptic(8); soft(); onOpen(n); }}
-                    className="w-full flex items-start gap-3.5 py-3.5 text-left active:opacity-60"
-                    style={{ borderBottom: "0.5px solid rgba(244,246,243,0.18)",
-                             animation: `settle 420ms cubic-bezier(.22,1,.36,1) ${320 + i * 70}ms both` }}>
-              <span className="rounded-full shrink-0" style={{ width: 8, height: 8, marginTop: 7, background: tone(n.kind) }} />
-              <span className="flex-1 min-w-0">
-                <span className="block truncate" style={{ ...TYPE.body, color: "#F4F6F3" }}>{n.title}</span>
-                {n.body && <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: "rgba(244,246,243,0.55)" }}>{n.body}</span>}
-              </span>
-              <span className="shrink-0" style={{ ...TYPE.caption, color: "rgba(244,246,243,0.4)", marginTop: 3 }}>{n.when}</span>
-            </button>
-          ))}
-          {items.length > shown.length && (
-            <p className="pt-3" style={{ ...TYPE.caption, color: "rgba(244,246,243,0.5)" }}>{tr("and")} {items.length - shown.length} {tr("more under the bell")}</p>
-          )}
-        </div>
+    <div data-tour="catchup">
+      <h2 style={{ ...TYPE.head, color: t.ink }}>{tr("While you were away")}</h2>
+      <p className="mt-1" data-tour="catchup-count" style={{ ...TYPE.small, color: t.sub }}>{items.length} {tr("new")}</p>
+      <div className="mt-5" data-tour="catchup-list">
+        <BellDays items={drawn} head={{ ...TYPE.subhead, color: t.sub, marginBottom: 8 }}
+                  row={(n) => <BellRow key={n.id} n={n} face={faceFor ? faceFor(n) : null} onOpen={onOpen} />} />
+        {more > 0 && <BellEarlier tour="catchup-earlier" onTap={() => setLimit((x) => x + BELL_SHOWN)} />}
       </div>
-      <div className="px-7 shrink-0" style={{ paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))", animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 700ms both" }}>
-        {/* Dismiss: the bell is cleared (every one of these is marked
-            read); the badges on Chat, the diary and the rest stay until
-            the thing itself is looked at, because they count the thing,
-            not the notice. */}
-        <button onClick={() => { haptic(10); onDone(); }} className="w-full active:opacity-70"
-                style={{ minHeight: 52, borderRadius: R.pill, background: "transparent", border: "1px solid rgba(244,246,243,0.35)",
-                         fontFamily: ui, fontSize: 15, fontWeight: 600, letterSpacing: "0.01em", color: "#F4F6F3" }}>
-          {tr("Dismiss")}
-        </button>
+      {/* the one key stays in reach while a long list scrolls under it: it
+          stands on the sheet's own foot (its 28 of padding), so nothing of
+          the list shows under the key, and gives the foot back at the end */}
+      <div className="sticky" style={{ bottom: -28, background: t.surface, paddingTop: SPACE.tight, paddingBottom: 28, marginBottom: -28 }}>
+        <Button tour="catchup-done" onClick={onDone}>{tr("Done")}</Button>
       </div>
     </div>
   );
@@ -21914,11 +22482,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const [diaryLanding, setDiaryLanding] = useState(null);
   const pendingLanding = useRef(null);
   const screenNow = stack[stack.length - 1];
-  const landOnDay = (at, b) => {
+  /* `kid`: the notice was a child's (an adult's "Saoirse's Saturday clinic
+     called off"), so a group's lesson opens on the child it named, never
+     on the adult's own diary where the clinic is not */
+  const landOnDay = (at, b, kid) => {
     pendingLanding.current = null;
     /* the Diary's kept scroll would put it back where it was */
     SCREEN_MEMORY.delete("1:calendar|scroll");
-    if (role !== "coach") setBookFor(((data && data.dependants) || []).find((k) => b && k.id === b.playerId) || null);
+    if (role !== "coach") setBookFor(((data && data.dependants) || []).find((k) => b && (k.id === b.playerId || (kid && !b.playerId && (b.forIds || []).includes(k.id)))) || null);
     setDiaryLanding(at);
   };
   /* the booking a notice named arrives with a load: land on it then, if
@@ -21931,7 +22502,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const at = b ? landingDay(b.date) : null;
     if (!at) return;
     pendingLanding.current = null;
-    if (screenNow === "calendar") landOnDay(at, b);
+    if (screenNow === "calendar") landOnDay(at, b, p.kid);
   }, [data && data.bookings]);
   useEffect(() => { if (screenNow !== "calendar" && bookFor) setBookFor(null); }, [screenNow]);
   /* a booking still on its way lands only on the Diary it was asked from */
@@ -21956,6 +22527,21 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const unread = (data.notifications || []).filter((n) => !n.readAt);
     if (unread.length) setCatchUp(unread);
   }, [!!data]);
+  /* the catch-up is the app's one sheet: it rises once the splash has
+     gone and nothing else holds the screen (the walkthrough, a coach's
+     setup, the join screen, another sheet) */
+  const catchUpShown = useRef(false);
+  useEffect(() => {
+    if (!catchUp) { catchUpShown.current = false; return; }
+    if (sheet === "catchUp") { catchUpShown.current = true; return; }
+    /* shown once: whatever closed it, it does not come back */
+    if (catchUpShown.current) { setCatchUp(null); return; }
+    if (catchUp.length && !tour && !splash && !setup && !joined && !announce && !sheet) setSheet("catchUp");
+  }, [catchUp, tour, splash, setup, joined, announce, sheet]);
+  /* Done, the scrim or the handle: everything in it is read, as Dismiss
+     made it; the badges on Chat, the diary and the rest stay until the
+     thing itself is looked at, because they count the thing, not the notice */
+  const closeCatchUp = () => { if (data) data.markNotificationsRead(); setCatchUp(null); setSheet(null); };
   const openNotificationRef = useRef(null);
   const seenClips = useRef(new Set());                 // sent clips this sitting has opened
   /* a clip on its way to the coach: whose thread it goes to, then the file */
@@ -21979,10 +22565,12 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
         setTimeout(() => openNotificationRef.current && openNotificationRef.current({ data: { screen: open, ...(oid ? { id: oid } : {}), ...(oday ? { remind_day: oday } : {}) } }), 300);
       }
     } catch (e) { /* no history API */ }
-    if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
+    /* inside the App Store shell a tapped notification comes from the phone, with the worker's own keys */
+    const offNative = isNative() ? onNativeOpen((m) => openNotificationRef.current && openNotificationRef.current({ data: { screen: m.screen, ...(m.data || {}) } })) : null;
+    if (typeof navigator === "undefined" || !navigator.serviceWorker) return offNative || undefined;
     const onMsg = (e) => { const m = e && e.data; if (m && m.type === "nosca:open" && openNotificationRef.current) openNotificationRef.current({ data: { screen: m.screen, ...(m.data || {}) } }); };
     navigator.serviceWorker.addEventListener("message", onMsg);
-    return () => navigator.serviceWorker.removeEventListener("message", onMsg);
+    return () => { navigator.serviceWorker.removeEventListener("message", onMsg); if (offNative) offNative(); };
   }, [!!data]);
 
   /* A NEW BUILD TAKES EFFECT WHEN THE APP COMES BACK. A home-screen app
@@ -22602,7 +23190,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   const mineOnly = (list) => (list || []).filter((l) => !account || l.playerId === account.id || (l.attendeeIds || []).includes(account.id));
   /* the coach's archive is everything they gave; anyone else's is their own */
   const archive = data ? (role === "coach" ? taught(data.lessons) : mineOnly(data.lessons)).map((l) => ({ ...l, who: l.who || "—" })) : freshAccount ? [] : buildArchive(cfg, live);
-  const base = inApp ? cfg.theme : NEUTRAL;
+  const base = inApp ? cfg.theme : NEUTRAL_PAPER;
   const tinted = inApp && swatch.accent ? { ...base, accent: swatch.accent, onAccent: swatch.onAccent } : base;
   /* Depth is computed AFTER darkify, so the dark palette gets a
      dark-correct rim (0.06) instead of a white line across every card,
@@ -23784,8 +24372,33 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     done(tr("Saved"), [g.name, countOf(chosen.length, cfg.nouns)].filter(Boolean).join(" · "));
     return {};
   };
-  const removeGroup = async (g) => {
+  /* A GROUP'S RUN ENDS WITH IT (28 November). New group writes a standing
+     arrangement under the group's name, and Remove took the group off the
+     coach's groups and left the arrangement running: Recurring lessons still
+     listed it, the Diary's Manage counted it, and anything it went on to
+     book had nobody to tell, the members being found through the group.
+     Remove is offered only with nothing booked ahead, so the run ends with
+     the group taking nothing from anyone — End with nothing ahead, one tap —
+     and the server is asked first, past the diary's window: a run with a
+     lesson still ahead is refused in the sheet with the line, and End is the
+     way to them, which tells the members as every End does. */
+  const groupRuns = (g) => (data ? (data.recurring || []) : []).filter((x) => x.groupName && sameGroupName(x.groupName, g.name) && (!x.coachId || !account || x.coachId === account.id));
+  const groupRunsClear = async (g) => {
+    const runs = groupRuns(g);
+    let ahead = 0;
+    for (const rec of runs) {
+      const r = await data.seriesBookings(rec);
+      if (r && r.error) return { error: { message: tr("Couldn't remove the group.") } };
+      ahead += ((r && r.rows) || []).length;
+    }
+    return { runs, ahead };
+  };
+  const removeGroup = async (g, runs = groupRuns(g)) => {
     if (data) {
+      for (const rec of runs) {
+        const r0 = await data.removeRecurring(rec.id);
+        if (r0 && r0.error) { hapticWarn(); say(tr("Couldn't remove the group.")); return r0; }
+      }
       const cur = (data.prefs && data.prefs.groups) || [];
       const r = await data.saveGroups(cur.filter((x) => !sameGroup(x, g)));
       if (r && r.error) { hapticWarn(); say(tr("Couldn't remove the group.")); return r; }
@@ -23905,18 +24518,103 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return; }
     hapticSuccess(); done(tr("Asked"), `${kid.name.split(" ")[0]} · ${tr("the coach will confirm")}`);
   };
+  /* A notification names the person it is about first — "Cian Murphy
+     asked for…", "Niamh Byrne logged your lesson" — so the face can be
+     found from the title without the database carrying one. The bell
+     and the catch-up read it alike. */
+  const notifFaceFor = (n) => {
+    if (!data || !n) return null;
+    const faces = [
+      ...(data.roster || []).map((r) => ({ name: r.name, path: r.avatarPath })),
+      /* somebody asking to join is not on the roster yet, and theirs is
+         the one line on this screen that is about a stranger */
+      ...(openRequests || []).map((r) => ({ name: r.name, path: r.avatarPath })),
+      /* everyone else the person can read: their coach, their family,
+         their children's coaches */
+      ...(data.people || []).map((r) => ({ name: r.name, path: r.avatarPath })),
+      ...(myCoachName ? [{ name: myCoachName, path: (data.coach && data.coach.avatarPath) || null }] : []),
+    ].filter((p) => p.name);
+    const title = String(n.title || "");
+    /* the whole name, or the first name a trigger opens with ("Cian sent a clip") when only one person carries it */
+    const hit = faces.find((p) => title.startsWith(p.name))
+      || (() => { const f = faces.filter((p) => title.startsWith(`${p.name.split(" ")[0]} `)); return new Set(f.map((p) => p.name)).size === 1 ? f[0] : null; })();
+    if (hit) return { name: hit.name, src: avatarUrl(hit.path) };
+    /* And where the title names nobody, the kind does. A tip, a lesson,
+       a drill and a rating reach a player from one person — their coach
+       — so "Trust the shallow" wears their coach's face rather than a
+       bulb in a grey disc. A coach's own list keeps the glyph: theirs
+       come from everywhere. */
+    if (!data.isCoach && myCoachName && ["tip", "lesson", "drill", "rating"].includes(n.kind)) {
+      return { name: myCoachName, src: avatarUrl((data.coach && data.coach.avatarPath) || null) };
+    }
+    return null;
+  };
+  /* EVERY NOTICE OPENS WHAT IT IS ABOUT (28 November). The founder, of
+     the catch-up: "when you click on it, it just brings you into the main
+     app". A notice carries a screen and an id, written by its trigger in
+     nosca.sql; this reads both, and only a notice about nothing in
+     particular lands on a tab:
+       a lesson, a clip, a practice, a reply on a clip — its page;
+       a join request — Requests; a message — its thread;
+       a booking (confirmed, cancelled, moved, called off, a reminder, a
+         group's) — the Diary on its day, the Calendar view, its block;
+       a coach's "asked for a lesson" or "asked to move" — that request in
+         its hour (Decline · Accept on its block), and Today's request
+         row once the Diary no longer holds it;
+       an adult's notice about a child — the child's lesson, the child's
+         day in the Diary (For the child), the child's own screen for a
+         drill, a tip or an import taken away, else Family;
+       "accepted you" — the coach's profile; "can't take you on" — Add
+         your coach, where the next ask is made;
+       a junior's "messaged your family" — Family, where their adults are;
+       an import's — its newest lesson, or for the coach the player's file.
+     A push opened cold carries the screen, the id and the day (sw.js's
+     open, oid, oday) and lands the same way. notifications.cjs (g). */
   const openNotification = (n) => {
     if (!data) return;
     if (n && n.id && !n.readAt) data.markNotificationsRead([n.id]);
     const d = (n && n.data) || {};
     const scr = d.screen;
+    const kind = n && n.kind;
     const home = role === "coach" ? "today" : (account && account.accountType === "parent") ? "family" : "home";
     setCatchUp(null);
+    /* the catch-up is the app's one sheet: a tap on one of its notices
+       closes it; any other sheet open under a push tapped from the phone
+       keeps what was typed in it, as before */
+    if (sheet === "catchUp") setSheet(null);
     /* the newest notice wins over one still waiting for its booking */
     pendingLanding.current = null;
     /* a screen a notification lands on starts at its top; the root under
        it keeps its place */
     const land = (st) => { dropDeeperMemory(1); setStack(st); };
+    const hasTab = (id) => tabs.some((tb) => tb.id === id);
+    /* A BOOKING'S NOTICE OPENS ON ITS DAY. "Lesson confirmed · Thu 24
+       Sep" opened the Diary wherever it had last been — today, or the
+       month last looked at — and the lesson it named was a hunt away.
+       It lands on that day's Calendar view, where the lesson's own
+       block is; the coach's "3 lessons tomorrow" on tomorrow. A booking
+       made a moment ago may not be in the diary yet (the phone was
+       asleep when it was written): the Diary opens, a fresh load is
+       asked for, and it lands the moment the row arrives. A booking the
+       diary never holds opens the Diary as it was. */
+    const toDay = (id, kid, wait = true) => {
+      if (!hasTab("calendar")) return false;
+      const b = id ? (liveBookingRows || []).find((x) => x && x.id === id) : null;
+      const at = b ? landingDay(b.date) : !kid && d.remind_day ? landingDay(d.remind_day) : null;
+      if (at) { landOnDay(at, b, kid); go("calendar"); return true; }
+      if (!id || !wait) return false;
+      go("calendar"); pendingLanding.current = { id, until: Date.now() + 15000, kid }; if (data.reload) data.reload();
+      return true;
+    };
+    /* the child an adult's notice is about, by the first name its title
+       opens with ("Saoirse has a new drill") when one child carries it —
+       a notice written before the trigger carried the child's id */
+    const kids = data.dependants || [];
+    const kidNamed = () => {
+      const title = String((n && n.title) || "");
+      const named = kids.filter((k) => { const f = String(k.name || "").split(" ")[0]; return !!f && (title.startsWith(`${f} `) || title.startsWith(`${f}'s `)); });
+      return named.length === 1 ? named[0] : null;
+    };
     if (scr === "lesson" && d.id) { land([home, role === "coach" ? `clesson:${d.id}` : `lesson:${d.id}`]); return; }
     if (scr === "requests") { land(["roster", "requests"]); return; }
     /* the thread route takes the player's id — the same key for a coach,
@@ -23926,25 +24624,35 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     /* an import's notices: the coach on the player's file, the importer on Import */
     if (scr === "player" && d.id && role === "coach") { land(["roster", `player:${d.id}`]); return; }
     if (scr === "chatImport") { land([home, "chatImport"]); return; }
-    /* A BOOKING'S NOTICE OPENS ON ITS DAY. "Lesson confirmed · Thu 24
-       Sep" opened the Diary wherever it had last been — today, or the
-       month last looked at — and the lesson it named was a hunt away.
-       It lands on that day's Calendar view, where the lesson's own
-       block is; the coach's "3 lessons tomorrow" on tomorrow. A booking
-       the diary no longer holds (past its window) falls through to the
-       Diary as it was. */
-    if (scr === "calendar" && tabs.some((tb) => tb.id === "calendar")) {
-      const b = d.id ? (liveBookingRows || []).find((x) => x && x.id === d.id) : null;
-      const at = b ? landingDay(b.date) : d.remind_day ? landingDay(d.remind_day) : null;
-      if (at) { landOnDay(at, b); go("calendar"); return; }
-      /* a booking made a moment ago may not be in the diary yet (the
-         phone was asleep when it was written): open the Diary, ask for
-         a fresh load, and land the moment the row arrives */
-      if (d.id) { pendingLanding.current = { id: d.id, until: Date.now() + 15000 }; if (data.reload) data.reload(); }
+    if (scr === "calendar" && toDay(d.id, false)) return;
+    /* the coach's "asked for a lesson", "asked to move a lesson": the
+       request in its hour; answered and gone from the diary, Today */
+    if (scr === "today" && d.id && role === "coach" && toDay(d.id, false, false)) return;
+    if (scr === "family" && role !== "coach") {
+      /* an adult's notice about a child: the child's lesson, the child's day, the child */
+      if (d.id && (data.lessons || []).some((l) => l && l.id === d.id)) { land([home, `lesson:${d.id}`]); return; }
+      if (d.id && (liveBookingRows || []).some((x) => x && x.id === d.id) && toDay(d.id, true)) return;
+      const k = (d.id && kids.find((x) => x.id === d.id)) || null;
+      if (k && hasTab("family")) { land(["family", `familyKid:${k.id}`]); return; }
+      /* one the rows do not hold yet: a booking waits for the load that brings it, a lesson opens on its id */
+      if (d.id && (kind === "booking" || kind === "weather") && toDay(d.id, true)) return;
+      if (d.id && kind === "lesson") { land([home, `lesson:${d.id}`]); return; }
+      const named = kidNamed();
+      if (named && hasTab("family")) { land(["family", `familyKid:${named.id}`]); return; }
     }
+    /* a request answered: "accepted you" is the coach now theirs; "can't
+       take you on" is the next ask — a player with no coach opens on Add
+       your coach, the code boxes ready; a parent's is Add a coach in the
+       switcher over the family */
+    if (scr === "home" && d.id && role !== "coach") {
+      if (kind !== "declined" && data.hasCoach) { land([home, "coachProfile"]); return; }
+      if (kind !== "accepted" && !data.hasCoach) { go(home); if (home === "family") setSheet("family"); return; }
+    }
+    /* a junior told that their coach messaged the family: the family, where their adults are */
+    if (scr === "home" && kind === "message" && juvenile && hasTab("family")) { go("family"); return; }
     if (scr === "family" || scr === "home" || scr === "today" || scr === "calendar" || scr === "practice" || scr === "messages") {
       const target = scr === "home" ? home : scr;
-      if (tabs.some((tb) => tb.id === target) || target === "family") { go(target); return; }
+      if (hasTab(target) || target === "family") { go(target); return; }
     }
     if (scr === "alerts" || !scr) { push("alerts"); return; }
     go(home);
@@ -24311,44 +25019,15 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
        same two buttons here saves the trip to two other screens. */
     const alertWaiting = role !== "coach" ? [] : [
       ...(openRequests || []).map((r) => ({ id: `join-${r.id || r.name}`, who: r.name,
-            avatar: avatarUrl(r.avatarPath), what: tr("wants to join"),
+            avatar: avatarUrl(r.avatarPath), facts: [tr("wants to join")],
             onAccept: () => acceptRequest(r), onDecline: () => declineRequest(r) })),
+      /* the day and the time of the lesson asked for are one fact, on one line; the note after it, whole */
       ...(liveAsks || []).map((r) => ({ id: `ask-${r.id}`, who: r.who,
             avatar: avatarUrl(((roster || []).find((x) => x.id === r.playerId) || {}).avatarPath),
-            what: `${askDay(r, calendar)} · ${r.time}${r.note ? ` · ${r.note}` : ""}`, note: r.note || "",
+            facts: [<span key="when" data-ask-when="" style={{ whiteSpace: "nowrap" }}>{`${askDay(r, calendar)} · ${r.time}`}</span>, r.note || null],
             onAccept: () => acceptAsk(r), onDecline: () => { setDeclining(r); setDeclineWhy(null); setDeclineNote(""); setSheet("decline"); } })),
     ];
-    /* A notification names the person it is about first — "Cian Murphy
-       asked for…", "Niamh Byrne logged your lesson" — so the face can be
-       found from the title without the database carrying one. */
-    const faces = [
-      ...(data.roster || []).map((r) => ({ name: r.name, path: r.avatarPath })),
-      /* somebody asking to join is not on the roster yet, and theirs is
-         the one line on this screen that is about a stranger */
-      ...(openRequests || []).map((r) => ({ name: r.name, path: r.avatarPath })),
-      /* everyone else the person can read: their coach, their family,
-         their children's coaches */
-      ...(data.people || []).map((r) => ({ name: r.name, path: r.avatarPath })),
-      ...(myCoachName ? [{ name: myCoachName, path: (data.coach && data.coach.avatarPath) || null }] : []),
-    ].filter((p) => p.name);
-    /* And where the title names nobody, the kind does. A tip, a lesson,
-       a drill and a rating reach a player from one person — their coach
-       — so "Trust the shallow" wears their coach's face rather than a
-       bulb in a grey disc. A coach's own list keeps the glyph: theirs
-       come from everywhere. */
-    const FROM_COACH = ["tip", "lesson", "drill", "rating"];
-    const faceFor = (n) => {
-      const title = String(n.title || "");
-      /* the whole name, or the first name a trigger opens with ("Cian sent a clip") when only one person carries it */
-      const hit = faces.find((p) => title.startsWith(p.name))
-        || (() => { const f = faces.filter((p) => title.startsWith(`${p.name.split(" ")[0]} `)); return new Set(f.map((p) => p.name)).size === 1 ? f[0] : null; })();
-      if (hit) return { name: hit.name, src: avatarUrl(hit.path) };
-      if (!data.isCoach && myCoachName && FROM_COACH.includes(n.kind)) {
-        return { name: myCoachName, src: avatarUrl((data.coach && data.coach.avatarPath) || null) };
-      }
-      return null;
-    };
-    body = <NotifCentre items={data.notifications || []} waiting={alertWaiting} pop={pop} faceFor={faceFor}
+    body = <NotifCentre items={data.notifications || []} waiting={alertWaiting} pop={pop} faceFor={notifFaceFor}
                         userId={account ? account.id : null} say={say}
                         onOpen={openNotification} onClear={(id) => data.clearNotification(id)}
                         onMarkAllRead={() => data.markNotificationsRead()}
@@ -24368,7 +25047,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     const seedAlerts = [
       ...jobs.map((j) => ({ id: j.id, kind: j.kind, title: `${j.count} ${j.what}`, body: null, when: tr("Today"), readAt: null, go: j.go })),
       ...(freshAccount || role === "coach" ? [] : (NOTIFS[role] || []).map((n, i) => ({
-        id: "m" + i, kind: n.kind, title: n.what || n.title, body: n.who || null, when: n.when, readAt: i > 1 ? true : null }))),
+        id: "m" + i, kind: n.kind || n.k, title: n.what || n.title || n.t, body: n.who || n.s || null, when: n.when, readAt: i > 1 ? true : null }))),
       ...(!isParent || freshAccount ? [] : (BREATHNACH.alerts || []).map((n, i) => ({
         id: "f" + i, kind: n.kind, title: n.what, body: n.who || null, when: n.when, readAt: true }))),
     ];
@@ -24881,7 +25560,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
           it has throughout design. In the product it simply fills the
           screen. */}
       <div className={demo ? "min-h-screen w-full flex flex-col items-center py-6 px-3" : "w-full"}
-           style={{ "--rule-hair": HAIR(theme.ink, 0.14), "--rule-section": HAIR(theme.ink, 0.24), "--surface": theme.surface, "--wash": theme.wash, "--edge": EDGE(theme), "--lip": SOFT_LIP(theme), "--group-rule": MIX(theme.wash, theme.mark || theme.accent || theme.ink, 0.12), "--faint": theme.faint, "--tint": TINT(theme), "--tint-lip": TINT_LIP(theme), ...cardOf(theme, HUE.green), "--white-ring": CARD_WHITE["--card-ring"], "--white-ledge": CARD_WHITE["--card-ledge"],
+           style={{ "--rule-hair": HAIR(theme.ink, 0.14), "--rule-section": HAIR(theme.ink, 0.24), "--surface": theme.surface, "--wash": theme.wash, "--edge": EDGE(theme), "--lip": SOFT_LIP(theme), "--group-rule": MIX(theme.wash, theme.mark || theme.accent || theme.ink, 0.12), "--faint": theme.faint, "--tint": TINT(theme), "--tint-lip": TINT_LIP(theme), ...cardOf(theme, HUE.green), "--white-ring": CARD_WHITE["--card-ring"], "--white-ledge": CARD_WHITE["--card-ledge"], "--card-line": CARD_LINE, "--card-shadow": CARD_SHADOW, "--row-rule": ROW_RULE,
                     ...(demo ? { background: "#0B0F0C" } : sc ? { background: theme.page, width: 390, height: 780, overflow: "hidden" } : { background: theme.page }) }}>
         {demo && (
         <div className="flex flex-col items-center mb-4">
@@ -25071,10 +25750,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
           {loader && <Loader onTap={() => { haptic(8); setLoader(false); }} />}
           {announce && <Announcement {...announce} onDismiss={() => setAnnounce(null)} />}
           {joined && <JoinedCoach coachName={joined.coachName} sport={joined.sport} onDone={() => setJoined(null)} />}
-          {catchUp && !tour && !splash && (
-            <CatchUp items={catchUp} onOpen={openNotification}
-                     onDone={() => { data && data.markNotificationsRead(); setCatchUp(null); }} />
-          )}
           {setup && !tour && data && (
             <div className="absolute inset-0" style={{ zIndex: 66, background: theme.page }}>
               <CoachSetup live cfg={cfg} sport={coachSport} slots={slots}
@@ -25132,8 +25807,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
             </div>
           )}
 
-          <Sheet open={!!sheet && sheet !== "capture"} onClose={() => setSheet(null)}>
-            {sheet === "pickWho" ? <PickPerson roster={roster}
+          <Sheet open={!!sheet && sheet !== "capture"} onClose={() => { if (sheet === "catchUp") { closeCatchUp(); return; } setSheet(null); }}>
+            {sheet === "catchUp" ? (catchUp ? <CatchUpBody items={catchUp} faceFor={notifFaceFor} onOpen={openNotification} onDone={closeCatchUp} /> : null)
+            : sheet === "pickWho" ? <PickPerson roster={roster}
                                             title={pickFor === "tip" ? tr("Set a tip") : pickFor === "progress" ? tr("Progress") : tr("Set drills")}
                                             sub={tr("For")}
                                             onPick={(r) => {
@@ -25437,8 +26113,24 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                                             ahead={groupAhead(editGroup)}
                                             sessions={data ? (data.lessons || []).filter((l) => l.type === "Group" && sameGroupName(l.who, editGroup.name)).length : 0}
                                             onSave={(ids) => saveGroupMembers(editGroup, ids)}
-                                            /* the page goes with the group: back on the roster, then the write */
-                                            onRemove={() => { const g = editGroup; setSheet(null); setEditGroup(null); pop(); return removeGroup(g); }}
+                                            /* the group's run, when lessons are ahead: End is the way
+                                               to them, the End every arrangement has, so its members
+                                               are told as End tells them */
+                                            run={groupRuns(editGroup)[0] || null}
+                                            onEnd={(rec) => openEndSeries(rec)}
+                                            /* the server is asked first — a run with a lesson ahead past
+                                               the diary's window keeps the sheet, saying so; then the
+                                               page goes with the group: back on the roster, then the write */
+                                            onRemove={async () => {
+                                              const g = editGroup;
+                                              if (data) {
+                                                const chk = await groupRunsClear(g);
+                                                if (chk.error) { hapticWarn(); say(chk.error.message); return chk; }
+                                                if (chk.ahead) { hapticWarn(); return { ahead: chk.ahead }; }
+                                                setSheet(null); setEditGroup(null); pop(); return removeGroup(g, chk.runs);
+                                              }
+                                              setSheet(null); setEditGroup(null); pop(); return removeGroup(g);
+                                            }}
                                             close={() => { setSheet(null); setEditGroup(null); }} />
               : sheet === "newThread" ? <NewThread role={role} roster={roster} conns={conns.filter((c) => c.profileId === activeProfileId)}
                                             people={data && role !== "coach" ? (liveThreads || []).map((c) => ({ id: c.playerId, name: c.who, sub: c.sub })) : null}

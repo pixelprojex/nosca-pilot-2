@@ -102,7 +102,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check(`(a${width}) Which days: the reason as the sub in TYPE.small`, (await sub.count()) === 1 && (await styleOf(sub, "fontSize")) === "14px", await styleOf(sub, "fontSize").catch(() => "none"));
       await M.click(page, /^Next$/, 700);
       const dayColor = (await dayLabel.count()) ? await styleOf(dayLabel, "color") : "none";
-      check(`(a${width}) Call off: Why as the eyebrow over the reasons, in the same label grey as the day labels over the lessons`, whyFs === "13px" && whyColor === dayColor && dayColor !== "none", `${whyFs} ${whyColor} vs ${dayColor}`);
+      /* the eyebrow is 14 in tracked small capitals since the visual render of 28 November (13 before) */
+      check(`(a${width}) Call off: Why as the eyebrow over the reasons, in the same label grey as the day labels over the lessons`, whyFs === "14px" && whyColor === dayColor && dayColor !== "none", `${whyFs} ${whyColor} vs ${dayColor}`);
       const rows = sheet(page).locator("[data-person-row]");
       const n = await rows.count();
       const names = await rows.locator("[data-name]").evaluateAll((els) => els.map((e) => ({ t: e.textContent, over: e.scrollWidth - e.clientWidth, h: e.getBoundingClientRect().height })));
@@ -248,9 +249,12 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-log"]', 900);
       await page.locator('button[aria-label]').filter({ hasText: /Maximiliano/ }).first().click(); await page.waitForTimeout(900);
-      const hero = await page.evaluate(() => { const el = [...document.querySelectorAll("span")].find((x) => /^Maximiliano Ó Súilleabháin$/.test(x.textContent.trim()) && getComputedStyle(x).fontSize === "32px"); return el ? { trunc: el.classList.contains("truncate"), h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth } : null; });
-      /* TYPE.screen is the bold serif at 32/1.1 since 28 November (30 from 21 November, 24 before): two lines are 70 */
-      check("(g) the log's title takes a second line for a long name rather than cutting it", !!hero && !hero.trunc && hero.over <= 1 && hero.h > 34 && hero.h <= 72, JSON.stringify(hero));
+      const hero = await page.evaluate(() => { const el = [...document.querySelectorAll("span")].find((x) => /^Maximiliano Ó Súilleabháin$/.test(x.textContent.trim()) && getComputedStyle(x).fontSize === "40px"); return el ? { trunc: el.classList.contains("truncate"), h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth } : null; });
+      /* TYPE.screen is the bold serif at 32/1.1 since 28 November (30 from 21 November, 24 before): two lines are 70,
+         and under the last the room the clamp keeps for the serif's descent (serifRoom: 0.141em, 4.5 at 32), or the
+         tails of its g's and y's were clipped — two lines are 75, three would be 110 */
+      /* at 40/1.06 since the visual render of 28 November: two lines are 85 and the descent's room 5.6 — 91; three would be 133 */
+      check("(g) the log's title takes a second line for a long name rather than cutting it", !!hero && !hero.trunc && hero.over <= 1 && hero.h > 42 && hero.h <= 94, JSON.stringify(hero));
       await shot("g-log-hero-320");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       const drift = page.locator("button", { hasText: /Drifting/ }).first();
@@ -282,9 +286,9 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await tap(page, '[aria-label="Diary"]', 1000);
       const on = page.locator('[data-tour="cal-view"] button[aria-pressed="true"]');
       if ((await on.count()) && (await on.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
-      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; return { bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
-      /* a Lares card since 28 November, filled in the sport's family as the day cards above it are */
-      check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.bg !== "rgba(0, 0, 0, 0)" && foot.bg !== "rgb(255, 255, 255)" && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
+      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
+      /* the white card of the visual render (28 November), as the day cards above it are */
+      check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.card && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
       await shot("h-diary-foot");
       /* the Calendar view on a day with hours and nothing booked: a line, no Set hours */
       await tap(page, '[data-tour="cal-view"] [aria-label="Calendar"]', 700);
@@ -297,7 +301,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-row"]').filter({ hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       await M.click(page, "Drills", 900);
       const h2 = page.locator("[data-sheet] h2", { hasText: /^Drills for Cian/ }).first();
-      check("(h) Set drills' title is TYPE.title (22px since 21 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "22px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
+      check("(h) Set drills' title is the one sheet heading (the serif at 25 since the visual render of 28 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "25px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
       await ctx.close();
     }
 
@@ -467,7 +471,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await shot("k-new-group");
       /* the width off the element's own style: Chrome reads EDGE_W's 1.5px back as 1px at a scale of one, as boxes.cjs notes */
       /* the app's quiet key, since the afternoon of 21 November Duolingo's white key: its light grey ring */
-      check("(k) C14: New group's weeks stepper is the app's quiet key, 44 square, the ring of the sport's pale", st.length === 2 && st.every((b) => b.w === 44 && b.h === 44 && b.edge === "1.5px rgb(193, 218, 198)" && b.key), JSON.stringify(st));
+      /* the paper key since the visual render of 28 November: the warm ring #E2DACB */
+      check("(k) C14: New group's weeks stepper is the app's quiet key, 44 square, the paper key's warm ring", st.length === 2 && st.every((b) => b.w === 44 && b.h === 44 && b.edge === "1.5px rgb(226, 218, 203)" && b.key), JSON.stringify(st));
       await ctx.close();
     }
 
@@ -525,12 +530,13 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const note = await page.evaluate(() => { const p = [...document.querySelectorAll("p")].find((x) => x.textContent === "Splash, not dig."); return p ? getComputedStyle(p).fontSize : null; });
       await shot("l-lesson-note");
       check("(l) C20: the lesson page's note is on the ladder, 20 regular since 21 November (TYPE.section's size; it was the title's 19)", note === "20px", String(note));
-      /* C22: the library's Area row sits on its rule */
+      /* C22: the library's Area row sits as the archive's Filter row does — on its rule until 28 November, when the
+         archive's filters became one white group card (C1) and a filter on its own a group of one (FilterBox) */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await openSettings(page); await tap(page, '[data-tour="settings-library"]', 1000);
-      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); return b ? b.style.borderTop : null; });
+      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1px") } : null; });
       await shot("l-library");
-      check("(l) C22: the drill library's Area row carries its top rule, as the archive's Filter row does", !!area && area !== "none" && /solid/.test(area), String(area));
+      check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on its warm line", !!area && area.group && area.white, JSON.stringify(area));
       /* C23: every wordless tile on the log is one height */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-log"]', 1000);
@@ -613,6 +619,37 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
           JSON.stringify(saved));
         await ctx.close();
       }
+    }
+    /* ---------- (n3) 28 November: a starred row's star is on the poster's corner, and the words have the width ---------- */
+    /* A starred row drew its star in a column of its own beside the words, and at 320 that left a riding coach's
+       areas 95 — under the 106 "Showjumping" needs, so the word broke inside itself ("Showjumpin" over "g"). The star
+       is the poster's badge now, in the gap before the words: every starred row whole at 320, the star on the poster's
+       top-right corner, covering none of the words */
+    {
+      const RIDER = "00000000-0000-4000-8000-0000000a1d3a", TADHG = "00000000-0000-4000-8000-0000000a7a16";
+      const J1 = "1e000000-0000-4000-8000-0000000a0f31", J2 = "1e000000-0000-4000-8000-0000000a0f32";
+      const mod = (db) => {
+        M.addUser(db, { id: RIDER, email: "rider@t.ie" }); M.addProfile(db, { id: RIDER, role: "coach", name: "Róisín Daly", sport: "equestrian", inviteCode: "RD4K9P" });
+        M.addUser(db, { id: TADHG, email: "tadhg@t.ie" }); M.addProfile(db, { id: TADHG, role: "player", name: "Tadhg Ryan", type: "adult", sport: "equestrian", coachId: RIDER, dob: "1988-08-08" });
+        const day = (n) => M.ymd(new Date(Date.now() - n * 864e5));
+        M.addLesson(db, { id: J1, coachId: RIDER, playerId: TADHG, date: day(2), focus: "Showjumping", unread: false });
+        M.addLesson(db, { id: J2, coachId: RIDER, playerId: TADHG, date: day(1), focus: "Showjumping · Flatwork", unread: false });
+        M.setPrefs(db, RIDER, { starred: [J1, J2] });
+      };
+      const { ctx, page, shot } = await boot({ width: 320, mod, as: RIDER });
+      await tap(page, '[data-tour="saved"]', 1000);
+      const saved = await M.factsFit(page, '[data-scroll="screen"]');
+      const badges = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] [data-star-badge]')].map((b) => {
+        const row = b.closest("button"), poster = b.parentElement.firstElementChild, words = row.querySelector("[data-facts]");
+        /* the words' column: the Facts line hangs its dot's strip to the left of it, clipped */
+        const br = b.getBoundingClientRect(), pr = poster.getBoundingClientRect(), col = words.getBoundingClientRect().left - (parseFloat(getComputedStyle(words).marginLeft) || 0);
+        return { onCorner: br.left < pr.right && br.right > pr.right && br.top < pr.top + 4 && br.bottom > pr.top, clearOfWords: br.right <= col + 0.5, label: b.getAttribute("aria-label") };
+      }));
+      await shot("n3-saved-showjumping-320");
+      check("(n3) at 320 a riding coach's starred rows are whole — Showjumping never broken inside itself — each carrying its star on the poster's top-right corner, clear of the words",
+        M.factsWhole(saved) && saved.some((f) => f.text === "Showjumping") && saved.some((f) => f.text === "Showjumping · Flatwork") && badges.length === 2 && badges.every((b) => b.onCorner && b.clearOfWords && b.label === "Starred"),
+        JSON.stringify({ saved: (saved || []).map((f) => ({ t: f.text, w: f.width, broken: f.wordBroken })), badges }));
+      await ctx.close();
     }
 
     check("no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

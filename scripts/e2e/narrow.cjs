@@ -108,7 +108,8 @@ const { check, results, summary } = M.checker("narrow");
     /* every word, glyph and picture of the card that is not the key's own — the card's foil wedge
        (24 November) is an ornament drawn behind the words and keys, and is measured on its own below */
     const foil = card.querySelector("svg[data-foil]");
-    const others = [...card.querySelectorAll("span, svg, img")].filter((x) => !reg || !reg.contains(x)).filter((x) => !foil || !foil.contains(x)).filter((x) => x.tagName !== "SPAN" || (!x.children.length && x.textContent.trim())).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
+    /* the card's photograph (28 November) is its ground, drawn behind everything as the colour was: not a thing Register lies over */
+    const others = [...card.querySelectorAll("span, svg, img")].filter((x) => !x.hasAttribute("data-photo")).filter((x) => !reg || !reg.contains(x)).filter((x) => !foil || !foil.contains(x)).filter((x) => x.tagName !== "SPAN" || (!x.children.length && x.textContent.trim())).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
     const hits = rr ? others.filter((r) => !(r.right <= rr.left + 0.5 || r.left >= rr.right - 0.5 || r.bottom <= rr.top + 0.5 || r.top >= rr.bottom - 0.5)).length : null;
     /* the wedge's stripes fill the triangle above the diagonal from its box's top-left to its bottom-right:
        the key is clear of them when its top stands below that diagonal over the whole of its span */
@@ -143,12 +144,13 @@ const { check, results, summary } = M.checker("narrow");
       const o = await compactTitle(page);
       const pill = await pillOf(page);
       await shot(`01-${role}-diary-compact`);
-      /* the parent's Diary is titled "Book for Saoirse" — the carried
-         decision (24 Oct) — and sixteen letters do not fit the 80px a
-         root screen's row leaves at 320 whatever the pill does; the
-         title is measured where the title is the tab's name */
+      /* the parent's Diary, booking for Saoirse, was titled "Book for
+         Saoirse" (the carried decision of 24 October), and sixteen letters
+         did not fit the 80px a root screen's row leaves at 320 whatever the
+         pill did. Since 28 November it is "Book", the child named on the
+         grey line under it, and it is measured like every other title */
       if (role !== "parent") check(`(a) ${role}'s Diary at 320: the compact header's title reads whole once the screen has scrolled — never "D…"`, !!o && o.text === "Diary" && !o.cut && o.w >= 60, said(o));
-      else console.log(`      note  the parent's Diary at 320: ${said(o)} — the title is the carried "Book for" decision`);
+      else check("(a) the parent's Diary at 320, booking for Saoirse: the compact header's title reads Book, whole once the screen has scrolled", !!o && o.text === "Book" && !o.cut && o.w >= 40, said(o));
       check(`(a1) ${role}'s pill at 320 is the face and the chevron — no first name, under 70px`, !!pill && pill.narrow && pill.w <= 70 && pill.name === null, JSON.stringify(pill));
       await ctx.close();
     }
@@ -176,6 +178,13 @@ const { check, results, summary } = M.checker("narrow");
       } else {
         check("(b2) at 375 Present · Absent stay beside the name", !!o && !o.nameCut && o.marks.length === 2 && o.marks.every((m) => m.top < o.nameBottom - 8), JSON.stringify(o));
       }
+      /* (b3) 28 November: the register's own list of the day's lessons — Today, under the register's way back — drew
+         the name on one truncated line, "Maximiliano Ó Súil…"; it takes a second line, as every person row does */
+      await page.locator('[data-sheet] [data-tour="register-back"]').first().click(); await page.waitForTimeout(900);
+      const pick = await page.evaluate((FIT) => { const nm = [...document.querySelectorAll("[data-sheet] .nsc-list [data-name]")].find((x) => /Maximiliano/.test(x.textContent)); return nm ? eval(FIT)(nm) : null; }, FIT);
+      await shot("02b-register-day-list");
+      check(`(b3 ${width}) the register's list of the day's lessons carries the long name whole — on a second line before any ellipsis, no word broken`,
+        !!pick && pick.name === LONG && !pick.nameCut && !pick.broken && pick.lines >= 1 && pick.lines <= 3, JSON.stringify(pick));
       await ctx.close();
     }
 
@@ -189,7 +198,7 @@ const { check, results, summary } = M.checker("narrow");
        the name, never the width — beside the name while the whole name
        fits on its line, a line of its own under it where it does not. */
     /* what every card must be, whatever the width and the name */
-    const cardOk = (o, who) => !!o && o.cards === 1 && o.kind === "now" && o.name === who && !o.nameCut && !o.broken && o.regLabel === "Register" && o.regH >= 44 && o.regInside === true && o.hits === 0 && o.foilClear === true && o.timeSize === "28px";
+    const cardOk = (o, who) => !!o && o.cards === 1 && o.kind === "now" && o.name === who && !o.nameCut && !o.broken && o.regLabel === "Register" && o.regH >= 44 && o.regInside === true && o.hits === 0 && o.foilClear === true && o.timeSize === "38px";   // the time in the serif at 38 since 28 November
     const under = (o) => o.regTop >= o.nameBottom - 2, beside = (o) => o.regTop < o.nameBottom - 8 && o.regLeft >= o.nameRight - 1;
     for (const width of [320, 375]) {
       const { ctx, page, shot } = await boot("coach", width);
@@ -211,7 +220,7 @@ const { check, results, summary } = M.checker("narrow");
       await tap(page, '[aria-label="Today"]', 900);
       const o = await liveCard(page);
       await shot(`03-live-card-${who.split(" ")[0]}`);
-      const ok = cardOk(o, who) && (want === "beside" ? (beside(o) && o.lines === 1 && o.cardH <= 126) : want === "under" ? (under(o) && o.lines === 1) : (o.lines === 1 && (under(o) || beside(o))));
+      const ok = cardOk(o, who) && (want === "beside" ? (beside(o) && o.lines === 1 && o.cardH <= 150) : want === "under" ? (under(o) && o.lines === 1) : (o.lines === 1 && (under(o) || beside(o))));
       check(want === "beside"
         ? `(c${width === 360 ? 3 : 4}) at ${width} a short name keeps Register beside it, the card at its one height — a fixed basis dropped it under every name at 360`
         : want === "under" ? "(c5) at 360 the whole long name does not fit beside Register, so Register takes a line of its own under it"
@@ -219,10 +228,11 @@ const { check, results, summary } = M.checker("narrow");
       /* at ten past four the long name's lesson is over: a white row to log, the time leading it */
       if (at === "16:10" && width !== 375) {
         const r = await dayRow(page, LONG);
-        const lead = !!r && r.timeLeads && r.timeSize === "17px" && r.timeWeight === "600" && r.timeW === 74 && !r.timeCut;
+        /* the time in the serif at 20/700 since 28 November (it was 17/600 in the system face) */
+        const lead = !!r && r.timeLeads && r.timeSize === "20px" && r.timeWeight === "700" && r.timeW === 74 && !r.timeCut;
         check(width === 320
-          ? "(c7) at 320 the time leads the day's other rows at 17/600 in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
-          : "(c8) at 360 the same row keeps its face, the time leading at 17/600, the long name whole on three lines at most, no word broken",
+          ? "(c7) at 320 the time leads the day's other rows at 20/700 in the serif in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
+          : "(c8) at 360 the same row keeps its face, the time leading at 20/700 in the serif, the long name whole on three lines at most, no word broken",
           /* the card's 18 inside (28 November, the Lares card) gives the long name its third line at 320, whole */
           lead && r.name === LONG && !r.nameCut && !r.broken && r.log && r.logBeside && (width === 320 ? (!r.face && r.lines <= 3) : (r.face && r.lines <= 3)), JSON.stringify(r));
       }
@@ -341,6 +351,31 @@ const { check, results, summary } = M.checker("narrow");
       });
       await shot("07-search");
       check(`(g${width}) the header's search at ${width} reads its placeholder whole: Search`, !!ph && ph.text === "Search" && ph.need <= ph.has, JSON.stringify(ph));
+      await ctx.close();
+    }
+
+    /* (h) ABOUT NOSCA's card on the home (28 November) at 320 and 390: its
+       words whole inside the card — nothing cut, nothing past its edge — and a
+       tap opens the website at /about/ beside the app, for the coach and the
+       parent (the player's is the dead-ends crawl's) */
+    for (const [role, width] of [["coach", 320], ["coach", 390], ["parent", 320]]) {
+      const { ctx, page, shot } = await boot(role, width);
+      await page.evaluate(() => { window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }; });
+      const card = page.locator("[data-about-card]");
+      if (await card.count()) await card.first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      const o = await page.evaluate(() => {
+        const c = document.querySelector("[data-about-card]"); if (!c) return null;
+        const r = c.getBoundingClientRect();
+        const words = Array.from(c.querySelectorAll("span")).filter((s) => s.children.length === 0 && s.textContent.trim());
+        return { w: Math.round(r.width), inPage: r.left >= 0 && r.right <= innerWidth + 0.5,
+                 words: words.map((s) => { const b = s.getBoundingClientRect(); return { text: s.textContent.trim(), cut: s.scrollWidth > s.clientWidth + 1, inside: b.left >= r.left - 0.5 && b.right <= r.right + 0.5 }; }) };
+      });
+      if (await card.count()) { await card.first().dispatchEvent("click"); await page.waitForTimeout(400); }
+      const opened = await page.evaluate(() => window.__opened.slice());
+      await shot(`08-about-${role}`);
+      check(`(h${width}) the ${role}'s home at ${width} carries About Nosca's card, its words whole inside it, and a tap opens /about/`,
+            !!o && o.inPage && o.words.length >= 2 && o.words.every((x) => !x.cut && x.inside) && opened[opened.length - 1] === "/about/", JSON.stringify({ o, opened }));
       await ctx.close();
     }
 

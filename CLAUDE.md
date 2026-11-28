@@ -41,6 +41,12 @@ three small items, the full verification, merge, and a dated summary in
 `docs/cycles/` that the next run reads first. Steer it with an issue
 titled "Cycle".
 
+The launch's decisions live in `docs/launch/DECISIONS.md`. When the founder decides anything about
+the launch, the prices or the marketing, write it there in the same session and update the Launch Book
+(https://claude.ai/artifact/2sK2tixQYUDmK3zG5yqDrt). The weekly task "Nosca weekly social post" (Fridays)
+keeps the Launch Book in line with that file and adds the week's post to the Nosca Social Kit
+(https://claude.ai/artifact/KoBjGQYD7vNcm7iSrUsh9Z).
+
 A deploy reaches a phone only when the app is fully relaunched: a
 home-screen app that is merely backgrounded resumes the bundle it was
 opened with. So the build stamps its time into the bundle and into
@@ -77,6 +83,128 @@ abandoned multi-file approach. `?demo`, `#demo` or `/demo` renders the design ha
 seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
+
+- **The visual render: the members' club (28 November, the afternoon).**
+  The founder, having seen the morning's render live: "I hardly see any
+  changes though. I need a massive elevation … They are quite a low
+  standard … the epitome of luxury, the epitome of class, the epitome of
+  professionalism … I need a full visual render throughout." The art
+  direction: the business card is the brand (the olive front with gold
+  pinstripe wedges in two opposing corners, the deep green with its band,
+  the white back with the woven mark, NOSCA and a gold rule); luxury is
+  photography, deep heritage colour, gold used like foil, generous space,
+  editorial type and physical motion; a change counts only if it is seen
+  at arm's length in one second. So:
+  - **The ground is ivory, a card of content is white, and depth is
+    light.** `PAPER` `#F6F2E9` is every sport's `page` and
+    `NEUTRAL_PAPER`'s (and index.html's
+    body and `theme-color`, the manifest's `theme_color`, `LOADER_PAPER`
+    and the gate's pages, which change together); `WASH` `#EEE9DD` and
+    `HAIRLINE` `#E7E0D2` lean the same warm way. A list (`.nsc-list`) is
+    ONE white card — a 1px warm line (`CARD_LINE`) and a soft, long shadow
+    (`CARD_SHADOW`), 20px corners — and its rows sit on it on hairlines
+    (`ROW_RULE`), the last with none, a row that is a button darkening a
+    shade under the finger; `.nsc-group` (Settings), `.nsc-day` (a diary
+    day, the register, the free times) and `Card` are the same card.
+    `cardOf(t, hue)` is the white card for every hue (it keeps `--hue`).
+    The pastel card per row on a coloured ledge (the Lares card, that
+    morning) read cheap; it is gone, and nothing of content stands on a
+    ledge. Rows come in one after another (`rowIn`, `backwards`).
+  - **Photography leads.** Each sport has two Pexels photographs in
+    `public/sport/` (`<sport>-hero.webp` 900 wide, `<sport>-card.webp`
+    720; `sportPhoto(sport, kind)`; credited in `public/sport/CREDITS.md`
+    and Settings › Licences; nobody faces the camera, nobody shown is a
+    Nosca person; they are the website's own, resized). The coach's home
+    and the parent's family open on the hero (`PhotoHero` through
+    `Screen`'s `hero` and `heroH`: the header stands over the picture in
+    white with the mark in the gold (`ON_PHOTO`) until it scrolls away,
+    then it is the solid bar; the picture drifts on a scroll-driven
+    animation where the browser has one) with the sport or Family in gold
+    small capitals, the date or the family's name at the screen's size in
+    white, and the gold rule; the next lesson is a card of its own over
+    the rest of the day (`data-next-card`, `today-next`: `NextPhoto` — the
+    sport's card picture under a gradient from the deep lead to the
+    picture — the pinstripes at their strength, the time in the serif at
+    38, Register the white key); a first-run empty tab (`EmptyHero`) is
+    the card photograph with the tab's glyph in a gold ring and the line
+    in the serif over it. A lesson with nothing filmed still never wears
+    a picture it did not take: the feed's `SportGround` is the card's
+    front (the deep ground, the pinstripes, the glyph in the foil).
+  - **The front door is the sports and the card.** The landing is the
+    sports' hero photographs crossfading slowly (four, `landCycle`, only
+    transform and opacity, the first still under Reduce Motion) into the
+    card's deep green, the mark in the gold foil over NOSCA in white and
+    the gold rule, then Create account, Sign in and **About Nosca** as the
+    third clear choice. Sign-up's titles stand on the gold rule too.
+  - **About Nosca is a card on every home** (`AboutCard`, `data-about-card`:
+    the coach's day `home-about`, a player's and a junior's lessons
+    `lessons-about` at the foot of the List, the family `family-about`,
+    the landing `auth-about`): the olive ground, the gold pinstripes in two
+    opposing corners (`Pinstripes`, `wedgePath`), the woven mark in gold,
+    About Nosca in gold small capitals over "From the Irish nascadh,
+    linking." in the serif, a quiet arrow; one tap is `openAbout()`. At
+    the foot, so it never crowds the day. The Settings row stays. The
+    founder: "nobody would ever even open it, and I would love people to
+    see it." `dead-ends.cjs` (the card opens /about/ as every role) and
+    `narrow.cjs` (h) hold it.
+  - **Keys: deep and finished, paper and quiet.** A function's key — the
+    plus sheet's eight, the round keys of the peek, the player file and
+    the log — is its deep heritage colour with a light word or glyph on a
+    short ledge a third deeper (`fillOf`, `roundOf`: the face the colour,
+    `onHue` on it, `LIP` under it; a round key's word under it in the deep
+    colour, `word`). A quiet key (an option, a second button, `TINT`) is
+    paper white on a warm ring (`KEY_RING` `#E2DACB`) and a warm ledge
+    (`TINT_LIP` `#DED5C4`). The chosen answer (`SEL`) is the sport's deep
+    lead with its white word (a chosen reason row's tick is `SEL(t).fg`);
+    a month day with the person's lesson is the lead's pale, so it never
+    reads as the chosen day. The one action stays the deep lead.
+  - **Type is editorial.** `TYPE.screen` is the serif at 40, and
+    `PageHead` stands the title over the card's gold rule (28 by 2,
+    `data-title-rule`, an ornament, never a line across); `TYPE.head` (a
+    section, a sheet's title) is 25; `TYPE.eyebrow` is tracked small
+    capitals (`font-variant-caps: all-small-caps`, 14 at 0.1em: the words
+    stay as written), warm grey on the paper and gold on a deep ground;
+    `TIME_LEAD`, `TYPE.figure` and `TYPE.figureSm` are the serif with
+    tabular figures.
+  - **Chrome.** The tab bar is ivory glass on a warm line with no wash of
+    the sport, and the tab that is on carries a short bar of the gold
+    (`data-tab-mark`) under its icon where it was a tinted capsule (the
+    capsule's element stays for the walkthrough's alignment); the sheet
+    has 28px corners and a grabber that reads; the switch (`Segmented`) is
+    a white thumb on the warm track, the chosen word in the ink.
+  - **Moments on the deep ground.** The Logged burst is the sport's deep
+    ground with the gold pinstripes in two opposing corners, Logged in
+    white, the medal's gold rim, the tally in the serif in the light foil
+    and Log next the paper key (`data-burst`); Settings' profile row is
+    the membership card (`data-member-card`: the deep ground, the
+    pinstripes, the face in a gold ring, what the person is in gold small
+    capitals, the name in the serif in white). Over a photograph the
+    words fade before they reach the header (`HeroYCtx`), and a faded key
+    takes no tap. In a thread the other side's bubble is the card's white
+    on its warm line.
+  - **The Diary's day is one white card of rows**: a free hour the time
+    in the serif and its plus, a lesson the face and the name with a fine
+    bar of the lead at its edge, a request a bar of the sky, the person's
+    next lesson a band of the deep lead; the Calendar view's free times
+    the same.
+  This supersedes, where they say otherwise: the Lares cards bullet below
+  (the filled pastel card, its ring and ledge, `cardOf`'s hues), the
+  design render's warm neutrals ("The page stays #FFFFFF") and the Diary
+  as chips; the club colours' function key in its cloth tone, the quiet
+  key in the lead's pale and the chosen answer in the cloth; the white
+  page of the 21 November bullets and "The paper is #FFFFFF"; the next
+  lesson as a band inside Today's list; the box on a foot of the 18
+  November bullet for a row of content; "The large title stands on air"
+  for the gold rule; the landing as the card's back on white; the tab
+  bar's capsule; and `EmptyHero`'s disc. Not changed: the splash, the
+  feed's clips, the walkthrough's shape, the behaviour of every control.
+  `keys.cjs`, `boxes.cjs`, `ease.cjs`, `lists.cjs`, `narrow.cjs`,
+  `person-row.cjs`, `dead-ends.cjs`, `calendar-day.cjs`, `edit-day.cjs`,
+  `sprint-3.cjs`, `diary-manage.cjs`, `families-requests.cjs`,
+  `new-group.cjs`, `recurring.cjs`, `coach-day.cjs` and `rating.cjs` read
+  it. `NEUTRAL` keeps the white page, because /install is the business
+  card's white back and reads it; sign-up, sign-in, arrival and the app
+  before a sport take `NEUTRAL_PAPER`, the same on the ivory.
 
 - **Lares cards: every list a card filled in its function's family (28
   November, the design render's second pass).** The orchestrator, of the
@@ -329,6 +457,93 @@ seeded data and no account.
   shell: the code large on the wash (its size follows a narrow phone),
   Copy and Share as the app's quiet keys, and Show me around the one key,
   the Home Screen line above it and Skip under it.
+- **The sweep (28 November).** The founder: "there's still a lot of
+  problems with it … continue debugging, sweeping … I don't want to have
+  any problems after this." What the release's sweep settled:
+  - **A group's run ends with it.** New group writes a standing
+    arrangement under the group's name, and Remove took the group off the
+    coach's groups and left the arrangement running — Recurring lessons
+    listed it, Manage counted it, and anything it booked had nobody to
+    tell, the members being found through the group. Remove (there only
+    with nothing booked ahead) asks the server first for anything the
+    group's runs booked past the diary's two hundred days
+    (`groupRunsClear`, `seriesBookings`): a lesson out there keeps the
+    group and its run, and the sheet stays saying "1 lesson ahead — End
+    them first"; with nothing ahead the runs end (`removeRecurring`) —
+    End with nothing ahead, taking nothing from anyone — and then the
+    group goes. With lessons ahead the line has the run's own End under
+    it (`group-edit-end`, the red quiet key): the End sheet — why, which
+    lessons, the password — which tells the members as every End does.
+    `group-page.cjs` (h1)–(h4).
+  - **Booking for a child, the Diary is "Book"**, the child on the grey
+    line under it beside the coach whose hours they are ("For Saoirse ·
+    with Niamh Byrne"), where "Book for Saoirse" was cut at 320 in the
+    compact header. `narrow.cjs` (a), `families-requests.cjs` (f).
+  - **One Manage beside a title** (`ManageKey`): the family screen's
+    Manage (`family-settings`) is the Diary's quiet key — the lead's pale
+    on its ledge, the word in the ink at 15/600, 38 drawn and 44 to a
+    finger — where it was still the bare word the Diary's had been.
+  - **A starred row's star is its poster's badge** (`data-star-badge`:
+    the gold star on a white disc on the poster's top-right corner, cut
+    out by a ring of the card it sits on, in the gap before the words):
+    its own column took 27 of the words, and at 320 a riding coach's
+    "Showjumping" broke inside itself. `sprint-3.cjs` (n3).
+  - **Nothing cut on the rows drawn by hand.** The register's list of the
+    day's lessons, the Calendar view's lesson blocks and its Recurring
+    rows, the log's drills and the drill library cut a long name on one
+    line; each takes a second and a third line before an ellipsis
+    (`upTo(n)`, the person row's rule). The peek's last lessons and
+    Compare's picker read what was worked on as `Facts`, as every lesson
+    row does. `narrow.cjs` (b3).
+  - **The archive's filters are a group (C1)**: Filter and its five are
+    the rows of one white card of Settings' groups (`archive-filter`),
+    the five unfolding inside it as Settings' value rows do, the label in
+    ink and the value grey; Filter's value, once something is set, in ink
+    at 600. A filter on its own — the tips' Worked on, the drill library's
+    Area, the bell's Show — is a group of one (`FilterBox`). They were
+    rows ruled across the whole page, the one flat stretch on a screen of
+    cards.
+  - **EditDay's held tiles go two across where a name needs it**: three
+    across at 320, "Maximiliano" ended on an ellipsis inside the tile;
+    a word wider than its tile says so and the grid gives the tiles room
+    (the EditDay bullet). `edit-day.cjs` (t2 320).
+  - **The serif keeps its descent inside a clip** (`SERIF_LINE`,
+    `serifRoom`): Noto Serif Display stands 1.362 of its size from ascent
+    to descent, and a title held to a tighter line inside a line clamp or
+    `truncate` lost the tails of its g's and y's — "Diary" in the compact
+    header, the feed's five areas, the log's long name, the peek's name.
+    The compact title's line is the face's own height; a clamped title
+    keeps room under its last line, given back by a margin, so nothing
+    under it moves. `feed.cjs` (a), `sprint-3.cjs` (g).
+  - **One transport for Mark it up, Compare and Study (C4)**
+    (`ClipTransport`): Play the one action, the sport's deep lead on its
+    ledge, 44; a frame either way the round pale keys the month's arrows
+    are, 36 drawn and 44 to a finger (they were 32px outlined circles
+    that answered 32); the scrub's fill the sport's colour, as every
+    progress fill is; the speed a word key, the chosen answer once it is
+    not full speed; the time in the sub grey. Study's Sound and Loop and
+    Mark it up's five tools and Photo are the app's keys, the chosen one
+    `SEL` — they were the ink, black among the app's keys. The suites'
+    selectors and words are kept (`study-play`, `compare-transport`,
+    "Half speed" …). A key's reach is laid from inside its ring, which a
+    screen draws 1 or 1.5 by its density: sideways a point inside half the
+    gutter so neighbours never overlap, up and down the whole of it, and a
+    round key's corners covered — every key 44 to a finger at one, two
+    and three pixels a point (`study.cjs` (b3), `review.cjs` (m)).
+  - **Suites that lagged the design render read it**: the log's title at
+    the serif's 32 (`rating.cjs` (n)), the Diary's folded free hours and a
+    booked hour's face (`offer-times.cjs` (q2), (q4), (q9)), Settings'
+    groups on the warm ring (`new-group.cjs` (b3)), the warm ink
+    (`install.cjs` (f)), Manage as a quiet key (`diary-manage.cjs` (a1),
+    (a2)); and `away.cjs` (c), (d) read each day of a span in its own
+    month's grid, so the suite holds on any day (from the 28th the span
+    crossed into December and it read the 3rd and the 1st of November).
+  This supersedes, where they say otherwise: "Held for the founder, not
+  done" in the visual audit; "The parent's Diary is titled "Book for
+  Saoirse" … cut there until the title is decided" and "One break inside a
+  word is left, held for the founder" under "Nothing is cut at 320"; "a
+  starred row carries a small filled star as a value"; and, for the End
+  under its line, the group page's "offers no removal".
 - **Sign-up is a database trigger** (`on_auth_user_created` →
   `handle_new_user()`). The browser sends everything as metadata in one
   `signUp` call and never touches `profiles` during sign-up. Nothing on
@@ -784,10 +999,10 @@ seeded data and no account.
     person-and-plus, where both fell to the slate and a bell; the push
     prompt's answers reach 44; Chat's preview stays in the sub grey
     when unread.
-  Held for the founder, not done: the archive's Filter rows as a group
-  (C1), the transport of Mark it up, Compare and Study (C4); the home's
-  Actions filter (A2) was settled that day by the art direction round
-  (the next bullet). `boxes.cjs` (i), (r4), (n0)–(n5), (s5b);
+  Held for the founder that day and done in the sweep of 28 November
+  (that bullet): the archive's Filter rows as a group (C1), the transport
+  of Mark it up, Compare and Study (C4); the home's Actions filter (A2)
+  was settled that day by the art direction round (the next bullet). `boxes.cjs` (i), (r4), (n0)–(n5), (s5b);
   `lists.cjs` (aa), (x2); `families-requests.cjs` (b), (c), (d), (e);
   `join-requests.cjs` (a), (g); `narrow.cjs` (e), (e2); `rating.cjs`
   (h2); `ease.cjs` (c); `signup.cjs`.
@@ -1245,11 +1460,15 @@ seeded data and no account.
   (`TileName`, 24 November): each word a box of its own, so a line only
   breaks at a space; the whole name where it fits in two lines, else
   the first name and the surname's initial (`nameShort`: "Maximiliano Ó
-  S.", the particle kept), and a word wider than the tile ends on an
-  ellipsis, never broken — measured as laid out, and again when the
+  S.", the particle kept) — measured as laid out, and again when the
   width changes; a group's name is never initialled. At 320 it read
   "Maximilian" over "o Ó…" (`edit-day.cjs` (t), which reads every line
-  off the characters' own boxes at 320 and 390). **Add a time**
+  off the characters' own boxes at 320 and 390). Where even so a word is
+  wider than a tile three across — at 320 a tile has 71 inside and
+  "Maximiliano" ended on an ellipsis — the tile says so (`onTight`) and
+  the day's tiles go two across, where the whole name stands on two
+  lines (28 November, `data-cols`); Cian Murphy keeps three across at
+  every width. **Add a time**
   (`editday-add`) is the half hours not on the day as the app's
   `TimeGrid`, and is not drawn when there are none.
   The subtitle is "5 times" or nothing; an empty day reads "Nothing
@@ -1815,7 +2034,8 @@ seeded data and no account.
   begun by the clock, read off the booking's own date — a day key holds
   no year, and last month's session read as next year's); otherwise one
   line says so — "3 lessons ahead — End them first" — and offers no
-  removal. Remove group is the red quiet
+  removal, the group's run's own End under it (`group-edit-end`, 28
+  November; the sweep bullet). Remove group is the red quiet
   key, then a plain confirm (Remove, the one `DANGER` key; Keep it the
   way back; the sessions logged stay in All lessons, and the line says
   so), and it takes the group off the coach's groups, lands on the
@@ -2382,16 +2602,95 @@ seeded data and no account.
   after the app loaded (the phone asleep when the coach booked) is not
   in the diary yet: the Diary opens, a fresh load is asked for, and it
   lands when the row arrives (`pendingLanding`, fifteen seconds). A
-  booking the diary never holds opens the Diary as it was; a junior's
-  adults' notices still land on Family. `notifications.cjs` (e)–(e9).
-- **The bell reads itself.** Opening the list shows Today, Yesterday and
-  Earlier with the unread ones in ink; tapping one marks it, and closing
-  the list marks the rest read. The right-hand button is "Mark all read"
-  while anything is unread and "Clear all" after. The away card's
-  Dismiss is the same mark-all.
+  booking the diary never holds opens the Diary as it was. A junior's
+  adults' notices land on the child's lesson, the child's day (the Diary
+  For the child) or the child's own screen since 28 November (the bullet
+  below); they landed on Family. `notifications.cjs` (e)–(e9).
+- **The bell is one card a day; the catch-up is the app's own sheet;
+  every notice opens what it is about (28 November).** The founder, of
+  the bell: "the notifications place is still very messy and things
+  don't all fit on one line", then "a little bit over the top … imagine
+  someone has hundreds of notifications, they don't want it this
+  format"; of the catch-up: "it doesn't look great, it's not very
+  simplified … it doesn't contain the full notification, it's only a
+  shortened version. And then when you click on it, it just brings you
+  into the main app." So:
+  - **One white card a day** (`BellDays`, Settings' own `.nsc-group`):
+    Today, Yesterday, then the date (`bellDay`; the year only when it is
+    not this one) as the serif section head, and the day's notices as
+    compact rows on the card's rule (`BellRow`, `data-bell-row`) — a 40
+    face (`BELL_FACE`) with the kind badged on its corner, the title
+    whole across the row's full width (bold while unread), and under it
+    the detail as `Facts` (each fact whole, broken only at its dot) with
+    the time on the clock at the right (`bellClock`: "6:40 pm" under
+    Yesterday, never "Yesterday" again) and the unread dot beside it. A
+    notice was a pale card of its own on a ledge, its title wrapping
+    round a time column on its right. A row swipes to Clear as before
+    (`.nsc-group > .nsc-swipe`).
+  - **Requests stay on top**, a white card of their own (`BellAsk`,
+    `data-bell-ask`): the name; the day and the time of a lesson asked
+    for as one fact on one line (`data-ask-when`, nowrap — "Tue 1 Dec"
+    sat over "9:00 am" beside Accept · Decline); the player's note,
+    whole; Accept · Decline beside the name only where the whole name
+    fits on its line beside them (measured, `textWidthOf`; `data-beside`),
+    else a line of their own at the foot of the request, on the right,
+    44 tall either way. They were a sky card each.
+  - **Thirty are drawn** (`BELL_SHOWN`), the newest; **Show earlier**
+    (`alerts-earlier`) draws thirty more, kept across a Back, so three
+    hundred are never laid out at once. A filter (`FilterBox`) still
+    appears only past eight of more than one kind, and starts the thirty
+    again.
+  - **The catch-up is the app's one sheet** (`CatchUpBody`, the
+    `catchUp` sheet): "While you were away" in the serif, the count
+    ("3 new"), the bell's own rows on their days' cards with every
+    notice whole — the title and the detail wrap, nothing is cut — thirty
+    at a time, and **Done** (`catchup-done`, the one key, kept in reach
+    at the sheet's foot while the list scrolls), which marks every one
+    read as Dismiss did. The scrim and the handle do the same. It rises
+    once the splash has gone and nothing else holds the screen, and once
+    shown it never comes back in that sitting (`catchUpShown`). It was a
+    dark takeover over everything: six rows cut to a line each, "and 4
+    more under the bell", a Dismiss pill.
+  - **Every notice opens what it is about** (`openNotification`, from the
+    catch-up, the bell, and a push opened cold): a lesson, a clip, a
+    practice, a rating asked for, a reply on a clip — its page; a join
+    request — Requests; a message — its thread; a booking — the Diary on
+    its day (above); a coach's "asked for a lesson" or "asked to move" —
+    that request in its hour on the Diary (`cal-ask`, Decline · Accept),
+    Today once the Diary no longer holds it; an adult's notice about a
+    child — the child's lesson, the child's day in the Diary For the
+    child (`landOnDay(at, b, kid)`, a group's lesson by `forIds`), or the
+    child's own screen (`familyKid:<id>`) for a drill, a tip or an import
+    taken away — the triggers carry the child's id on those three now
+    (`trg_drills_notify`, `trg_tips_notify`, `trg_lesson_imports_notify`;
+    a row written before is found by the first name its title opens
+    with); "accepted you" — the coach's profile; "can't take you on" —
+    Add your coach (a coachless player's home, the code boxes ready; a
+    parent's, Add a coach in the switcher), where the next ask is made; a
+    junior's "messaged your family" — Family; an import's — its newest
+    lesson, or for the coach the player's file. Only a notice about
+    nothing in particular lands on a tab. The face is `notifFaceFor`,
+    one lookup for the bell and the catch-up.
+  This supersedes, where they say otherwise: the bell's rows in "One
+  person row" (the badged face in PersonRow's face slot, the title
+  unclamped beside the time, the body clamped at two lines), the bell's
+  request row in "A request carries words both ways" (`textMin` 220),
+  the bell's requests in the sky card of "A hue a function", the 10px
+  dot of the visual audit's "The bell", and "a junior's adults' notices
+  still land on Family". `notifications.cjs` (a), (b), (f), (g1)–(g17),
+  (h) — a hundred and fifty notices, thirty drawn, Show earlier to the
+  end, and the time the bell takes to come up; `person-row.cjs`
+  (q1)–(q6) at 375 and 320 for the coach, an adult, a parent and a
+  junior; behaviour.sql 4 (the adult's drill notice carries the child).
+- **The bell reads itself.** Opening the list shows its days — Today,
+  Yesterday, then the date, one card each (the bullet above) — with the
+  unread ones in bold beside the sport's dot; tapping one marks it, and
+  closing the list marks the rest read. The right-hand button is "Mark
+  all read" while anything is unread and "Clear all" after. The
+  catch-up's Done is the same mark-all.
 - **An alert is a face and a badge.** Whatever happened, happened
   because of a person, and a face is read before any word beside it:
-  `faceFor` matches the name the title opens with, and falls back to the
+  `notifFaceFor` matches the name the title opens with, and falls back to the
   coach for the kinds only a coach sends a player (`tip`, `lesson`,
   `drill`, `rating`). The kind rides as a small glyph badged on the
   corner of that face, so the line does not have to spell it out; where
@@ -2475,7 +2774,9 @@ seeded data and no account.
   nothing threads it through props. The control is a star: beside View
   lesson on the feed card (`feed-star`), in the header of the lesson
   page (`lesson-star`), filled once starred; a starred row carries a
-  small filled star as a value, not a control. The section is the
+  small filled star on its poster's top-right corner (`data-star-badge`,
+  28 November: a column of its own cut a riding coach's "Showjumping" at
+  320), a mark, not a control. The section is the
   Starred half of **Saved** (below); it was a row above a player's
   lesson list and under All lessons on the coach's home for a day, and
   the founder could not find it there. Until the SQL has been
@@ -2787,7 +3088,9 @@ seeded data and no account.
   foot, the coach home's To do row, the file's All lessons) always
   shows its search and its filters — Year, Month, Player, Worked on,
   Kind, behind one Filter row that unfolds (what is set reads on the
-  row while it is folded) — one boxed list of the same `LessonRow`s
+  row while it is folded; since 28 November Filter and the five are the
+  rows of one white group card, `archive-filter`, as Settings' are) —
+  one boxed list of the same `LessonRow`s
   with the same poster box, no month headings, and the same full-width
   List · Feed `Segmented` at the top: the feed runs over whatever the
   filters left, so a coach flicks through a month's clips the way a
@@ -3114,6 +3417,33 @@ seeded data and no account.
   App.jsx) — no reload, no white page; Back returns to the guide. Opened
   from a Home Screen at /install (iOS can keep the address an app was
   added from) the app goes straight to "/" (`installAtStart`).
+  **The cards on the paper, the light on the foil, three choices (28
+  November).** The founder, after a photograph and then a green field had
+  each led the page: "Continue to simplify it … have the same kind of
+  color background as all the rest of it, so that the business cards are
+  just sitting on the background … when you're scrolling, the shine kind
+  of changes on them, so that the gold is like reflecting the light". So
+  nothing is fetched and nothing stands under the cards: they lie on the
+  warm paper (`#F8F5EE`) with a contact shadow, as on a desk, and a light
+  crosses their foil with the scroll (`FoilShine`: a bright copy of the
+  stripes, and of the mark and the word, seen through a band; the band's
+  layer and the copy inside it move opposite ways by as much, so only the
+  light travels; CSS scroll-driven animation over the first 260px, the
+  mark's layer and the olive card a little behind, inside `@supports`;
+  one slow pass on arrival where scroll timelines are missing; none under
+  Reduce Motion; never a script on the scroll — iOS holds scripts back
+  through a momentum scroll). The first screen is the two cards, one
+  sentence ("One coaching app for lessons, video and drills.") and three
+  finished keys (`install-three`): **Add to your phone** (`install-add`,
+  the one deep key — the guide opens in place under it, its chevron
+  turning, and on a phone the key comes up to the top with the steps
+  under it; tapped again it folds away), **Continue in the browser** or
+  **Open Nosca** (`install-open`, the way out — there is no X) and
+  **About Nosca** (`install-about`). Whole on the first screen at 320 by
+  568 and 390 by 844; the paper goes on under them to the woven mark in
+  gold, so there is a scroll for the light. From 720 wide the cards stand
+  in the middle of the left half and the page is the right half, hung
+  level with them. `install.cjs` (a), (m), (o), (j).
 - **Two Netlify sites, one repository; the first address is a signpost
   (23 November).** The business cards are printed, and the code on them
   opens `nosca-pilot-2.netlify.app/install` for good — so that site is
@@ -3329,6 +3659,68 @@ seeded data and no account.
     words, and nothing the model answers is stored as text. No file, no
     file name and no other person's words is ever sent. Nothing is
     written until the person ticks it, and an unsure day starts unticked.
+  - **A recap's files join the lesson it recaps, as its lines do (28
+    November, the launch).** The founder asked for "the videos and media
+    from that date": a clip the coach sends the morning after is that
+    lesson's. The recap day still reads Left out ("Recap · added to Thu
+    13 Mar"); its chosen lines join the lesson's note and its files the
+    lesson's files, each by its own day's default — the coach's ticked,
+    the player's side's and a screenshot not, a recap being neither a
+    lesson nor a practice day — naming the day it was sent ("Fri 14 Mar
+    · 9:06 am · Niamh"), following the lesson's tick and ticked in one
+    place, the lesson's, on either day's page. A file the lesson already
+    has comes in once: the upload's hash check and `import_lessons`'
+    `import_hash` both skip it. import.cjs (w10), (w11).
+  - **The opening page is the app's own (28 November, the launch).** The
+    founder asked for it "very professional, very classy", and to say how
+    the chat is kept safe. Under the serif title:
+    - the three steps on the lessons' Lares card (`import-how`): Export
+      the chat from WhatsApp · Nosca sorts it into lessons · Tick the ones
+      to keep;
+    - Privacy and security, six plain lines on the sky card
+      (`import-safe`): the chat is read on your phone; only the coach's
+      words go to the AI ("your words" to a coach), the names Nosca knows,
+      numbers and links taken out first; videos, photos and voice notes
+      never go to the AI; nothing is added until you tick it; nobody else
+      sees it until it is finished; it can be removed at any time — and
+      Privacy Policy under it (`import-start-privacy`). Each is a fact of
+      the code; a line that stops being true comes off;
+    - In WhatsApp, iPhone · Android (`import-platform`), the steps on the
+      gold card (`import-steps`), Android's three dots drawn in the
+      sentence as the Home Screen guide draws them;
+    - Choose file (`import-choose`), the one deep key, held at the foot
+      (`import-foot`) under a fade while the page scrolls; a refusal is
+      the red line under it. The coach's Imports from players is a white
+      group at the end. While an import runs or waits, its box is the
+      page. import.cjs (v) at 390 and 320.
+  - **Sorting never loses a day.** Per part, two whole calls, then each
+    half once, then "Not sorted": the day stays a row, unticked, its
+    words and files there to open and tick by hand.
+    - Retry sends a not-sorted day again. A part's spent calls are kept
+      in the manifest so a reload never bills it twice; the person's tap
+      lets the spent calls of a part with no answer go. It sent nothing
+      for a round and the day went straight back to Not sorted.
+    - The phone gives a sort request up at `IMPORT_FETCH_MS` (30 s, in
+      `useNoscaData`: past Netlify's 26-second ceiling) and reads it as
+      busy. A stalled mobile connection held one of the three places in
+      the queue for as long as the browser kept the socket.
+    - The function's own timeout is `min(NOSCA_IMPORT_TIMEOUT_MS or 7000,
+      NOSCA_FN_LIMIT_MS or 10000, less what it has spent and 1,500)`, so
+      it answers inside Netlify's 10 seconds. If support raises the limit
+      to 26, set both from the measured p95.
+    import.cjs (o2), (o5), (o6).
+  - **The legal words are filled in, on one switch.** `IMPORT_LEGAL`
+    holds the region (the United States, Netlify Functions' default) and
+    Anthropic's retention for the API: deleted within 30 days unless
+    flagged under its usage policy or kept longer by law, Anthropic a
+    processor under its data processing agreement with the European
+    Commission's standard contractual clauses. `withImportLegal` shows the
+    Import paragraph in Privacy and Messaging, the Terms' Import section
+    (took part and may share it, nothing added until ticked, marked as
+    imported, who may remove) and Data & permissions' line (only the
+    lessons chosen and their files, nothing of the chat). Empty
+    `IMPORT_LEGAL` and the import's words leave every page at once. It is
+    a draft for legal review. import.cjs (v8), (v10), (v11).
   - **Held until done.** Lessons are written newest first, in waves
     (`import_lessons`), each the moment its last file is up. Files go
     under `import/<batch uuid>/<uuid>.<ext>`.
@@ -3875,10 +4267,11 @@ seeded data and no account.
   on a 60px row at 360 and 375, and the long name drops it under at both
   (since the 16px names of 21 November; at 14.5 it stayed beside at 375).
   The Diary's rows carry `data-name` for the suites (`rsvp.cjs` read
-  them by `.truncate`). The parent's Diary is titled
-  "Book for Saoirse", the carried decision since 24 October, and sixteen
-  letters do not fit the 80px a root screen's row leaves at 320 whatever
-  the pill does — it is cut there until the title is decided. Material's
+  them by `.truncate`). The parent's Diary, booking for a child, is
+  titled **Book** with "For Saoirse" on the grey line under it (28
+  November): "Book for Saoirse", the carried decision since 24 October,
+  was sixteen letters the 80px a root screen's row leaves at 320 could
+  not hold whatever the pill did, and it was cut there. Material's
   app bar guidance: do not truncate a title; SAP Fiori's top app bar:
   avoid truncating or shrinking text. `scripts/e2e/narrow.cjs` measures
   all of it at 320, 360 and 375. Since 22 November the lesson on now is
@@ -3892,10 +4285,10 @@ seeded data and no account.
   that moves whole to the next line, its dot riding at its head in the
   strip the clip takes, and a name or an area wider than the line wraps
   inside itself — Saved and the archive read "Cian Murphy · Sun 22 …"
-  and "Short game · Pu…". One break inside a word is left, held for the
-  founder: a starred row at 320 gives its words 95 beside the star's
-  column, under the 106 "Showjumping" needs (the star on the poster's
-  corner would give it back). The camera's filing pill is the same, grown to
+  and "Short game · Pu…". A starred row's star is the poster's badge
+  (28 November): in a column of its own beside the words it left a
+  riding coach's areas 95 at 320, under the 106 "Showjumping" needs, and
+  the word broke inside itself (`sprint-3.cjs` (n3)). The camera's filing pill is the same, grown to
   its words where it was held to 150 ("Saoirse · 10:30…"). A door's
   value is `Row`'s: beside the label while both fit, whole on the line
   under it where they do not (the player file's Recurring lessons read
@@ -4029,6 +4422,59 @@ seeded data and no account.
 - Search for `new Date(20` before trusting any date logic.
 - No pricing anywhere. No progress bar in sign-up. No region or
   language screens. Plain labels, no sales copy.
+
+## The native shell — App Store and Google Play
+
+- **The same bundle, carried by Capacitor 8; everything native is behind
+  `isNative()` (28 November).** The founder: "please build the iPhone
+  shell around it … so that the website would be optimized to move into
+  the iOS after when we get to the stage in about 2 months' time", and
+  Google Play beside it. `capacitor.config.json` (the id `ie.nosca.app`,
+  changed everywhere at once by `npm run native:id -- <id>` before the
+  first upload, never after), `ios/` (Swift Package Manager — no CocoaPods,
+  no Mac needed to generate it; iPhone only, portrait; `Info.plist` words
+  the camera, microphone, photo and dictation asks) and `android/` are
+  committed; their copies of the bundle are not. `npm run native:sync`
+  builds for the shell (`NOSCA_NATIVE=1`: the public settings are read off
+  the first site as Netlify reads them, and a build with no database
+  stops) and copies it in; `codemagic.yaml` builds, signs and uploads both
+  on Codemagic's machines; `node scripts/icons.mjs` draws the native icons
+  and launch screens from the mark's numbers with the web's.
+  `docs/native/README.md` is how it ships and the founder's list. What the
+  shell does differently is `src/lib/native.js` and nothing else, every
+  plugin a dynamic import the web never loads: the launch screen (the
+  brand and the mark) holds until something other than the white loader
+  is drawn, then fades; the status bar is read off what is drawn under it
+  (light over the splash, the feed, the camera and the dark stages, dark
+  over the white app); `haptic`, `hapticSuccess`, `hapticWarn` and
+  `hapticCommit` go to the phone's engine; `shareTextFile` and
+  `shareOrCopy` to the share sheet (Android's WebView has no Web Share,
+  and a download in a WebView goes nowhere); `saveToDevice` to the app's
+  Documents; `openAbout` to the phone's browser at the public address;
+  `joinLink` and the reset email's `redirectTo` carry
+  `PUBLIC_ORIGIN` (`https://nosca.netlify.app` — a real domain changes it
+  with index.html's and `signpost.mjs`'s), never the shell's localhost;
+  Android's back presses the topmost reachable way back — a `Close`, an
+  open sheet's `data-sheet-scrim`, a `Back` (aria-labels: a new screen's
+  Back gets it for free) — else the app goes to the background.
+  `isStandalone()` is true in the shell, so the Add to Home Screen guide,
+  its Settings row and the arrival line never show, and `registerSw()`
+  registers nothing; the signpost hops only from its own host. Push: a
+  device token is filed in `push_subscriptions` as `apns:<token>` or
+  `fcm:<token>` with no keys — no new column — through the same
+  `subscribePush`, `syncSubscription`, `unsubscribePush` and
+  `currentSubscription`; the web relay sends only to `https://` endpoints
+  (`push-relay.mjs` holds it), and the native sender is written down in
+  the README, not built, until the founder's APNs and Firebase keys exist.
+  Android's push is offered only when `android/app/google-services.json`
+  was there at build (`VITE_NATIVE_PUSH_ANDROID`): without it the push
+  library takes the app down. A tapped notification reaches Nosca through
+  `onNativeOpen` with the worker's own keys. Nothing that sells or points
+  to a purchase, ever (Apple 3.1.3(f), Google's payments policy): the
+  harness's mock plan picker is behind `?demo`, which the shell cannot
+  open. The web is unchanged — `install.cjs`, `refresh.cjs`,
+  `notifications.cjs` and `capture.cjs` on a mock build; the shell itself
+  is checked on a phone (the README's last section).
 
 ## Database
 

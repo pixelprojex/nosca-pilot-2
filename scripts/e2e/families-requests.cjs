@@ -83,7 +83,8 @@ const leaks = [];
   const rpc = (fn) => db.rpcs.filter((x) => x.fn === fn);
   /* the bell's mark on a notice: the kind's colour and glyph, on the badge at the face's corner or on the disc where there is no face */
   const kindMark = (page, re) => page.evaluate((src) => {
-    const row = [...document.querySelectorAll('[data-tour="alerts-list"] [data-person-row]')].find((r) => new RegExp(src).test(r.textContent)); if (!row) return null;
+    /* the bell's own row since 28 November (it was a PersonRow): the face first, the badge on its corner */
+    const row = [...document.querySelectorAll('[data-tour="alerts-list"] [data-bell-row]')].find((r) => new RegExp(src).test(r.textContent)); if (!row) return null;
     const svg = [...row.firstElementChild.querySelectorAll("svg")].find((s) => { const bg = getComputedStyle(s.parentElement).backgroundColor; return bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent"; });
     return svg ? { bg: getComputedStyle(svg.parentElement).backgroundColor, glyph: String(svg.getAttribute("class") || "").replace("lucide ", "") } : { bg: null, glyph: null };
   }, re.source);
@@ -102,7 +103,8 @@ const leaks = [];
   const faceOf = (page, sel) => page.evaluate((sel) => { const b = typeof sel === "string" ? document.querySelector(sel) : null; if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, sel);
   const keyFace = (page, label) => page.evaluate((label) => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => x.textContent.replace(/\s+/g, " ").trim() === label); if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, label);
   /* a quiet key is the sport's pale on the pale's ledge since 23 November (the white key before): fairway's #DBEEDF, ringed #C1DAC6 */
-  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(219, 238, 223)", RING = "rgb(193, 218, 198)";
+  /* the paper key since the visual render of 28 November: white on the warm ring #E2DACB */
+  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(255, 255, 255)", RING = "rgb(226, 218, 203)";
 
   try {
     /* ---------- (a) a player withdraws the request they have out ---------- */
@@ -123,7 +125,7 @@ const leaks = [];
       const { ctx, page, leak, shot } = await boot("coach", { carryOn: false });
       const cu = await leak("coach catch-up"); await shot("03-coach-catchup");
       check("(b) the request landed under the coach's catch-up on opening", (await page.locator('[data-tour="catchup-list"]').count()) === 1 && cu.includes("Eoin Walsh asked to join"), cu.slice(0, 200));
-      await click(page, "Dismiss", 900);
+      await page.locator('[data-tour="catchup-done"]').click(); await page.waitForTimeout(900);   /* the catch-up's one key since 28 November (it was Dismiss) */
       const t0 = await leak("coach today"); await shot("04-coach-today");
       const strip = page.locator('[data-tour="today-requests"]');
       check("(b) Today says how many asked to join", (await strip.count()) === 1 && /Join requests/i.test(M.norm(await strip.innerText())), t0.slice(0, 200));
@@ -214,7 +216,7 @@ const leaks = [];
       const { ctx, page, leak, shot } = await boot("eoin", { carryOn: false });
       const t0 = await leak("eoin catch-up"); await shot("11-eoin-catchup");
       check("(c) the accepted player is told on opening: '<coach> accepted you'", t0.includes("Niamh Byrne accepted you"), t0.slice(0, 200));
-      await click(page, "Dismiss", 900);
+      await page.locator('[data-tour="catchup-done"]').click(); await page.waitForTimeout(900);   /* the catch-up's one key since 28 November (it was Dismiss) */
       const t1 = await leak("eoin home"); await shot("12-eoin-home");
       check("(c) …and opens on Home, not the coachless screen", !t1.includes("Add your coach") && !t1.includes("Request sent"), t1.slice(0, 200));
       /* the answer to a request is the request's kind of thing: its glyph (22 November) — 'accepted' was taught
@@ -233,7 +235,7 @@ const leaks = [];
       const { ctx, page, leak, shot } = await boot("aoife", { carryOn: false });
       const c0 = await leak("aoife catch-up"); await shot("13-aoife-catchup");
       check("(c) the declined player is told on opening: '<coach> couldn't take you on'", c0.includes("Niamh Byrne couldn't take you on"), c0.slice(0, 200));
-      await click(page, "Dismiss", 900);
+      await page.locator('[data-tour="catchup-done"]').click(); await page.waitForTimeout(900);   /* the catch-up's one key since 28 November (it was Dismiss) */
       const t0 = await leak("aoife declined"); await shot("14-aoife-declined");
       check("(c) …and opens on Add your coach with the code boxes ready", t0.includes("Add your coach") && (await M.codeBoxes(page).count()) >= 6, t0.slice(0, 200));
       /* the home screen's own line about the decline reads the coach's row, which the
@@ -338,9 +340,12 @@ const leaks = [];
         const lum = (rgb) => { const [r, g, b] = String(rgb).match(/[\d.]+/g).slice(0, 3).map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
         const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
         const kidLit = await page.evaluate(() => { const all = [...document.querySelectorAll("[data-lit]")], el = all[0]; if (!el) return { n: 0 }; const s = getComputedStyle(el);
-          return { n: all.length, row: el.getAttribute("data-tour"), bg: s.backgroundColor, shadow: s.boxShadow, words: [...el.querySelectorAll("[data-name], [data-sub]")].map((x) => getComputedStyle(x).color) }; });
-        check("(f) …and with one child and a lesson ahead her row is the screen's one coloured card: filled, every word 4.5:1 and over on it, a four-point ledge",
-          kidLit.n === 1 && kidLit.row === "family-kid" && kidLit.bg !== "rgb(255, 255, 255)" && kidLit.bg !== "rgba(0, 0, 0, 0)" && kidLit.words.length === 2 && kidLit.words.every((w) => ratio(w, kidLit.bg) >= 4.5) && /\b0px 4px 0px\b/.test(kidLit.shadow), JSON.stringify(kidLit));
+          const lc = getComputedStyle(el.parentElement);
+          return { n: all.length, row: el.getAttribute("data-tour"), bg: s.backgroundColor, shadow: s.boxShadow, card: lc.boxShadow, words: [...el.querySelectorAll("[data-name], [data-sub]")].map((x) => getComputedStyle(x).color) }; });
+        /* since the visual render of 28 November depth is light, never a ledge under content: the row fills its list's
+           card, which carries the long soft shadow */
+        check("(f) …and with one child and a lesson ahead her row is the screen's one coloured card: filled, every word 4.5:1 and over on it, on its card's long soft shadow",
+          kidLit.n === 1 && kidLit.row === "family-kid" && kidLit.bg !== "rgb(255, 255, 255)" && kidLit.bg !== "rgba(0, 0, 0, 0)" && kidLit.words.length === 2 && kidLit.words.every((w) => ratio(w, kidLit.bg) >= 4.5) && /0px 16px 34px -18px/.test(kidLit.card), JSON.stringify(kidLit));
       }
       await kid.click(); await page.waitForTimeout(900);
       const kidScreen = M.norm(await M.rootText(page));
@@ -349,7 +354,9 @@ const leaks = [];
       check("(f) Book a lesson is live because her coach has hours", await page.getByRole("button", { name: "Book a lesson", exact: true }).isEnabled(), kidScreen.slice(0, 160));
       await page.getByRole("button", { name: "Book a lesson", exact: true }).click(); await page.waitForTimeout(900);
       const t1 = await leak("parent book for"); await shot("22-parent-book-for");
-      check("(f) the diary opens as Book for <first name>", t1.startsWith("Book for Saoirse") || t1.includes("Book for Saoirse"), t1.slice(0, 200));
+      /* "Book for Saoirse" until 28 November, when it was cut at 320: the title is Book, the child on the grey line under it */
+      const h1 = M.norm(await page.locator('[data-scroll="screen"] h1').first().innerText().catch(() => ""));
+      check("(f) the diary opens as Book, for <first name> — the title Book, the child named under it", h1 === "Book" && /\bBook For Saoirse\b/.test(t1), `${h1} · ${t1.slice(0, 200)}`);
       check("(f) the open slots are the child's coach's hours", (await page.locator('[data-tour="agenda-book"]').count()) > 0 && rpc("coach_availability").some((x) => x.args && x.args.p_player === IDS.junior), t1.slice(0, 200));
       await tap(page, '[data-tour="agenda-book"]');
       const sheetText = await text();

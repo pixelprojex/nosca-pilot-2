@@ -3,10 +3,11 @@ import { Check, ChevronLeft, Eye } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
+import { isNative, publicOrigin } from "../lib/native";
 import {
-  ThemeCtx, NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
+  ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
-  CodeBoxes, DobBox,
+  CodeBoxes, DobBox, AboutCard, sportPhoto,
 } from "../Nosca";
 
 /* SIGN UP AND SIGN IN
@@ -133,6 +134,7 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 px-7" style={{ overscrollBehavior: "contain" }}>
         <h1 style={{ ...TYPE.screen, color: t.ink, paddingTop: SPACE.tight, ...rise(0) }}>{title}</h1>
+        <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, ...rise(20) }} />
         {sub && <p data-auth-sub="" style={{ ...TYPE.body, color: t.sub, marginTop: 6, ...rise(40) }}>{sub}</p>}
         <div style={{ paddingTop: SPACE.block - 4, paddingBottom: SPACE.block, ...rise(70) }}>{children}</div>
       </div>
@@ -199,24 +201,44 @@ function useAnswer(onPick) {
 }
 
 /* ---------- landing ---------- */
+/* THE FRONT DOOR IS THE SPORT AND THE CARD (28 November, the visual
+   render). The founder: "the epitome of luxury, the epitome of class";
+   the art direction: photography leads, and the business card is the
+   brand. So the door is the sports' own photographs, one after another
+   (a slow crossfade and a slow drift, four sports, transform and opacity
+   only, the first still under Reduce Motion), falling into the card's
+   deep green, and on it the card's back: the mark in the gold foil, the
+   name, the gold rule. Then the two keys on the paper, and About Nosca as
+   the third clear choice — the business card's olive front, its gold
+   pinstripes, the mark — where it was a grey line under the keys (the
+   founder: "I would love people to see it"). */
+const LAND_PHOTOS = ["golf", "tennis", "rowing", "equestrian"];
+const LAND_CYCLE = 24;   // seconds for the four
 function Landing({ invite, onCreate, onSignIn }) {
+  const n = LAND_PHOTOS.length, slot = LAND_CYCLE / n;
   return (
     <ThemeCtx.Provider value={NEUTRAL}>
+      <style>{`@keyframes landCycle{0%{opacity:0;transform:scale(1.1)}5%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+               .calm [data-land-photo] img{animation:none!important}.calm [data-land-photo] img:not(:first-child){opacity:0!important}`}</style>
       <div className="flex flex-col" style={{ height: "100dvh", background: NEUTRAL.page }}>
-        <div className="flex-1 flex flex-col items-center justify-center">
-          {/* THE CARD'S BACK (24 November): the mark in the card's gold foil
-              over the name, and a fine rule of the same gold under it, as the
-              business card's white side carries them — the front door is the
-              card in the hand. The name stays the ink: gold words on white
-              would read 2.4:1 (FOIL is for a mark and a line on white, never a word) */}
-          <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={48} color={FOIL} /></span>
-          <span className="mt-5" style={{ fontFamily: display, fontSize: 14, fontWeight: 500,
-                         letterSpacing: "0.42em", paddingLeft: "0.42em", color: NEUTRAL.ink,
-                         animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 90ms both" }}>{BRAND}</span>
-          <span aria-hidden="true" data-foil-rule="" className="mt-5" style={{ width: 56, height: 1, background: FOIL,
-                         animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 150ms both" }} />
+        <div data-land-photo="" className="relative flex-1 overflow-hidden flex flex-col items-center justify-end" style={{ background: "#123C30", minHeight: 260 }}>
+          {LAND_PHOTOS.map((s, i) => (
+            <img key={s} src={sportPhoto(s, "hero")} alt="" aria-hidden="true" decoding="async" draggable={false} className="absolute inset-0 w-full h-full"
+                 style={{ objectFit: "cover", opacity: i === 0 ? 1 : 0,
+                          animation: `landCycle ${LAND_CYCLE}s linear ${-(1.2 + ((n - i) % n) * slot)}s infinite` }} />
+          ))}
+          <span aria-hidden="true" className="absolute inset-0"
+                style={{ background: "linear-gradient(180deg, rgba(8,12,10,0.34) 0%, rgba(8,12,10,0.06) 34%, rgba(18,60,48,0.80) 80%, #123C30 100%)" }} />
+          <div className="relative flex flex-col items-center" style={{ paddingBottom: 34 }}>
+            <span data-foil="" style={{ animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) both" }}><Mark size={58} color={FOIL} /></span>
+            <span className="mt-5" style={{ fontFamily: display, fontSize: 15, fontWeight: 600,
+                           letterSpacing: "0.42em", paddingLeft: "0.42em", color: "#FFFFFF",
+                           animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 90ms both" }}>{BRAND}</span>
+            <span aria-hidden="true" data-foil-rule="" className="mt-5" style={{ width: 56, height: 1, background: FOIL,
+                           animation: "fadeUp 700ms cubic-bezier(.22,1,.36,1) 150ms both" }} />
+          </div>
         </div>
-        <div className="px-7 w-full mx-auto" style={{ maxWidth: 480, paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))",
+        <div className="px-6 w-full mx-auto" style={{ maxWidth: 480, paddingTop: 22, paddingBottom: "max(22px, env(safe-area-inset-bottom, 22px))",
                                         animation: "fadeUp 640ms cubic-bezier(.22,1,.36,1) 200ms both" }}>
           {invite && (
             <p className="text-center mb-5" style={{ ...TYPE.body, color: NEUTRAL.ink }}>
@@ -229,12 +251,11 @@ function Landing({ invite, onCreate, onSignIn }) {
           <div className="mb-2.5">
             <Button tone="ink" onClick={onCreate}>{tr("Create account")}</Button>
           </div>
-          <Button tone="quiet" onClick={onSignIn}>{tr("Sign in")}</Button>
-          {/* the company's website, findable before an account exists: a quiet line under the two keys, 44 to a finger */}
-          <button data-tour="auth-about" onClick={() => { haptic(6); openAbout(); }} className="w-full active:opacity-50"
-                  style={{ minHeight: 44, marginTop: 4, fontFamily: ui, fontSize: 14, fontWeight: 600, color: NEUTRAL.sub }}>
-            {tr("About Nosca")}
-          </button>
+          <div className="mb-3.5">
+            <Button tone="quiet" onClick={onSignIn}>{tr("Sign in")}</Button>
+          </div>
+          {/* the company's website, the third clear choice before an account exists */}
+          <AboutCard tour="auth-about" style={{ padding: "16px 18px 16px 20px" }} />
         </div>
       </div>
     </ThemeCtx.Provider>
@@ -602,8 +623,9 @@ function SetPassword() {
 
 /* ================================================================== */
 
-/* a Home Screen app on an iPhone keeps its own storage: whoever signed up in Safari is signed out in it */
-const homeScreenIphone = () => isStandalone() && isIos();
+/* a Home Screen app on an iPhone keeps its own storage: whoever signed up in Safari is signed out in it.
+   The App Store's app is found in the store by people who are new, and opens on the landing like a browser */
+const homeScreenIphone = () => !isNative() && isStandalone() && isIos();
 const signedInHereBefore = () => { try { return window.localStorage.getItem("nosca.here") === "1"; } catch (e) { return false; } };
 
 export default function Auth({ invite, mode, onInviteUsed, start }) {
@@ -650,7 +672,8 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   };
 
   /* ---------- forgot password ---------- */
-  const redirectTo = typeof window !== "undefined" ? window.location.origin : undefined;
+  /* the app's public address: inside the App Store shell the page's own is localhost, which an email cannot open */
+  const redirectTo = typeof window !== "undefined" ? publicOrigin() : undefined;
   const sendReset = async (email) => {
     if (busy) return;
     setBusy(true); setErr("");
