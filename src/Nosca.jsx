@@ -3851,7 +3851,9 @@ function EventCard({ event, sport, onPress, delay = 0 }) {
   const soon = !past && event.days <= 21;
   const tone = near ? CAUTION : soon ? t.accent : null;
   return (
-    <Tile accent={tone} className="px-5 py-4 mb-2.5" onPress={onPress} delay={delay}>
+    /* a white card on the line, as every card is (28 November): the tinted card with no ledge beside the
+       white "Done" one was two kinds of box in one list — the count's own tile carries the tone */
+    <Tile className="px-4 py-3.5 mb-2.5" onPress={onPress} delay={delay}>
       <div className="flex items-center gap-3.5">
         <span className="rounded-2xl flex flex-col items-center justify-center shrink-0"
               style={{ width: 52, height: 52, background: tone ? `${tone}1A` : t.wash,
@@ -3865,14 +3867,12 @@ function EventCard({ event, sport, onPress, delay = 0 }) {
         <span className="flex-1 min-w-0">
           {event.kind && <span className="block mb-1" style={{ ...TYPE.caption,
                          fontWeight: 600, color: tone || t.faint }}>{tr(event.kind)}</span>}
-          <span className="block truncate" style={{ ...TYPE.subhead, color: t.ink }}>{event.name}</span>
+          <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, ...upTo(2) }}>{event.name}</span>
           {/* the harness writes one sentence into `when`; a real
               competition carries a date and a venue and no `when` at
               all, so this line was blank on every real account */}
           {(event.when || event.date || event.venue) && (
-            <span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>
-              {[event.when || event.date, event.venue].filter(Boolean).join(" · ")}
-            </span>
+            <Facts className="mt-0.5" style={{ ...TYPE.small, color: t.faint }} parts={[event.when || event.date, event.venue]} />
           )}
         </span>
         <ChevronRight size={15} color={t.trace || t.faint} />
@@ -3910,8 +3910,8 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
               right={<HeaderAdd label={adding ? tr("Cancel") : tr("Add")} open={adding} onTap={() => { haptic(9); soft(); setAdding(!adding); }} />}>
         <div className="px-6 pb-2">
           {adding && (
-            <div className="mb-6 p-5" style={{ background: t.surface, borderRadius: R.surface, boxShadow: (t.elev || ELEV).rest,
-                   animation: "contentRise 340ms cubic-bezier(.22,1,.36,1) both" }}>
+            /* on the page's own left edge (28 November): it was a box with no line, its fields 20 in from every card under it */
+            <div style={{ marginBottom: SPACE.block, animation: "contentRise 340ms cubic-bezier(.22,1,.36,1) backwards" }}>
               <VoiceInput value={name} onChange={setName} ph={tr("Name")} autoFocus />
 
               <div className="mt-4 mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Kind")}</div>
@@ -6028,7 +6028,7 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
         </p>
 
         {who.length > 1 && (
-          <div className="flex gap-5 mb-4">
+          <div className="flex gap-5 mb-4 -ml-1">
             <TextBtn color={STEADY} onClick={() => all("in")}>{tr("All present")}</TextBtn>
             <TextBtn color={DANGER} onClick={() => all("out")}>{tr("All absent")}</TextBtn>
           </div>
@@ -6053,7 +6053,8 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
                 <span data-name="" className="min-w-0 py-2"
                       style={{ flex: `1 1 ${PERSON_TEXT_MIN}px`, ...TYPE.body, color: m === "out" ? t.faint : t.ink, overflowWrap: "break-word", hyphens: "auto", lineHeight: 1.25 }}>{r.name}</span>
 
-                <span className="shrink-0 flex items-center gap-2.5 ml-auto py-1.5">
+                {/* 8 over the pair and 10 under it: the keys' 3px ledge stood 3 off the row's rule where the pair drops under the name */}
+                <span className="shrink-0 flex items-center gap-2.5 ml-auto pt-2 pb-2.5">
                 {[["in", tr("Present"), STEADY], ["out", tr("Absent"), DANGER]].map(([v, lbl, tone]) => {
                   const on = m === v;
                   return (
@@ -15087,7 +15088,7 @@ function LayoutEditor({ layout = {}, onSave, pop, say }) {
           {/* THE PLUS IS THE EDITOR. Not a preview above a list of
               rows with chevrons — the thing itself, at its real size,
               rearranged by moving it. */}
-          <div className="px-1" style={{ ...TYPE.eyebrow, color: t.sub, marginBottom: 9 }}>
+          <div style={{ ...TYPE.eyebrow, color: t.sub, marginBottom: SPACE.tight }}>
             {tr("Drag to arrange")}
           </div>
           <div style={{ marginBottom: SPACE.section }}>
@@ -16444,6 +16445,21 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
 }
 
 
+/* WHERE A PLAYER'S LEVEL SITS ON A ROSTER ROW (28 November). It stood at the row's right as a value, and
+   beside a long one ("Passport · Learn") the day and the time under the name broke onto two lines, so that
+   one row stood taller than the rest. The level rides on the name's line now, at the right (PersonRow's
+   `meta`), and the grey line has the row's whole width. A long level cannot sit beside a name on a narrow
+   phone, or beside a long word at any width — the name broke inside itself ("Saoi-rse") — so there it
+   takes the line under the name, whole, with where the player stands under it. */
+const levelOnRow = (t, name, stage, standing, narrow) => {
+  if (!stage) return { sub: standing };
+  const longLevel = String(stage).length > 10;
+  const longWord = String(name || "").split(/[\s-]+/).some((w) => w.length > 8);
+  if (longLevel && (narrow || longWord)) {
+    return { subLines: 3, sub: <><span data-level="" className="block" style={{ color: t.sub }}>{stage}</span>{standing}</> };
+  }
+  return { sub: standing, meta: <span data-level="" style={{ ...TYPE.small, color: t.sub, whiteSpace: "nowrap" }}>{stage}</span> };
+};
 function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 0, stageFor, standingFor = null }) {
   const t = useT(); const L = useL();
   const nounTitle = nouns ? nouns.charAt(0).toUpperCase() + nouns.slice(1) : "Players";
@@ -16452,9 +16468,10 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
   const list = all.filter((r) => r.name.toLowerCase().includes(q.toLowerCase()));
   /* a search only once the list is long enough to need one */
   const searchable = all.length > 8;
+  const narrow = useNarrow();
   const row = (key, tour, onTap, avatar, label, sub, subTone = "faint", value = null) => (
-    <PersonRow key={key} tour={tour} onTap={onTap} face={avatar} name={label} sub={sub} subTone={subTone}
-               subAttrs={{ "data-standing": subTone }} value={value} chevron />
+    <PersonRow key={key} tour={tour} onTap={onTap} face={avatar} name={label} subTone={subTone}
+               subAttrs={{ "data-standing": subTone }} chevron {...levelOnRow(t, label, value, sub, narrow)} />
   );
   return (
     /* There was a filled accent circle in the header that opened the same
@@ -16692,7 +16709,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                 <div style={boxOf(HUE.green)}>
                   {/* the level then takes a line of its own under the level now
                       where the two cannot sit apart (at 320 they touched) */}
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5" style={{ marginBottom: 6 }}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5" style={{ marginBottom: SPACE.row + SPACE.knit }}>
                     {/* the level now is the block's big figure, in the serif as Lares sets one (28 November, the evening) */}
                     <span data-level-now="" style={{ ...TYPE.figure, fontSize: 30, color: t.ink }}>{p.inputStage.tag} {lastPoint.v}</span>
                     {p.points.length > 1 && <span style={{ ...TYPE.small, color: t.sub }}>{tr("from")} {p.inputStage.tag} {firstPoint.v} · {fmtDayYear(firstPoint.d)}</span>}
@@ -16951,6 +16968,8 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {live && past.length === 0 && (
             <p data-tour="player-no-lessons" style={{ ...TYPE.small, color: t.faint, marginBottom: SPACE.block }}>{tr("No lessons yet")}</p>
           )}
+          {/* no box with nothing in it: a player with no lessons drew the empty list as a bar under "No lessons yet" (28 November) */}
+          {(shown.length > 0 || past.length > 0) && (
           <div className="nsc-list" data-tour="player-lessons" style={{ marginBottom: SPACE.block }}>
             {shown.map((l, i) => (
               <LessonRow key={l.id || i} lesson={l} index={i} first={false} poster={posterFor(l)} need={needFor(l)} sport={sport}
@@ -16962,6 +16981,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
                        onPress={() => { onAllLessons ? onAllLessons() : push("history:" + (r.id || name)); }} />
             )}
           </div>
+          )}
           {/* the whole archive, said in words, under the last few — the
               block at the top says how many; this is the door */}
           {/* the door to the rest is a row in a box of its own, as All
@@ -16988,8 +17008,10 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
               /* the coach's own note on this player — the first line as the
                  row's value, the whole of it one tap away; theirs alone */
               ...(onNote ? [[tr("Notes"), onNote, note ? String(note).split("\n")[0] : null]] : []),
-              /* the coach's import for this player (docs/import/SPEC.md) — its value every lesson imported so far */
-              ...(onImport ? [[tr("Import"), onImport, importValue || null]] : []),
+              /* the coach's import for this player (docs/import/SPEC.md) — its value every lesson imported so far.
+                 It says what it brings in (28 November): the row read "Import", and the founder, as a coach,
+                 could not see how to reach the WhatsApp import */
+              ...(onImport ? [[tr("Import from WhatsApp"), onImport, importValue || null]] : []),
               [tr("Recurring lessons"), () => onRecurring(name), seriesFor ? `${DAY_NAMES[seriesFor.day].slice(0, 3)} ${seriesFor.time}` : null],
               ...(live ? [] : [[sportTool ? sportTool.label : tr("Sport record"), () => push("tool"), null]])].map(([lbl, act, val]) => {
               /* the word, its value, the chevron — no glyph (23 November) — and
@@ -16999,7 +17021,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
                  preview of words, as the phone's own lists cut one */
               const preview = lbl === tr("Notes");
               return (
-              <button key={lbl} data-row-door="" data-tour={lbl === tr("Progress") ? "player-progress" : lbl === tr("Notes") ? "player-notes" : lbl === tr("Import") ? "player-import" : lbl === tr("Recurring lessons") ? "player-recurring" : undefined} onClick={() => { haptic(6); soft(); act(); }} className="w-full flex items-center gap-3.5 text-left active:opacity-50"
+              <button key={lbl} data-row-door="" data-tour={lbl === tr("Progress") ? "player-progress" : lbl === tr("Notes") ? "player-notes" : lbl === tr("Import from WhatsApp") ? "player-import" : lbl === tr("Recurring lessons") ? "player-recurring" : undefined} onClick={() => { haptic(6); soft(); act(); }} className="w-full flex items-center gap-3.5 text-left active:opacity-50"
                       style={{ minHeight: 60 }}>
                 {/* THE VALUE IS NEVER CUT (24 November), as Settings' Row: on the
                     label's line at the right while both fit, whole on the line
@@ -17526,6 +17548,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
                         onLesson = null, onDownload = null, liveMedia = null, onNeedMedia = null, sport, standingFor = null, stageFor = null,
                         onLog = null, onRegister = null, onEdit = null }) {
   const t = useT();
+  const narrow = useNarrow();
   const real = !!sessions;
   const weeks = real ? sessions.map((l) => {
     /* the exact day and the group's name; the day-and-month key only where a lesson has no ISO day */
@@ -17578,7 +17601,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
             );
           }
           return (
-            <div className="px-6" data-tour="group-page-keys" style={{ marginBottom: SPACE.row }}>
+            <div className="px-6" data-tour="group-page-keys" style={{ marginBottom: SPACE.block }}>
               <TileGrid cols={keys.length}>
                 {keys.map((k) => <ActTile key={k.tour} tour={k.tour} h={keys.length === 2 ? 60 : 82} Icon={k.Icon} hue={k.hue} tone={k.tone || "quiet"} label={k.label} onTap={k.act} />)}
               </TileGrid>
@@ -17604,7 +17627,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
         {weeks.length === 0 && (
           <div className="px-6" data-tour="group-no-sessions"><EmptyState compact>{tr("No sessions yet")}</EmptyState></div>
         )}
-        <div className="px-6 mb-6">
+        <div className="px-6" style={{ marginBottom: SPACE.block }}>
           {weeks.length > 0 && real && onLesson && <div className="nsc-list" data-tour="group-sessions">{weeks.map((w, i) => (
             <LessonRow key={w.lesson.id || i} lesson={w.lesson} index={i} first={false} poster={posterFor(w.lesson)} need={needFor(w.lesson)} sport={sport}
                        facts={[lessonDay(w.lesson), w.present != null ? `${w.present} ${tr("of")} ${group.members.length}` : null]}
@@ -17640,7 +17663,8 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
                   const st = standingFor && r.id ? standingFor[r.id] : null;
                   const stage = stageFor && r.id && stageFor[r.id] ? stageFor[r.id].stage : null;
                   return <PersonRow key={r.id || r.name} name={r.name} src={avatarUrl(r.avatarPath)} chevron onTap={() => onOpen && onOpen(r)}
-                                    sub={st ? st.text : null} subTone={st ? st.tone : "faint"} subAttrs={st ? { "data-standing": st.tone } : undefined} value={st ? stage : null} />;
+                                    subTone={st ? st.tone : "faint"} subAttrs={st ? { "data-standing": st.tone } : undefined}
+                                    {...(st ? levelOnRow(t, r.name, stage, st.text, narrow) : {})} />;
                 })()
               ))}</div>
             </div>
