@@ -497,7 +497,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-group"]', { hasText: "Tuesday juniors" }).first().click(); await page.waitForTimeout(900);
       const none = await lineOf(/^No sessions yet$/);
       await shot("l-group-empty");
-      check("(l) C16: a group with no sessions says so on the left where the count line sits, in the small size", !!none && none.align !== "center" && none.size === "14px" && none.left === 24 && none.pt === "0px", JSON.stringify(none));
+      /* since the grammar round (item 17) it is the compact empty state: the mark in its gold ring and the line in the serif */
+      check("(l) C16: a group with no sessions says so in the compact empty state (the mark, a line in the serif)", !!none && (await page.locator('[data-tour="group-no-sessions"] [data-empty-state]').count()) === 1, JSON.stringify(none));
       await ctx.close();
     }
     {

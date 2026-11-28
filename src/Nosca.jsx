@@ -2410,6 +2410,23 @@ function EmptyLine({ children, className = "", tour }) {
   const t = useT();
   return <p className={`py-10 text-center ${className}`.trim()} data-tour={tour} style={{ ...TYPE.body, color: t.faint }}>{children}</p>;
 }
+/* AN EMPTY PUSHED SCREEN (28 November, the grammar round). Recurring
+   lessons, Competitions and a group with no sessions were one grey line in
+   a void: the woven mark in a ring of gold, one line in the serif, and the
+   one next step where there is one — the card's own back, quietly, with no
+   picture. The four root tabs keep EmptyHero. */
+function EmptyState({ children, action, onAction, tour, compact = false }) {
+  const t = useT();
+  return (
+    <div data-tour={tour} data-empty-state="" className="flex flex-col items-center text-center" style={{ paddingTop: compact ? SPACE.row : SPACE.section, paddingBottom: compact ? SPACE.row : SPACE.block }}>
+      <span aria-hidden="true" className="flex items-center justify-center rounded-full" style={{ width: compact ? 52 : 64, height: compact ? 52 : 64, border: `1.5px solid ${FOIL}` }}>
+        <Mark size={compact ? 26 : 32} weight={2.4} color={t.mark} />
+      </span>
+      <p style={{ ...TYPE.head, color: t.ink, marginTop: SPACE.row, maxWidth: 280 }}>{children}</p>
+      {action && <div className="w-full" style={{ marginTop: SPACE.block }}><Button tour={tour ? `${tour}-action` : undefined} onClick={onAction}>{action}</Button></div>}
+    </div>
+  );
+}
 /* AN EMPTY ROOT TAB HAS PRESENCE (22 November, art direction). A whole
    tab with nothing on it yet — the coach's day before a player, a
    player's Lessons, Drills and Chat before anything is logged, set or
@@ -3647,8 +3664,8 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Ahead")} onBack={pop} meta={ahead ? `${ahead} ${tr("coming up")}` : ""}
-              action={<HeaderAdd label={tr("Add")} onTap={() => { haptic(9); soft(); setAdding(!adding); }} />}>
+      <Screen title={tr("Competitions")} onBack={pop} meta={ahead ? `${ahead} ${tr("coming up")}` : ""}
+              right={<HeaderAdd label={adding ? tr("Cancel") : tr("Add")} open={adding} onTap={() => { haptic(9); soft(); setAdding(!adding); }} />}>
         <div className="px-6 pb-2">
           {adding && (
             <div className="mb-6 p-5" style={{ background: t.surface, borderRadius: R.surface, boxShadow: (t.elev || ELEV).rest,
@@ -3701,7 +3718,7 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
           )}
 
           {live && all.length === 0 && !adding && (
-            <p className="py-12 text-center" style={{ fontFamily: ui, fontSize: 14, color: t.faint }}>{tr("Nothing coming up")}</p>
+            <EmptyState tour="ahead-empty" action={tr("Add a competition")} onAction={() => { haptic(9); soft(); setAdding(true); }}>{tr("Nothing coming up")}</EmptyState>
           )}
 
           {all.map((e, i) => (
@@ -4632,10 +4649,10 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
     <SwipeBack onBack={pop}>
       <Screen title={tr("Recurring lessons")} onBack={pop}
               meta={live.length ? `${live.length} ${tr("running")}` : ""}
-              action={<HeaderAdd tour="recur-add" label={tr("Add")} onTap={() => { hapticCommit(); soft(); onNew(); }} />}>
+              right={<HeaderAdd tour="recur-add" label={tr("Add")} onTap={() => { hapticCommit(); soft(); onNew(); }} />}>
         <div className="px-6 pb-2">
           {live.length === 0 && (
-            <EmptyLine>{tr("No recurring lessons yet")}</EmptyLine>
+            <EmptyState tour="recur-empty" action={tr("Set up a recurring lesson")} onAction={() => { hapticCommit(); soft(); onNew(); }}>{tr("No recurring lessons yet")}</EmptyState>
           )}
 
           {live.map((x, i) => (
@@ -8453,18 +8470,17 @@ function EndSeries({ rec, rows, duration, group, reasonTravels = true, verify, o
   if (stage === "which") return (
     <div data-tour="end-series">
       {head(tr("Which lessons"), tr("Untick any that still go ahead"))}
-      <div className="flex flex-col gap-2 mb-6">
+      <div className="nsc-list mb-6">
         {rows.map((b) => {
           const on = !kept.includes(b.id);
           return (
             <button key={b.id} data-tour="end-row" aria-pressed={on}
                     onClick={() => { haptic(7); soft(); setKept(on ? [...kept, b.id] : kept.filter((x) => x !== b.id)); }}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left"
-                    style={{ minHeight: 52, borderRadius: R.control, background: on ? `${DANGER}0F` : t.surface,
-                             border: `${EDGE_W}px solid ${on ? DANGER : EDGE(t)}`, transition: "background 180ms" }}>
+                    className="w-full flex items-center gap-3 py-3 text-left"
+                    style={{ minHeight: 52 }}>
               <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{fmtWeekDay(localDate(b.date))}</span>
               <span style={{ ...TYPE.caption, color: t.faint }}>{span(b.time, b.duration || duration)}</span>
-              {on ? <Check size={17} color={DANGER} strokeWidth={2.1} /> : <span style={{ width: 17 }} />}
+              <TickBox on={on} color={DANGER} />
             </button>
           );
         })}
@@ -8552,7 +8568,7 @@ function CallOff({ days, startKeys = [], duration, onConfirm, close, verify }) {
         {chosenDays.map((d) => (
           <div key={d.key}>
             <div className="mb-1.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{d.label}</div>
-            <div className="flex flex-col gap-2">
+            <div className="nsc-list">
               {d.bookings.map((b) => {
                 const on = !kept.includes(idOf(b));
                 /* the one person row: the time under the name as its grey
@@ -8561,14 +8577,12 @@ function CallOff({ days, startKeys = [], duration, onConfirm, close, verify }) {
                    group's booking is the group's glyph, never initials */
                 const isGroup = !!b.groupName || b.kind === "Group" || b.type === "Group";
                 return (
-                  <PersonRow key={idOf(b)} name={b.who} group={isGroup} className="px-4" minHeight={56}
+                  <PersonRow key={idOf(b)} name={b.who} group={isGroup} minHeight={56}
                              sub={`${span(b.time, b.duration || duration)}${b.status === "requested" ? ` · ${tr("asked")}` : ""}`}
                              subTone={b.status === "requested" ? "caution" : "faint"}
-                             trailing={on ? <Check size={17} color={DANGER} strokeWidth={2.1} /> : <span style={{ width: 17 }} />}
+                             trailing={<TickBox on={on} color={DANGER} />}
                              attrs={{ "aria-pressed": on }}
-                             onTap={() => { haptic(7); soft(); setKept(on ? [...kept, idOf(b)] : kept.filter((x) => x !== idOf(b))); }}
-                             style={{ borderRadius: R.control, background: on ? `${DANGER}0F` : t.surface,
-                                      border: `${EDGE_W}px solid ${on ? DANGER : EDGE(t)}`, transition: "background 180ms" }} />
+                             onTap={() => { haptic(7); soft(); setKept(on ? [...kept, idOf(b)] : kept.filter((x) => x !== idOf(b))); }} />
                 );
               })}
             </div>
@@ -9557,7 +9571,7 @@ const PageHead = ({ title, meta, action, tour, pad = true, onTap }) => {
           {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: SPACE.tight, display: "block",
                                animation: `setIn 260ms ${MOTION.curve} 60ms backwards` }}>{meta}</span>}
         </span>
-        {action}
+        {action && <span className="shrink-0">{action}</span>}
       </span>
     </>
   );
@@ -10014,11 +10028,12 @@ const TimeGrid = ({ times, picked, onToggle, cols = 4, tour, cellTour, disabled 
    white, the only thing that says where it is), the sport's colour filled
    with a white tick once ticked; square-cornered, because a round ring is
    a radio's, the one answer of many (24 November) */
-const TickBox = ({ on, radio = false }) => {
+const TickBox = ({ on, radio = false, color }) => {
   const t = useT();
+  const c = color || t.accent;
   return (
     <span data-tick-box={on ? "on" : "off"} className="flex items-center justify-center shrink-0"
-          style={{ width: 22, height: 22, borderRadius: radio ? 11 : 7, border: `1.5px solid ${on ? t.accent : LINE_STRONG}`, background: on ? t.accent : "transparent",
+          style={{ width: 22, height: 22, borderRadius: radio ? 11 : 7, border: `1.5px solid ${on ? c : LINE_STRONG}`, background: on ? c : "transparent",
                    transition: "background 160ms, border-color 160ms" }}>
       {on && <Check size={13} color="#fff" strokeWidth={2.1} />}
     </span>
@@ -10170,7 +10185,7 @@ export const SportGrid = ({ ids, picked, onPick, cols = 3, tour, add, mainId }) 
    squares elsewhere, and an ink plus on the accent that read at 2 to
    3.4:1, under the 3:1 a control's glyph needs. White on every sport's
    accent is 5 to 8:1. */
-const HeaderAdd = ({ onTap, label, tour }) => {
+const HeaderAdd = ({ onTap, label, tour, open = false }) => {
   const t = useT();
   /* every + is the accent on its lip (Lares: "every + is olive") */
   const p = press3d(LIP(t.accent), 3, 2);
@@ -10178,7 +10193,7 @@ const HeaderAdd = ({ onTap, label, tour }) => {
     <button data-tour={tour} data-lip="" onClick={onTap} {...p.handlers} className="flex items-center justify-center"
             style={{ width: 40, height: 40, borderRadius: R.control, background: t.accent, boxShadow: p.rest,
                      transition: "transform 140ms ease-out, box-shadow 140ms ease-out" }} aria-label={label}>
-      <Plus size={22} color={t.onAccent} strokeWidth={2.2} />
+      <Plus size={22} color={t.onAccent} strokeWidth={2.2} style={{ transform: open ? "rotate(45deg)" : "none", transition: "transform 200ms cubic-bezier(.2,.7,.3,1)" }} />
     </button>
   );
 };
@@ -15688,7 +15703,7 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
       <div className="px-6" style={{ marginBottom: SPACE.section }}>
         <TileGrid cols={2}>
           <ActTile tour="roster-invite" tone="accent" h={60} Icon={UserPlus} label={tr("Add player")} onTap={() => sheet("import")} />
-          <ActTile h={60} Icon={Users} label={tr("New group")} onTap={() => sheet("newGroup")} />
+          <ActTile tour="roster-newgroup" h={60} Icon={Users} label={tr("New group")} onTap={() => sheet("newGroup")} />
         </TileGrid>
       </div>
       {/* A TAB TO AN EMPTY LIST IS NOT A CHOICE. The Groups half was
@@ -15742,17 +15757,9 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
                    page's list, one number on all three; never a nought */
                 [countOf(membersOnRoster(g, all).length, nouns || "players"), `${(DAY_NAMES[g.day] || String(g.day || "")).slice(0, 3)} ${g.time}`].filter((x) => x.trim()).join(" · ")))}
           </div>
-          {/* the one New group sheet, under the one name: it opened a second
-              sheet of chips headed the same, and read "Create a group" */}
-          {/* NEW GROUP IS A ROUTE, NOT A GROUP (23 November). It sat in the
-              column of groups with a plus in a disc the size of a face, so it
-              read as one more group called New group — All lessons' mistake
-              in the other half. A row of words carries no icon: it is a door
-              in a box of its own under the groups, the word and the chevron,
-              as All lessons is under the players. */}
-          <div className="nsc-list" style={{ marginTop: SPACE.block }}>
-            <HomeRow boxed tour="roster-newgroup" label={tr("New group")} onPress={() => sheet("newGroup")} />
-          </div>
+          {/* NEW GROUP IS THE KEY AT THE TOP, ONCE (grammar round, 25): the Groups
+              half carried a second New group, a door under the groups, while the
+              key stood two inches above it — the same action twice on a screen */}
         </>)}
       </div>
     </Screen>
@@ -16172,22 +16179,21 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {live && past.length === 0 && (
             <p data-tour="player-no-lessons" style={{ ...TYPE.small, color: t.faint, marginBottom: SPACE.block }}>{tr("No lessons yet")}</p>
           )}
-          <div className="nsc-list" data-tour="player-lessons" style={{ marginBottom: shown.length ? SPACE.row : 0 }}>
+          <div className="nsc-list" data-tour="player-lessons" style={{ marginBottom: SPACE.block }}>
             {shown.map((l, i) => (
               <LessonRow key={l.id || i} lesson={l} index={i} first={false} poster={posterFor(l)} need={needFor(l)} sport={sport}
                          saved={false} showWho={false} onOpen={openLesson} onDownload={live ? onDownload : null} />
             ))}
+            {/* the door to the rest is the list's last row, as the peek's is (24) */}
+            {past.length > 0 && (
+              <HomeRow boxed tour="player-all-lessons" label={tr("All lessons")} value={String(live ? f.done : past.length)} hue={HUE.gold}
+                       onPress={() => { onAllLessons ? onAllLessons() : push("history:" + (r.id || name)); }} />
+            )}
           </div>
           {/* the whole archive, said in words, under the last few — the
               block at the top says how many; this is the door */}
           {/* the door to the rest is a row in a box of its own, as All
               lessons is on the home and the roster — it was a button */}
-          {past.length > 0 && (
-            <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
-              <HomeRow boxed tour="player-all-lessons" label={tr("All lessons")} value={String(live ? f.done : past.length)} hue={HUE.gold}
-                       onPress={() => { onAllLessons ? onAllLessons() : push("history:" + (r.id || name)); }} />
-            </div>
-          )}
 
 
           {/* what is live right now — three lines, no cards */}
@@ -16809,7 +16815,7 @@ function GroupHistory({ group, cfg, pop, say, onOpen, sessions, registers, regis
             centred in 120px of air it floated between the Message key and
             the members (C16) */}
         {weeks.length === 0 && (
-          <p className="px-6" data-tour="group-no-sessions" style={{ ...TYPE.small, color: t.faint, marginBottom: SPACE.block }}>{tr("No sessions yet")}</p>
+          <div className="px-6" data-tour="group-no-sessions"><EmptyState compact>{tr("No sessions yet")}</EmptyState></div>
         )}
         <div className="px-6 mb-6">
           {weeks.length > 0 && real && onLesson && <div className="nsc-list" data-tour="group-sessions">{weeks.map((w, i) => (
@@ -17574,7 +17580,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
               coach sets a drill, not a length; what a player has to do
               is the rows, and the count is the subtitle. */}
           {/* the drills to do are practice's heather, Lares's workouts list (28 November) */}
-          <div className="px-6 pb-2"><div className="nsc-list" style={cardOf(t, HUE.purple)}>
+          <div className="px-6"><div className="nsc-list" style={cardOf(t, HUE.purple)}>
             {ordered.map((x, i) => (
               <div key={x.id}>
                 <DrillRow x={x} todayIso={todayIso} onToggle={tick} tour={i === 0 ? "drill-row" : undefined} delay={Math.min(i, 5) * 22} />
@@ -17585,14 +17591,11 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
                 )}
               </div>
             ))}
+            {/* every drill ever set, by the day it was set — the door, in
+                words, the list's last row (24: one card, not a stack of
+                single-row cards on uneven gaps) */}
+            {onAll && <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(items.length)} hue={HUE.gold} onPress={onAll} />}
           </div></div>
-          {/* every drill ever set, by the day it was set — the door, in
-              words, under the list */}
-          {onAll && (
-            <div className="px-6 pt-3"><div className="nsc-list">
-              <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(items.length)} hue={HUE.gold} onPress={onAll} />
-            </div></div>
-          )}
         </>
       )}
       {/* A PRACTICE OF THEIR OWN, logged in words: what was worked on and a
@@ -17616,7 +17619,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
       {/* WHEN THE DAY'S REMINDER ARRIVES — asked here, where the first
           drills land, and in Settings; the second Settings shape */}
       {reminder && items.length > 0 && (
-        <div className="px-6" style={{ marginTop: SPACE.section }}>
+        <div className="px-6" style={{ marginTop: SPACE.block }}>
           {/* a row of the list, as Settings' own Reminder is — it was a
               rimmed card, the one green box on a screen of stone and wash */}
           <div className="nsc-list" style={cardOf(t, HUE.blue)}><div className="nsc-flush" data-tour="drills-reminder"><FilterRow inset plain label={tr("Reminder")} value={reminder.label} options={reminder.options} onChange={reminder.onPick} /></div></div>
@@ -17769,7 +17772,7 @@ function DrillLibrary({ cfg, sport, library, addDrill, removeDrill, pop, assign,
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Drills")} onBack={pop} meta={library.length ? `${library.length} ${library.length === 1 ? tr("drill") : tr("drills")}` : ""}
-              right={<TextBtn quiet tour="library-new" color={t.accent} onClick={() => { haptic(8); setAdding(!adding); }}>{adding ? "Cancel" : "New"}</TextBtn>}>
+              right={<HeaderAdd tour="library-new" open={adding} label={adding ? tr("Cancel") : tr("New")} onTap={() => { haptic(8); setAdding(!adding); }} />}>
         {adding && (
           <div className="px-6 mb-5"><Card className="p-5">
             <VoiceInput value={f.t} onChange={(v) => setF({ ...f, t: v })} ph={tr("Drill name")} autoFocus />
@@ -17870,7 +17873,7 @@ function TipLibrary({ tips, addTip, removeTip, pop, say }) {
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Tips")} onBack={pop} meta={tips.length ? `${tips.length} ${tips.length === 1 ? tr("tip") : tr("tips")}` : ""}
-              right={<TextBtn quiet tour="tips-new" color={t.accent} onClick={() => { haptic(8); setAdding(!adding); }}>{adding ? tr("Cancel") : tr("New")}</TextBtn>}>
+              right={<HeaderAdd tour="tips-new" open={adding} label={adding ? tr("Cancel") : tr("New")} onTap={() => { haptic(8); setAdding(!adding); }} />}>
         {adding && (
           <div className="px-6 mb-5"><Card className="p-5">
             <VoiceInput value={text} onChange={setText} ph={tr("Tip")} autoFocus />
