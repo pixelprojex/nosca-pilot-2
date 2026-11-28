@@ -3385,8 +3385,11 @@ function AgendaList({ role, avail, blocked, extra = [], seedBooked, duration, mo
                     <span className="flex-1 min-w-0">
                       <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: ink, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "break-word" }}>{mn.groupName || coachName || tr("Your coach")}</span>
                       {mn.out && <span data-tour="agenda-out" className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Not going")}</span>}
+                      {/* Requested under the name too, as Not going is (28 November,
+                          the final hour): beside it at 320 the coach's name had 60px
+                          and broke inside the word, "Niam / h / Byrne" */}
+                      {mn.status === "requested" && <span className="block" style={{ ...TYPE.small, color: t.sub }}>{tr("Requested")}</span>}
                     </span>
-                    {mn.status === "requested" && <span className="shrink-0" style={{ ...TYPE.small, color: t.faint }}>{tr("Requested")}</span>}
                   </>);
                   const litStyle = lit ? { background: t.accent, ...(whole ? null : CHIP.lit) } : whole ? null : mn.status === "requested" ? CHIP.ask : CHIP.booked;
                   const mineRow = (juvenile || !onMine) ? (
@@ -6465,8 +6468,10 @@ function SportGround({ sport, mark }) {
     <div className="absolute inset-0 flex justify-center" aria-hidden="true" data-sport-ground=""
          style={{ paddingTop: "26%",
                   background: `linear-gradient(172deg, rgba(11,15,16,0) 0%, rgba(11,15,16,0.55) 58%, #0B0F10 100%), ${mark}` }}>
-      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it */}
-      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 64, right: 0 }}>
+      {/* the corner's stripes start under the feed's header pill (28 November, the evening), never behind it:
+          the header row stands at TOP_AIR + 26 and is 42 tall, so at + 64 the wedge still ran under the pill
+          and its ledge (the final hour); at + 80 it starts clear of both */}
+      <svg aria-hidden="true" width={150} height={102} viewBox="0 0 150 102" className="absolute" style={{ top: TOP_AIR + 80, right: 0 }}>
         <path d={GROUND_STRIPES} stroke={FOIL} strokeOpacity="0.5" strokeWidth="1" fill="none" />
       </svg>
       <span style={{ opacity: 0.7, animation: "fadeIn 600ms ease-out both" }}>
@@ -7236,8 +7241,15 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
               name: a player has one, a coach knows their own — with the
               discs at the right of that line */}
           <div className="flex items-center gap-3" style={{ marginTop: 6 }}>
-            <button onClick={open} className="flex-1 min-w-0 text-left truncate active:opacity-80" style={{ ...TYPE.caption, color: "rgba(255,255,255,0.72)" }}>
-              {showWho && lesson.who ? `${lesson.who.split(" ")[0]} · ` : ""}{lesson.iso ? fmtDayYear(lesson.iso) : `${lesson.d} ${lesson.m}`}{importedByLine(lesson) ? ` · ${importedByLine(lesson)}` : ""}{lesson.type === "Group" ? ` · ${tr("Group")}` : ""}{stageOf(cfg, lesson) ? ` · ${stageOf(cfg, lesson)}` : ""}
+            {/* each fact kept whole (28 November, the final hour): at 320 the
+                three discs leave the line a hundred pixels and it read "Fri 27
+                Nov · HI…"; now a fact that does not fit takes the line under,
+                its dot riding at its head, never an ellipsis */}
+            <button onClick={open} className="flex-1 min-w-0 text-left active:opacity-80" style={{ ...TYPE.caption, color: "rgba(255,255,255,0.72)" }}>
+              {[showWho && lesson.who ? lesson.who.split(" ")[0] : null, lesson.iso ? fmtDayYear(lesson.iso) : `${lesson.d} ${lesson.m}`, importedByLine(lesson) || null,
+                lesson.type === "Group" ? tr("Group") : null, stageOf(cfg, lesson) || null].filter(Boolean).map((f, i) => (
+                <React.Fragment key={i}>{i > 0 && " "}<span style={{ whiteSpace: "nowrap" }}>{i > 0 && "· "}{f}</span></React.Fragment>
+              ))}
             </button>
             {onDownload && <DownloadDisc lesson={lesson} onTap={onDownload} size={40} dark />}
             {current && current.type === "video" && (
@@ -7416,7 +7428,10 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
           way: it takes what is left of the row, never wider than 172 and
           never narrower than two short words. The row itself lets taps
           through to the picture; only the controls take them. */}
-      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: 12, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
+      {/* the row stands on the glass panel's own edges, 16 either side (it
+          was 16 and 12, so the pill ran 4px past the panel's right edge);
+          a phone of 350 and under keeps its 12, the room the switch needs */}
+      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: feedNarrow ? 12 : 16, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
         <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: 100, marginTop: 2, pointerEvents: "auto" }}>
           <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
@@ -7566,13 +7581,16 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
               premium object, where it was a lone monogram centred under a
               title set on the left. The title says what the screen is (the
               Settings row's own word) and the card names the coach once.
-              Information, not a key: it rests on its long shadow, no ledge */}
+              Information, not a key: it takes no press, and stands on the
+              Next card's solid ledge (it rested on a long blurred shadow) */}
           {(() => {
             const what = sport && SPORTS[sport] ? `${SPORTS[sport].label} ${tr("coach")}` : tr("Coach");
             return (
               <div data-coach-card="" className="relative w-full overflow-hidden flex items-center gap-4"
-                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block, borderRadius: 20, background: deepOf(t.accent),
-                            boxShadow: "0 20px 36px -18px rgba(20,26,16,0.5)", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                   style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block + LIP_H, borderRadius: 20, background: deepOf(t.accent),
+                            /* its own solid ledge, as the Next card stands on (28 November, the
+                               final hour): a long blurred shadow read as a glow behind the card */
+                            boxShadow: lipOf(LIP(deepOf(t.accent)), LIP_H), animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
                 <Pinstripes at="top" />
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={coachName || "?"} size={58} /></span>
                 <span className="relative flex-1 min-w-0">
@@ -8034,7 +8052,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             {/* a junior joins the family an adult made; they are never
                 handed a code nobody would show them */}
             {!isJunior && (<>
-              <Eyebrow>{tr("Start a family")}</Eyebrow>
+              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
               <Card tour="family-create" className="p-5 mb-8">
                 <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
                   {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
@@ -8049,7 +8067,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                 <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
               </Card>
             </>)}
-            <Eyebrow>{tr("Join a family")}</Eyebrow>
+            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
             <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             <div style={{ height: 26 }} />
           </div>
@@ -8070,7 +8088,10 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
       <Screen title={family.displayName} onBack={pop} meta={`${family.members.length} ${family.members.length === 1 ? tr("person") : tr("people")}`}>
         <div className="px-6">
           {!isJunior && (<>
-            <Eyebrow>{tr("Family code")}</Eyebrow>
+            {/* ONE LEFT EDGE (28 November, the final hour): the labels and the
+                Members heading stand on the cards' own edge — Eyebrow's own 24
+                in, inside this page's 24, set them a second step in */}
+            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</div>
             <Card className="p-6 mb-8 text-center" tour="family-code">
               <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{code}</span>
               <div className="mt-5 flex items-center justify-center gap-2.5">
@@ -8086,7 +8107,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
             </Card>
           </>)}
 
-          <div className="px-6"><RowHead>{tr("Members")}</RowHead></div>
+          <RowHead>{tr("Members")}</RowHead>
           <Card className="mb-8" tour="family-members">
             {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
             {kids.map((m, i) => member(m, i, i === kids.length - 1))}
@@ -8253,10 +8274,15 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
                 const kids = b.group ? (b.forIds || []).map((id) => first(nameOf(id))).filter(Boolean).join(", ") : "";
                 const label = b.group ? [kids, b.groupName || b.who].filter(Boolean).join(" · ") : (first(nameOf(b.playerId)) || b.who);
                 return (
-                <div key={b.id} className="flex items-center gap-3 py-3" style={{ borderBottom: RULE.hair(t.ink) }}>
-                  <span className="shrink-0" style={{ width: 84, ...TYPE.caption, color: t.faint }}>{fmtDay(b.date)}</span>
-                  <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, color: t.ink }}>{label}</span>
-                  <span className="shrink-0" style={{ ...TYPE.small, color: b.status === "requested" ? CAUTION : t.sub }}>{b.time}</span>
+                /* the child's own row's form (28 November, the final hour): who at
+                   a name's 16/600, the day and the time on the grey line under it —
+                   it was the day in a faint 12px column, the name at 400 and the
+                   time at the right, three sizes on one line */
+                <div key={b.id} className="flex flex-col justify-center" style={{ minHeight: 60, paddingTop: 10, paddingBottom: 10 }}>
+                  <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: t.ink, overflowWrap: "break-word" }}>{label}</span>
+                  <span className="block" style={{ ...TYPE.small, color: b.status === "requested" ? CAUTION : t.sub, marginTop: 2 }}>
+                    {fmtDay(b.date)} · {b.time}{b.status === "requested" ? ` · ${tr("Requested")}` : ""}
+                  </span>
                 </div>
                 );
               })}
@@ -8268,7 +8294,11 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 
           {/* who is in it — faces, not a table */}
           <RowHead>{tr("In the family")}</RowHead>
-          <div className="flex gap-4 overflow-x-auto pb-1 mb-7" data-tour="family-people" style={{ scrollbarWidth: "none" }}>
+          {/* one left edge: each face is centred in a 62 column, so the row
+              steps back the 8 the first column carries either side of its
+              46 face, and the first face stands on the page's edge under
+              the heading (it stood 8 in) */}
+          <div className="flex gap-4 overflow-x-auto pb-1 mb-7" data-tour="family-people" style={{ scrollbarWidth: "none", marginLeft: -8 }}>
             {family.members.map((m) => (
               <span key={m.id} className="flex flex-col items-center shrink-0" style={{ width: 62 }}>
                 <Avatar name={m.name} size={46} src={avatarUrl(m.avatarPath)} />
@@ -8280,9 +8310,12 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
               </span>
             ))}
           </div>
-          {/* the website, at the foot of the family's home (28 November) */}
-          <AboutCard tour="family-about" />
-          <div style={{ height: 26 }} />
+          {/* the website, at the foot of the family's home (28 November): the
+              coach's home's own slim row, the words and an arrow out — the
+              olive card with its line was a second coloured card under the
+              lit child row, and the founder asked for the row to say About
+              Nosca and nothing else */}
+          <AboutRow tour="family-about" />
         </div>
       )}
     </Screen>
@@ -8301,7 +8334,10 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 function NextLessonCard({ b, todayIso, onOpen, tour }) {
   const t = useT();
   const deep = deepOf(t.accent), foil = foilOn(deep);
-  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS, "0 20px 36px -18px rgba(20,26,16,0.5)") : null;
+  /* crisp (28 November, the final hour): the card stands on its own solid
+     ledge and nothing else — the long blurred shadow under it read as a
+     glow behind the one card on a white page */
+  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS) : null;
   const Comp = onOpen ? "button" : "div";
   const day = b.date === todayIso ? tr("Today") : fmtIsoDay(b.date);
   return (
@@ -8309,7 +8345,7 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
           onClick={onOpen ? () => { haptic(7); soft(); onOpen(b); } : undefined}
           className="w-full flex items-center gap-3.5 text-left"
           style={{ position: "relative", overflow: "hidden", background: deep, borderRadius: 20, padding: "18px 16px 20px 18px",
-                   marginBottom: SPACE.block + (p ? LIP_H : 0), boxShadow: p ? p.rest : "0 20px 36px -18px rgba(20,26,16,0.5)",
+                   marginBottom: SPACE.block + LIP_H, boxShadow: p ? p.rest : lipOf(LIP(deep), LIP_H),
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
       <CardFoil strong />
       <span className="relative block flex-1 min-w-0" style={{ zIndex: 1 }}>
@@ -8353,8 +8389,14 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               Button's flat white key with the faint word, sunk onto where its
               ledge was — never the key faded, which read as broken */}
           <div className="flex gap-2" style={{ marginBottom: SPACE.block }}>
-            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key"
-                    style={{ "--key-lip": LIP(t.accent), minHeight: 52, borderRadius: R.surface, background: t.accent, ...TYPE.subhead, fontWeight: 600, color: t.onAccent, ...(canBook ? null : asleep) }}>
+            {/* ONE DEEP THING A SCREEN (28 November, the final hour): with the
+                Next card on the page, the card is the screen's one deep object
+                and Book a lesson the paper key beside Message coach, as the
+                coach's home carries its card and no deep key; with nothing
+                booked, Book a lesson is the one action in the sport's colour */}
+            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={next ? undefined : ""}
+                    style={{ ...(next ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
+                             minHeight: 52, borderRadius: R.surface, ...TYPE.subhead, fontWeight: 600, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
             </button>
             <button onClick={() => { haptic(8); onMessage && onMessage(kid); }} disabled={!kid.coachId} className="flex-1 n-key"
@@ -11910,7 +11952,10 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
           {profiles.map((pf, i) => (
             <Row key={pf.id} label={pf.name}
                  sub={pf.kin ? [pf.age ? `Age ${pf.age}` : null, pf.coach ? `${tr("with")} ${pf.coach}` : tr("in your family")].filter(Boolean).join(" · ") : !pf.age ? "You" : pf.turns18 ? `Age ${pf.age} · yours until ${pf.turns18}` : `Age ${pf.age} · managed by you`}
-                 checked={pf.id === activeProfileId} last={i === profiles.length - 1}
+                 /* a tick only where a tap moves it: on a real account these
+                    rows switch nothing, and a tick on a row that cannot be
+                    chosen read as an answer picked (28 November, the final hour) */
+                 checked={!live && pf.id === activeProfileId} last={i === profiles.length - 1}
                  icon={<Avatar name={pf.name} size={38} />} onToggle={live ? undefined : () => { onSwitchProfile(pf.id); close(); }} />
           ))}
         </Card>
@@ -11926,7 +11971,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
             /* a coach is a person in a list, so the row carries their face
                like the family rows above it — it carried a 10px sport dot,
                and the sport is on the grey line */
-            <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={c.id === activeConnId} last={i === myConns.length - 1}
+            <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={!live && c.id === activeConnId} last={i === myConns.length - 1}
                  icon={<Avatar name={c.coach} size={38} />}
                  onToggle={live ? undefined : () => { onPickConn(c.id); close(); }} />
           ))}
@@ -11958,11 +12003,19 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
         {/* it opens the next step, so it carries the chevron Photos, Family, Progress and Settings do */}
         {!(live && hasCoach) && <Row label={tr("Add a coach")} chevron onToggle={() => setStage(live ? "code" : "sport")} />}
         <Row label={tr("Photos")}  chevron onToggle={() => { close(); setTimeout(() => onPhoto && onPhoto(), 220); }} />
-        <Row label={tr("Family")} chevron last={!onSettings && !onProgress} onToggle={() => { close(); onFamily && onFamily(); }} />
+        <Row label={tr("Family")} chevron onToggle={() => { close(); onFamily && onFamily(); }} />
         {/* the journey so far, read off the lessons — the player's own
             Progress, the same screen the coach has on their file */}
-        {onProgress && <Row label={tr("Progress")} tour="sheet-progress" last={!onSettings} chevron onToggle={() => { close(); onProgress(); }} />}
-        {onSettings && <Row label={tr("Settings")} tour="sheet-settings" last chevron onToggle={() => { close(); onSettings(); }} />}
+        {onProgress && <Row label={tr("Progress")} tour="sheet-progress" chevron onToggle={() => { close(); onProgress(); }} />}
+        {onSettings && <Row label={tr("Settings")} tour="sheet-settings" chevron onToggle={() => { close(); onSettings(); }} />}
+        {/* ABOUT NOSCA FROM EVERY HOME (28 November, the final hour): a
+            player's and a junior's home is the feed, which carries no row of
+            its own, and every home's pill opens this sheet — so the website
+            is its last row, the coach's home's row in words: About Nosca and
+            nothing else, the arrow out, /about/ beside the app (openAbout) */}
+        <Row label={tr("About Nosca")} tour="sheet-about" last attrs={{ "data-about-row": "" }}
+             right={<ExternalLink size={16} color={t.faint} strokeWidth={2.2} />}
+             onToggle={() => { close(); openAbout(); }} />
       </Card>
     </>
   );
@@ -12296,8 +12349,10 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
               </button>
             </div>
           )}
-          {/* the website, at the foot of a player's lessons (28 November) */}
-          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutCard tour="lessons-about" /></div>
+          {/* the website, at the foot of a player's lessons (28 November): the
+              coach's home's slim row, About Nosca and nothing else, where an
+              olive card stood under the Next card as a second coloured block */}
+          <div className="px-6" style={{ paddingTop: SPACE.row, paddingBottom: SPACE.section }}><AboutRow tour="lessons-about" /></div>
         </>
       )}
     </Screen>
