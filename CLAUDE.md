@@ -427,31 +427,44 @@ seeded data and no account.
       "the rings just … pop into the frame. That's not the way it should
       work … do it properly"): the construction marks — the two centres, a
       dashed guide through them, a compass arc — come up faintly and
-      dissolve as the gold passes over them (`sketchGuide`, 0–1.5 s); a
-      fine pen line (0.19 of the mark's 40 units, about 0.9px, pale ivory)
-      draws both rings by hand, slowly and evenly, from the top (`draw`,
-      0.15–1.1 s); the cast gold pours along the same path, from where the
-      pen began and at the pen's pace, swelling from the pen's fine weight
-      to the full ring as it goes (0.55–1.6 s) — the approved piece seen
-      through a mask of two strokes that run round the pen's path
-      (`nsc-splash-pour`: `draw` on their dash, `pourSwell` on their width,
-      0.25 to 2.6 by 86% of the pour, then to 12 for the soft lift under
-      the piece, so the end frame is the approved piece exactly), the two
-      rings fusing where the pours meet at the crossings; the metal never
-      fades in. Then one slow, soft glint crosses the finished piece
-      (`castGlint`: a band moved by transform alone, seen through a mask of
-      the mark, `SPLASH_MASK`, 1.65–2.5 s); the word, the rule and the line
-      under it fade in last (opacity only, 1.9–2.45 s); the lift at 3.0 s,
-      the same for the brand and a sport. **The piece is a picture**
+      dissolve as the gold passes over them (`sketchGuide`, 0.35–1.85 s);
+      for the first 0.35 s nothing moves but the ground and its wedges, so
+      what the app costs as it mounts underneath falls where nothing is
+      moving; a fine pen line (0.19 of the mark's 40 units, about 0.9px,
+      pale ivory) draws the rings by hand from the top, the right a beat
+      (120 ms) behind the left (`draw`, 0.5–1.57 s); the cast gold pours
+      along the same path behind it (0.9–2.07 s), on one easing for the
+      whole pour (`POUR_EASE`: a gentle start, an even run, a soft landing).
+      It "read a little like a progress ring filling … a thick arc with a
+      blunt round head", so the head is drawn out: the approved piece is
+      seen through a mask (`nsc-splash-pour`) of twenty-two butt-ended
+      strokes a ring, from the pen's hairline (0.28) to the full band
+      (2.6), each a little behind the last (`pourRun` on their dash), so
+      the band trails the hairline by a fifth of the ring — molten gold
+      pulled along the line — and its first frame is a hairline; each runs
+      on past the top over the ring's own start (`pourPath`), so the taper
+      slides into the start and melts in, with no two ends meeting. The
+      soft lift under the piece comes up once both rings are whole
+      (`pourLift`, a stroke of 0 to 12 at 2.08 s), so the end frame is the
+      approved piece exactly — run with the pour, it showed the other ring
+      early. The metal never fades in. A light riding the tip was tried
+      and left out: inside the poured gold it read as a bright patch, not
+      metal catching light. Then one slow, soft glint crosses the finished
+      piece (`castGlint`: a band moved by transform alone, seen through a
+      mask of the mark, `SPLASH_MASK`, 2.1–2.8 s); the word, the rule and
+      the line under it fade in last (opacity only, 2.25–2.8 s); the lift
+      at 3.3 s, the same for the brand and a sport. **The piece is a picture**
       (`src/assets/splash-cast.webp`, rendered from its SVG by
       `node scripts/splash-cast.cjs` — the lit cast gold, its source the
       same as the filter there; change them together — at 2.5 times the
       mark's size on the screen, because at 4 the lighting banded), so the
       pour moves a mask over a picture and nothing is lit on the phone:
       drawing it on the phone was a 200 ms task just as the pour began.
-      Measured under Chrome's 4× CPU throttle at 390: the brand 3 dropped
-      frames and golf 4, every one in the first 0.25 s where the app mounts
-      under the splash; none from the pen to the lift. The haptics fall as
+      Measured under Chrome's 4× CPU throttle at 390, the best of three,
+      on a machine at a load of 17 on four cores: after the first 0.4 s the
+      brand dropped 3 frames and golf 2 (the build before, measured in the
+      same minute, 10 and 53 — at that load the count is mostly the
+      machine's; measure again on a quiet one). The haptics fall as
       the pour begins and as it closes. A tap skips it; Reduce Motion (the
       phone's, or Settings' passed as `calm`) shows the settled piece at
       once, unmasked, with no glint. `splash.cjs` holds the timeline, the

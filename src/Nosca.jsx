@@ -686,7 +686,8 @@ const FOIL_CSS = `
   @keyframes nscFoil { from { background-position: 84% 50%; } to { background-position: 16% 50%; } }
   /* the splash: the construction marks come up faintly and go; the gold pours along the pen's path, swelling; one glint */
   @keyframes sketchGuide { 0% { opacity: 0; } 16% { opacity: 0.55; } 53% { opacity: 0.55; } 100% { opacity: 0; } }
-  @keyframes pourSwell { 0% { stroke-width: 0.25px; } 86% { stroke-width: 2.6px; } 100% { stroke-width: 12px; } }
+  @keyframes pourRun { from { stroke-dashoffset: var(--a); } to { stroke-dashoffset: var(--b); } }
+  @keyframes pourLift { from { stroke-width: 0; } to { stroke-width: 12px; } }
   @keyframes castGlint { from { transform: translateX(-170%) skewX(-16deg); } to { transform: translateX(330%) skewX(-16deg); } }
   /* the screen's own scroll is the timeline (a card's overflow would be the
      nearest scroller for view(), and nothing would move): the highlight
@@ -2832,8 +2833,8 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const still = calm || reducedMotion();
   useEffect(() => {
     if (still) return undefined;
-    const a = setTimeout(() => haptic(6), 560);
-    const c = setTimeout(() => hapticSuccess(), 1600);
+    const a = setTimeout(() => haptic(6), 920);
+    const c = setTimeout(() => hapticSuccess(), 2080);
     return () => { clearTimeout(a); clearTimeout(c); };
   }, [replayKey]);
   /* Before sign-up there is no sport, so the opening is the brand alone. */
@@ -2846,7 +2847,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
   const IVORY = "#F3ECDB";
   const [leaving, setLeaving] = useState(false);
 
-  const HOLD = 3000;
+  const HOLD = 3300;
   useEffect(() => {
     const a = setTimeout(() => setLeaving(true), HOLD);
     const b = setTimeout(() => onDone && onDone(), HOLD + 700);
@@ -2865,7 +2866,27 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      evenly; the cast fades in over the drawing as the line fades; the word,
      the rule and the line under it fade in; at rest by 2.0 s, the lift at
      2.8 s. Opacity and the pen's own line, nothing else. */
-  const T = { guide: 0, guideFor: 1500, sketch: 150, sketchFor: 950, pour: 550, pourFor: 1050, glint: 1650, glintFor: 850, word: 1900, rule: 1950, sub: 2000, foot: 2000, rise: 450 };
+  /* the first 0.35 s hold still — the ground and its wedges — while the app mounts underneath, so whatever
+     that costs falls where nothing moves; the right ring runs a beat (120 ms) behind the left, as a hand would */
+  const T = { guide: 350, guideFor: 1500, sketch: 500, sketchFor: 950, beat: 120, pour: 900, pourFor: 1050, glint: 2100, glintFor: 700, word: 2250, rule: 2300, sub: 2350, foot: 2350, rise: 450 };
+  /* THE HEAD OF THE POUR is drawn out: eight strokes of the mask, from the pen's hairline to the full ring and then
+     the soft lift under it, each a little behind the last — at the start the full band trails the hairline by a
+     fifth of the ring and more, and the taper shortens as the ring closes, so the head runs into its own start and
+     melts in; butt ends, so no two round ends ever meet. One easing for the whole pour: a gentle start, an even
+     run, a soft landing. */
+  const POUR_EASE = "cubic-bezier(.45,.05,.4,.95)";
+  const TAPER = Array.from({ length: 22 }, (_, k) => [0.28 + (2.32 * k) / 21, (10.8 * k) / 21]);
+  /* the soft lift under the piece comes up once both rings are whole: a stroke of the mask as wide as the piece and
+     its shadow, run with the pour it would show the other ring early */
+  const LIFT_AT = T.pour + T.beat + T.pourFor + 10, LIFT_FOR = 320;
+  /* each stroke of the mask runs on past the top over the ring's own start (EXT), so the taper keeps its length
+     to the end and slides into the start rather than closing on it; the pour's lead runs to RUN */
+  const EXT = 14.5, PL = CIRC + EXT, RUN = CIRC + 11.3;
+  const pourPath = (cx) => {
+    const a = EXT / R, x = cx + R * Math.sin(a), y = 12.5 - R * Math.cos(a), top = 12.5 - R, foot = 12.5 + R;
+    return `M${cx} ${top}A${R} ${R} 0 1 1 ${cx} ${foot}A${R} ${R} 0 1 1 ${cx} ${top}A${R} ${R} 0 0 1 ${x.toFixed(3)} ${y.toFixed(3)}`;
+  };
+
   /* THE GOLD FOLLOWS THE PEN (28 November, the night's last word): the founder, of the gold fading in over the
      sketch: "the rings just … pop into the frame. That's not the way it should work … do it properly". So the
      metal never fades in: as the pen nears the end of its line, the cast gold pours along the same path, from
@@ -2933,7 +2954,7 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
             <circle key={cx} cx={cx} cy="12.5" r={R} fill="none" stroke="#F3E3B5" strokeWidth={SKETCH} strokeLinecap="round"
                     transform={`rotate(-90 ${cx} 12.5)`}
                     style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: still ? 0 : CIRC,
-                             animation: run("draw", T.sketch, T.sketchFor, "cubic-bezier(.37,0,.63,1)") }} />
+                             animation: run("draw", T.sketch + (cx === 26 ? T.beat : 0), T.sketchFor, POUR_EASE) }} />
           ))}
         </svg>
         {/* the cast: the approved piece, poured — seen through two strokes that run round the pen's own path,
@@ -2942,10 +2963,14 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
           {!still && (
             <defs>
               <mask id="nsc-splash-pour" maskUnits="userSpaceOnUse" x="-4" y="-4" width="48" height="35">
+                {[14, 26].flatMap((cx) => TAPER.map(([w, lag]) => (
+                  <path key={`${cx}-${w}`} data-splash-pour={w} d={pourPath(cx)} fill="none" stroke="#FFFFFF" strokeLinecap="butt" strokeWidth={w}
+                        style={{ "--a": PL + lag, "--b": PL + lag - RUN, strokeDasharray: `${PL} ${PL + 30}`, strokeDashoffset: PL + lag,
+                                 animation: `pourRun ${T.pourFor}ms ${POUR_EASE} ${T.pour + (cx === 26 ? T.beat : 0)}ms both` }} />
+                )))}
                 {[14, 26].map((cx) => (
-                  <circle key={cx} data-splash-pour="" cx={cx} cy="12.5" r={R} fill="none" stroke="#FFFFFF" strokeLinecap="round" transform={`rotate(-90 ${cx} 12.5)`}
-                          style={{ "--len": CIRC, strokeDasharray: CIRC, strokeDashoffset: CIRC, strokeWidth: 0.25,
-                                   animation: `draw ${T.pourFor}ms cubic-bezier(.37,0,.63,1) ${T.pour}ms both, pourSwell ${T.pourFor}ms linear ${T.pour}ms both` }} />
+                  <circle key={`lift-${cx}`} data-splash-lift="" cx={cx} cy="12.5" r={R} fill="none" stroke="#FFFFFF"
+                          style={{ strokeWidth: 0, animation: `pourLift ${LIFT_FOR}ms cubic-bezier(.22,1,.36,1) ${LIFT_AT}ms both` }} />
                 ))}
               </mask>
             </defs>

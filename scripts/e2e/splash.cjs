@@ -19,21 +19,23 @@ fs.mkdirSync(outDir, { recursive: true });
 const COACH = "00000000-0000-4000-8000-00000000c0ac";
 const SIZES = [[320, 568], [375, 667], [430, 932]];
 const VARIANTS = ["brand", "golf", "tennis", "equestrian"];
-const HOLD = 3000, LIFT = 700;   // the lift at 3.0 s since the gold pours after the pen (28 November, the night's last word)
-const MOMENTS = [["1-sketch", 450], ["2-pour", 1000], ["3-glint", 2000], ["4-settled", 2700]];
+const HOLD = 3300, LIFT = 700;   // the lift at 3.3 s: the first 0.35 s hold still while the app mounts (28 November, the pour refined)
+const MOMENTS = [["1-sketch", 800], ["2-pour", 1350], ["3-glint", 2400], ["4-settled", 3000]];
 /* the keyframes the opening is made of, as they are written */
 const KEYFRAMES = [
   "@keyframes draw{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}",
   "@keyframes fadeIn{from{opacity:0}to{opacity:1}}",
   "@keyframes splashOut{from{opacity:1}to{opacity:0}}",
   "@keyframes sketchGuide { 0% { opacity: 0; } 16% { opacity: 0.55; } 53% { opacity: 0.55; } 100% { opacity: 0; } }",
-  "@keyframes pourSwell { 0% { stroke-width: 0.25px; } 86% { stroke-width: 2.6px; } 100% { stroke-width: 12px; } }",
+  "@keyframes pourRun { from { stroke-dashoffset: var(--a); } to { stroke-dashoffset: var(--b); } }",
+  "@keyframes pourLift { from { stroke-width: 0; } to { stroke-width: 12px; } }",
   "@keyframes castGlint { from { transform: translateX(-170%) skewX(-16deg); } to { transform: translateX(330%) skewX(-16deg); } }",
 ];
 /* name : delay : duration : iterations : fill, for every animation the opening runs — the same for the brand and a sport */
-const SEQUENCE = ["sketchGuide:0:1500:1:both", "draw:150:950:1:both", "draw:150:950:1:both", "draw:550:1050:1:both", "draw:550:1050:1:both",
-  "pourSwell:550:1050:1:both", "pourSwell:550:1050:1:both", "castGlint:1650:850:1:both",
-  "fadeIn:1900:450:1:both", "fadeIn:1950:450:1:both", "fadeIn:2000:450:1:both", "fadeIn:2000:450:1:both"].sort();
+/* the pour is twenty-two strokes of the mask a ring, the hairline to the full band, and the soft lift under the piece once both are whole; the right ring runs a beat (120 ms) behind the left */
+const SEQUENCE = ["sketchGuide:350:1500:1:both", "draw:500:950:1:both", "draw:620:950:1:both",
+  ...Array(22).fill("pourRun:900:1050:1:both"), ...Array(22).fill("pourRun:1020:1050:1:both"), "pourLift:2080:320:1:both", "pourLift:2080:320:1:both",
+  "castGlint:2100:700:1:both", "fadeIn:2250:450:1:both", "fadeIn:2300:450:1:both", "fadeIn:2350:450:1:both", "fadeIn:2350:450:1:both"].sort();
 const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
 
 const { check, summary } = M.checker("splash");
@@ -55,7 +57,7 @@ const IN_PAGE = () => {
     const bl = wedges.find((w) => w.at === "bottom"), fb = window.__box(foot), edgeX = bl ? bl.l + (fb.b - bl.t) / bl.h * bl.w : 0;
     return {
       vw: innerWidth, vh: innerHeight, splash: window.__box(s), mark: window.__box(mark), ringL: window.__box(castRings[0]), ringR: window.__box(castRings[1]),
-      sketchW: sketch.map((c) => cs(c).strokeWidth), sketchDash: sketch.map((c) => parseFloat(cs(c).strokeDashoffset)), castW: pours.map((c) => cs(c).strokeWidth), pourDash: pours.map((c) => parseFloat(cs(c).strokeDashoffset)),
+      sketchW: sketch.map((c) => cs(c).strokeWidth), sketchDash: sketch.map((c) => parseFloat(cs(c).strokeDashoffset)), castW: pours.map((c) => cs(c).strokeWidth), pourDash: pours.map((c) => parseFloat(cs(c).strokeDashoffset)), pourEnd: pours.map((c) => parseFloat(cs(c).getPropertyValue("--b"))), pourHead: pours.map((c) => cs(c).strokeLinecap), lift: [...mark.querySelectorAll("[data-splash-lift]")].map((c) => cs(c).strokeWidth),
       castOpacity: cs(cast).opacity, piece: piece ? (piece.getAttribute("href") || "") : null, pieceMask: piece ? piece.getAttribute("mask") : null,
       shine: !!mark.querySelector('[data-splash="glint"]'),
       word: window.__box(word), wordSize: cs(word).fontSize, wordWeight: cs(word).fontWeight, wordSpace: cs(word).letterSpacing, wordOpacity: cs(word).opacity, wordColour: cs(word).color,
@@ -65,7 +67,7 @@ const IN_PAGE = () => {
     };
   };
 };
-const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 3000 || ms === 3700) return 0; return st.call(window, fn, ms, ...a); }; };
+const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = function (fn, ms, ...a) { if (ms === 3300 || ms === 4000) return 0; return st.call(window, fn, ms, ...a); }; };
 
 (async () => {
   const server = await M.startServer(distDir, PORT);
@@ -107,12 +109,12 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
       /* (b) the timeline: every animation's name, delay, duration, count and fill */
       if (w === 375) {
         const got = await page.evaluate(() => { const s = window.__splash(); return document.getAnimations().filter((a) => a.effect && s.contains(a.effect.target)).map((a) => { const x = a.effect.getTiming(); return [a.animationName, x.delay, x.duration, x.iterations === Infinity ? "inf" : x.iterations, x.fill].join(":"); }).sort(); });
-        check(`(b) ${v}: the timeline — the construction marks up and dissolving (0–1.5 s), a fine pen drawing both rings by hand (0.15–1.1 s), the gold pouring along the pen's path and swelling to the ring (0.55–1.6 s, never a fade), one slow glint (1.65–2.5 s), the words last by opacity (1.9–2.45 s); nothing loops`, JSON.stringify(got) === JSON.stringify(SEQUENCE), `got ${got.join(" ")} — want ${SEQUENCE.join(" ")}`);
+        check(`(b) ${v}: the timeline — nothing moves for the first 0.35 s; the construction marks up and dissolving (0.35–1.85 s), a fine pen drawing the rings a beat apart (0.5–1.57 s), the gold pouring along the pen's path behind a drawn-out head (0.9–2.07 s, never a fade), one slow glint (2.1–2.8 s), the words last by opacity (2.25–2.8 s); nothing loops`, JSON.stringify(got) === JSON.stringify(SEQUENCE), `got ${got.join(" ")} — want ${SEQUENCE.join(" ")}`);
       }
       await seek(4000); const f = await read();
       const px = f.mark.w / 40, sw = WEIGHT * px, ink = { l: f.ringL.l - sw / 2, r: f.ringR.r + sw / 2 }, INK_W = (29.2 + WEIGHT) * px;
       /* (c) the mark: its box, the cast's weight, the sketch's fine line, the piece centred */
-      check(`(c) ${tag}: the mark's box is ${MARK_W} across, 40 by 25; the pen's line ${SKETCH} of its units; the pour run all the way round both rings, swelled past the piece and its shadow`, near(f.mark.w, MARK_W) && near(f.mark.h, MARK_W * 0.625) && f.castW.length === 2 && f.castW.every((x) => x === "12px") && f.pourDash.every((d) => Math.abs(d) < 0.01) && f.sketchW.every((x) => x === `${SKETCH}px`), `${f.mark.w} × ${f.mark.h} · pour ${f.castW} ${f.pourDash} · pen ${f.sketchW}`);
+      check(`(c) ${tag}: the mark's box is ${MARK_W} across, 40 by 25; the pen's line ${SKETCH} of its units; the pour run all the way round both rings and on over their start — twenty-two butt-ended strokes a ring, then the lift past the piece and its shadow`, near(f.mark.w, MARK_W) && near(f.mark.h, MARK_W * 0.625) && f.castW.length === 44 && f.lift.length === 2 && f.lift.every((x) => x === "12px") && f.pourHead.every((x) => x === "butt") && f.pourDash.every((d, i) => Math.abs(d - f.pourEnd[i]) < 0.01 && d <= 14.01) && f.sketchW.every((x) => x === `${SKETCH}px`), `${f.mark.w} × ${f.mark.h} · ${f.castW.length} strokes, ends ${f.pourDash.map((d) => d.toFixed(2)).join(" ")} · lift ${f.lift} · pen ${f.sketchW}`);
       check(`(c) ${tag}: the piece stands about ${INK_W.toFixed(0)} across, centred on the screen`, near(ink.r - ink.l, INK_W, 1) && near((ink.l + ink.r) / 2, f.vw / 2, 1), `${(ink.r - ink.l).toFixed(1)} wide, centre ${((ink.l + ink.r) / 2).toFixed(1)} of ${f.vw}`);
       /* (d) nothing in the background: no ripple, no orbit, no pool */
       check(`(d) ${tag}: no ripple, no orbit and no pool behind the mark`, f.spans === 0 && !f.orbit, `spans ${f.spans} orbit ${f.orbit}`);
