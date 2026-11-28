@@ -84,6 +84,52 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **The 22:00 release of 28 November: calm, neutral, fitted — what a
+  later session keeps.** The founder, of the evening's first release: "so
+  busy, so heavy … the text has just gotten so big … nothing fitting into
+  the boxes properly … it does not look premium", and "closer to white",
+  asked five times. Thirteen lanes answered; where a bullet below says
+  otherwise, this supersedes it:
+  - **Every neutral is neutral.** `WASH` `#F2F2F7`, rules `#EBEBF0`, the
+    card's line and ledge `#E2E2E7`, a key's ring `#DCDCE1` on a ledge
+    `#D2D2D8`, the tab bar's glass white. No beige or ivory on a page.
+  - **The ladder is calm.** Screen 30/620, head and section 20/600, title
+    21/620, a label 600 — never 700 for a label, never a head larger than
+    the title above it.
+  - **Ledges are solid.** A card is white on its line and a 2px ledge; a
+    deep card (the next lesson, Settings' profile, Your coach) stands on a
+    solid ledge of its own colour made deeper, never a blurred shadow; the
+    3D keys keep theirs.
+  - **Everything fits its box.** `PersonRow` pads itself (12 with keys, 9
+    without); a request carries Accept (the deep key) and Decline (the
+    quiet red key) clear of the card's edges; nothing is cut at 320 or 390,
+    the compact header's title included.
+  - **The header** is the cast-gold mark (`brandmark.jsx` draws the
+    splash's piece at 44 and under), one capsule (Saved, Search, Alerts)
+    and the pill, on the column's gutters.
+  - **The tap sound is off** unless the person switches Sound on
+    (`nosca.ui.soundOn`).
+  - **About Nosca** is a slim row on every home (the coach's, a player's
+    and a junior's Lessons, Family) and in the switcher, and says "About
+    Nosca" and nothing else.
+  - **The splash** holds still 0.35 s, then the construction marks, the
+    pen, and the gold poured along the pen's own path into the cast piece
+    (stroke masks over a pre-rendered picture), a glint, the word; it lifts
+    at 3.3 s. The gold never fades or pops in.
+  - **Compare:** each clip has its own play, scrub and time; Play both
+    keeps the gap; either side is changed from its label.
+  - **The log's tip is optional** — a quiet "Add a tip" line; the plus is
+    three hues.
+  - **Import from WhatsApp** is named so, first in Settings › Coaching and
+    on a player's file.
+  - **/install is white;** the offline strip is a quiet line.
+  - **The website:** no pricing anywhere; the import on Features only; one
+    opening film (the misty pasture); every film frame-true at 60; a pilot
+    feedback box posting to `pilot_feedback`.
+  The suites that still read the afternoon's values (weights of 700, warm
+  greys, the keys' hues: `keys.cjs` (a2), `narrow.cjs` (h),
+  `families-requests.cjs`, parts of `boxes`, `ease`, `sprint-3`) describe
+  the old look, not a fault, and want one pass.
 - **The page is white (28 November, the evening).** The founder, again:
   "I thought I told you ages ago to make the background much closer to
   white." The render had brought back an ivory ground (`#F6F2E9`); it is
