@@ -6845,7 +6845,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
     /* the row opens the lesson; the disc at its right corner saves it as
        a file — two controls, so the row is a div and not one button */
     /* every list it sits in is boxed, so it draws no foot rule of its own */
-    /* with a `trail` the words ask for TRAIL_TEXT_MIN beside it, and the trail takes a
+    /* with a `trail` the words ask for 200 beside it (the basis below), and the trail takes a
        line of its own under them, on the right, where the row cannot give it — the person
        row's rule: at 320 "Course management" broke inside the word beside Restore */
     <div className={`flex items-center gap-2 ${trail ? "flex-wrap" : ""}`}
