@@ -6044,8 +6044,11 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
           {who.map((r, i) => {
             const m = marks[r.id];
             return (
+              /* THE ROW PADS ITSELF (28 November): 8 over and 10 under, the keys' 3px ledge in the 10. Its air was
+                 the name's and the pair's own, so where the pair dropped under the name (320) the 32px face stood
+                 on the card's top line and the keys' ledge on the row's foot. Beside the name it is 62 as it was. */
               <div key={r.id} data-reg-row={r.name} data-mark={m || ""} className="flex flex-wrap items-center gap-x-2.5 px-3"
-                   style={{ minHeight: 62, borderBottom: `1px solid ${t.hair}`,
+                   style={{ minHeight: 62, paddingTop: 8, paddingBottom: 10, rowGap: 6, borderBottom: `1px solid ${t.hair}`,
                             animation: `setIn ${MOTION.settle}ms ${MOTION.curve} ${Math.min(i, 5) * 22}ms backwards` }}>
                 <Avatar name={r.name} size={32} />
                 {/* the whole name, on two lines if it must: two Saoirse K…
@@ -6054,11 +6057,10 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
                     it cannot (320 — the name had 52px and five hyphenated
                     lines), Present · Absent take a line of their own under
                     it, on the right, as Accept · Decline do */}
-                <span data-name="" className="min-w-0 py-2"
+                <span data-name="" className="min-w-0 py-0.5"
                       style={{ flex: `1 1 ${PERSON_TEXT_MIN}px`, ...TYPE.body, color: m === "out" ? t.faint : t.ink, overflowWrap: "break-word", hyphens: "auto", lineHeight: 1.25 }}>{r.name}</span>
 
-                {/* 8 over the pair and 10 under it: the keys' 3px ledge stood 3 off the row's rule where the pair drops under the name */}
-                <span className="shrink-0 flex items-center gap-2.5 ml-auto pt-2 pb-2.5">
+                <span className="shrink-0 flex items-center gap-2.5 ml-auto">
                 {[["in", tr("Present"), STEADY], ["out", tr("Absent"), DANGER]].map(([v, lbl, tone]) => {
                   const on = m === v;
                   return (
