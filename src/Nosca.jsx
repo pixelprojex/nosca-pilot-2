@@ -8269,7 +8269,11 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 
           {/* who is in it — faces, not a table */}
           <RowHead>{tr("In the family")}</RowHead>
-          <div className="flex gap-4 overflow-x-auto pb-1 mb-7" data-tour="family-people" style={{ scrollbarWidth: "none" }}>
+          {/* one left edge: each face is centred in a 62 column, so the row
+              steps back the 8 the first column carries either side of its
+              46 face, and the first face stands on the page's edge under
+              the heading (it stood 8 in) */}
+          <div className="flex gap-4 overflow-x-auto pb-1 mb-7" data-tour="family-people" style={{ scrollbarWidth: "none", marginLeft: -8 }}>
             {family.members.map((m) => (
               <span key={m.id} className="flex flex-col items-center shrink-0" style={{ width: 62 }}>
                 <Avatar name={m.name} size={46} src={avatarUrl(m.avatarPath)} />
