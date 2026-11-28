@@ -4802,7 +4802,10 @@ function RecurringManager({ series, roster, duration, onEnd, onExtend, onEdit, o
               right={<HeaderAdd tour="recur-add" label={tr("Add")} onTap={() => { hapticCommit(); soft(); onNew(); }} />}>
         <div className="px-6 pb-2">
           {live.length === 0 && (
-            <EmptyState tour="recur-empty" action={tr("Set up a recurring lesson")} onAction={() => { hapticCommit(); soft(); onNew(); }}>{tr("No recurring lessons yet")}</EmptyState>
+            /* one deep key a screen (28 November, the final hour): the header's plus is the
+               manager's one action, as Chat's is, and the empty state says only that there is none
+               — a second accent key under it, "Set up a recurring lesson", did what the plus does */
+            <EmptyState tour="recur-empty">{tr("No recurring lessons yet")}</EmptyState>
           )}
 
           {live.map((x, i) => (
@@ -18972,7 +18975,9 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
       <div className="px-6 mb-8">
         <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
-          <span style={{ ...DIARY_HEAD, color: t.ink, whiteSpace: "nowrap" }}>{mo.name}</span>
+          {/* the month labels its grid, a step under the day's head below it: at the
+              section's size "November 2026" stands whole beside the arrows at 320, with air */}
+          <span style={{ ...DIARY_HEAD, fontSize: Math.min(DIARY_HEAD.fontSize, TYPE.section.fontSize), lineHeight: TYPE.section.lineHeight, color: t.ink, whiteSpace: "nowrap" }}>{mo.name}</span>
           <span className="flex items-center gap-2.5">
             {[[-1, mi === 0, tr("Previous month"), ChevronLeft], [1, mi >= months.length - 1, tr("Next month"), ChevronRight]].map(([dir, off, label, Ico]) => (
               <button key={dir} onClick={() => move(dir)} disabled={off} aria-label={label}
