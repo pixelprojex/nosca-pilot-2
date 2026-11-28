@@ -51,6 +51,7 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
   const openSettings = async (page) => {
     await tap(page, '[data-tour="profile-pill"], [aria-label="Your profile"]', 800);
     if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
+    await M.toSetting(page, "settings-version");
   };
 
   try {
@@ -100,7 +101,8 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
       await ctx.setOffline(false);
       await page.waitForTimeout(1800);
 
-      /* the search finds both rows */
+      /* the search, on Settings' first page, finds both rows */
+      await M.back(page);
       await page.locator('input[aria-label="Search settings"]').fill("update"); await page.waitForTimeout(400);
       check("(e) searching Settings for \"update\" finds Version and Sync", (await version.count()) === 1 && (await sync.count()) === 1 && (await page.locator('[data-tour="settings-tour"]').count()) === 0, (await text()).slice(0, 160));
       await page.locator('input[aria-label="Search settings"]').fill(""); await page.waitForTimeout(300);
@@ -108,6 +110,7 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
       /* a newer build on the server: Sync loads it — the app reloads and comes back on its feet */
       serve.mode = "newer";
       const reloaded = page.waitForEvent("load", { timeout: 6000 }).then(() => true).catch(() => false);
+      await M.toSetting(page, "settings-sync");
       await page.evaluate(() => { window.__nosca_alive = 1; });
       await tap(page, '[data-tour="settings-sync"]', 300);
       const did = await reloaded;

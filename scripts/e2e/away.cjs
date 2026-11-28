@@ -170,7 +170,7 @@ const { check, results, summary } = M.checker("away");
     /* ---------- (f) Remove brings the times back ---------- */
     {
       const { page, text } = coach;
-      await openSettings(page); await tap(page, '[data-tour="settings-away"]', 900);
+      await openSettings(page); await M.toSetting(page, "settings-away"); await tap(page, '[data-tour="settings-away"]', 900);
       const row = page.locator("[data-away-row]").first();
       const b = await row.boundingBox();
       await page.mouse.move(b.x + b.width - 20, b.y + b.height / 2); await page.mouse.down();

@@ -4790,7 +4790,7 @@ const TOUR = {
     { title: "Log it", body: "It lands on their phone", target: "wiz-next", state: { stack: ["log"], prefill: TOUR_PREFILL, wizardView: "main" } },
     { title: "Take the register", body: "", target: "quick-attend", state: { stack: ["today"], sheet: "quick" } },
     { title: "Book a lesson", body: "Tap a free slot", target: "agenda-book", state: { stack: ["calendar"] } },
-    { title: "Add a player", body: "They enter your code", target: "settings-invite", state: { stack: ["today", "you"] } },
+    { title: "Add a player", body: "They enter your code", target: "settings-invite", state: { stack: ["today", "you", "you:coaching"] } },
   ],
   player: [
     { title: "Join your coach", body: "Enter their code", target: "nocoach-code", state: { stack: ["nocoach"] } },
@@ -19541,126 +19541,138 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
   );
 }
 
-/* EVERY SETTING, AS ROWS — the one list Settings draws and the header's
-   search finds (its Go to group reads it through goToRows), so a row is
-   written once and a row Settings does not offer this person (Add to
-   Home Screen once installed, Away for anyone but a coach) is offered by
-   neither. A row is { label, sub, value, onTap, right, pick, tour, keys,
-   danger } — `keys` are words someone might type for it that are not in
-   its label; `pick` is a setting with a few named values ({ id, value,
-   options, onPick }), which SettingRow draws as the second shape. No row
-   carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, L = STRINGS.en }) {
+/* EVERY SETTING, AS ROWS, FILED UNDER A FEW PAGES (28 November) — the one
+   list Settings draws and the header's search finds (its Go to group
+   reads it through goToRows), so a row is written once and a row
+   Settings does not offer this person (Add to Home Screen once
+   installed, Away for anyone but a coach) is offered by neither. The
+   founder, 28 November: "simplify the settings a bit and use more common
+   settings jargon … take reference from the Apple iOS settings where
+   everything is like filtered … so that you don't just have everything
+   thrown at you at once". So each group is a CATEGORY in the words a
+   phone's own settings use — the person's own (Coaching, or Lessons),
+   General, Notifications, Storage, Account & Privacy, Help & About — a
+   row on Settings' first page that opens a page of its own
+   (`you:<id>`), its rows in `sections`, a box each with no heading, as
+   iOS splits a page; `rows` is them all, for the search. A category with
+   nothing in it for this person is not there. Notifications opens the
+   Notifications screen itself (`opens`), which draws its other rows (the
+   drills' Reminder) under its own. The group with no title is Sign out,
+   at the foot of the first page. A row is { label, sub, value, onTap,
+   right, pick, tour, keys, danger } — `keys` are words someone might
+   type for it that are not in its label; `pick` is a setting with a few
+   named values ({ id, value, options, onPick }), which SettingRow draws
+   as the second shape. No row carries a glyph. */
+function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
+  const coach = role === "coach";
+  const calendarRow = live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] };
   return [
-    role === "coach" ? { title: tr("Coaching"), tour: "settings-coaching", rows: [
-      { label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
-        pick: { id: "defaultView", value: defaultView || "list", options: [{ id: "list", label: tr("List") }, { id: "feed", label: tr("Feed") }], onPick: (v) => onDefaultView && onDefaultView(v) } },
-      reminderOn && { label: tr("Reminder"), tour: "settings-reminder", keys: ["remind", "drills", "time", "morning", "alarm", "notification", "daily", "hour"],
-        pick: { id: "reminder", value: reminderTime || "08:00", options: reminderOpts, onPick: (v) => onReminderTime && onReminderTime(v) } },
-      { label: tr("Reviews"), tour: "settings-reviews", onTap: () => push("reviews"), keys: ["rating", "stars"] },
-      !live && { label: tr("Paperwork"), tour: "settings-credentials", onTap: () => push("credentials") },
-      !live && { label: tr("Requests"), tour: "settings-requests", onTap: () => push("requests") },
-      demo && { label: tr("Subscription"), sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
-      { label: tr("Hours"), tour: "settings-availability", onTap: () => push("availability"), keys: ["availability", "times", "slots", "week", "when"] },
-      role === "coach" && { label: tr("Away"), sub: awaySub || "", tour: "settings-away", onTap: () => push("away"), keys: ["holiday", "holidays", "vacation", "off", "closed", "break", "leave", "days away", "tournament"] },
-      !live && { label: tr("Roster & groups"), tour: "settings-roster", onTap: () => push("roster") },
-      live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "hours", "availability", "times", "drills", "tips"] },
-      live && (hasCoach
-        ? { label: tr("Lessons you've taken"), sub: coachOfMine || "", onTap: () => push("myLessons") }
-        : { label: tr("Lessons as a player"), onTap: () => push("takeLessons") }),
-      { label: tr("Shortcuts"), tour: "settings-shortcuts", onTap: () => push("layout"), keys: ["home", "board", "plus", "customise", "edit", "layout", "tiles"] },
+    /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
+    coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
+      [{ label: tr("Hours"), tour: "settings-availability", onTap: () => push("availability"), keys: ["availability", "times", "slots", "week", "when"] },
+       { label: tr("Away"), sub: awaySub || "", tour: "settings-away", onTap: () => push("away"), keys: ["holiday", "holidays", "vacation", "off", "closed", "break", "leave", "days away", "tournament"] },
+       calendarRow],
       /* the library's count is its value, as a player's Drills row carries
          theirs — and in the search it tells the library from the plus's
          Drills, which sets drills for a player */
-      { label: tr("Drills"), sub: many(libraryCount, tr("drill"), tr("drills")), tour: "settings-library", onTap: () => push("library"), keys: ["library"] },
-      /* the coach's tips beside their drills, the same kind of library — they
-         could be changed only on Setup's third screen (24 November) */
-      live && { label: tr("Tips"), sub: many(tipCount, tr("tip"), tr("tips")), tour: "settings-tips", onTap: () => push("tipLibrary"), keys: ["tip", "prompts", "say", "advice", "lines", "library"] },
-      { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: ["export", "pdf", "file", "save"] },
-      /* the import (docs/import/SPEC.md): there only once it can be used */
-      importRow,
-      live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
-      live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] },
-      !live && { label: tr("Branding"), tour: "settings-branding", onTap: () => push("branding") },
-      { label: tr("Invite code"), value: inviteCode || "——————", tour: "settings-invite", onTap: () => sheet("invite"), keys: ["code", "share", "link"] },
-      prefs && { label: tr("Register"), keys: ["register", "attendance", "roll"],
-        pick: { id: "attendance", value: prefs.attendance || "all", options: [{ id: "all", label: tr("Every lesson") }, { id: "private", label: tr("Private") }, { id: "group", label: tr("Group") }, { id: "off", label: tr("Never") }], onPick: (v) => setPref("attendance", v) } },
-      prefs && { label: tr("Review prompt"), right: T(prefs.askForReview !== false, (v) => setPref("askForReview", v)), keys: ["rating", "stars", "review"] },
-    ] } : { title: tr("Playing"), tour: "settings-playing", rows: [
-      { label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
-        pick: { id: "defaultView", value: defaultView || "feed", options: [{ id: "list", label: tr("List") }, { id: "feed", label: tr("Feed") }], onPick: (v) => onDefaultView && onDefaultView(v) } },
-      reminderOn && { label: tr("Reminder"), tour: "settings-reminder", keys: ["remind", "drills", "time", "morning", "alarm", "notification", "daily", "hour"],
-        pick: { id: "reminder", value: reminderTime || "08:00", options: reminderOpts, onPick: (v) => onReminderTime && onReminderTime(v) } },
-      { label: tr("Drills"), sub: many(drillCount, tr("drill"), tr("drills")), tour: "settings-drills", onTap: () => push("drillsAll"), keys: ["library", "practice", "past", "history", "all", "set"] },
-      (!live || hasDependants) && { label: tr("This month"), tour: "settings-digest", onTap: () => push("digest"), keys: ["progress", "summary"] },
-      { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
-        onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
+      [{ label: tr("Drills"), sub: many(libraryCount, tr("drill"), tr("drills")), tour: "settings-library", onTap: () => push("library"), keys: ["library"] },
+       /* the coach's tips beside their drills, the same kind of library — they
+          could be changed only on Setup's third screen (24 November) */
+       live && { label: tr("Tips"), sub: many(tipCount, tr("tip"), tr("tips")), tour: "settings-tips", onTap: () => push("tipLibrary"), keys: ["tip", "prompts", "say", "advice", "lines", "library"] }],
+      [{ label: tr("Invite code"), value: inviteCode || "——————", tour: "settings-invite", onTap: () => sheet("invite"), keys: ["code", "share", "link"] },
+       prefs && { label: tr("Register"), tour: "settings-register", keys: ["register", "attendance", "roll"],
+         pick: { id: "attendance", value: prefs.attendance || "all", options: [{ id: "all", label: tr("Every lesson") }, { id: "private", label: tr("Private") }, { id: "group", label: tr("Group") }, { id: "off", label: tr("Never") }], onPick: (v) => setPref("attendance", v) } },
+       /* the log's own word for what this switches (28 November): it offers
+          Ask for a rating on a player's first lesson — "Review prompt" was
+          the app's word for it, not anybody's */
+       prefs && { label: tr("Ask for a rating"), tour: "settings-review-prompt", right: T(prefs.askForReview !== false, (v) => setPref("askForReview", v)), keys: ["rating", "stars", "review", "review prompt", "first lesson"] },
+       { label: tr("Reviews"), tour: "settings-reviews", onTap: () => push("reviews"), keys: ["rating", "stars"] }],
+      [!live && { label: tr("Roster & groups"), tour: "settings-roster", onTap: () => push("roster") },
+       !live && { label: tr("Requests"), tour: "settings-requests", onTap: () => push("requests") },
+       !live && { label: tr("Paperwork"), tour: "settings-credentials", onTap: () => push("credentials") },
+       !live && { label: tr("Branding"), tour: "settings-branding", onTap: () => push("branding") }],
+      [live && (hasCoach
+        ? { label: tr("Lessons you've taken"), tour: "settings-lessons-you-ve-taken", sub: coachOfMine || "", onTap: () => push("myLessons") }
+        : { label: tr("Lessons as a player"), tour: "settings-lessons-as-a-player", onTap: () => push("takeLessons") })],
+      [live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "set up again", "hours", "availability", "times", "drills", "tips"] },
+       /* the import (docs/import/SPEC.md): there only once it can be used */
+       importRow],
+    ] } : { id: "lessons", title: tr("Lessons"), tour: "settings-lessons", sections: [
       /* the coach's profile is where a review is left, so the search finds it by "review" too */
-      live ? { label: tr("Your coach"), sub: hasCoach ? (conn?.coach || "") : null, tour: "settings-family", onTap: () => hasCoach ? push("coachProfile") : sheet("family"),
-               keys: hasCoach ? ["join", "code", "review", "rating", "rate", "stars", "profile"] : ["join", "code"] }
-           : { label: tr("Coaches & profiles"), tour: "settings-family", onTap: () => sheet("family") },
-      { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: ["export", "file", "save"] },
-      importRow,
-      live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
-      live && onCalendar && calendarSub && { label: tr("Add to phone calendar"), sub: calendarSub, tour: "settings-calendar", onTap: () => onCalendar(), keys: ["ical", "ics", "export", "google", "apple", "outlook", "sync", "diary", "events", "bookings", "add", "phone"] },
-      !live && { label: tr("Subscription"), sub: tr("Free — your coach's plan covers you") },
+      [live ? { label: tr("Your coach"), sub: hasCoach ? (conn?.coach || "") : null, tour: "settings-family", onTap: () => hasCoach ? push("coachProfile") : sheet("family"),
+                keys: hasCoach ? ["join", "code", "review", "rating", "rate", "stars", "profile"] : ["join", "code"] }
+            : { label: tr("Coaches & profiles"), tour: "settings-family", onTap: () => sheet("family") },
+       { label: tr("Drills"), sub: many(drillCount, tr("drill"), tr("drills")), tour: "settings-drills", onTap: () => push("drillsAll"), keys: ["library", "practice", "past", "history", "all", "set"] },
+       (!live || hasDependants) && { label: tr("This month"), tour: "settings-digest", onTap: () => push("digest"), keys: ["progress", "summary"] },
+       { label: tr("Attendance"), tour: "settings-attendance", onTap: () => push("attendance"), keys: ["record", "register"] }],
+      [calendarRow, importRow],
     ] },
-    { title: tr("App"), tour: "settings-appearance", rows: [
-      live && (startOptions || []).length > 1 && { label: tr("Opens on"), keys: ["start", "home", "first screen"],
-        /* SETTINGS ROWS CARRY NO GLYPH. Two of forty did — a tick on
-           Take attendance and a house on Opens on — which is the sort
-           of thing you only notice as a wobble in a straight line.
-           (Every row carried one on a coloured tile from 21 to 23
-           November; the founder found it tacky and they are gone.) */
-        pick: { id: "startOn", value: startOn || "auto", options: startOptions, onPick: setStartOn } },
-      { label: L.sound, right: T(soundState, setSoundState, (v) => { setSoundOn(v); if (v) chime(); }), keys: ["tones", "audio", "mute"] },
-      { label: L.haptics, right: T(hapticsOn, setHapticsOn, setHapticsEnabled), keys: ["vibrate", "vibration", "feedback", "tap"] },
-      { label: tr("Reduce motion"), right: T(reduceMotion, setReduceMotion), keys: ["animation", "animations"] },
-      live && { label: tr("Notifications"), tour: "settings-notifications", onTap: () => push("notifications"), keys: ["push", "alerts", "quiet", "phone"] },
-      live && { label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] },
-    ] },
-    live ? null : { title: tr("Account"), tour: "settings-account", rows: [
-      { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto() },
-      multiSport && { label: tr("Main sport"), sub: mainLabel, onTap: () => onMainSport && onMainSport() },
-      { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details") },
-      { label: tr("Notifications"), tour: "settings-notifications", onTap: () => push("notifications") },
-      role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
-      { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") },
-      { label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data") },
-    ] },
-    { title: tr("Support"), tour: "settings-support", rows: [
-      /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
-      { label: tr("About Nosca"), tour: "settings-about", onTap: openAbout, keys: ["about", "website", "site", "story", "company", "who", "partners", "name", "nosca"] },
-      { label: tr("Walkthrough"), tour: "settings-tour", onTap: () => onTour && onTour(), keys: ["tour", "guide", "how", "screens"] },
+    { id: "general", title: tr("General"), tour: "settings-general", sections: [
+      [{ label: tr("Default view"), tour: "settings-view", keys: ["feed", "list", "view", "lessons", "opens", "layout"],
+         pick: { id: "defaultView", value: defaultView || (coach ? "list" : "feed"), options: [{ id: "list", label: tr("List") }, { id: "feed", label: tr("Feed") }], onPick: (v) => onDefaultView && onDefaultView(v) } },
+       live && (startOptions || []).length > 1 && { label: tr("Opens on"), tour: "settings-opens-on", keys: ["start", "home", "first screen"],
+         pick: { id: "startOn", value: startOn || "auto", options: startOptions, onPick: setStartOn } },
+       coach && { label: tr("Shortcuts"), tour: "settings-shortcuts", onTap: () => push("layout"), keys: ["home", "board", "plus", "customise", "edit", "layout", "tiles"] }],
+      [{ label: L.sound, tour: "settings-sound", right: T(soundState, setSoundState, (v) => { setSoundOn(v); if (v) chime(); }), keys: ["tones", "audio", "mute"] },
+       { label: L.haptics, tour: "settings-haptics", right: T(hapticsOn, setHapticsOn, setHapticsEnabled), keys: ["vibrate", "vibration", "feedback", "tap"] },
+       { label: tr("Reduce motion"), tour: "settings-reduce-motion", right: T(reduceMotion, setReduceMotion), keys: ["animation", "animations", "accessibility"] }],
       /* the way onto the phone for anyone still in a browser tab; the
-         business card's second code opens the same guide at /install */
-      !isStandalone() && { label: tr("Add to Home Screen"), tour: "settings-install", onTap: () => push("install"), keys: ["install", "home screen", "homescreen", "phone", "app", "icon", "add", "download", "dock"] },
-      role !== "coach" && { label: tr("Attendance"), tour: "settings-attendance", onTap: () => push("attendance"), keys: ["record", "register"] },
-      /* one row, straight to the mail app: a screen of two rows that
-         each opened it was three taps for one thing */
-      (!live || SUPPORT_EMAIL) && { label: tr("Contact us"), sub: live ? SUPPORT_EMAIL : null, tour: "settings-contact", keys: ["email", "support", "help", "problem", "faq"],
-        onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${BRAND}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; } },
-      { label: tr("Terms"), tour: "settings-terms", onTap: () => push("legal:terms") },
-      { label: tr("Privacy"), tour: "settings-privacy", onTap: () => push("legal:privacy") },
-      { label: tr("Licences"), tour: "settings-licences", onTap: () => push("legal:licences") },
+         business card's code opens the same guide at /install */
+      [!isStandalone() && { label: tr("Add to Home Screen"), tour: "settings-install", onTap: () => push("install"), keys: ["install", "home screen", "homescreen", "phone", "app", "icon", "add", "download", "dock"] }],
+    ] },
+    { id: "notifications", title: tr("Notifications"), tour: "settings-notifications", opens: () => push("notifications"), sections: [
+      [{ label: tr("Notifications"), tour: "settings-notifications", onTap: () => push("notifications"), keys: ["push", "alerts", "quiet", "phone"] },
+       reminderOn && { label: tr("Reminder"), tour: "settings-reminder", keys: ["remind", "drills", "time", "morning", "alarm", "notification", "daily", "hour"],
+         pick: { id: "reminder", value: reminderTime || "08:00", options: reminderOpts, onPick: (v) => onReminderTime && onReminderTime(v) } }],
+    ] },
+    { id: "storage", title: tr("Storage"), tour: "settings-storage", sections: [
+      [live && { label: tr("Downloads"), sub: downloadsSub || null, tour: "settings-downloads", onTap: () => push("saved:downloads"), keys: ["download", "offline", "saved", "phone", "storage"] },
+       { label: tr("Lesson logs"), tour: "settings-lessonlogs", onTap: () => push("lessonLogs"), keys: coach ? ["export", "pdf", "file", "save"] : ["export", "file", "save"] }],
+    ] },
+    { id: "account", title: tr("Account & Privacy"), tour: "settings-account", sections: [
+      /* the sign-in, as the profile's own card carries it — Settings is where
+         a phone's owner looks for a password */
+      [live && email && { label: tr("Email"), value: email, tour: "settings-email", keys: ["address", "sign in", "login"] },
+       live && onPassword && { label: tr("Change password"), tour: "settings-password", onTap: onPassword, keys: ["password", "security", "sign in", "login"] }],
+      [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto() },
+       !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
+       !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details") },
+       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
+       !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
+      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
+         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
+       demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
+       !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
+      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
+      [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
+    ] },
+    { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
+      /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
+      [{ label: tr("About Nosca"), tour: "settings-about", onTap: openAbout, keys: ["about", "website", "site", "story", "company", "who", "partners", "name", "nosca"] },
+       { label: tr("Walkthrough"), tour: "settings-tour", onTap: () => onTour && onTour(), keys: ["tour", "guide", "how", "screens"] },
+       /* one row, straight to the mail app: a screen of two rows that
+          each opened it was three taps for one thing */
+       (!live || SUPPORT_EMAIL) && { label: tr("Contact us"), sub: live ? SUPPORT_EMAIL : null, tour: "settings-contact", keys: ["email", "support", "help", "problem", "faq"],
+         onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${BRAND}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; } }],
       /* which build this phone is running: a home-screen app can carry
-         yesterday's bundle until it is fully relaunched */
-      BUILT_AT && { label: tr("Version"), tour: "settings-version", value: buildLabel(),
-        keys: ["build", "update", "release", "deploy"] },
-      /* and the way to the newest one by hand: the same check the app
-         runs on every return to the front, forced, and it says when
-         there is nothing newer — a phone that was not sure whether a
-         fix had landed had no way to ask */
-      BUILT_AT && onSync && { label: tr("Sync"), tour: "settings-sync", onTap: () => onSync(), keys: ["update", "refresh", "latest", "reload", "newest", "version", "build"] },
+         yesterday's bundle until it is fully relaunched — and the way to
+         the newest one by hand: the same check the app runs on every
+         return to the front, forced, and it says when there is nothing
+         newer */
+      [BUILT_AT && { label: tr("Version"), tour: "settings-version", value: buildLabel(), keys: ["build", "update", "release", "deploy"] },
+       BUILT_AT && onSync && { label: tr("Sync"), tour: "settings-sync", onTap: () => onSync(), keys: ["update", "refresh", "latest", "reload", "newest", "version", "build", "check for updates"] }],
+      [{ label: tr("Terms"), tour: "settings-terms", onTap: () => push("legal:terms"), keys: ["legal", "conditions"] },
+       { label: tr("Privacy"), tour: "settings-privacy", onTap: () => push("legal:privacy"), keys: ["legal", "policy"] },
+       { label: tr("Licences"), tour: "settings-licences", onTap: () => push("legal:licences"), keys: ["legal", "licenses", "open source"] }],
     ] },
-    { title: null, rows: [
+    { id: "end", title: null, sections: [[
       { label: tr("Sign out"), tour: "settings-signout", onTap: restart, keys: ["log out", "logout"] },
-      !live && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => sheet("delete") },
-    ] },
-  ].filter(Boolean).map((g) => ({ ...g, rows: g.rows.filter(Boolean) }));
+    ]] },
+  ].map((g) => { const sections = g.sections.map((s) => s.filter(Boolean)).filter((s) => s.length); return { ...g, sections, rows: sections.flat() }; })
+   .filter((g) => g.rows.length);
 }
 /* FIND IT, WHATEVER THE ACCENTS. The one matcher Settings' own search and
    the header's search share: the whole term anywhere in a row's label,
@@ -19741,22 +19753,53 @@ function SettingRow({ r, last, tour, attrs, open, setOpen }) {
 }
 
 function Settings(props) {
-  const { role, cfg, conn, myName, live, avatar, pop, push } = props;
+  const { role, cfg, conn, myName, live, avatar, pop, push, page = null } = props;
   const t = useT(); const L = useL();
   const [q, setQ] = useKept("q", "");
   /* the one pick unfolded (SettingRow's second shape) */
   const [openPick, setOpenPick] = useKept("pick", null);
   const sub = role === "coach" ? (props.brandName ? `${cfg.label} coach · ${props.brandName}` : `${cfg.label} coach`) : (conn?.coach ? `${cfg.label} · ${conn.coach}` : cfg.label);
 
-  /* Every setting is a row in a group (settingsGroups), so the list can
-     be searched, the header's search finds the same rows, and nothing
-     here is drawn twice. */
+  /* Every setting is a row in a category (settingsGroups), so the whole
+     of it can be searched from the first page, the header's search finds
+     the same rows, and nothing here is drawn twice. */
   const groups = settingsGroups({ ...props, L });
+  /* a section of rows is one box, as Settings' groups have always been */
+  const box = (rows, key) => (
+    <div key={key} className="px-6 mb-7"><div className="nsc-group" data-group="">
+      {rows.map((r, i) => (
+        <SettingRow key={r.label} r={r} last={i === rows.length - 1} open={openPick} setOpen={setOpenPick} />
+      ))}
+    </div></div>
+  );
 
-  /* find it rather than scroll for it: label, value and the row's own
-     keywords all match (settingFinds, the search's matcher too) */
+  /* A CATEGORY'S OWN PAGE (`you:<id>`, 28 November): its name, then its
+     rows a box a section, with no heading over them — iOS's General, not
+     a form. Back is Settings' first page, scrolled and unfolded as it was
+     (useKept, SCREEN_MEMORY). */
+  if (page) {
+    const cat = groups.find((g) => g.id === page && g.title);
+    return (
+      <SwipeBack onBack={pop}>
+        <Screen title={cat ? cat.title : tr("Settings")} onBack={pop}>
+          <div data-settings-page={page}>
+            {cat ? cat.sections.map((s, si) => box(s, `${cat.id}-${si}`)) : <EmptyLine className="px-6">{tr("Nothing here")}</EmptyLine>}
+          </div>
+          <div style={{ height: 24 }} />
+        </Screen>
+      </SwipeBack>
+    );
+  }
+
+  /* find it rather than look for it: label, value and the row's own
+     keywords all match (settingFinds, the search's matcher too), on every
+     page at once, and a hit is the row itself — a tap opens it, flips it
+     or unfolds it there */
   const needle = q.trim();
-  const shown = groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
+  const shown = !needle ? [] : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => settingFinds(r, needle)) })).filter((g) => g.rows.length);
+  /* the first page: a row a category, then Sign out on its own */
+  const cats = groups.filter((g) => g.title);
+  const end = groups.find((g) => !g.title);
 
   return (
     <SwipeBack onBack={pop}>
@@ -19793,19 +19836,29 @@ function Settings(props) {
           <EmptyLine className="px-6">{tr("Nothing called")} “{q}”</EmptyLine>
         )}
 
-        {shown.map((g, gi) => (
-          <React.Fragment key={g.title || "end"}>
-            {/* a group's name is a heading in the titles' serif (28 November):
-                Coaching, Account, Support read as the page's sections, where
-                they were the small grey label a field carries */}
+        {needle ? shown.map((g) => (
+          <React.Fragment key={g.id}>
+            {/* a hit sits under its category's name, a heading in the titles'
+                serif (28 November), so "Reminder" reads as Notifications' */}
             {g.title && <h2 className="px-6 mb-2.5" data-group-head="" style={{ ...TYPE.head, fontSize: 20, color: t.ink }}>{g.title}</h2>}
-            <div className="px-6 mb-7" data-tour={g.tour}><div className="nsc-group" data-group="">
-              {g.rows.map((r, i) => (
-                <SettingRow key={r.label} r={r} last={i === g.rows.length - 1} open={openPick} setOpen={setOpenPick} />
+            {box(g.rows, g.id)}
+          </React.Fragment>
+        )) : (
+          <>
+            {/* THE CATEGORIES, A ROW EACH (28 November): the founder found
+                every setting on one page "everything thrown at you at once".
+                A row is its category's word and a chevron, as iOS's are;
+                `data-holds` names the rows on its page, so a suite opens the
+                page a row lives on without knowing the filing */}
+            <div className="px-6 mb-7"><div className="nsc-group" data-group="">
+              {cats.map((g, i) => (
+                <SettingRow key={g.id} r={{ label: g.title, tour: g.tour, onTap: () => (g.opens ? g.opens() : push(`you:${g.id}`)) }}
+                            attrs={{ "data-category": g.id, "data-holds": g.rows.map((r) => r.tour).filter(Boolean).join(" ") }} last={i === cats.length - 1} />
               ))}
             </div></div>
-          </React.Fragment>
-        ))}
+            {end && box(end.rows, "end")}
+          </>
+        )}
 
         {/* the version, at the very foot, and not under a search result */}
         {/* the build lives on the Version row above — one place */}
@@ -19863,8 +19916,19 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
     </SwipeBack>
   );
 }
-function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, userId, say }) {
-  const t = useT(); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
+function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, userId, say, more = [] }) {
+  const t = useT();
+  /* the category's other rows, as Settings draws them (the Reminder unfolds
+     in place) — under Drills, the reminder being the drills' due today */
+  const [openPick, setOpenPick] = useKept("pick", null);
+  const moreBox = more.length > 0 && (
+    <>
+      <Eyebrow>{tr("Drills")}</Eyebrow>
+      <div className="px-6 mb-6"><div className="nsc-group" data-group="">
+        {more.map((r, i) => <SettingRow key={r.label} r={r} last={i === more.length - 1} open={openPick} setOpen={setOpenPick} />)}
+      </div></div>
+    </>
+  ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
   /* A real account: the in-app list always works; the switch here is
      for the phone hearing about things while Nosca is closed. What the
      switch can say depends on the browser, and it says exactly that. */
@@ -19924,6 +19988,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         <p className="px-8 mb-6" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.6, color: t.faint }}>
           {tr("Alerts inside Nosca always show everything.")}
         </p>
+        {moreBox}
       </Screen>
     </SwipeBack>
   );
@@ -19960,6 +20025,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         <Eyebrow>{tr("Quiet hours")}</Eyebrow>
         <div className="px-6 pb-2"><Card><Row label={tr("Hold alerts overnight")} sub="10:00 pm to 7:00 am" last right={<Toggle on={quiet} onChange={setQuiet} />} /></Card>
 </div>
+        {moreBox && <div className="mt-6">{moreBox}</div>}
       </Screen>
     </SwipeBack>
   );
@@ -24863,6 +24929,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
+    /* the sign-in, as the profile carries it: Account & Privacy's first rows */
+    email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,
     mainLabel: (SPORTS[mainSport[activeProfileId] || (conns.find((c) => c.profileId === activeProfileId) || {}).sport] || {}).label || "",
@@ -25475,7 +25543,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
   } else if (screen === "details") { body = <Details role={role} pop={pop} say={say} me={account ? { name: account.name, email: account.email, phone: account.phone, club: account.club } : null}
                                                    onSave={data ? async (v) => { const res = await data.updateProfile(v); if (!(res && res.error) && onProfileChanged) await onProfileChanged(); return res; } : null}
                                                    onChangePassword={data ? () => setSheet("password") : null} />;
-  } else if (screen === "notifications") { body = <Notifications role={role} pop={pop} pushOn={pushOn} setPushOn={setPushOn} live={!!data} notify={prefs.notify} setNotify={(v) => setPrefs((p) => ({ ...p, notify: v }))} userId={account ? account.id : null} say={say} />;
+  } else if (screen === "notifications") {
+    /* Settings' Notifications opens this screen, and the category's other
+       rows (the drills' Reminder) sit on it under its own */
+    const more = ((settingsGroups({ ...settingsProps(), L }).find((g) => g.id === "notifications") || {}).rows || []).filter((r) => r.tour !== "settings-notifications");
+    body = <Notifications role={role} pop={pop} pushOn={pushOn} setPushOn={setPushOn} live={!!data} notify={prefs.notify} setNotify={(v) => setPrefs((p) => ({ ...p, notify: v }))} userId={account ? account.id : null} say={say} more={more} />;
   } else if (screen === "support") { body = <Support pop={pop} say={say} live={!!data} />;
   } else if (screen === "subscription") { body = <Subscription pop={pop} say={say} plan={plan} />;
   } else if ((screen === "family" || screen.startsWith("familyKid")) && (data || sc)) {
@@ -25511,6 +25583,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data, onJoin
                             activeProfileId={activeProfileId} onSwitch={switchProfile} go={go} push={push} right={navRight} photos={avatars} say={say} />;
   } else if (screen === "tips") { body = <TipsHistory cfg={cfg} tips={myTips} pop={pop} />;
   } else if (screen === "you") { body = <Settings {...settingsProps()} />;
+  } else if (screen.startsWith("you:")) { body = <Settings {...settingsProps()} page={screen.slice(4)} />;
   } else if (screen === "calendar") { body = <CalendarScreen role={role} lessonsFor={data ? (n) => (((roster || []).find((r) => r.name === n) || {}).lessons ?? 0) : null} conn={bookFor ? { coach: bookFor.coachName || tr("their coach"), sport: bookFor.sport } : conn} juvenile={juvenile} avail={bookFor ? ((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).days || {}) : myAvail} now={todayMD}
                                                             blocked={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).blocked, calendar) : myBlocked}
                                                             extra={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).extra, calendar) : myExtra} parent={parentAccount && !bookFor}

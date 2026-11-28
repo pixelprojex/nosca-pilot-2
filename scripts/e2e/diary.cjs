@@ -385,7 +385,13 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
 
       /* (f) Your profile: name, sport, date of birth, club, photo, password */
       await tap(page, '[aria-label="Your profile"]');
-      const you0 = await leak("coach you"); await shot("29-coach-you");
+      await leak("coach you"); await shot("29-coach-you");
+      /* Settings is a first page of categories (28 November): every page's words, each read for seeds as well */
+      let you0 = M.norm(await M.rootText(page));
+      for (const id of await page.locator("[data-category]").evaluateAll((els) => els.map((e) => e.getAttribute("data-category")))) {
+        await page.locator(`[data-category="${id}"]`).first().dispatchEvent("click"); await page.waitForTimeout(700);
+        you0 += " " + (await leak(`coach you › ${id}`)); await back(page);
+      }
       check("(i) Paperwork, Connections, Subscription, Branding, sporting record are absent for a real coach", !you0.includes("Paperwork") && !you0.includes("Connections") && !you0.includes("Subscription") && !you0.includes("Branding") && !you0.includes("sporting record") && !you0.includes("Personal details"), you0.slice(0, 300));
       check("(i) Contact us is offered, with the configured address, when one is set", you0.includes("Contact us") && you0.includes("help@nosca.ie") && !you0.includes("Help centre"), you0.slice(0, 300));
       check("(f) the top card leads to the profile", (await page.locator('[data-tour="settings-profile"]').count()) === 1, you0.slice(0, 200));
@@ -477,11 +483,12 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
 
       /* (i) reviews, help */
       await tap(page, '[aria-label="Your profile"]');
-      await click(page, "Reviews");
+      await M.toSetting(page, "settings-reviews"); await click(page, "Reviews");
       const t15 = await leak("coach reviews"); await shot("37-coach-reviews");
       check("(i) Reviews shows the coach's real review, not testimonials", t15.includes("Cian Murphy") && t15.includes("Brilliant with the short game.") && t15.includes("5.0 · 1 reviews") && !t15.includes("Marcus T."), t15.slice(0, 200));
       await back(page);
       /* one row, straight to the mail app: no Help screen between */
+      await M.toSetting(page, "settings-contact");
       const contact = page.locator('[data-tour="settings-contact"]');
       check("(i) Contact us is one row carrying the address, and no FAQ screen sits behind it", (await contact.count()) === 1 && /help@nosca\.ie/.test(await contact.innerText()) && !(await page.locator("body").innerText()).includes("How do I connect"), (await contact.count()) ? await contact.innerText() : "no row");
       await ctx.close();
@@ -495,6 +502,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       check("(j) an adult's pill opens the switcher: their coaches, Family and Settings", ts.includes("Your coaches") && ts.includes("Family") && (await page.locator('[data-tour="sheet-settings"]').count()) === 1 && !ts.includes("Marcus Tran"), ts.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t1 = await leak("adult you"); await shot("39-adult-you");
+      await M.toSetting(page, "settings-dashboard");
       check("(j) an adult's pill opens their own account, with Family honest about there being none", t1.includes("Cian Murphy") && !/Byrne family|Murphy family/.test(await page.locator('[data-tour="settings-dashboard"]').innerText()) && !t1.includes("Ray Doyle") && !t1.includes("Marcus Tran") && !t1.includes("Ellie Tran"), t1.slice(0, 200));
       await ctx.close();
     }
@@ -512,6 +520,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       check("(j) the parent's pill opens the switcher with both profiles on it", tp.includes("Orla Kelly") && tp.includes("Saoirse Kelly") && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, tp.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t1 = await leak("parent you"); await shot("42-parent-you");
+      await M.toSetting(page, "settings-dashboard");
       check("(j) the parent's pill opens their own account, never the family", t1.includes("Orla Kelly") && t1.includes("Sign out") && /Orla's family/.test(await page.locator('[data-tour="settings-dashboard"]').innerText()), t1.slice(0, 200));
       await ctx.close();
     }

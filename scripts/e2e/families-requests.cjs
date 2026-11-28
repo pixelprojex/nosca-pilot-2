@@ -258,8 +258,8 @@ const leaks = [];
       check("(d) the header pill opens the switcher, not a family", t0s.includes("Your coaches") && !/Byrne family|Murphy family/.test(t0s) && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, t0s.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t0 = await leak("cian you"); await shot("14-cian-you");
-      check("(d) …and Settings on it opens the person's own account", t0.includes("Cian Murphy") && (await page.locator('[data-tour="settings-dashboard"]').count()) === 1 && t0.includes("Sign out"), t0.slice(0, 200));
-      await tap(page, '[data-tour="settings-dashboard"]', 900);
+      check("(d) …and Settings on it opens the person's own account", t0.includes("Cian Murphy") && (await M.hasSetting(page, "settings-dashboard")) && t0.includes("Sign out"), t0.slice(0, 200));
+      await M.toSetting(page, "settings-dashboard"); await tap(page, '[data-tour="settings-dashboard"]', 900);
       const t1 = await leak("cian family screen"); await shot("15-cian-family-screen");
       check("(d) the Family screen offers Start a family and Join a family", t1.includes("Start a family") && t1.includes("Join a family") && (await page.locator('[data-tour="family-join"] input').count()) >= 6, t1.slice(0, 200));
       await page.locator('[data-tour="family-create"] input').fill("The Murphys");
@@ -287,6 +287,7 @@ const leaks = [];
       const t00 = await leak("dara coachless");
       check("(e) an adult with neither coach nor family opens on Add your coach, with You reachable", t00.includes("Add your coach") && (await page.locator('[aria-label="You"]').count()) === 1, t00.slice(0, 160));
       await tap(page, '[aria-label="You"]', 900);
+      await M.toSetting(page, "settings-dashboard");
       const youRow = page.locator('[data-tour="settings-dashboard"]');
       check("(e) You carries a Family row, with no family named", (await youRow.count()) === 1 && /Family/.test(await youRow.innerText()) && !/family$/i.test(M.norm(await youRow.innerText()).replace(/^Family\s*/, "")), (await youRow.count()) ? await youRow.innerText() : "no row");
       /* with no family yet the row goes straight to the screen that starts or
