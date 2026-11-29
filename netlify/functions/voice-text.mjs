@@ -5,8 +5,9 @@
  * words. Nothing is kept here: the words go back to the phone, which puts
  * them in the day it sorts and on the file's own row.
  *
- * GET  (no sign-in; one boolean) { ready } — true only with a speech key,
- *      the database's address and its service key all set.
+ * GET  (no sign-in) { ready, via } — ready only with a speech key, the
+ *      database's address and its service key all set; via is the host
+ *      of the service that would be asked.
  * POST the audio's bytes as the body, 4 MB at most; authorization: the
  *      person's own bearer; x-nosca-player: who the import is for;
  *      x-nosca-ext: opus · ogg · m4a · mp3. Checked in the sorter's order:
@@ -52,7 +53,8 @@ export function makeHandler({ fetch: doFetch = (...a) => fetch(...a), now = () =
   return async (req) => {
     const started = now(); const p = providerOf(env);
     const set = !!(p && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY);
-    if (req.method === "GET") return json({ ready: set });
+    /* via: which service would be asked — its host, never a key */
+    if (req.method === "GET") return json({ ready: set, via: set ? new URL(p.url).host : null });
     if (req.method !== "POST") return json({ status: "failed" }, 405);
     try {
       if (!set) return json({ status: "unavailable" });

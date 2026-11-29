@@ -360,7 +360,8 @@ export const blockText = (body) => {
    the days are sorted each of the coach's voice notes is sent to the speech service (api().importVoice) and its
    words become that message's own — the day's lines, the note's lines, the tip — and ride on the file as its text.
    Only the coach's: the player's side is never sent anywhere. Three at a time; a note the service cannot read, or
-   one over 4 MB, stays a recording without words; busy is tried three times; over, paused or not set up stops the
+   one over 4 MB, stays a recording without words; busy is tried three times; three unread before any is read, over,
+   paused or not set up stops the
    listening and the days are sorted on what is there. Kept by the file's hash, so a note is written down once. */
 const VOICE_MAX = 4 * 1024 * 1024, VOICE_EXT = new Set(["opus", "ogg", "m4a", "mp3"]);
 export const voiceOn = () => !!(C().voiceReady && api().importVoice);
@@ -370,7 +371,7 @@ async function hearVoices() {
   const todo = PARSED.messages.filter((m) => m.attachment && (m.heard || !(m.body && m.body.trim())) && sideOf(m.author, j.roles) === "C")
     .map((m) => ({ m, fk: fileKind(m.attachment.name) })).filter((x) => x.fk.kind === "audio" && VOICE_EXT.has(x.fk.ext));
   if (!todo.length) return;
-  let done = 0, stopped = false;
+  let done = 0, stopped = false, heard = 0, missed = 0;
   const tell = (over) => importJob.patch((x) => ({ sort: x.sort ? { ...x.sort, hearing: over ? null : { done, total: todo.length } } : x.sort }));
   tell(false);
   const one = async ({ m, fk }) => {
@@ -383,8 +384,9 @@ async function hearVoices() {
       for (let tries = 0; !v && tries < 3 && !stopped; tries++) {
         await online();
         let a; try { a = (await api().importVoice(blob, { player: j.forId, ext: fk.ext })) || { status: "busy" }; } catch (e) { a = { status: "busy" }; }
-        if (a.status === "ok") v = VOICE[h] = { t: String(a.text || "").trim() };
-        else if (a.status === "skip" || a.status === "failed") v = VOICE[h] = { t: "" };
+        if (a.status === "ok") { v = VOICE[h] = { t: String(a.text || "").trim() }; heard += 1; }
+        /* three the service cannot read before it has read one: it is not reading any, and the rest are not asked */
+        else if (a.status === "skip" || a.status === "failed") { v = VOICE[h] = { t: "" }; missed += 1; if (!heard && missed >= 3) stopped = true; }
         else if (a.status === "offline") tries -= 1;
         else if (a.status === "busy" || a.status === "retry") { if (tries < 2) await sleep(((a.retryAfter || 2) * 1000) * (0.8 + Math.random() * 0.4)); }
         else stopped = true;     // over · paused · unavailable · signin · refused

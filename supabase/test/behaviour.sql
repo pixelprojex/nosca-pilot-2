@@ -1259,12 +1259,12 @@ declare c1 text := current_setting('t.c1'); a1 text := current_setting('t.a1'); 
         b13 uuid := gen_random_uuid(); x text;
 begin
   perform pg_temp.as_user(a1);
-  for i in 1..600 loop g := public.import_gate(a1::uuid); if g = 'ok' then oks := oks + 1; end if; end loop;
+  for i in 1..2000 loop g := public.import_gate(a1::uuid); if g = 'ok' then oks := oks + 1; end if; end loop;
   last := public.import_gate(a1::uuid);
   perform pg_temp.as_owner();
-  perform pg_temp.say(oks = 600 and last = 'over' and (select used from public.import_usage where user_id = a1::uuid) = 600
-                      and (select used from public.import_usage_total where day = (now() at time zone 'Europe/Dublin')::date) = 600,
-                      'the gate counts a person to 600 a day, then says over, and an over does not count toward the day s total',
+  perform pg_temp.say(oks = 2000 and last = 'over' and (select used from public.import_usage where user_id = a1::uuid) = 2000
+                      and (select used from public.import_usage_total where day = (now() at time zone 'Europe/Dublin')::date) = 2000,
+                      'the gate counts a person to 2,000 a day, then says over, and an over does not count toward the day s total',
                       format('gate ok=%s last=%s', oks, last));
   select used into tot0 from public.import_usage_total where day = (now() at time zone 'Europe/Dublin')::date;
   perform pg_temp.as_user(t1);
@@ -1273,13 +1273,13 @@ begin
   perform pg_temp.say(g = 'no' and (select used from public.import_usage_total where day = (now() at time zone 'Europe/Dublin')::date) = tot0
                       and not exists (select 1 from public.import_usage where user_id = t1::uuid),
                       'a person refused by the gate does not count', 'refused ' || g);
-  update public.import_usage_total set used = 2999 where day = (now() at time zone 'Europe/Dublin')::date;
+  update public.import_usage_total set used = 9999 where day = (now() at time zone 'Europe/Dublin')::date;
   perform pg_temp.as_user(c1);
   g := public.import_gate(a1::uuid); last := public.import_gate(a1::uuid);
   perform pg_temp.as_owner();
   perform pg_temp.say(g = 'ok' and last = 'over' and (select used from public.import_usage where user_id = c1::uuid) = 1
-                      and (select used from public.import_usage_total where day = (now() at time zone 'Europe/Dublin')::date) = 3000,
-                      'the day s total stops at 3,000 for everyone', format('total %s %s', g, last));
+                      and (select used from public.import_usage_total where day = (now() at time zone 'Europe/Dublin')::date) = 10000,
+                      'the day s total stops at 10,000 for everyone', format('total %s %s', g, last));
   delete from public.import_usage; delete from public.import_usage_total;
   perform pg_temp.say(not has_function_privilege('authenticated', 'public.import_sweep_due()', 'execute')
                       and not has_function_privilege('authenticated', 'public.import_expire(uuid)', 'execute')

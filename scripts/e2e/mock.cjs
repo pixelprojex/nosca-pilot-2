@@ -465,10 +465,10 @@ function importRpc(db, fn, args, meId) {
   if (fn === "import_gate") {
     if (!meId || !importMay(db, meId, args.p_player)) return { data: "no" };
     const d = ymd(new Date(db.now()));
-    if ((db.importTotal[d] || 0) >= 3000) return { data: "over" };
+    if ((db.importTotal[d] || 0) >= 10000) return { data: "over" };
     db.importTotal[d] = (db.importTotal[d] || 0) + 1;
     const k = `${meId}|${d}`;
-    if ((db.importUsage[k] || 0) >= 600) { db.importTotal[d] -= 1; return { data: "over" }; }
+    if ((db.importUsage[k] || 0) >= 2000) { db.importTotal[d] -= 1; return { data: "over" }; }
     db.importUsage[k] = (db.importUsage[k] || 0) + 1;
     return { data: "ok" };
   }
