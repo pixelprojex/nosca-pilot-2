@@ -8,6 +8,12 @@
  * message = the lines in.
  *
  *   parseChat(text)  → { ok, error?, shape, order, ambiguous, messages, authors, counts, group }
+ *
+ * A GROUP CHAT IS READ LIKE ANY OTHER (29 November). It was refused outright, and the founder, testing with a
+ * coach: "the WhatsApp import only works for private chat and most coaches do this through group chats especially
+ * with children involved". So `group` only says what WhatsApp's own lines said; the lines it writes itself — who
+ * made the group, who was added, who left — are counted as system lines and are nobody's words, and on an iPhone
+ * the label they are written under (the group's own name) is never a person in the chat.
  *   dateOf(msg, order) → "YYYY-MM-DD", the literal day from the header's digits
  */
 
@@ -17,7 +23,7 @@ const SP = "[ \\u202F\\u00A0]";
 /* the loose header: any of the shapes WhatsApp has written */
 const LOOSE = new RegExp(`^\\[?(\\d{1,4})([./-])(\\d{1,2})\\2(\\d{1,4})(,?)${SP}+(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?(?:${SP}*([AaPp])\\.?${SP}?([Mm])\\.?)?(\\]?)(?:${SP}-)?${SP}`);
 
-/* group chats are refused by WhatsApp's own system lines, never by counting authors */
+/* a group chat is told by WhatsApp's own system lines, never by counting authors */
 const GROUP_PHRASES = [
   /^(?:.+ )?created group\b/i, /^(?:.+ )?created this group\b/i, /^.+ added .+/i, /^.+ removed .+/i, /^.+ left$/i,
   /^.+ joined using this group's invite link/i, /^(?:.+ )?changed the subject\b/i, /^(?:.+ )?changed this group's icon/i,
@@ -37,6 +43,9 @@ const EDITED = /\s*<this message was edited>\s*$/i;
 const OMITTED = /^<?(?:media omitted|image omitted|video omitted|audio omitted|sticker omitted|gif omitted|document omitted|contact card omitted|vcard omitted)>?$/i;
 
 const isGroupLine = (body) => GROUP_PHRASES.some((re) => re.test(body.trim()));
+/* an Android line WhatsApp wrote that quotes a name with a colon in it — changed the subject to "U12: Tuesdays" —
+   splits like a message; its "label" gives it away */
+const GROUP_LABEL = / (?:changed the subject|changed the group name|changed the group description|created group|created this group)\b/i;
 const isSystemLine = (body) => SYSTEM_PHRASES.some((re) => re.test(body.trim()));
 
 function shapeOf(m, line) {
@@ -156,7 +165,8 @@ export function parseChat(text) {
       const au = splitAuthor(h.rest);
       if (au) {
         const body = au.body.trim();
-        if (lrm && isGroupLine(body)) { group = true; counts.system++; cur = null; started = true; }
+        if (!lrm && GROUP_LABEL.test(au.label)) { group = true; counts.system++; cur = null; started = true; }
+        else if (lrm && isGroupLine(body)) { group = true; counts.system++; cur = null; started = true; }
         else if (lrm && isSystemLine(body)) { counts.system++; cur = null; started = true; }
         else {
           cur = { i: messages.length, line: i, a: h.a, b: h.b, c: h.c, h: h.h, min: h.min, sec: h.sec, author: au.label, body: au.body, lrm };
@@ -173,9 +183,21 @@ export function parseChat(text) {
     else if (messages.length || counts.system) counts.continuations++;
     else counts.before++;
   }
+  /* THE GROUP'S OWN LABEL. An iPhone writes a group's system lines under the group's name — "Range Group: ‎Niamh
+     changed this group's icon" — and no list of phrases holds every one WhatsApp has ever written. A label every
+     one of whose lines WhatsApp wrote itself (the invisible mark leads it) and none of which is a file is not a
+     person: its lines are system lines, never somebody in the chat to be given a part. */
+  const own = new Map();
+  for (const m of messages) {
+    const b = m.body.replace(INVISIBLE, "").trim();
+    const person = !m.lrm || !!attachmentOf(m.body.replace(INVISIBLE, "")) || OMITTED.test(b) || DELETED.test(b);
+    own.set(m.author, (own.has(m.author) ? own.get(m.author) : true) && !person);
+  }
+  const people = new Set([...own.entries()].filter(([, sys]) => !sys).map(([a]) => a));
   /* each message's words, file and fate, once its continuation lines are in */
   const kept = [];
   for (const m of messages) {
+    if (!people.has(m.author)) { counts.messages--; counts.system++; if (people.size > 1) group = true; continue; }
     let body = m.body.replace(INVISIBLE, "");
     if (EDITED.test(body)) { body = body.replace(EDITED, ""); counts.edited++; }
     if (DELETED.test(body.trim())) { counts.deleted++; continue; }

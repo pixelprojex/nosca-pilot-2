@@ -71,7 +71,7 @@ function freshDb({ allow = false, noImport = false, ready = true } = {}) {
 }
 
 const { check, summary } = M.checker("import");
-/* ONLY=a,b,v,r,coach,h,i,n7,k,m,o,w,s,t runs those scenes alone (coach is c, d, e, f, p, g, j, q, l and the coach's own Remove) */
+/* ONLY=a,b,v,r,u,coach,h,i,n7,k,m,o,w,s,t runs those scenes alone (coach is c, d, e, f, p, g, j, q, l and the coach's own Remove) */
 const want = (k) => !process.env.ONLY || process.env.ONLY.split(",").includes(k);
 const until = async (fn, ms = 15000, every = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, every)); } return !!(await fn()); };
 const sel = (t) => `[data-tour="${t}"]`;
@@ -333,10 +333,82 @@ const cut = (page) => page.evaluate(() => {
       const c = await boot(db, "coach");
       await openImport(c.page, true);
       const said = async (file) => { await choose(c.page, file); return (await c.page.locator(sel("import-error")).innerText().catch(() => "")).trim(); };
-      const g = await said(chat("chat-group.zip")); const s7 = await said(chat("chat-seven.zip")); const nz = await said(chat("not-a-chat.zip")); const nt = await said(chat("not-a-chat.txt"));
-      check("(r) a group chat, a seven-label chat and a file that is not an export are each refused in one red line", g === "Group chats can't be imported" && s7 === "Only the coach and one family can be in an imported chat" && nz === "No chat found in that file" && nt === "That isn't a WhatsApp export", [g, s7, nz, nt].join(" | "));
+      const nz = await said(chat("not-a-chat.zip")); const nt = await said(chat("not-a-chat.txt"));
+      check("(r) a zip with no chat in it and a file that is not an export are each refused in one red line", nz === "No chat found in that file" && nt === "That isn't a WhatsApp export", [nz, nt].join(" | "));
       check("(r2) …and nothing was sent", db.importPosts.length === 0);
       await c.close();
+    }
+
+    /* ================================================================ (u) A GROUP CHAT IS READ (29 November) */
+    /* The founder, testing with a coach: "the WhatsApp import only works for private chat and most coaches do this
+       through group chats especially with children involved". A group was refused in one red line. It is read
+       now: every name in it is the coach, the player's side or left out, and somebody left out is never sent,
+       shown or added. */
+    if (want("u")) {
+      const db = freshDb({ allow: true });
+      const c = await boot(db, "coach");
+      await openImport(c.page, true);
+      await choose(c.page, chat("chat-group.zip"));
+      const labels = (page) => page.$$eval('[data-tour="import-people"] [data-label]', (els) => els.map((e) => [e.dataset.label, e.dataset.role]));
+      const l0 = await labels(c.page);
+      check("(u1) a club's group is read, not refused: Found names the three people in it, the coach placed, and the group's own name is nobody",
+        (await count(c.page, sel("import-found"))) === 1 && (await count(c.page, sel("import-error"))) === 0 && l0.length === 3 && l0.map((x) => x[0]).sort().join("|") === "Cian M|Niamh Byrne|Pat Doyle"
+        && (l0.find((x) => x[0] === "Niamh Byrne") || [])[1] === "coach" && db.importPosts.length === 0, JSON.stringify(l0));
+      const why0 = (await c.page.locator(sel("import-missing")).innerText().catch(() => "")).trim();
+      check("(u2) Sort sleeps and says why: two names have no part", (await c.page.locator(sel("import-sort")).isDisabled()) && why0 === "2 names have no part", why0);
+      await setRole(c.page, "Cian M", "player");
+      await c.page.locator('[data-label="Pat Doyle"]').click(); await c.page.waitForTimeout(500);
+      const opts = await c.page.$$eval("[data-import-role]", (els) => els.map((e) => e.innerText.trim()));
+      await c.page.locator('[data-import-role="other"]').click(); await c.page.waitForTimeout(500);
+      const why1 = (await c.page.locator(sel("import-missing")).innerText().catch(() => "")).trim();
+      await setFor(c.page, IDS.cian);
+      const l1 = await labels(c.page); const patRow = (await c.page.locator('[data-label="Pat Doyle"]').innerText()).replace(/\s+/g, " ").trim();
+      check("(u3) a name's parts are Coach, the player's side, Leave out, then the names to merge with; Pat's row reads Left out",
+        opts[0] === "Coach" && /side$/.test(opts[1] || "") && opts[2] === "Leave out" && opts.length === 5 && opts.slice(3).every((o) => /^Same person as /.test(o))
+        && (l1.find((x) => x[0] === "Pat Doyle") || [])[1] === "other" && /Left out$/.test(patRow) && why1 === "Nobody chosen under For", JSON.stringify([opts, patRow, why1]));
+      const shared = (await c.page.locator(sel("import-shared")).innerText().catch(() => "")).trim();
+      check("(u4) with somebody left out, Found says whose files start unticked and for whom, and Sort is awake",
+        shared === "Group chat · Niamh's files start unticked · tick the ones that show Cian" && (await count(c.page, sel("import-missing"))) === 0 && !(await c.page.locator(sel("import-sort")).isDisabled()), shared);
+      const cutAt = await cut(c.page);
+      check("(u4b) nothing on Found is cut at 390", cutAt.length === 0, cutAt.join(" | "));
+      await c.shot("u1-group-found");
+      await c.page.locator(sel("import-sort")).click(); await c.page.waitForTimeout(600);
+      await sorted(c.page);
+      const sent = JSON.stringify(db.importPosts);
+      check("(u5) nothing of the family left out is sent — not a word of theirs, and the coach's own words still are", db.importPosts.length > 0 && !/Jack|Doyle|\bPat\b/.test(sent) && /landing spot/.test(sent), sent.slice(0, 300));
+      const r13 = await rowOf(c.page, "2025-03-13");
+      await openDay(c.page, "2025-03-13");
+      const dayText = await c.text();
+      const filesOf = () => c.page.$$eval(sel("import-day-file"), (els) => els.map((e) => ({ on: e.dataset.on, text: e.innerText.replace(/\s+/g, " ").trim() })));
+      const f0 = await filesOf();
+      check("(u6) the lesson of 13 Mar is ticked; its page holds no line and no clip of Pat's; the coach's photo is there, unticked, and says Group chat",
+        !!r13 && r13.on && !/Jack|Doyle|\bPat\b/.test(dayText) && /landing spot/.test(dayText) && f0.length === 1 && f0[0].on === "0" && /^Photo\b.*Niamh.*Group chat$/.test(f0[0].text), JSON.stringify([r13, f0]));
+      await c.shot("u2-group-day");
+      await c.page.locator(sel("import-day-file-tick")).first().click(); await c.page.waitForTimeout(500);
+      const f1 = await filesOf();
+      check("(u7) a tap ticks it: the coach's file is the coach's to add", f1.length === 1 && f1[0].on === "1", JSON.stringify(f1));
+      await backBtn(c.page);
+      await openDay(c.page, "2025-03-20");
+      const f20 = await filesOf();
+      check("(u8) the player's own practice clip of 20 Mar is as it ever was: ticked, with no caution", f20.length === 1 && f20[0].on === "1" && !/Group chat|From /.test(f20[0].text), JSON.stringify(f20));
+      await c.close();
+
+      /* seven names: the strangers start Left out; the name that shares the player's stays a choice */
+      const db2 = freshDb({ allow: true });
+      const d = await boot(db2, "coach");
+      await openImport(d.page, true);
+      await choose(d.page, chat("chat-seven.zip"));
+      const s0 = await labels(d.page);
+      const whyA = (await d.page.locator(sel("import-missing")).innerText().catch(() => "")).trim();
+      await setFor(d.page, IDS.cian);
+      const s1 = await labels(d.page);
+      const whyB = (await d.page.locator(sel("import-missing")).innerText().catch(() => "")).trim();
+      check("(u9) a chat of seven names is read: the coach is placed and the rest start Left out; once Cian is chosen the name that shares his is a choice again, and Sort says so",
+        (await count(d.page, sel("import-error"))) === 0 && s0.length === 7 && s0.filter((x) => x[1] === "other").length === 6 && whyA === "Nobody chosen under For"
+        && s1.filter((x) => x[1] === "other").length === 5 && (s1.find((x) => x[0] === "Cian M") || [])[1] === "" && whyB === "1 name has no part", JSON.stringify([s0, whyA, s1, whyB]));
+      await setRole(d.page, "Cian M", "player");
+      check("(u10) placed, Sort wakes and the line goes", !(await d.page.locator(sel("import-sort")).isDisabled()) && (await count(d.page, sel("import-missing"))) === 0);
+      await d.close();
     }
 
     /* ================================================================ (c)(d)(e)(p)(g)(j)(s) THE COACH'S IMPORT */

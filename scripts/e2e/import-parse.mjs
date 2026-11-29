@@ -18,7 +18,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { parseChat, dateOf, lockShape, localIso } from "../../src/lib/chatImport/whatsapp.js";
-import { buildDays, dayLines, dayParts, bodyFor, segmentsOf, fileKind, halves } from "../../src/lib/chatImport/days.js";
+import { buildDays, dayLines, dayParts, bodyFor, segmentsOf, fileKind, halves, sharedChat } from "../../src/lib/chatImport/days.js";
 import { buildNote, decide, mergeVerdicts, focusFor, namesOther, fileDefault, screenshotByName, screenshotByPixels, lessonKey } from "../../src/lib/chatImport/plan.js";
 import { openSource } from "../../src/lib/chatImport/source.js";
 import { validate, measure, BUDGET, MARKERS, scrub, heldBack, PROMPT_V } from "../../netlify/functions/lib/import-shared.mjs";
@@ -90,6 +90,26 @@ check(`the ${shapes.length} header shapes each read as two messages on the right
   const g1 = parseChat("14/06/2025, 18:20 - Niamh added Pat\n14/06/2025, 18:21 - Pat: hi");
   const g2 = parseChat(`[14/06/2025, 18:20:00] Range Group: ${LRM}Niamh Byrne created group "Range Group"`);
   check("\"Niamh added Pat\" and \"created group\" make it a group chat", g1.group && g2.group, JSON.stringify([g1.group, g2.group]));
+  /* A GROUP, READ (29 November): its own label is nobody, a subject with a colon in it is WhatsApp's own line, and somebody left out is in no day */
+  const club = [`[14/06/2025, 18:20:00] Range Group: ${LRM}Niamh Byrne created group "Range Group"`,
+    `[14/06/2025, 18:20:05] Range Group: ${LRM}Niamh Byrne turned on admin approval to join this group`,
+    "[14/06/2025, 18:21:00] Niamh Byrne: Great session today all",
+    "[14/06/2025, 18:22:00] Pat Doyle: Thanks",
+    `${LRM}[14/06/2025, 18:23:00] Pat Doyle: ${LRM}<attached: 00000003-VIDEO-2025-06-14-18-23-00.mp4>`,
+    "[14/06/2025, 18:24:00] Cian M: Cheers"].join("\n");
+  const cp = parseChat(club);
+  check("a group's own label is nobody in the chat: its lines are system lines, whatever their words, and no line is lost",
+    cp.group && cp.authors.size === 3 && !cp.authors.has("Range Group") && cp.counts.system === 2 && cp.counts.messages === 4 && cp.counts.messages + cp.counts.continuations + cp.counts.system + cp.counts.before === cp.counts.lines, JSON.stringify([[...cp.authors.keys()], cp.counts]));
+  const an2 = parseChat('14/06/2025, 18:20 - Niamh Byrne changed the subject from "Juniors" to "U12: Tuesdays"\n14/06/2025, 18:21 - Niamh Byrne: Hello all');
+  check("Android: a subject with a colon in it is WhatsApp's own line, never somebody's message", an2.group && an2.messages.length === 1 && an2.authors.size === 1 && an2.counts.system === 1, JSON.stringify([[...an2.authors.keys()], an2.counts]));
+  const one = parseChat(`[14/06/2025, 18:20:00] Cian M: ${LRM}POLL:\n[14/06/2025, 18:21:00] Niamh Byrne: Lesson notes`);
+  check("in a chat of two, a name whose every line WhatsApp wrote is nobody, and that alone makes no group", !one.group && one.authors.size === 1 && one.authors.has("Niamh Byrne"), JSON.stringify([[...one.authors.keys()], one.group]));
+  const parts = { "Niamh Byrne": "coach", "Cian M": "player", "Pat Doyle": "other", "Pat D": "same:Pat Doyle" };
+  const cd = buildDays(cp, { order: cp.order, roles: parts });
+  check("somebody left out is in no day — not a line, not a file — and a name merged with theirs is left out with them",
+    cp.order === "dmy" && cd.length === 1 && cd[0].msgs.length === 2 && cd[0].msgs.every((x) => x.who !== "Pat Doyle") && !cd[0].msgs.some((x) => x.file)
+    && !dayLines(cd[0], { names: [] }).some((l) => /video/.test(l.text)) && sharedChat(parts) && sharedChat({ a: "coach", b: "same:c", c: "other" }) && !sharedChat({ "Niamh Byrne": "coach", "Cian M": "player" }),
+    JSON.stringify(cd.map((d) => d.msgs.map((x) => [x.who, x.side]))));
 }
 /* ---------------------------------------------------------------- the fixtures */
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nosca-chats-"));
@@ -216,6 +236,8 @@ const wire = JSON.stringify(bodies);
     !fileDefault({ side: "P", who: "Cian M", kind: "photo" }, { kind: "practice", mainSide: "Cian M" }).ticked, !fileDefault({ side: "P", who: "Cian M", kind: "audio" }, { kind: "lesson", mainSide: "Cian M" }).ticked,
     fileDefault({ side: "P", who: "Pat Doyle", kind: "video" }, { kind: "lesson", mainSide: "Cian M" }).reason === "From Pat", fileDefault({ side: "C", kind: "photo", screenshot: true }, { kind: "lesson" }).reason === "Looks like a screenshot"];
   check("file defaults by sender and day kind", fd.every(Boolean), JSON.stringify(fd));
+  const sh = [fileDefault({ side: "C", kind: "video" }, { kind: "lesson", mainSide: "Cian M", shared: true }), fileDefault({ side: "P", who: "Cian M", kind: "video" }, { kind: "lesson", mainSide: "Cian M", shared: true })];
+  check("in a chat shared with people left out the coach's own file starts unticked and says Group chat; the player's side's clip is as it was", !sh[0].ticked && sh[0].reason === "Group chat" && sh[1].ticked && !sh[1].reason, JSON.stringify(sh));
   check("a screenshot by name, and by a phone screen's shape with no camera", screenshotByName({ ext: "png" }) && screenshotByName({ ext: "jpg", name: "Screenshot 2025.jpg" }) && screenshotByPixels(1170, 2532, false) && !screenshotByPixels(1170, 2532, true) && !screenshotByPixels(4032, 3024, false));
   const k = await lessonKey("11111111-1111-4111-8111-111111111111", PLAYER, "2025-06-14");
   const crypto = await import("node:crypto");
@@ -227,8 +249,8 @@ const wire = JSON.stringify(bodies);
 {
   const g = parseChat((await open("chat-group.zip")).text), s7 = parseChat((await open("chat-seven.zip")).text);
   const nz = await open("not-a-chat.zip"), nt = await open("not-a-chat.txt");
-  check("a group chat is found by its own system line; seven labels are seven; a zip with no chat and a non-export are refused in words",
-    g.group && s7.authors.size === 7 && nz.error === "No chat found in that file" && nt.error === "That isn't a WhatsApp export", JSON.stringify([g.group, s7.authors.size, nz.error, nt.error]));
+  check("a club's group is read — three people, its own name nobody; seven labels are seven; a zip with no chat and a non-export are refused in words",
+    g.ok && g.group && g.authors.size === 3 && !g.authors.has("Range Group") && g.authors.has(FX.OTHER) && s7.authors.size === 7 && nz.error === "No chat found in that file" && nt.error === "That isn't a WhatsApp export", JSON.stringify([g.group, [...g.authors.keys()], s7.authors.size, nz.error, nt.error]));
 }
 fs.rmSync(tmp, { recursive: true, force: true });
 const passed = results.filter(Boolean).length;

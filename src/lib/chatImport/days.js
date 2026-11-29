@@ -58,9 +58,12 @@ export function segmentsOf(body) {
 }
 
 /* ---------------------------------------------------------------- days */
-/* roles: label → "coach" | "player" | "same:<label>". Every message is the
-   coach's side (C) or the player's side (P); a merged label is the label it
-   is the same person as. */
+/* roles: label → "coach" | "player" | "other" | "same:<label>". Every message
+   is the coach's side (C), the player's side (P) or left out (X); a merged
+   label is the label it is the same person as. LEFT OUT (29 November, group
+   chats): somebody in a group who is neither the coach nor on the player's
+   side — another family in a club's group. Their lines and files are never
+   in a day, so they are never sent, never shown and never added. */
 export function canonical(label, roles) {
   let l = label, n = 0;
   while (roles && roles[l] && String(roles[l]).startsWith("same:") && n++ < 8) l = String(roles[l]).slice(5);
@@ -68,8 +71,10 @@ export function canonical(label, roles) {
 }
 export function sideOf(label, roles) {
   const r = roles ? roles[canonical(label, roles)] : null;
-  return r === "coach" ? "C" : "P";
+  return r === "coach" ? "C" : r === "other" ? "X" : "P";
 }
+/* somebody in the chat is left out: a chat shared with people the lessons are not for */
+export const sharedChat = (roles) => Object.keys(roles || {}).some((l) => sideOf(l, roles) === "X");
 
 /* the chat's days, oldest first, each { iso, msgs } — a message keeps its own date even where its time runs backwards */
 export function buildDays(parsed, { order, roles }) {
@@ -77,6 +82,7 @@ export function buildDays(parsed, { order, roles }) {
   for (const m of parsed.messages) {
     const iso = dateOf(m, order); if (!iso) continue;
     const side = sideOf(m.author, roles), who = canonical(m.author, roles);
+    if (side === "X") continue;
     const file = m.attachment ? { name: m.attachment.name, ...fileKind(m.attachment.name) } : null;
     const segs = side === "C" && m.body ? segmentsOf(m.body).map((sg) => ({ ...sg, held: heldBack(m.body.slice(sg.start, sg.end)) })) : [];
     const msg = { m, iso, side, who, file, segs, body: m.body, omitted: !!m.omitted, h: m.h, min: m.min, sec: m.sec };

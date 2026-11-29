@@ -503,7 +503,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       const { ctx, page, leak, shot } = await boot("adult");
       await tap(page, '[data-tour="profile-pill"]', 900);
       const ts = await leak("adult switcher"); await shot("38-adult-switcher");
-      check("(j) an adult's pill opens the switcher: their coaches, Family and Settings", ts.includes("Your coaches") && ts.includes("Family") && (await page.locator('[data-tour="sheet-settings"]').count()) === 1 && !ts.includes("Marcus Tran"), ts.slice(0, 200));
+      check("(j) an adult's pill opens the switcher: their coaches, Family and Settings", ts.includes("Your coach") && ts.includes("Family") && (await page.locator('[data-tour="sheet-settings"]').count()) === 1 && !ts.includes("Marcus Tran"), ts.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t1 = await leak("adult you"); await shot("39-adult-you");
       await M.toSetting(page, "settings-dashboard");

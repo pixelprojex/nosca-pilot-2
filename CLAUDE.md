@@ -84,6 +84,50 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **A group chat is imported, and somebody in it can be left out (29
+  November).** The founder, testing with a coach: "the WhatsApp import
+  only works for private chat and most coaches do this through group
+  chats especially with children involved". A group was refused in one
+  red line ("Group chats can't be imported", and past six names). It is
+  read now. WhatsApp's own group lines are system lines, and on an
+  iPhone the name they are written under (the group's own) is nobody: a
+  label every one of whose lines WhatsApp wrote itself, none of them a
+  file, is never a person (`parseChat`). On Found every name is **Coach
+  · <First>'s side · Leave out · Same person as …** (`ImportRoleBody`;
+  the row reads **Left out**): somebody left out is in no day
+  (`sideOf` "X", `buildDays`), so nothing they wrote or sent is ever
+  sent, shown or added. In a chat of more than five names the ones
+  nobody has placed start Left out, except a name that shares a word
+  with the chosen player's, which stays a choice (`guess`; the coach
+  places a family, never thirty strangers); a family's group asks about
+  every name, as a private chat does. **Where somebody is left out the
+  coach's own files start unticked and say "Group chat"**
+  (`fileDefault`'s `shared`): a clip sent to a whole squad may show any
+  child in it, and no child's clip is filed under another's name unless
+  a person ticks it; Found says so once (`import-shared`). Sort, asleep,
+  says why in one line (`import-missing`: "No coach chosen in the chat",
+  "2 names have no part", "Nobody chosen under For"). It is still one
+  player an import: a squad's chat is imported once for each player it
+  is wanted for; a group's lessons written once for the whole group is
+  not built. `import.cjs` (u1)–(u10), `import-parse.mjs`.
+- **A player's sheet opens on the player, and a family is reached from
+  the first screen (29 November).** The founder: "I can't find 'add
+  coach' or 'join family' on the players view" and "It still shows up
+  the coaches profile at the top instead of your own". The switcher
+  (`FamilySheet`) leads with the person's own row (`sheet-account`:
+  their face, whole name and address) opening Account; the coach's row
+  under it ("Your coach") opens the coach's profile, where it did
+  nothing; Family reads "Start or join" until there is one, in the
+  sheet and in Settings. A new player's code screen (`NoCoach`) carries
+  **Start or join a family** under Ask to join (`nocoach-family`; a
+  junior's reads Join a family; never on a coach's Lessons as a
+  player). A coach who also takes lessons finds **Lessons as a player**
+  on their own Account (`profile-take-lessons`) and by the search ("my
+  coach", "add a coach"). A player has one coach, so Add a coach is
+  offered only while there is none; a player's account does not become
+  a coach's — somebody who is both signs up as a coach and adds their
+  own coach from Account.
+
 - **After the 22:00 release, the same night (28 November) — what a later
   session keeps:**
   - **The splash is a touch slower** (the founder: "a tiny bit slower and
@@ -4355,8 +4399,9 @@ seeded data and no account.
       checks what is inside, never a name; a zip is read an entry at a
       time.
     - `whatsapp`: the parser, for iPhone and Android. Each message's day
-      comes from the header's own digits. A group chat is refused by
-      WhatsApp's own system lines, never by counting authors.
+      comes from the header's own digits. A group chat is told by
+      WhatsApp's own system lines, never by counting authors, and is
+      read like any other (29 November, below).
     - `days`: one calendar day is one proposed lesson. The coach's lines
       are cut into numbered segments.
     - `plan`: what a sorted day becomes, ticked or not, and why.

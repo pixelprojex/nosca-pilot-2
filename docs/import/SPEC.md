@@ -84,7 +84,7 @@ PRODUCT CALLS MADE HERE (the founder may reverse any of them)
 - Not "entire history". WhatsApp exports one chat at a time, and only the more recent messages: about 10,000 with media, by third-party accounts. Someone in the chat can switch on a setting that blocks export altogether. The screen shows the dates actually in the file.
 - Not straight from WhatsApp's share button on an iPhone. Apple does not let a web app appear there. The route is Export Chat → Save to Files → Choose file inside Nosca.
 - Not in the background. iPhones pause web apps when they are put away, so the files upload while Nosca stays open. If it is closed, it picks up where it stopped once the same file is chosen again. Lessons already added are complete; none is ever half there. Nobody else sees any of them until the import is finished.
-- Not group chats. A chat must be between the coach and one family, because a club's group holds other families' words and children's clips. A label that changed (a new number, a saved contact) can be merged by hand.
+- Group chats are read since 29 November (they were refused). Every name in the chat is the coach, the player's side or left out; somebody left out is in no day, so nothing they wrote or sent is sent, shown or added. Where somebody is left out, the coach's own files start unticked ("Group chat"), because a clip sent to a whole squad may show any child in it. It is still one player an import. A label that changed (a new number, a saved contact) can be merged by hand.
 - The AI never sees or hears the videos, photos or voice notes. It reads only the coach's written messages, after names Nosca knows, numbers, links, places and lines with common health and payment words are taken out.
   - "Names Nosca knows" is literal. A nickname or a misspelling it has never seen may still go. A capitalised word mid-sentence is taken out as a guess, which also catches some place names.
   - The health and payment list catches common words, not every way of saying something. That is why the coach is also told never to pick such lines, and why every day can be read before import.
@@ -146,7 +146,7 @@ THE SCREEN. A pushed `Screen`, route `chatImport` or `chatImport:<playerId>`, H1
   - A tap opens the Sheet `importRole`: "Coach" · "<player's first name>'s side" · "Same person as <label>" (merges labels: a saved contact, a changed number).
   - Exactly one label must be the coach. Every other label must be the player's side or merged.
   - Pre-filled: a label whose words, without regard to case or fadas, contain the coach's whole name is the coach; the account's own whole name is its own side. Every row stays a choice.
-  - More than six labels, or any group system line, refuses the file before Found.
+  - A group is read (29 November): the sheet also offers "Leave out"; past five names the ones nobody has placed start Left out, except a name sharing a word with the chosen player's. Sort, asleep, says why in one line (`import-missing`).
 - Row "For" (`import-for`): the chosen player's face and whole name, the chat's label beside it in grey.
   - It opens the Sheet `importWho`. A coach sees the roster as `PersonRow`s, `SearchField` past eight, the closest name to the label first, never pre-chosen. A parent sees their juniors who are targets, and themselves if a target.
   - A lone adult player sees no row.
@@ -271,8 +271,6 @@ REFUSALS ON START (each is one red line)
 - "No chat found in that file"
 - "Couldn't read the file · choose it again"
 - "No messages found"
-- "Group chats can't be imported"
-- "Only the coach and one family can be in an imported chat"
 - "That's a different chat", with the text action "Start again with this one"
 
 FOUND
@@ -425,7 +423,7 @@ GRAMMAR (`whatsapp.js`)
 - `lesson_date` is the literal `YYYY-MM-DD` from the header's digits (a two-digit year is 2000 + yy). Never `new Date(string)`, never `toISOString()`.
 - Attachments: `<attached: NAME>` anywhere in the body; `NAME (file attached)` with any words in the brackets; the old `NAME <attached>`. The rest is the caption, and on Android the following continuation lines too.
 - "<Media omitted>" and the "image / video / audio / sticker / GIF / document / Contact card omitted" forms count as Not in the file. "<This message was edited>" is trimmed. "This message was deleted" and "You deleted this message" are dropped and counted.
-- GROUPS. Any of these system phrases refuses the file ("Group chats can't be imported"): created group, created this group, added, removed, left, joined using this group's invite link, changed the subject, changed this group's icon, changed the group description, changed this group's settings, now an admin, deleted this group's icon. More than six author labels refuses it too.
+- GROUPS. These system phrases mark the chat as a group and are counted as system lines, never as anybody's words: created group, created this group, added, removed, left, joined using this group's invite link, changed the subject, changed this group's icon, changed the group description, changed this group's settings, now an admin, deleted this group's icon. On an iPhone a label every one of whose lines WhatsApp wrote itself (none a file) is the group's own name and is nobody. Nothing is refused for being a group or for the number of names.
 - Invariant: messages + continuation lines + system lines = lines in.
 
 FILES
@@ -1403,7 +1401,7 @@ E2E: `scripts/e2e/import.cjs` (new; added to CLAUDE.md step 4)
 - (o) busy then ok: retried. A timeout twice, then halves: at most four POSTs for that part. `over` reads "Today's limit is reached", `paused` reads "Sorting is paused", `review` reads "Check this day".
 - (p) No POST body carries a phone number, an email, a link, a file name, an Eircode or a roster or family name (asserted over every routed POST).
 - (q) A register of 14 Jun this year does not mark an imported lesson of 14 Jun 2024, on the lesson row, the lesson page, the export or the group history.
-- (r) A group chat, a seven-label chat and a non-export file are refused in words.
+- (r) A zip with no chat and a non-export file are refused in words. (u) A group chat and a seven-name chat are read: the parts, Left out, the coach's files unticked.
 - (s) At 320 and 375, nothing is cut on Start, Found, the checks, Review, A day or the sheets.
 - (t) A newer build does not reload while a job runs, and Sync says "Importing · wait or stop it first" (the `refresh.cjs` pattern).
 - (u) The take-replaces-original on an imported clip: the coach's page loses the original and shows no error, and the sweep removes the file.
