@@ -228,7 +228,7 @@ const leaks = [];
       await M.back(page, 900);
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t1b = await leak("eoin switcher"); await shot("12b-eoin-switcher");
-      check("(c) …and the switcher names the coach", t1b.includes("Your coaches") && t1b.includes("Niamh Byrne") && !t1b.includes("Add a coach"), t1b.slice(0, 200));
+      check("(c) …and the switcher names the coach", t1b.includes("Your coach") && t1b.includes("Niamh Byrne") && !t1b.includes("Add a coach"), t1b.slice(0, 200));
       await ctx.close();
     }
     {
@@ -255,7 +255,7 @@ const leaks = [];
          is a row there until there is one, when it becomes its own tab */
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t0s = await leak("cian switcher"); await shot("14-cian-switcher");
-      check("(d) the header pill opens the switcher, not a family", t0s.includes("Your coaches") && !/Byrne family|Murphy family/.test(t0s) && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, t0s.slice(0, 200));
+      check("(d) the header pill opens the switcher, not a family", t0s.includes("Your coach") && !/Byrne family|Murphy family/.test(t0s) && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, t0s.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t0 = await leak("cian you"); await shot("14-cian-you");
       check("(d) …and Settings on it opens the person's own account", t0.includes("Cian Murphy") && (await M.hasSetting(page, "settings-dashboard")) && t0.includes("Sign out"), t0.slice(0, 200));

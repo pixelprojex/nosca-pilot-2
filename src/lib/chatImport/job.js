@@ -22,7 +22,7 @@
 import { importJob } from "../importJob.js";
 import { openSource, sha256Hex, READ_ERROR } from "./source.js";
 import { parseChat, dayOf } from "./whatsapp.js";
-import { buildDays, dayParts, halves, bodyFor, fileKind, firstWords } from "./days.js";
+import { buildDays, dayParts, halves, bodyFor, fileKind, firstWords, sharedChat } from "./days.js";
 import { mergeVerdicts, buildNote, focusFor, namesOther, fileDefault, screenshotByName, decide, lessonAt, fileAt, lessonKey, REASONS } from "./plan.js";
 import { CACHEABLE, PROMPT_V, fold } from "../../../netlify/functions/lib/import-shared.mjs";
 import { putImport, getImport, removeImport, listImports } from "../offline.js";
@@ -135,8 +135,8 @@ export async function choose(fileList) {
   SRC = src;
   const parsed = parseChat(src.text);
   if (!parsed.ok || !parsed.messages.length) return refuse(parsed.error || "No messages found");
-  if (parsed.group) return refuse("Group chats can't be imported");
-  if (parsed.authors.size > 6) return refuse("Only the coach and one family can be in an imported chat");
+  /* a group chat is read like any other (29 November): who in it is the coach, who is on the player's side and who
+     is left out is chosen on Found — it was refused here, by WhatsApp's own group lines and past six names */
   PARSED = parsed;
   if (resuming) return resumeWith(prior);
   /* the same chat chosen again: what was sorted is kept, never billed twice */
@@ -153,7 +153,7 @@ export async function choose(fileList) {
   const roles = (m && m.roles) || prefill(parsed, forId);
   importJob.set({ owner: c.meId, phase: "found", view: "found", reading: false, error: null, chatHash: src.chatHash, fileName: [...(fileList || [])].map((f) => f.name)[0] || "",
     found, labels: [...parsed.authors.entries()].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count })),
-    roles, order: (m && m.order) || parsed.order || null, needOrder: !parsed.order, orderTiles: parsed.order ? null : orderTiles(parsed),
+    roles, group: isGroup(parsed), touched: {}, order: (m && m.order) || parsed.order || null, needOrder: !parsed.order, orderTiles: parsed.order ? null : orderTiles(parsed),
     forId, sport: (m && m.sport) || sportFor(forId), mode: forId ? modeFor(forId) : (c.isCoach ? "coach" : "player"),
     rows: [], sort: null, run: null, filter: "all", listView: "list" });
   return importJob.get();
@@ -172,29 +172,44 @@ async function chooseOpened(src) {
   const c = C();
   const parsed = parseChat(src.text);
   if (!parsed.ok || !parsed.messages.length) return refuse(parsed.error || "No messages found");
-  if (parsed.group) return refuse("Group chats can't be imported");
-  if (parsed.authors.size > 6) return refuse("Only the coach and one family can be in an imported chat");
   PARSED = parsed; PARTV = {}; EDITS = {}; DAYV.clear(); EXIST = new Map(); KEYS = new Map(); DAYS = null;
   const targets = (c.targets || []).map((x) => x.player_id);
   const forId = !c.isCoach && targets.length === 1 ? targets[0] : null;
   importJob.set({ owner: c.meId, phase: "found", view: "found", reading: false, chatHash: src.chatHash, found: foundOf(parsed, src, parsed.order),
     labels: [...parsed.authors.entries()].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count })),
-    roles: prefill(parsed, forId), order: parsed.order || null, needOrder: !parsed.order, orderTiles: parsed.order ? null : orderTiles(parsed),
+    roles: prefill(parsed, forId), group: isGroup(parsed), touched: {}, order: parsed.order || null, needOrder: !parsed.order, orderTiles: parsed.order ? null : orderTiles(parsed),
     forId, sport: sportFor(forId), mode: forId ? modeFor(forId) : (c.isCoach ? "coach" : "player"), rows: [], filter: "all", listView: "list" });
   return importJob.get();
 }
 const sportFor = (pid) => { const c = C(); const p = pid ? personOf(pid) : null; return (p && p.sport) || c.sport || "golf"; };
+/* A GROUP: WhatsApp's own group lines, or more than two people writing */
+const isGroup = (parsed) => !!parsed.group || parsed.authors.size > 2;
+/* past this many names a chat is a club's group, not a family's: the names nobody has placed start Left out */
+const BIG_CHAT = 5;
+/* a name nobody has placed, in a group: the chosen player's whole name is their side; in a club's group a name
+   that shares a word with the player's (a parent's surname, the player's first name) stays a choice, so the family
+   is the handful of rows left to answer, and the rest start Left out (a coach places a family, never thirty
+   strangers); in a family's group every name stays a choice */
+const guess = (label, forId, labels) => {
+  if (labels <= 2) return null;
+  const who = forId ? fold(nameOf(forId)) : "";
+  if (who && fold(label).includes(who)) return "player";
+  if (labels <= BIG_CHAT) return null;
+  const mine = who.split(/[^a-z0-9'’-]+/).filter((w) => w.length > 2);
+  return fold(label).split(/[^a-z0-9'’-]+/).some((w) => mine.includes(w)) ? null : "other";
+};
 /* the pre-filled parts: a label holding the coach's whole name is the coach;
    the account's own whole name is its own side; every row stays a choice */
 function prefill(parsed, forId) {
   const c = C(); const roles = {};
   /* the coach: the importer, or the coach of whoever it may be for (a parent's children share one, as a rule) */
   const coaches = c.isCoach ? [c.meName] : [...new Set([forId ? (coachOf(forId) || {}).name : null, ...(c.targets || []).map((x) => (coachOf(x.player_id) || {}).name), c.coachName].filter(Boolean))];
+  let coach = false;
   for (const label of parsed.authors.keys()) {
     const f = fold(label);
-    if (coaches.some((n) => f.includes(fold(n)))) roles[label] = "coach";
+    if (!coach && coaches.some((n) => f.includes(fold(n)))) { roles[label] = "coach"; coach = true; }
     else if (!c.isCoach && c.meName && f.includes(fold(c.meName))) roles[label] = "player";
-    else roles[label] = null;
+    else roles[label] = guess(label, forId, parsed.authors.size);
   }
   return roles;
 }
@@ -238,14 +253,36 @@ export function setRole(label, role) {
     if (role === "coach") Object.keys(roles).forEach((k) => { if (roles[k] === "coach") roles[k] = null; });
     Object.keys(roles).forEach((k) => { if (roles[k] === `same:${label}` && role && role.startsWith("same:")) roles[k] = null; });
     roles[label] = role;
-    return { roles };
+    return { roles, touched: { ...(j.touched || {}), [label]: true } };
   });
   save();
 }
 export function setFor(pid) {
-  importJob.patch((j) => ({ forId: pid, sport: sportFor(pid), mode: modeFor(pid), roles: j.roles }));
+  importJob.patch((j) => {
+    /* in a group, the names nobody has placed by hand are placed again for the player now chosen */
+    const roles = { ...j.roles }; const n = (j.labels || []).length;
+    if (n > 2) for (const { label } of j.labels) {
+      if ((j.touched || {})[label] || roles[label] === "coach" || String(roles[label] || "").startsWith("same:")) continue;
+      if (!C().isCoach && roles[label] === "player") continue;
+      roles[label] = guess(label, pid, n);
+    }
+    return { forId: pid, sport: sportFor(pid), mode: modeFor(pid), roles };
+  });
   save();
 }
+/* what Found still wants before the chat can be sorted, in one line — the key slept with no word of why, and in
+   a group of thirty names nothing said that one of them has to be the coach */
+export function missing(j = importJob.get()) {
+  if (!j || !j.roles) return null;
+  const vals = Object.values(j.roles); const blank = vals.filter((v) => !v).length;
+  if (vals.filter((v) => v === "coach").length !== 1) return "No coach chosen in the chat";
+  if (blank) return blank === 1 ? "1 name has no part" : `${blank} names have no part`;
+  if (!j.forId) return "Nobody chosen under For";
+  if (j.needOrder && !j.order) return "Dates not chosen";
+  return null;
+}
+/* somebody in the chat is left out: the coach's own files start unticked (plan.js, fileDefault) */
+export const shared = (j = importJob.get()) => sharedChat((j && j.roles) || {});
 export const setSport = (sport) => { importJob.patch({ sport }); save(); };
 export function setOrder(order) {
   importJob.patch((j) => ({ order, found: SRC && PARSED ? foundOf(PARSED, SRC, order) : j.found }));
@@ -506,7 +543,7 @@ const dayFiles = (j, day, d, ticked, into = null) => {
     n += 1; if (n > PER_DAY) return;
     const f = { name: x.file.name, kind: x.file.kind, mime: x.file.mime, ext: x.file.ext, side: x.side, who: x.who, mi, src: day.iso, into: into || day.iso, size: entry ? entry.size : 0, at: fileAt(day, x, n - 1),
       day: into ? weekDay(day.iso) : null, time: `${(x.h % 12) || 12}:${pad(x.min)} ${x.h < 12 ? "am" : "pm"}`, screenshot: screenshotByName({ ext: x.file.ext, name: x.file.name }) };
-    const def = fileDefault({ ...f, who: x.who }, { kind: d.kind || "private", mainSide: main });
+    const def = fileDefault({ ...f, who: x.who }, { kind: d.kind || "private", mainSide: main, shared: sharedChat(j.roles) });
     const own = e.files && e.files[f.name];
     f.reason = def.reason; f.ticked = own !== undefined ? own : ticked && def.ticked;
     out.push(f);

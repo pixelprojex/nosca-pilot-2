@@ -73,7 +73,7 @@ const { check, results, summary } = M.checker("faces");
     /* ---------- the player: their coach, everywhere ---------- */
     {
       const { ctx, page, text, shot } = await boot("adult");
-      /* the switcher: Your coaches carries the coach's face */
+      /* the switcher: Your coach carries the coach's face */
       await tap(page, '[data-tour="profile-pill"]', 900);
       const sw = await faceIn(page, "[data-sheet] button, [data-sheet] div", "Niamh Byrne");
       check("(a) the switcher's coach row carries the coach's picture", isCoachPic(sw, IDS.coach), JSON.stringify(sw));

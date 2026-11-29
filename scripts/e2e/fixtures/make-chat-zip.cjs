@@ -18,8 +18,10 @@
  * lower case with a player called Green on the roster.
  *
  * Variants: chat-merge (the player's label changes mid-chat), chat-parent
- * (a parent and the player both writing), chat-group (three authors and a
- * "created group" line), chat-seven (seven authors), chat-year-first
+ * (a parent and the player both writing), chat-group (a club's group: the
+ * coach, the player, another family and its clip, WhatsApp's own "created
+ * group" line and a line of its own no list of phrases knows, each under
+ * the group's name), chat-seven (seven authors), chat-year-first
  * (year-first headers), chat-plain.txt (the iPhone chat alone, no files)
  * and not-a-chat.zip (a zip with no chat in it).
  *
@@ -30,7 +32,7 @@ const fs = require("fs");
 const path = require("path");
 
 const MEDIA = path.join(__dirname, "media");
-const COACH = "Niamh Byrne", PLAYER = "Cian M", PLAYER2 = "Cian Murphy (new)", PARENT = "Orla Kelly", KID = "Saoirse K";
+const COACH = "Niamh Byrne", PLAYER = "Cian M", PLAYER2 = "Cian Murphy (new)", PARENT = "Orla Kelly", KID = "Saoirse K", OTHER = "Pat Doyle";
 const LRM = "‎";
 
 /* ---- a STORE zip, by hand: local headers, the files, the central directory, the end record ---- */
@@ -103,7 +105,7 @@ const MORE = [
   });
 })();
 
-const AUTHOR = { C: COACH, P: PLAYER, P2: PLAYER2, A: PARENT, K: KID };
+const AUTHOR = { C: COACH, P: PLAYER, P2: PLAYER2, A: PARENT, K: KID, O: OTHER };
 const EXT = { photo: "jpg", video: "mp4", audio: "opus", sticker: "webp", pdf: "pdf", heic: "heic", png: "png", missing: "jpg" };
 const SRC = { photo: "photo.jpg", video: "clip.mp4", audio: "note.opus", png: "screenshot.png" };
 const IPHONE_TAG = { photo: "PHOTO", video: "VIDEO", audio: "AUDIO", sticker: "STICKER", pdf: "Plan for the medal", heic: "PHOTO", png: "PHOTO", missing: "PHOTO" };
@@ -170,9 +172,15 @@ function write(outDir) {
   const fam = DAYS.slice(0, 12).map(([iso, msgs], i) => [iso, msgs.map((m) => (m[1] === "P" ? [m[0], i % 2 ? "K" : "A", m[2], m[3]] : m))]);
   const pr = render("iphone", fam);
   put("chat-parent.zip", zip([{ name: "_chat.txt", data: Buffer.from(pr.text, "utf8") }, ...pr.files]));
-  /* a club's group: three authors and WhatsApp's own "created group" line */
-  const grp = render("iphone", DAYS.slice(0, 3), { extra: [(h) => `${h("2025-03-01", "08:00")} Range Group: ${LRM}${COACH} created group "Range Group"`, (h) => `${h("2025-03-01", "08:01")} Pat Doyle: Hi all`] });
-  put("chat-group.zip", zip([{ name: "_chat.txt", data: Buffer.from(grp.text, "utf8") }]));
+  /* a club's group: the coach, the player and another family — its words and its own child's clip — with
+     WhatsApp's "created group" line and one no list of phrases knows, each under the group's own name */
+  const club = DAYS.slice(0, 6).map(([iso, msgs]) => [iso, iso === "2025-03-03" ? [...msgs, ["18:12", "O", "Thanks Niamh, Jack loved it"]]
+    : iso === "2025-03-13" ? [...msgs, ["17:55", "O", "Jack's swing from today", { kind: "video" }]] : msgs]);
+  const grp = render("iphone", club, { extra: [
+    (h) => `${h("2025-03-03", "09:00")} Range Group: ${LRM}${COACH} created group "Range Group"`,
+    (h) => `${h("2025-03-03", "09:00")} Range Group: ${LRM}${COACH} turned on admin approval to join this group`,
+    (h) => `${h("2025-03-03", "09:01")} ${OTHER}: Hi all`] });
+  put("chat-group.zip", zip([{ name: "_chat.txt", data: Buffer.from(grp.text, "utf8") }, ...grp.files]));
   /* seven labels, and no group line */
   const seven = render("iphone", DAYS.slice(0, 3), { extra: ["A1", "A2", "A3", "A4", "A5"].map((a, i) => (h) => `${h("2025-03-02", `0${i + 1}:00`)} ${a} Person: hello`) });
   put("chat-seven.zip", zip([{ name: "_chat.txt", data: Buffer.from(seven.text, "utf8") }]));
@@ -183,7 +191,7 @@ function write(outDir) {
   return out;
 }
 
-module.exports = { DAYS, COACH, PLAYER, PLAYER2, PARENT, KID, render, zip, write };
+module.exports = { DAYS, COACH, PLAYER, PLAYER2, PARENT, KID, OTHER, render, zip, write };
 if (require.main === module) {
   const dir = process.argv[2] || path.join(require("os").tmpdir(), "nosca-chats");
   const out = write(dir);

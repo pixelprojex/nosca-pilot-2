@@ -7861,6 +7861,12 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
     else { hapticSuccess(); soft(); setCode(""); }
   };
 
+  /* A FAMILY IS REACHED FROM HERE (29 November, the founder: "I can't find 'add coach' or 'join family' on the
+     players view"). A new player's whole screen was the coach's code, and somebody handed a family's code had
+     nowhere to put it — the way was a person glyph, then Settings, then a row. One quiet line under the action:
+     the family they are in, or the way to start or join one (a junior joins the one an adult made). */
+  const familyWord = juvenile ? tr("Join a family") : tr("Start or join a family");
+
   /* asked, and waiting: the screen says so, and offers only to withdraw */
   if (pending) {
     return (
@@ -7877,9 +7883,9 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
           <p className="mt-3" style={{ ...TYPE.body, lineHeight: 1.55, color: t.sub, animation: "fadeUp 560ms cubic-bezier(.22,1,.36,1) 130ms both" }}>
             {pending.coachName} {tr("will accept you from their app. You'll be told the moment they do.")}
           </p>
-          {familyName && (
-            <button onClick={() => { haptic(6); onOpenFamily && onOpenFamily(); }} className="mt-6 active:opacity-50"
-                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent }}>{tr("Meanwhile, your family")} · {familyName}</button>
+          {onOpenFamily && (
+            <button data-tour="nocoach-family" onClick={() => { haptic(6); onOpenFamily(); }} className="mt-6 active:opacity-50"
+                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>{familyName ? `${tr("Meanwhile, your family")} · ${familyName}` : familyWord}</button>
           )}
         </div>
         <div className="px-7 shrink-0" style={{ paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))" }}>
@@ -7929,6 +7935,10 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
         <Button tone="ink" disabled={busy || code.trim().length < 4} onClick={submit}>
           {busy ? "…" : tr("Ask to join")}
         </Button>
+        {onOpenFamily && (
+          <button data-tour="nocoach-family" onClick={() => { haptic(6); onOpenFamily(); }} className="w-full mt-2 active:opacity-50"
+                  style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>{familyName ? `${tr("Family")} · ${familyName}` : familyWord}</button>
+        )}
       </div>
     </div>
   );
@@ -11954,7 +11964,7 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
   );
 }
 
-function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, mySports = [], main, onSetMain, onPhoto, close, say, live, hasCoach, onJoinCode }) {
+function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, mySports = [], main, onSetMain, onPhoto, close, say, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null }) {
   const t = useT();
   /* a real account joins a coach through the database (join_coach); the
      harness's pretend lookup below is never reached with `live` */
@@ -12106,6 +12116,17 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
       <h2 className="mb-5" style={{ ...TYPE.head, color: t.ink }}>
         {kids.length ? "Profiles" : "Your account"}
       </h2>
+      {/* THE SHEET OPENS ON THE PERSON (29 November, the pilot's feedback; the founder: "It still shows up the coaches
+          profile at the top instead of your own"). A tap on your own name is a tap on your account, so the first row
+          is you — your photo, whole name and address — and it opens Account, where the name, the photo, the password
+          and Sign out are. The sheet led with Your coaches: the one person on it who was not the one who tapped. */}
+      {live && me && (
+        <Card className="mb-4">
+          <Row tour="sheet-account" label={me.name} sub={me.email || null} chevron last
+               icon={<Avatar name={me.name} size={44} src={me.avatar} />}
+               onToggle={() => { close(); onAccount && onAccount(); }} />
+        </Card>
+      )}
       {kids.length > 0 && (
         <Card className="mb-4">
           {profiles.map((pf, i) => (
@@ -12124,7 +12145,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
       {myConns.length > 0 && (<>
         {/* the label stands on the card's own left edge, as the title over it
             does (Eyebrow's own 24 in was a second inset inside the sheet's) */}
-        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{kids.length ? `${profiles.find((p) => p.id === activeProfileId)?.name.split(" ")[0]}'s coaches` : "Your coaches"}</div>
+        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{kids.length ? `${profiles.find((p) => p.id === activeProfileId)?.name.split(" ")[0]}'s coaches` : live ? tr("Your coach") : "Your coaches"}</div>
         <Card className="mb-4">
           {myConns.map((c, i) => (
             /* a coach is a person in a list, so the row carries their face
@@ -12132,7 +12153,9 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                and the sport is on the grey line */
             <Row key={c.id} label={c.coach} sub={c.club ? `${SPORTS[c.sport].label} · ${c.club}` : SPORTS[c.sport].label} checked={!live && c.id === activeConnId} last={i === myConns.length - 1}
                  icon={<Avatar name={c.coach} size={38} />}
-                 onToggle={live ? undefined : () => { onPickConn(c.id); close(); }} />
+                 /* on a real account the coach's row opens the coach's profile (Message, the review, Leave): it was a row that did nothing */
+                 chevron={live && !!onCoach}
+                 onToggle={live ? (onCoach ? () => { close(); onCoach(); } : undefined) : () => { onPickConn(c.id); close(); }} />
           ))}
         </Card>
       </>)}
@@ -12162,7 +12185,8 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
         {/* it opens the next step, so it carries the chevron Photos, Family, Progress and Settings do */}
         {!(live && hasCoach) && <Row label={tr("Add a coach")} chevron onToggle={() => setStage(live ? "code" : "sport")} />}
         <Row label={tr("Photos")}  chevron onToggle={() => { close(); setTimeout(() => onPhoto && onPhoto(), 220); }} />
-        <Row label={tr("Family")} chevron onToggle={() => { close(); onFamily && onFamily(); }} />
+        {/* the row says what is behind it while there is no family: people could not find where a family is joined */}
+        <Row label={tr("Family")} sub={live ? (familyName || tr("Start or join")) : undefined} chevron onToggle={() => { close(); onFamily && onFamily(); }} />
         {/* the journey so far, read off the lessons — the player's own
             Progress, the same screen the coach has on their file */}
         {onProgress && <Row label={tr("Progress")} tour="sheet-progress" chevron onToggle={() => { close(); onProgress(); }} />}
@@ -20407,6 +20431,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
               and the handler of the row at the foot of Settings' first page;
               Delete account is told by its red word (a red bin led it until
               23 November) and is the last thing on the page. */}
+          {/* a coach who also takes lessons: the way in stands on their own account, where people looked for it (29 November) */}
+          {role === "coach" && push && <Card className="mb-6"><Row tour="profile-take-lessons" label={tr("Lessons as a player")} chevron last onToggle={() => push("takeLessons")} /></Card>}
           {onSignOut && <Card className="mb-6"><Row tour="settings-signout" label={tr("Sign out")} chevron last onToggle={onSignOut} /></Card>}
           <Card className="mb-6">
             {/* `settings-delete` is the word itself, so either hook is a tap on the row */}
@@ -20482,7 +20508,7 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
        !live && { label: tr("Branding"), tour: "settings-branding", onTap: () => push("branding") }],
       [live && (hasCoach
         ? { label: tr("Lessons you've taken"), tour: "settings-lessons-you-ve-taken", sub: coachOfMine || "", onTap: () => push("myLessons") }
-        : { label: tr("Lessons as a player"), tour: "settings-lessons-as-a-player", onTap: () => push("takeLessons") })],
+        : { label: tr("Lessons as a player"), tour: "settings-lessons-as-a-player", onTap: () => push("takeLessons"), keys: ["my coach", "add a coach", "own coach", "player", "take lessons", "join", "code", "learn"] })],
       [live && { label: tr("Setup"), tour: "settings-setup", onTap: () => onSetup && onSetup(), keys: ["setup", "set up again", "hours", "availability", "times", "drills", "tips"] }],
     ] } : { id: "lessons", title: tr("Lessons"), tour: "settings-lessons", sections: [
       /* the coach's profile is where a review is left, so the search finds it by "review" too */
@@ -20556,7 +20582,7 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
        family, for anyone who can have one, and what is stored. It was
        "Account & Privacy", and held the sign-in and Delete account too. */
     { id: "privacy", title: coach ? tr("Privacy") : tr("Family & Privacy"), tour: "settings-privacy-page", sections: [
-      [!coach && { label: tr("Family"), sub: live ? (familyName || null) : null, tour: "settings-dashboard",
+      [!coach && { label: tr("Family"), sub: live ? (familyName || tr("Start or join")) : null, tour: "settings-dashboard",
          onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] }],
       [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
     ] },
@@ -22284,16 +22310,19 @@ function ImportLeftBody({ title, items, count }) {
     </>
   );
 }
-/* a label's part: the coach, the player's side, or the same person as another label */
+/* a label's part: the coach, the player's side, left out, or the same person as another label. LEAVE OUT (29
+   November, group chats): somebody in a group who is neither — another family in a club's chat. Nothing they wrote
+   or sent is read, shown or added. In a big group the list of names to merge with is long, so the sheet's list
+   scrolls under its title and the three parts lead it */
 function ImportRoleBody({ label, labels, roles, forFirst, onPick, close }) {
   const t = useT();
   const side = forFirst ? `${forFirst}'s ${tr("side")}` : tr("Player's side");
   const others = (labels || []).map((x) => x.label).filter((l) => l !== label && !String(roles[l] || "").startsWith("same:"));
-  const opts = [["coach", tr("Coach")], ["player", side], ...others.map((o) => [`same:${o}`, `${tr("Same person as")} ${o}`])];
+  const opts = [["coach", tr("Coach")], ["player", side], ["other", tr("Leave out")], ...others.map((o) => [`same:${o}`, `${tr("Same person as")} ${o}`])];
   return (
     <>
       <h2 className="mb-4" style={{ ...TYPE.title, color: t.ink, overflowWrap: "anywhere" }}>{label}</h2>
-      <div className="nsc-list" data-tour="import-role">
+      <div className="nsc-list" data-tour="import-role" style={{ maxHeight: 420, overflowY: "auto" }}>
         {opts.map(([id, lbl]) => (
           <button key={id} data-import-role={id} onClick={() => { hapticCommit(); onPick(id); close(); }}
                   className="w-full flex items-center justify-between gap-3 text-left active:opacity-60" style={{ minHeight: 56 }}>
@@ -22597,8 +22626,11 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
     const coachName = coachSide ? me.name : ((mine.forId ? coachFor(mine.forId) : null) || {}).name || data.coachName || "";
     const left = [["notInFile", tr("Not in the file")], ["over50", tr("Over 50 MB")], ["over200", tr("Over 200 on one day")], ["documents", tr("Documents")], ["stickers", tr("Stickers and GIFs")], ["notRead", tr("Lines not read")]]
       .map(([k, label]) => [k, label, k === "notRead" ? f.left.notRead || 0 : (f.left[k] || []).length]).filter((x) => x[2] > 0);
-    const roleWord = (label) => { const r = mine.roles[label]; return r === "coach" ? tr("Coach") : r === "player" ? (forFirst ? `${forFirst}'s ${tr("side")}` : tr("Player's side")) : r ? `${tr("Same as")} ${r.slice(5)}` : null; };
+    const roleWord = (label) => { const r = mine.roles[label]; return r === "coach" ? tr("Coach") : r === "player" ? (forFirst ? `${forFirst}'s ${tr("side")}` : tr("Player's side")) : r === "other" ? tr("Left out") : r ? `${tr("Same as")} ${r.slice(5)}` : null; };
     const ok = lib.ready(mine);
+    /* why Sort sleeps, in one line; and, where somebody in the chat is left out, that the coach's own files wait to be ticked */
+    const missing = ok ? null : lib.missing(mine);
+    const sharedChat = lib.shared(mine);
     const junior = !!(forP && ((data.roster || []).find((x) => x.id === forP.id) || (data.dependants || []).find((x) => x.id === forP.id) || {}).junior);
     const preview = junior && ok ? lib.blockText(lib.previewBody()) : null;
     const sortNow = () => {
@@ -22630,6 +22662,10 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                               onTap={() => openSheet(<ImportRoleBody label={label} labels={mine.labels} roles={mine.roles} forFirst={forFirst} close={closeSheet} onPick={(r) => lib.setRole(label, r)} />)} />
                 ))}
               </div>
+              {/* A CHAT SHARED WITH PEOPLE LEFT OUT (a club's group): a clip the coach sent everyone may show any
+                  child in it, so the coach's files start unticked there and a person ticks the ones that are this
+                  player's — said once, here, before the days are read */}
+              {sharedChat && <p data-tour="import-shared" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{`${tr("Group chat")} · ${firstOfName(coachName) || tr("the coach")}${tr("'s files start unticked · tick the ones that show")} ${forFirst || tr("the player")}`}</p>}
             </div>
             <div className="nsc-list" style={{ marginTop: SPACE.block }}>
               {!lone && <ImportDoor label={tr("For")} tour="import-for" value={forP ? <><span style={{ color: t.ink }}>{forP.name}</span>{lib.mainSide(mine) ? <span style={{ color: t.sub }}>{` ${lib.mainSide(mine)}`}</span> : null}</> : null}
@@ -22645,6 +22681,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
             )}
             <div style={{ marginTop: SPACE.section }}>
               <Button tour="import-sort" disabled={!ok} onClick={sortNow}>{tr("Sort into lessons")}</Button>
+              {missing && <p data-tour="import-missing" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{tr(missing)}</p>}
               <div data-tour="import-consent" className="mt-3">
                 <p style={{ ...TYPE.small, color: t.sub }}>{`${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted · no photo, video or voice note is sent")}`}</p>
                 <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{tr("Names Nosca knows, numbers, links and common health and payment words are taken out")}</p>
@@ -26063,7 +26100,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     /* a join link opened by this person arrives with the code filled in */
     body = <NoCoach juvenile={juvenile} initialCode={pendingInvite && pendingInvite.kind === "coach" ? pendingInvite.code : ""}
                     pending={data.myRequest} declinedBy={data.declinedBy}
-                    familyName={data.family ? data.family.displayName : null} onOpenFamily={() => go("family")}
+                    familyName={data.family ? data.family.displayName : null} onOpenFamily={() => (data.family ? go("family") : push("familyCode"))}
                     onYou={() => push("you")} onAlerts={() => push("alerts")} alerts={alerts}
                     onWithdraw={() => data.cancelRequest()}
                     onJoin={async (c) => {
@@ -27149,6 +27186,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                               if (c) { setActiveId(c.id); setCoachSport(sp); } }}
                                             close={() => setSheet(null)} />
             : sheet === "family" ? <FamilySheet profiles={profiles} activeProfileId={activeProfileId} onSwitchProfile={switchProfile} onAddChild={addChild} conns={conns} activeConnId={activeId} onProgress={() => push("progress")} onPickConn={(id) => { setActiveId(id); go("home"); }} onAddConn={addConn} onViewGroups={() => push("groups")} onFamily={() => push("familyCode")} onSettings={() => push("you")} onPhoto={() => setSheet("photo")}
+                                            me={data ? { name: myName, email: account && account.email, avatar: myAvatar } : null} onAccount={() => push("profile")} onCoach={() => push("coachProfile")}
+                                            familyName={data && data.family ? data.family.displayName : null}
                                             live={!!data} hasCoach={data ? !!data.hasCoach : false} onJoinCode={onJoinCoach}
                                             mySports={[...new Set(conns.filter((c) => c.profileId === activeProfileId).map((c) => c.sport))]}
                                             main={mainSport[activeProfileId]}

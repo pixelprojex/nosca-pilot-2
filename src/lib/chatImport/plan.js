@@ -83,10 +83,14 @@ export function namesOther(day, otherFirstNames) {
 /* A FILE'S DEFAULT on a ticked day: the coach's ticked; the main player-side
    label's clips on a lesson or practice day, its photos on a lesson day, its
    voice notes never; a second player-side label's never ("From Pat"); a
-   screenshot-shaped photo never ("Looks like a screenshot"). */
-export function fileDefault(f, { kind, mainSide }) {
+   screenshot-shaped photo never ("Looks like a screenshot"). IN A CHAT
+   SHARED WITH PEOPLE LEFT OUT (`shared`: a club's group, 29 November) the
+   coach's own files start unticked ("Group chat"): a clip the coach sent a
+   whole squad may show any child in it, and no child's clip is filed under
+   another's name unless a person ticks it. */
+export function fileDefault(f, { kind, mainSide, shared = false }) {
   if (f.screenshot) return { ticked: false, reason: "Looks like a screenshot" };
-  if (f.side === "C") return { ticked: true, reason: null };
+  if (f.side === "C") return shared ? { ticked: false, reason: "Group chat" } : { ticked: true, reason: null };
   if (f.who !== mainSide) return { ticked: false, reason: `From ${String(f.who || "").split(" ")[0]}` };
   if (f.kind === "video") return { ticked: kind === "lesson" || kind === "practice", reason: null };
   if (f.kind === "photo") return { ticked: kind === "lesson", reason: null };
