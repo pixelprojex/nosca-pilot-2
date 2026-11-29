@@ -563,6 +563,18 @@ delete from public.import_areas where (sport, label) not in (values
 );
 -- <<< import_areas
 alter table public.lessons      add column if not exists import_id   uuid references public.lesson_imports (id) on delete set null;
+-- A LESSON DELETED FOR BOTH SIDES, AND A COACH WHO ASKS FIRST (29 November).
+-- The player's delete hid a lesson in their own app and left it in the
+-- coach's; the coach's delete removed it for both with no word to the
+-- player. The founder: "Coaches should have the ability to delete lessons,
+-- but they must request permission from the player. And if a player
+-- deletes a lesson, it must delete for the coach." deleted_at is the
+-- lesson gone from both apps (the row stays, so Recently deleted can bring
+-- it back); delete_asked_at is the coach's ask, waiting on the player.
+-- Written only by lesson_delete() and lesson_delete_ask() (section 10).
+alter table public.lessons add column if not exists deleted_at      timestamptz;
+alter table public.lessons add column if not exists deleted_by      uuid;
+alter table public.lessons add column if not exists delete_asked_at timestamptz;
 alter table public.lessons      add column if not exists import_key  text;
 alter table public.lesson_media add column if not exists import_id   uuid references public.lesson_imports (id) on delete set null;
 alter table public.lesson_media add column if not exists import_hash text;
@@ -1919,6 +1931,92 @@ end $fn$;
 drop trigger if exists lessons_rating_notify on public.lessons;
 create trigger lessons_rating_notify after update of rating_requested on public.lessons
   for each row execute function public.trg_lessons_rating_notify();
+
+-- lesson_delete(): the player's own delete, or an adult's for a junior
+-- they look after — the lesson leaves both apps, or comes back (p_on
+-- false, Recently deleted's Restore). It also answers the coach's ask with
+-- a yes. A group lesson has no one player and is never deleted for all.
+-- Asked with no lesson it answers null and raises nothing: the hook's probe.
+create or replace function public.lesson_delete(p_lesson uuid, p_on boolean default true)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+declare me uuid := auth.uid(); l public.lessons%rowtype;
+begin
+  if p_lesson is null then return null; end if;
+  select * into l from public.lessons where id = p_lesson for update;
+  if not found then raise exception 'That lesson is gone.'; end if;
+  if l.player_id is null then raise exception 'A group lesson can''t be deleted for everyone.'; end if;
+  if not (l.player_id = me or l.player_id in (select public.my_family_ids())) then
+    raise exception 'Only the player or their parent can delete that lesson.';
+  end if;
+  if coalesce(p_on, true) then
+    update public.lessons set deleted_at = coalesce(deleted_at, now()), deleted_by = me, delete_asked_at = null where id = p_lesson;
+  else
+    update public.lessons set deleted_at = null, deleted_by = null where id = p_lesson;
+  end if;
+  return coalesce(p_on, true);
+end $fn$;
+revoke all on function public.lesson_delete(uuid, boolean) from public, anon;
+grant execute on function public.lesson_delete(uuid, boolean) to authenticated;
+
+-- lesson_delete_ask(): the coach asks the player to delete a lesson they
+-- taught (p_on true) or takes the ask back (false); the player, or an
+-- adult for a junior, answers no with p_on false. A yes is lesson_delete().
+create or replace function public.lesson_delete_ask(p_lesson uuid, p_on boolean default true)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+declare me uuid := auth.uid(); l public.lessons%rowtype;
+begin
+  if p_lesson is null then return null; end if;
+  select * into l from public.lessons where id = p_lesson for update;
+  if not found then raise exception 'That lesson is gone.'; end if;
+  if l.player_id is null then raise exception 'A group lesson has nobody to ask.'; end if;
+  if l.coach_id = me then
+    if l.deleted_at is not null then raise exception 'That lesson is deleted already.'; end if;
+    update public.lessons set delete_asked_at = case when coalesce(p_on, true) then coalesce(delete_asked_at, now()) else null end where id = p_lesson;
+    return coalesce(p_on, true);
+  elsif (l.player_id = me or l.player_id in (select public.my_family_ids())) and not coalesce(p_on, true) then
+    update public.lessons set delete_asked_at = null where id = p_lesson;
+    return false;
+  end if;
+  raise exception 'Only the lesson''s coach can ask for that.';
+end $fn$;
+revoke all on function public.lesson_delete_ask(uuid, boolean) from public, anon;
+grant execute on function public.lesson_delete_ask(uuid, boolean) to authenticated;
+
+-- Who is told: the player (and a junior's adults) when the coach asks; the
+-- coach when the player says no, and once when the lesson is deleted,
+-- whoever answered. An ask that is over takes its notice with it.
+create or replace function public.trg_lessons_delete_notify()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare me uuid := auth.uid(); g uuid; what text;
+begin
+  if new.player_id is null then return new; end if;
+  what := coalesce(nullif(btrim(new.focus), ''), 'Lesson') || ' · ' || public.nice_date(new.lesson_date);
+  if new.delete_asked_at is not null and old.delete_asked_at is null and new.deleted_at is null then
+    perform public.notify(new.player_id, 'lesson', public.first_name_of(new.coach_id) || ' asked to delete a lesson', what,
+      jsonb_build_object('screen', 'lesson', 'id', new.id));
+    for g in select p.id from public.profiles p
+              where p.family_id is not null and p.id <> new.player_id and p.account_type is distinct from 'junior'
+                and p.family_id = (select k.family_id from public.profiles k where k.id = new.player_id and k.account_type = 'junior') loop
+      perform public.notify(g, 'lesson', public.first_name_of(new.coach_id) || ' asked to delete ' || public.first_name_of(new.player_id) || $q$'s lesson$q$, what,
+        jsonb_build_object('screen', 'lesson', 'id', new.id));
+    end loop;
+  end if;
+  if old.delete_asked_at is not null and new.delete_asked_at is null then
+    delete from public.notifications n where n.data->>'id' = new.id::text and n.title like '% asked to delete %';
+    if new.deleted_at is null and me is distinct from new.coach_id then
+      perform public.notify(new.coach_id, 'lesson', public.name_of(new.player_id) || ' kept a lesson', what,
+        jsonb_build_object('screen', 'lesson', 'id', new.id));
+    end if;
+  end if;
+  if new.deleted_at is not null and old.deleted_at is null then
+    perform public.notify(new.coach_id, 'lesson', public.name_of(new.player_id) || ' deleted a lesson', what, '{}'::jsonb);
+  end if;
+  return new;
+exception when others then return new;
+end $fn$;
+drop trigger if exists lessons_delete_notify on public.lessons;
+create trigger lessons_delete_notify after update of deleted_at, delete_asked_at on public.lessons
+  for each row execute function public.trg_lessons_delete_notify();
 
 -- ---------- a clip added to a lesson later — a coach's markup ----------
 -- Files uploaded with the lesson ride on "Lesson logged"; one added after

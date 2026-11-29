@@ -118,6 +118,9 @@ const toLesson = (r, attendeeIds = []) => {
     date: `${String(dt.getDate()).padStart(2, "0")} ${MONTHS[dt.getMonth()]}`,
     iso: r.lesson_date,
     ratingRequested: !!r.rating_requested,
+    /* deleted for both sides (lesson_delete), and the coach's ask to delete it, waiting on the player */
+    deletedAt: r.deleted_at || null,
+    deleteAskedAt: r.delete_asked_at || null,
     sentBy: r.sent_by || null,
     /* a practice the player logged for themselves: kind practice, no coach's lesson behind it */
     practice: r.kind === "practice",
@@ -183,6 +186,7 @@ export function useNoscaData(profile) {
   const seriesProbed = useRef(false);
   const [canRsvp, setCanRsvp] = useState(false); // does group_absences exist on this project?
   const [canMove, setCanMove] = useState(false); // does move_booking() exist on this project?
+  const [canDeleteForAll, setCanDeleteForAll] = useState(false); // does lesson_delete() exist on this project?
   /* THE IMPORT (docs/import/SPEC.md). Offered only once the project's SQL
      carries it: one probe a session — import_lessons(null, null, null)
      answers null and raises nothing, and a project without it says
@@ -628,6 +632,7 @@ export function useNoscaData(profile) {
          a project without it says PGRST202 */
       if (!moveProbed.current) {
         moveProbed.current = true;
+        supabase.rpc("lesson_delete", { p_lesson: null, p_on: true }).then((pr) => setCanDeleteForAll(!pr.error)).catch(() => setCanDeleteForAll(false));
         supabase.rpc("move_booking", { p_booking: null, p_date: null, p_time: null })
           .then((pr) => setCanMove(!(pr.error && pr.error.code === "PGRST202"))).catch(() => setCanMove(false));
       }
@@ -1108,6 +1113,26 @@ export function useNoscaData(profile) {
     return {};
   };
 
+  /* A LESSON DELETED FOR BOTH SIDES, AND A COACH WHO ASKS FIRST. The
+     player's delete (or an adult's for a junior) takes the lesson out of
+     the coach's app too, and Restore brings it back for both; the coach's
+     delete of a lesson with a player is an ask the player answers. Both
+     are functions (lesson_delete, lesson_delete_ask): no policy lets a
+     player write a lesson's row. */
+  const binLessonForAll = async (id, on = true) => {
+    if (!id) return {};
+    const { error } = await supabase.rpc("lesson_delete", { p_lesson: id, p_on: !!on });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't delete that lesson for the coach.") } };
+    await load();
+    return {};
+  };
+  const askDeleteLesson = async (id, on = true) => {
+    if (!id) return { error: { message: "No lesson to ask about." } };
+    const { error } = await supabase.rpc("lesson_delete_ask", { p_lesson: id, p_on: !!on });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't ask for that.") } };
+    await load();
+    return {};
+  };
   /* Removing a lesson takes its files with it. The paths are read
      first, but nothing is deleted from storage until the row is
      actually gone: a failed delete that had already wiped the files
@@ -2275,7 +2300,7 @@ export function useNoscaData(profile) {
     bookings, competitions, recurring, prefs, threads,
     reviewSummary, myReview, reviews, coachAvailability, busySlots, busyByPlayer,
     reload: load,
-    logLesson, updateLesson, deleteLesson, removeLessonMedia, addLessonMedia,
+    logLesson, updateLesson, deleteLesson, removeLessonMedia, addLessonMedia, binLessonForAll, askDeleteLesson, canDeleteForAll,
     setDrill, setDrills: assignDrills, drillsDue, reminderOn, setReminderTime, noteUpload, onUploadRetry, canSendClip, cancelReasons, bookingNotes, canRsvp, setGroupAbsence, canMove, askMove, seriesLinks, updateRecurring, seriesBookings, linkSeries, sendClip, logPractice, markLessonSeen, updateDrill, removeDrill, tickDrill, setTip, takeRegister, mediaFor, lessonMedia: lessonMediaShared, requestRating,
     addBooking, addBookings, cancelBooking, offerTime, confirmBooking, callOffDay, callOffBookings, moveBooking,
     addCompetition, removeCompetition,

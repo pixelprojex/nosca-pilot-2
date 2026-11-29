@@ -1110,6 +1110,30 @@ seeded data and no account.
   `handle_new_user()`). The browser sends everything as metadata in one
   `signUp` call and never touches `profiles` during sign-up. Nothing on
   `profiles` may reject an insert — the trigger must never raise.
+- **A lesson its player deletes is deleted for the coach too, and a coach asks first (29 November).** The founder:
+  "Coaches should have the ability to delete lessons, but they must
+  request permission from the player. And if a player deletes a lesson,
+  it must delete for the coach." A lesson with one player is deleted for
+  both sides by `lesson_delete(p_lesson, p_on)` — the player, or an adult
+  for a junior they look after — which sets `lessons.deleted_at` and
+  `deleted_by` and keeps the row and its files, so Restore (the same
+  function, off) brings it back for both from the player's Recently
+  deleted; the app hides a row carrying `deleted_at` from every list
+  (`shownLessons`). The coach's Delete this lesson is an ask
+  (`lesson_delete_ask`, `delete_asked_at`; `LessonAskDeleteBody`,
+  `lesson-ask-delete`, which also withdraws it): the player's page for
+  the lesson reads "<Coach> asked to delete this lesson" with **Keep**
+  and **Delete** (`lesson-delete-asked`), the coach's "Asked to delete ·
+  waiting on the player" (`lesson-delete-waiting`).
+  `trg_lessons_delete_notify` tells the player and a junior's adults of
+  the ask, tells the coach "Cian Murphy kept a lesson" or "Cian Murphy
+  deleted a lesson", and takes the asking notice with the answer; the
+  mock says the same. A group lesson keeps what it had (a member hides it
+  for themselves, the coach's own delete), and a project without the
+  functions (`canDeleteForAll`, probed with no lesson) keeps the old
+  behaviour on both sides. Nothing purges a deleted lesson's files yet.
+  This supersedes "the coach's record stays" wherever Recently deleted
+  says so. `bin.cjs` (g), (k3), (w), (z), (ca)–(ch); behaviour.sql 8i.
 - **Seed data must never reach a real account.** With `data` present a
   screen reads real values; seeds are for the harness only. The gate is
   the `LiveCtx` context (`useLive()`, provided by Nosca as `!!account`);
