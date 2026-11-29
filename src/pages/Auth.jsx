@@ -57,6 +57,8 @@ export const friendly = (msg) => {
   const m = (msg || "").toLowerCase();
   if (m.includes("already registered") || m.includes("already exists") || m.includes("already been registered"))
     return ALREADY;
+  /* an account the founder has banned (auth.users.banned_until): said plainly, never the server's "User is banned" */
+  if (m.includes("banned")) return "This account has been banned from Nosca";
   if (m.includes("invalid login")) return "That email and password don't match";
   if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox";
   if (m.includes("different from the old")) return "That's already your password";

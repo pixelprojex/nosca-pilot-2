@@ -5426,6 +5426,14 @@ and bypasses policies entirely — and stops the file if a policy errors
 or leaks. The editor shows only the last statement's result, so the
 file ends with one row that says what state everything is in.
 
+**Banning an account (29 November).** Set `auth.users.banned_until`
+far ahead (`now() + interval '100 years'`, never `'infinity'`, which
+the auth server cannot read) and delete the account's rows in
+`auth.sessions` and `auth.refresh_tokens`, so it is signed out within
+the hour its current token has left. Sign-in then says "This account has
+been banned from Nosca" (`friendly` in Auth.jsx). Nothing is deleted;
+setting `banned_until` back to null lifts it.
+
 ## How the founder works
 
 Root cause, not patches. Verify before claiming — render it, build it,
