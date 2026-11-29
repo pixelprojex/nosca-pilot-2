@@ -22,7 +22,8 @@
 import { importJob } from "../importJob.js";
 import { openSource, sha256Hex, READ_ERROR } from "./source.js";
 import { parseChat, dayOf } from "./whatsapp.js";
-import { buildDays, dayParts, halves, bodyFor, fileKind, firstWords, sharedChat } from "./days.js";
+import { buildDays, dayParts, halves, bodyFor, fileKind, firstWords, sharedChat, sideOf } from "./days.js";
+import { makePoster as filePoster, posterPathOf } from "../posters.js";
 import { mergeVerdicts, buildNote, focusFor, namesOther, fileDefault, screenshotByName, decide, lessonAt, fileAt, lessonKey, REASONS } from "./plan.js";
 import { CACHEABLE, PROMPT_V, fold } from "../../../netlify/functions/lib/import-shared.mjs";
 import { putImport, getImport, removeImport, listImports } from "../offline.js";
@@ -55,6 +56,7 @@ let PARSED = null;       // parseChat's answer
 let DAYS = null;         // buildDays' answer, oldest first
 let IDX = new Map();     // iso → index into DAYS
 const DAYV = new Map();  // iso → the merged verdict, or { status: "review" | "failed" }
+let VOICE = {};          // a voice note's hash → { t: its words } — kept with the manifest, so a note is written down once
 let PARTV = {};          // part hash → { s: answer, n: calls } — the manifest's cache
 let EDITS = {};          // iso → the person's own changes to a day
 let EXIST = new Map();   // "<pid>|<iso>" → { lessonId, newFiles, newAreCoachs } for a day already imported
@@ -82,11 +84,11 @@ const mkey = (owner, hash) => `${owner}|${hash}`;
 function snapshot() {
   const j = importJob.get(); if (!j || !j.chatHash || !j.owner) return null;
   return { key: mkey(j.owner, j.chatHash), owner: j.owner, chatHash: j.chatHash, fileName: j.fileName || "", at: Date.now(),
-    roles: j.roles, order: j.order, forId: j.forId, sport: j.sport, mode: j.mode, edits: EDITS, verdicts: PARTV,
+    roles: j.roles, order: j.order, forId: j.forId, sport: j.sport, mode: j.mode, edits: EDITS, verdicts: PARTV, voices: VOICE,
     run: RUN ? { batches: RUN.batches, lessons: RUN.lessons.map(stripLesson), done: RUN.doneBatches || {} } : null };
 }
-const stripLesson = (l) => ({ iso: l.iso, forId: l.forId, kind: l.kind, focus: l.focus, note: l.note, at: l.at, add: !!l.add, lessonId: l.lessonId || null, committed: !!l.committed,
-  files: l.files.map((f) => ({ name: f.name, kind: f.kind, ext: f.ext, mime: f.mime, at: f.at, size: f.size, uuid: f.uuid, path: f.path, hash: f.hash || null, up: !!f.up, out: !!f.out, dup: !!f.dup })) });
+const stripLesson = (l) => ({ iso: l.iso, forId: l.forId, kind: l.kind, focus: l.focus, note: l.note, tip: l.tip || "", at: l.at, add: !!l.add, lessonId: l.lessonId || null, committed: !!l.committed,
+  files: l.files.map((f) => ({ name: f.name, kind: f.kind, ext: f.ext, mime: f.mime, at: f.at, size: f.size, text: f.text || null, uuid: f.uuid, path: f.path, hash: f.hash || null, up: !!f.up, out: !!f.out, dup: !!f.dup })) });
 function save(now = false) {
   if (SAVE_T) clearTimeout(SAVE_T);
   const go = () => { SAVE_T = null; const s = snapshot(); if (s) putImport(s).catch(() => {}); };
@@ -145,7 +147,7 @@ export async function choose(fileList) {
     importJob.set({ owner: c.meId, phase: "paused", chatHash: m.chatHash, fileName: m.fileName, roles: m.roles, order: m.order, forId: m.forId, sport: m.sport, mode: m.mode, view: "start" });
     return resumeWith(importJob.get());
   }
-  PARTV = (m && m.verdicts) || {}; EDITS = (m && m.edits) || {};
+  PARTV = (m && m.verdicts) || {}; VOICE = (m && m.voices) || {}; EDITS = (m && m.edits) || {};
   DAYV.clear(); EXIST = new Map(); KEYS = new Map(); DAYS = null; IDX = new Map();
   const found = foundOf(parsed, src, (m && m.order) || parsed.order || null);
   const targets = (c.targets || []).map((x) => x.player_id);
@@ -172,7 +174,7 @@ async function chooseOpened(src) {
   const c = C();
   const parsed = parseChat(src.text);
   if (!parsed.ok || !parsed.messages.length) return refuse(parsed.error || "No messages found");
-  PARSED = parsed; PARTV = {}; EDITS = {}; DAYV.clear(); EXIST = new Map(); KEYS = new Map(); DAYS = null;
+  PARSED = parsed; PARTV = {}; VOICE = {}; EDITS = {}; DAYV.clear(); EXIST = new Map(); KEYS = new Map(); DAYS = null;
   const targets = (c.targets || []).map((x) => x.player_id);
   const forId = !c.isCoach && targets.length === 1 ? targets[0] : null;
   importJob.set({ owner: c.meId, phase: "found", view: "found", reading: false, chatHash: src.chatHash, found: foundOf(parsed, src, parsed.order),
@@ -352,19 +354,69 @@ export const blockText = (body) => {
   return out.join("\n");
 };
 
+/* VOICE NOTES INTO WORDS (29 November). The founder: "the audio files will be transcribed into text by the API,
+   and then they will be changed into very concise text." A coach's voice note is the lesson said aloud, and for
+   three weeks the sorter saw it as a marker: a day the coach only spoke on had no words, so it was left out. Before
+   the days are sorted each of the coach's voice notes is sent to the speech service (api().importVoice) and its
+   words become that message's own — the day's lines, the note's lines, the tip — and ride on the file as its text.
+   Only the coach's: the player's side is never sent anywhere. Three at a time; a note the service cannot read, or
+   one over 4 MB, stays a recording without words; busy is tried three times; over, paused or not set up stops the
+   listening and the days are sorted on what is there. Kept by the file's hash, so a note is written down once. */
+const VOICE_MAX = 4 * 1024 * 1024, VOICE_EXT = new Set(["opus", "ogg", "m4a", "mp3"]);
+export const voiceOn = () => !!(C().voiceReady && api().importVoice);
+async function hearVoices() {
+  const j = importJob.get();
+  if (!j || !voiceOn() || !PARSED || !SRC) return;
+  const todo = PARSED.messages.filter((m) => m.attachment && (m.heard || !(m.body && m.body.trim())) && sideOf(m.author, j.roles) === "C")
+    .map((m) => ({ m, fk: fileKind(m.attachment.name) })).filter((x) => x.fk.kind === "audio" && VOICE_EXT.has(x.fk.ext));
+  if (!todo.length) return;
+  let done = 0, stopped = false;
+  const tell = (over) => importJob.patch((x) => ({ sort: x.sort ? { ...x.sort, hearing: over ? null : { done, total: todo.length } } : x.sort }));
+  tell(false);
+  const one = async ({ m, fk }) => {
+    try {
+      const entry = SRC.files.get(m.attachment.name);
+      if (!entry || entry.size > VOICE_MAX) return;
+      const blob = await entry.read(fk.mime);
+      const h = await sha256Hex(blob);
+      let v = VOICE[h];
+      for (let tries = 0; !v && tries < 3 && !stopped; tries++) {
+        await online();
+        let a; try { a = (await api().importVoice(blob, { player: j.forId, ext: fk.ext })) || { status: "busy" }; } catch (e) { a = { status: "busy" }; }
+        if (a.status === "ok") v = VOICE[h] = { t: String(a.text || "").trim() };
+        else if (a.status === "skip" || a.status === "failed") v = VOICE[h] = { t: "" };
+        else if (a.status === "offline") tries -= 1;
+        else if (a.status === "busy" || a.status === "retry") { if (tries < 2) await sleep(((a.retryAfter || 2) * 1000) * (0.8 + Math.random() * 0.4)); }
+        else stopped = true;     // over · paused · unavailable · signin · refused
+      }
+      if (v && v.t) { m.body = v.t; m.heard = true; }
+    } catch (e) { /* a file that will not read is a recording without words */ }
+    finally { done += 1; if (!stopped) tell(false); }
+  };
+  const queue = todo.slice();
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length && !stopped) await one(queue.shift()); }));
+  tell(true); save();
+}
 export async function startSorting() {
   const j = importJob.get(); if (!j || !ready(j) || !PARSED) return;
   DAYS = buildDays(PARSED, { order: j.order, roles: j.roles }).filter((d) => d.iso <= todayIso() && d.iso >= "2009-01-01");
   IDX = new Map(DAYS.map((d, i) => [d.iso, i]));
   importJob.patch({ phase: "sorting", view: "review", sort: { total: DAYS.length, done: 0, status: "running", failed: 0 }, mode: modeFor(j.forId) });
   save(true);
+  /* the coach's voice notes are written down first: their words are the day's words */
+  await hearVoices();
+  if (!PARSED || !importJob.get()) return;
+  DAYS = buildDays(PARSED, { order: j.order, roles: j.roles }).filter((d) => d.iso <= todayIso() && d.iso >= "2009-01-01");
+  IDX = new Map(DAYS.map((d, i) => [d.iso, i]));
   await prepareExisting();
   /* days decided by code alone, before anything is sent */
   for (const d of DAYS) {
     const pid = (EDITS[d.iso] && EDITS[d.iso].forId) || j.forId;
     if (EXIST.has(`${pid}|${d.iso}`)) continue;
     const coachWords = d.msgs.some((x) => x.side === "C" && x.segs.some((sg) => !sg.held));
-    if (!coachWords) DAYV.set(d.iso, { day: d.msgs.some((x) => x.file) ? "unsure" : "chat", focus: [], note: [], tip: [], drills: [] });
+    /* a day the coach filmed or spoke on, with no words of theirs to sort, is a lesson all the same (29 November) */
+    const coachClip = d.msgs.some((x) => x.side === "C" && x.file && (x.file.kind === "video" || x.file.kind === "audio"));
+    if (!coachWords) DAYV.set(d.iso, { day: coachClip ? "lesson" : d.msgs.some((x) => x.file) ? "unsure" : "chat", focus: [], note: [], tip: [], drills: [] });
   }
   replan();
   runSorter();
@@ -542,7 +594,7 @@ const dayFiles = (j, day, d, ticked, into = null) => {
     if (entry && entry.size > maxB) return;
     n += 1; if (n > PER_DAY) return;
     const f = { name: x.file.name, kind: x.file.kind, mime: x.file.mime, ext: x.file.ext, side: x.side, who: x.who, mi, src: day.iso, into: into || day.iso, size: entry ? entry.size : 0, at: fileAt(day, x, n - 1),
-      day: into ? weekDay(day.iso) : null, time: `${(x.h % 12) || 12}:${pad(x.min)} ${x.h < 12 ? "am" : "pm"}`, screenshot: screenshotByName({ ext: x.file.ext, name: x.file.name }) };
+      day: into ? weekDay(day.iso) : null, time: `${(x.h % 12) || 12}:${pad(x.min)} ${x.h < 12 ? "am" : "pm"}`, screenshot: screenshotByName({ ext: x.file.ext, name: x.file.name }), text: x.file.kind === "audio" && x.m && x.m.heard ? String(x.body || "").slice(0, 4000) : null };
     /* the row's kind is the lesson's own (private · practice); the defaults ask whether it is a lesson, a practice or a recap */
     const def = fileDefault({ ...f, who: x.who }, { kind: d.kind === "practice" ? "practice" : d.kind === "recap" ? "recap" : "lesson", mainSide: main });
     const own = e.files && e.files[f.name];
@@ -574,7 +626,7 @@ export function replan() {
     const prior = rows[prevIso(day.iso)] || null;
     const merged = verdict && verdict.day ? verdict : null;
     let d = decide({ day, verdict: merged || (verdict && verdict.status ? verdict : null), existing: ex ? { newFiles: ex.newFiles, newAreCoachs: ex.newAreCoachs } : null,
-      otherLesson: other, named, playerFiles, prior: prior ? { isLesson: prior.state === "lesson" || prior.state === "practice" || !!prior.made, iso: prior.iso } : null });
+      otherLesson: other, named, playerFiles, coachClips: day.msgs.some((x) => x.side === "C" && x.file && (x.file.kind === "video" || x.file.kind === "audio")), prior: prior ? { isLesson: prior.state === "lesson" || prior.state === "practice" || !!prior.made, iso: prior.iso } : null });
     if (e.make && d.leftOut) d = { state: "lesson", ticked: true, kind: "private", reason: null };
     const junior = isJunior(pid);
     const kind = e.kind || d.kind || (merged && merged.day === "practice" ? "practice" : "private");
@@ -597,6 +649,13 @@ export function replan() {
     const v0 = DAYV.get(r.iso); const tapped = (e.off && e.off.length) || (e.add && e.add.length);
     if (v0 && v0.summary && !r.junior && !tapped && r.chosen.note.length) note = [v0.summary, buildNote(day, [], r.chosen.tip, r.chosen.drills)].filter(Boolean).join("\n");
     for (const iso of r.recaps || []) { const rr = rows[iso]; const t = buildNote(DAYS[IDX.get(iso)], rr.chosen.note, rr.chosen.tip, rr.chosen.drills); if (t) note = note ? `${note}\n${t}` : t; }
+    /* THE TIP IS A TIP (29 November; the founder: "it will also be able to add tips if there's a tip with that
+       lesson"): the coach's own line goes with the lesson as a tip of its own, where the player's Tips keep it, and
+       is not said again in the note. A practice is the player's, so its line stays where it was. */
+    const tipOf = (iso2, rr) => (rr && !rr.junior ? buildNote(DAYS[IDX.get(iso2)], [], rr.chosen.tip, []).replace(/^Tip · /, "").trim() : "");
+    r.tip = r.kind === "practice" ? "" : ([tipOf(r.iso, r), ...(r.recaps || []).map((iso2) => tipOf(iso2, rows[iso2]))].find(Boolean) || "");
+    if (r.tip.length > 600) r.tip = `${r.tip.slice(0, 597).replace(/\s+\S*$/, "")}…`;
+    if (r.tip) note = note.split("\n").filter((x) => !x.startsWith("Tip · ")).join("\n");
     r.note = e.note !== undefined ? e.note : note;
     /* a day already imported reads as the lesson it already is */
     const was = r.existingId ? (C().lessons || []).find((l) => l.id === r.existingId) : null;
@@ -676,8 +735,8 @@ export async function importNow() {
   const j = importJob.get(); if (!j || !j.rows) return { error: "Nothing to import" };
   const lessons = j.rows.filter((r) => r.ticked).map((r) => {
     const day = DAYS[IDX.get(r.iso)];
-    return { iso: r.iso, forId: r.forId, kind: r.kind === "practice" ? "practice" : "private", focus: r.focus, note: r.note || "", at: lessonAt(day), add: !!r.add, lessonId: r.existingId || null,
-      files: r.files.filter((f) => f.ticked).map((f) => ({ name: f.name, kind: f.kind, ext: f.ext, mime: f.mime, at: f.at, size: f.size, uuid: uuid(), hash: (DAYS[IDX.get(f.src)] || day).msgs[f.mi].file.hash || null })) };
+    return { iso: r.iso, forId: r.forId, kind: r.kind === "practice" ? "practice" : "private", focus: r.focus, note: r.note || "", tip: r.tip || "", at: lessonAt(day), add: !!r.add, lessonId: r.existingId || null,
+      files: r.files.filter((f) => f.ticked).map((f) => ({ name: f.name, kind: f.kind, ext: f.ext, mime: f.mime, at: f.at, size: f.size, text: f.text || null, uuid: uuid(), hash: (DAYS[IDX.get(f.src)] || day).msgs[f.mi].file.hash || null })) };
   });
   if (!lessons.length) return { error: "Nothing to import" };
   const batches = {};
@@ -732,6 +791,19 @@ function pumpUploads() {
   }
   checkWhole();
 }
+/* THE SMALL PICTURE GOES UP WITH THE FILE (29 November). Every clip the app uploads has a small JPEG beside it
+   (<path>.jpg, posters.js) that the lists, the feed and the lesson page draw at once. An imported clip had none, so
+   the other side's phone had to pull each whole video to show anything: on the player's phone a lesson of imported
+   clips was pale boxes that filled in slowly or not at all — the founder: "often they don't upload on the player's
+   view". The picture is drawn from the file as it is uploaded and sent before the file counts as up, while the
+   batch's folder still takes it; one that cannot be drawn is left to the phone that opens the lesson. */
+async function posterUp(f, blob) {
+  if (f.kind !== "video" && f.kind !== "photo") return;
+  try {
+    const p = await Promise.race([filePoster(blob, f.kind), sleep(6000).then(() => null)]);
+    if (p) await api().importUpload(posterPathOf(f.path), p, "image/jpeg");
+  } catch (e) { /* the lesson still plays */ }
+}
 async function uploadOne(l, f) {
   const R = RUN; f.busy = true; R.flight += 1; R.alive += f.size || 0;
   try {
@@ -747,12 +819,12 @@ async function uploadOne(l, f) {
     for (let attempt = 1; ; attempt++) {
       if (R.stopped) return;
       const r = await api().importUpload(f.path, blob, f.mime);
-      if (r && !r.error && !r.exists) { f.up = true; f.failed = null; break; }
+      if (r && !r.error && !r.exists) { await posterUp(f, blob); f.up = true; f.failed = null; break; }
       if (r && r.exists) {
         /* already there: the same size is this file (an answer lost on the way back); anything else is not */
         const list = await api().importList(R.batches[l.forId], `${f.uuid}.${f.ext}`).catch(() => null);
         const hit = list && list.data ? list.data.find((x) => x.name === `${f.uuid}.${f.ext}`) : null;
-        if (hit && Number(hit.size) === Number(blob.size)) { f.up = true; f.failed = null; break; }
+        if (hit && Number(hit.size) === Number(blob.size)) { await posterUp(f, blob); f.up = true; f.failed = null; break; }
         f.failed = "A different file is there"; break;
       }
       if (r && r.network && typeof navigator !== "undefined" && navigator.onLine === false) { f.failed = r.error; f.waitOnline = true; break; }
@@ -814,8 +886,8 @@ async function flushWave() {
         wave.push(l); nf += fs.length;
       }
       wave.forEach((l) => { l.inWave = true; });
-      const payload = wave.map((l) => ({ day: l.iso, kind: l.kind, focus: l.focus, note: l.note, at: l.at, add: l.add,
-        files: l.files.filter((f) => f.up && !f.dup).map((f) => ({ path: f.path, kind: f.kind, at: f.at, hash: f.hash })) }));
+      const payload = wave.map((l) => ({ day: l.iso, kind: l.kind, focus: l.focus, note: l.note, tip: l.tip || undefined, at: l.at, add: l.add,
+        files: l.files.filter((f) => f.up && !f.dup).map((f) => ({ path: f.path, kind: f.kind, at: f.at, hash: f.hash, text: f.text || undefined })) }));
       const r = await api().importLessons(R.batches[pid], payload, false);
       wave.forEach((l) => { l.inWave = false; });
       if (r && r.error) {
@@ -847,7 +919,10 @@ async function finishRun() {
   wake(false);
   const who = [...new Set(R.lessons.map((l) => l.forId))].map(nameOf).filter(Boolean).join(", ");
   const sub = R.added > 0 ? `${plural(R.added, "lesson", "lessons")}${who ? ` · ${who}` : ""}` : R.filesAdded > 0 ? `${plural(R.filesAdded, "file", "files")} imported` : who;
-  if (C().done) C().done("Imported", sub);
+  /* the founder: "tell the coach … this will possibly have a slight time delay getting to the player" — said where
+     the import says it is done, when a clip went with it */
+  const clips = R.lessons.some((l) => l.files.some((f) => f.kind === "video" && f.up && !f.dup));
+  if (C().done) C().done("Imported", clips && sub ? `${sub} · videos may take a moment to show` : sub);
   await forget();
   RUN = null;
   importJob.set((j) => ({ owner: j ? j.owner : C().meId, phase: "done", view: "start" }));
@@ -893,7 +968,7 @@ async function resumeWith(prior) {
   const c = C();
   let m = null; try { m = await getImport(mkey(prior.owner, prior.chatHash)); } catch (e) { m = null; }
   if (!m || !m.run) return refuse(READ_ERROR);
-  PARTV = m.verdicts || {}; EDITS = m.edits || {};
+  PARTV = m.verdicts || {}; VOICE = m.voices || {}; EDITS = m.edits || {};
   DAYS = buildDays(PARSED, { order: m.order, roles: m.roles }); IDX = new Map(DAYS.map((d, i) => [d.iso, i]));
   /* every resume asks import_begin again: it refreshes the batch's touch */
   for (const [pid, id] of Object.entries(m.run.batches)) {

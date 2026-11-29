@@ -7493,6 +7493,16 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
    the way autoplay allows; kept from then on until the app is closed. */
 const FEED_MEMORY = { sound: false, rate: 1 };
 
+/* A VOICE NOTE IS NOT A CARD OF THE FEED (29 November): among a lesson's clips it read as one of them, a segment of
+   the strip with nothing to look at. The feed is what was filmed; what was said is on the lesson's page, in its own
+   list. A lesson with nothing but voice notes keeps them. One answer per list, so a card's effects see no change. */
+const FEED_ONLY = new WeakMap();
+const feedOnly = (m) => {
+  if (!Array.isArray(m)) return m;
+  let v = FEED_ONLY.get(m);
+  if (!v) { const f = m.filter((x) => x && x.type !== "audio"); v = f.length && f.length !== m.length ? f : m; FEED_ONLY.set(m, v); }
+  return v;
+};
 function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loaded, onNeed, showWho, cfg, right, onDownload, pill = null }) {
   const nav = useContext(NavCtx);
   const feedNarrow = useNarrow();   // the header's two keys and the switch share 292 at 320
@@ -7602,7 +7612,7 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
         {lessons.map((l, i) => (
           <FeedCard key={l.id ?? i} index={i} lesson={l} active={i === active} cfg={cfg}
                     near={Math.abs(i - active) <= 1} onNeed={onNeed}
-                    media={mediaFor(l, i)} onOpen={onOpen} sound={sound} onSound={setSound} rate={rate} onRate={setRate} showWho={showWho} onDownload={onDownload} />
+                    media={feedOnly(mediaFor(l, i))} onOpen={onOpen} sound={sound} onSound={setSound} rate={rate} onRate={setRate} showWho={showWho} onDownload={onDownload} />
         ))}
       </div>
 
@@ -11964,7 +11974,7 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
   );
 }
 
-function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, mySports = [], main, onSetMain, onPhoto, close, say, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null }) {
+function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null }) {
   const t = useT();
   /* a real account joins a coach through the database (join_coach); the
      harness's pretend lookup below is never reached with `live` */
@@ -12190,6 +12200,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
         {/* the journey so far, read off the lessons — the player's own
             Progress, the same screen the coach has on their file */}
         {onProgress && <Row label={tr("Progress")} tour="sheet-progress" chevron onToggle={() => { close(); onProgress(); }} />}
+        {onTips && <Row label={tr("Tips")} tour="sheet-tips" chevron onToggle={() => { close(); onTips(); }} />}
         {onSettings && <Row label={tr("Settings")} tour="sheet-settings" chevron onToggle={() => { close(); onSettings(); }} />}
         {/* ABOUT NOSCA FROM EVERY HOME (28 November, the final hour): a
             player's and a junior's home is the feed, which carries no row of
@@ -12995,7 +13006,16 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
   const [a, setA] = useKept("clip", 0);   // the clip on the stage survives a Back from Study, Mark it up or Compare
   const [menu, setMenu] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const list = items || [];
+  /* VOICE NOTES STAND APART (29 November; the founder: "they must be in a different place to the videos, because
+     otherwise they just look like they're part of the videos"): the stage and its strip are what was filmed; what
+     was said is a list of its own under them, each recording with its words where the import wrote them down. A
+     lesson that is only voice notes keeps them on the stage, as it always did. */
+  const everything = items || [];
+  const filmed = everything.filter((x) => x.type !== "audio");
+  const voices = filmed.length ? everything.filter((x) => x.type === "audio") : [];
+  const list = filmed.length ? filmed : everything;
+  const [moreVoices, setMoreVoices] = useState(false);
+  const [rmVoice, setRmVoice] = useState(null);
   const current = list[Math.min(a, Math.max(0, list.length - 1))];
   /* things set alongside this lesson: within half an hour of it being logged */
   const near = (x) => !!(lesson.createdAt && x.createdAt && Math.abs(new Date(x.createdAt) - new Date(lesson.createdAt)) < 30 * 60 * 1000);
@@ -13094,6 +13114,25 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             /* offline, and this one was never downloaded: say so, rather than a page with a hole in it */
             <p className="mb-6" style={{ ...TYPE.small, color: t.faint }}>{tr("Not downloaded")}</p>
           ) : null}
+          {!loading && voices.length > 0 && (
+            <div className="mb-6" data-tour="lesson-voices">
+              <RowHead>{voices.length === 1 ? tr("Voice note") : tr("Voice notes")}</RowHead>
+              <div className="nsc-day" style={{ marginTop: SPACE.tight }}>
+                {(moreVoices ? voices : voices.slice(0, 3)).map((v, i) => (
+                  <div key={v.id || i} data-tour="lesson-voice" className="px-4 py-3" style={{ borderTop: i ? `1px solid ${t.hair}` : "none" }}>
+                    {v.url ? <NoteAudio src={v.url} /> : <span style={{ ...TYPE.small, color: t.faint }}>{tr("Couldn't load this one")}</span>}
+                    {v.transcript && <p className="mt-2" data-tour="lesson-voice-text" style={{ ...TYPE.small, color: t.sub, overflowWrap: "anywhere" }}>{v.transcript}</p>}
+                    {onRemoveMedia && v.id && (
+                      <div className="flex justify-end">
+                        <TextBtn quiet color={rmVoice === v.id ? DANGER : t.faint} onClick={() => { if (rmVoice !== v.id) { hapticWarn(); setRmVoice(v.id); return; } setRmVoice(null); onRemoveMedia(v); }}>{rmVoice === v.id ? tr("Remove it? Tap again") : tr("Remove")}</TextBtn>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {voices.length > 3 && !moreVoices && <div className="mt-2"><TextBtn tour="lesson-voices-more" color={t.accent} onClick={() => setMoreVoices(true)}>{`${tr("Show all")} ${voices.length}`}</TextBtn></div>}
+            </div>
+          )}
 
           {/* THE NOTE, WHERE THERE IS ONE. The line under the title already
               says whose lesson this was, so the note needs no label on
@@ -22198,10 +22237,12 @@ const IMPORT_HOW = [
   ["Nosca sorts it into lessons", "Day by day, with what was worked on and that day's clips"],
   ["Tick the ones to keep", "Each is filed on its own day"],
 ];
-const importSafe = (coachSide) => [
+const importSafe = (coachSide, voice = !!(importJob.ctx() || {}).voiceReady) => [
   ["The chat is read on your phone"],
   [coachSide ? "Only your words go to the AI" : "Only the coach's words go to the AI", "Names Nosca knows, numbers and links are taken out first"],
-  ["Videos, photos and voice notes never go to the AI"],
+  /* with the speech service set up a coach's voice note is sent to be written down: the line never says otherwise */
+  voice ? ["Videos and photos never go to the AI", coachSide ? "Your voice notes are written down by a speech service" : "The coach's voice notes are written down by a speech service"]
+        : ["Videos, photos and voice notes never go to the AI"],
   ["Nothing is added until you tick it"],
   ["Nobody else sees it until it is finished"],
   ["It can be removed at any time"],
@@ -22562,6 +22603,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               <div className="nsc-day px-4 py-4" data-tour="import-running">
                 <ImportBanner pill={false} />
                 <p className="mt-2" style={{ ...TYPE.small, color: t.sub }}>{tr("Keep Nosca open until this is done")}</p>
+                <p className="mt-1" data-tour="import-delay" style={{ ...TYPE.small, color: t.sub }}>{tr("Videos take a while to upload · the lessons reach the player once every file is in")}</p>
                 <div className="mt-3"><Button tone="dangerQuiet" tour="import-stop" onClick={() => {
                   const r = mine.run || {};
                   openSheet(<ImportStopBody inCount={r.lessonsDone || 0} total={r.lessons || 0} close={closeSheet}
@@ -22708,7 +22750,9 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               <Button tour="import-sort" disabled={!ok} onClick={sortNow}>{tr("Sort into lessons")}</Button>
               {missing && <p data-tour="import-missing" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{tr(missing)}</p>}
               <div data-tour="import-consent" className="mt-3">
-                <p style={{ ...TYPE.small, color: t.sub }}>{`${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted · no photo, video or voice note is sent")}`}</p>
+                <p style={{ ...TYPE.small, color: t.sub }}>{lib.voiceOn()
+                  ? `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted, and their voice notes to a speech service to be written down · no photo or video is sent")}`
+                  : `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted · no photo, video or voice note is sent")}`}</p>
                 <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{tr("Names Nosca knows, numbers, links and common health and payment words are taken out")}</p>
               </div>
               <div className="mt-2 flex flex-wrap gap-x-5">
@@ -22765,6 +22809,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                   ? <p className="whitespace-pre-wrap" data-note="" style={{ ...TYPE.body, color: t.ink, background: t.wash, borderRadius: R.control, padding: "12px 14px", overflowWrap: "anywhere" }}>{r.note}</p>
                   : <p style={{ ...TYPE.small, color: t.sub }}>{r.junior ? `${tr("Notes start empty for")} ${firstOfName(forP && forP.name)} · ${tr("tap a line to add it")}` : tr("Notes")}</p>}
             </div>
+            {r.tip && <p data-tour="import-day-tip" className="mt-2" style={{ ...TYPE.small, color: t.sub, overflowWrap: "anywhere" }}>{`${tr("Tip")} · ${r.tip}`}</p>}
             {r.files.length > 0 && (
               <div style={{ marginTop: SPACE.block }}>
                 <RowHead>{tr("Files")}</RowHead>
@@ -22857,6 +22902,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
     : sort.status === "over" ? tr("Today's limit is reached")
     : sort.status === "signin" ? tr("Sign in again to carry on")
     : sort.status === "failed" ? `${nOf(sort.failed || 0, "day", "days")} ${tr("not sorted")}`
+    : sort.status === "running" && sort.hearing ? `${tr("Writing down voice notes")} · ${sort.hearing.done || 0} ${tr("of")} ${sort.hearing.total || 0}`
     : sort.status === "running" ? `${tr("Sorting")} · ${sort.done || 0} ${tr("of")} ${nOf(sort.total || 0, "day", "days")}` : null;
   const retry = sort.status === "paused" || sort.status === "failed" || sort.status === "signin";
   const goImport = () => {
@@ -25097,10 +25143,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                ...(data.dependants || []).map((k) => ({ id: k.id, name: k.name, junior: true, sport: k.sport, role: "player" })),
                { id: account.id, name: account.name, junior: !!juvenile, sport, role }],
       /* every lesson there is, one in Recently deleted too: its row is still in the database */
+      voiceReady: !!data.voiceReady,
       targets: data.importTargets || [], lessons: (allData && allData.lessons) || [], imports: data.imports || [],
       forParam: screen.startsWith("chatImport:") ? screen.slice("chatImport:".length) : null,
       api: { importBegin: data.importBegin, importLessons: data.importLessons, importUpload: data.importUpload, importList: data.importList,
-             importHashes: data.importHashes, undoImport: data.undoImport, importSort: data.importSort },
+             importHashes: data.importHashes, undoImport: data.undoImport, importSort: data.importSort, importVoice: data.importVoice },
       done, say, land: (pid) => importLanded(pid, role !== "coach" && pid !== account.id),
     });
   }
@@ -27245,7 +27292,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                               const c = conns.find((x) => x.profileId === activeProfileId && x.sport === sp);
                                               if (c) { setActiveId(c.id); setCoachSport(sp); } }}
                                             close={() => setSheet(null)} />
-            : sheet === "family" ? <FamilySheet profiles={profiles} activeProfileId={activeProfileId} onSwitchProfile={switchProfile} onAddChild={addChild} conns={conns} activeConnId={activeId} onProgress={() => push("progress")} onPickConn={(id) => { setActiveId(id); go("home"); }} onAddConn={addConn} onViewGroups={() => push("groups")} onFamily={() => push("familyCode")} onSettings={() => push("you")} onPhoto={() => setSheet("photo")}
+            : sheet === "family" ? <FamilySheet profiles={profiles} activeProfileId={activeProfileId} onSwitchProfile={switchProfile} onAddChild={addChild} conns={conns} activeConnId={activeId} onProgress={() => push("progress")} onTips={myTips && myTips.length ? () => push("tips") : null} onPickConn={(id) => { setActiveId(id); go("home"); }} onAddConn={addConn} onViewGroups={() => push("groups")} onFamily={() => push("familyCode")} onSettings={() => push("you")} onPhoto={() => setSheet("photo")}
                                             me={data ? { name: myName, email: account && account.email, avatar: myAvatar } : null} onAccount={() => push("profile")} onCoach={() => push("coachProfile")}
                                             familyName={data && data.family ? data.family.displayName : null}
                                             live={!!data} hasCoach={data ? !!data.hasCoach : false} onJoinCode={onJoinCoach}

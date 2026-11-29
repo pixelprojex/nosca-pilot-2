@@ -822,6 +822,8 @@ select (select count(*) from public.lessons where id = :'del_j' and deleted_at i
        (select count(*) from public.lessons where id = :'del_a' and deleted_at is null and delete_asked_at is null) as id2 \gset
 select (:'i_e4' = '' and :id1 = 1 and :'i_e5' like 'Only the player or their parent%' and :'i_e6' like 'Only the lesson''s coach%' and :id2 = 1) as ok \gset
 \if :ok \echo PASS Restore brings a lesson back for both; a coach cannot delete for both and another coach cannot ask (8i) \else \echo FAIL restore e=:i_e4 back=:id1 coach=:i_e5 other=:i_e6 untouched=:id2 (8i) \endif
+select (select count(*) from public.notifications where kind = 'tip' and (body like 'Toss higher and reach%' or title like '%Toss higher and reach%')) = 0 as ok \gset
+\if :ok \echo PASS an imported lesson's tip tells nobody: the import's one notice says the lessons came (8i) \else \echo FAIL an imported tip sent a notice (8i) \endif
 delete from public.notifications where data->>'id' in (:'del_a', :'del_j') or title like '% kept a lesson' or title like '% deleted a lesson';
 delete from public.lessons where id in (:'del_a', :'del_j');
 \echo === 8i. importing a chat: the guard, the hold, the one notice, removing
@@ -893,11 +895,11 @@ begin
   p3 := pg_temp.up('import/' || b1 || '/' || gen_random_uuid() || '.mov'); p4 := pg_temp.up('import/' || b1 || '/' || gen_random_uuid() || '.m4a');
   perform set_config('t.p1path', p1, false);
   w1 := jsonb_build_array(
-    jsonb_build_object('day','2025-06-14','kind','private','focus','Serve · Forehand','note','Toss higher, reach for it','at','2025-06-14T18:30:00+01:00',
+    jsonb_build_object('day','2025-06-14','kind','private','focus','Serve · Forehand','note','Toss higher, reach for it','tip','Toss higher and reach','at','2025-06-14T18:30:00+01:00',
       'files', jsonb_build_array(pg_temp.f(p1, 'video', pg_temp.h('one'), '2025-06-14T18:20:00.001+01:00'), pg_temp.f(p2, 'photo', pg_temp.h('two'), '2025-06-14T18:21:00.002+01:00'))),
     jsonb_build_object('day','2025-06-13','kind','practice','focus','Practice','at', fut, 'files', jsonb_build_array(pg_temp.f(p3, 'video', pg_temp.h('three'), fut))));
   perform set_config('t.w1', w1::text, false);
-  w2 := jsonb_build_array(jsonb_build_object('day','2025-05-02','focus','Return','note','Split step early','files', jsonb_build_array(pg_temp.f(p4, 'audio', pg_temp.h('four')))));
+  w2 := jsonb_build_array(jsonb_build_object('day','2025-05-02','focus','Return','note','Split step early','files', jsonb_build_array(pg_temp.f(p4, 'audio', pg_temp.h('four')) || jsonb_build_object('text', '  Split step early, said aloud  '))));
   perform pg_temp.as_user(c1);
   r := public.import_begin(b1, a1::uuid, 'tennis');
   perform pg_temp.say(r->>'status' = 'adding' and (r->>'room')::int = 600, 'import_begin opens a batch with the player s room under 600', 'import_begin ' || r::text);
@@ -912,6 +914,12 @@ begin
                       'while it fills, the importer reads the lessons and the player reads none of them or their files', format('held coach=%s player=%s', nc, na));
   perform pg_temp.as_user(c1);
   r := public.import_lessons(b1, w2, false);
+  perform pg_temp.say((select count(*) from public.lesson_media m where m.import_id = b1 and m.kind = 'audio' and m.transcript = 'Split step early, said aloud') = 1
+                      and (select count(*) from public.lesson_media m where m.import_id = b1 and m.kind <> 'audio' and m.transcript is not null) = 0
+                      and (select count(*) from public.tips t join public.lessons x on x.id = t.lesson_id
+                            where x.import_id = b1 and x.kind = 'private' and t.title = 'Toss higher and reach' and t.body is null and t.coach_id = c1::uuid and t.player_id = a1::uuid) = 1
+                      and (select count(*) from public.tips t where t.lesson_id in (select x.id from public.lessons x where x.import_id = b1)) = 1,
+                      'a voice note s words ride on its own row, and the day s tip is a tip tied to its lesson (a practice has none)', 'the words and the tip of an import');
   r := public.import_lessons(b1, '[]'::jsonb, true);
   perform pg_temp.say(r->>'status' = 'done' and (r->>'total')::int = 3, 'the last call finishes the batch', 'done ' || r::text);
   perform pg_temp.as_user(a1);

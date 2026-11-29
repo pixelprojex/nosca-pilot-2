@@ -1536,3 +1536,14 @@ Then the control appears for coaches, and for players once their coach allows it
 - any adult the import is about can remove it, with the password when it is not their own; and from 16, the player can too.
 - The fallback model is off: a day the main model declines reads 'Check this day' and waits for a person. Say if you want claude-opus-4-8 to retry declined days instead. The privacy record would then have to name it.
 - Try the finished feature on a real iPhone and a real Android: export, Save to Files, pick inside the Home Screen app, import a 1 GB chat, put the app away for a minute mid-upload, and kill it to check it resumes.
+
+## Voice notes, posters and the tip (29 November)
+
+- **Voice notes.** `netlify/functions/voice-text.mjs` turns one of the coach's voice notes into words through a
+  speech-to-text service (`GROQ_API_KEY`, else `OPENAI_API_KEY`). The phone sends each of the coach's voice notes
+  before sorting (`hearVoices()`), the words become that message's text for the sorter and the note, and they are
+  stored on the file's row (`lesson_media.transcript`). The player's side is never sent. No key: nothing is sent.
+- **One day, one lesson.** A day the coach sent a clip or a voice note on is a lesson by default.
+- **Posters.** Every imported clip and photo is uploaded with its small JPEG (`<path>.jpg`); the sweep keeps it.
+- **The tip.** The day's tip line is written as a row of `tips` tied to the lesson (`tips.lesson_id`), with no notice.
+- **On the lesson's page** voice notes are a list of their own, each with its words; the feed shows what was filmed.

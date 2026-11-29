@@ -200,6 +200,7 @@ export function useNoscaData(profile) {
   const [importTargets, setImportTargets] = useState([]);
   const [imports, setImports] = useState([]);
   const [importReady, setImportReady] = useState(false);
+  const [voiceReady, setVoiceReady] = useState(false);     // the speech service is set up: voice notes are written down
   const readyAsked = useRef(false);
   const rsvpProbed = useRef(false);
   const moveProbed = useRef(false);
@@ -2029,6 +2030,10 @@ export function useNoscaData(profile) {
       .then((r) => (r.ok && /json/i.test(r.headers.get("content-type") || "") ? r.json() : null))
       .then((j) => setImportReady(!!(j && j.ready === true)))
       .catch(() => setImportReady(false));
+    fetch("/.netlify/functions/voice-text", { headers: { accept: "application/json" } })
+      .then((r) => (r.ok && /json/i.test(r.headers.get("content-type") || "") ? r.json() : null))
+      .then((j) => setVoiceReady(!!(j && j.ready === true)))
+      .catch(() => setVoiceReady(false));
   }, [canImport, importTargets.length]);
 
   /* a member, or an adult for a junior, out of one group lesson or back in */
@@ -2154,6 +2159,30 @@ export function useNoscaData(profile) {
   /* ONE DAY SENT TO BE SORTED: the relative path on whichever site served
      the app, the person's own token, and nothing but JSON taken as an
      answer — Netlify's own 502 on an overrun is busy, like any 5xx */
+  /* A VOICE NOTE INTO WORDS (netlify/functions/voice-text.mjs): the file's own bytes, who the import is for, and
+     the answers the sorter gives — ok with the words, skip for a file it cannot read, and the same busy · over ·
+     paused · unavailable · signin the runner already knows. Longer than the function may run is busy. */
+  const importVoice = async (blob, { player, ext }) => {
+    let token = null;
+    try { token = (await supabase.auth.getSession()).data.session?.access_token || null; } catch (e) { token = null; }
+    if (!token) return { status: "signin" };
+    let res, j = null;
+    const stop = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = stop ? setTimeout(() => stop.abort(), 30000) : null;
+    try {
+      res = await fetch("/.netlify/functions/voice-text", { method: "POST", body: blob, signal: stop ? stop.signal : undefined,
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/octet-stream", "x-nosca-player": String(player || ""), "x-nosca-ext": String(ext || "") } });
+      try { j = await res.json(); } catch (e) { j = null; }
+    } catch (e) {
+      return typeof navigator !== "undefined" && navigator.onLine === false ? { status: "offline" } : { status: "busy", retryAfter: 2 };
+    } finally { if (timer) clearTimeout(timer); }
+    if (res.status === 401) return { status: "signin" };
+    if (res.status === 403) return { status: "refused" };
+    if (res.status === 413) return { status: "skip" };
+    if (res.status === 400) return { status: "failed" };
+    if (res.status >= 500 || !j || typeof j !== "object" || !j.status) return { status: "busy", retryAfter: 2 };
+    return j;
+  };
   const importSort = async (body) => {
     let token = null;
     try { token = (await supabase.auth.getSession()).data.session?.access_token || null; } catch (e) { token = null; }
@@ -2215,6 +2244,8 @@ export function useNoscaData(profile) {
       /* whose folder it is under — the first segment is the uploader's
          id, so a sent clip can tell the coach's take from its own file */
       path: m.storage_path,
+      /* a voice note's words, where the import wrote them down */
+      transcript: m.transcript || null,
       /* strip the "<millis>-<token>-" the upload prefixes, and the older
          "<millis>-" shape from files stored before that changed */
       name: m.storage_path.split("/").pop().replace(/^\d+-[0-9a-z]{6,8}-/i, "").replace(/^\d+-/, ""),
@@ -2223,7 +2254,7 @@ export function useNoscaData(profile) {
   const signChunk = async (ids, want) => {
     let rows = null, error = null;
     try { ({ data: rows, error } = await supabase.from("lesson_media")
-      .select("id, lesson_id, kind, storage_path, created_at").in("lesson_id", ids).order("created_at")); } catch (e) { error = e; }
+      .select("*").in("lesson_id", ids).order("created_at")); } catch (e) { error = e; }
     if (error || !rows) { ids.forEach((id) => want.get(id).resolve([])); return; }
     const by = new Map(ids.map((id) => [String(id), []]));
     rows.forEach((r) => { const k = String(r.lesson_id); if (by.has(k)) by.get(k).push(r); });
@@ -2311,7 +2342,7 @@ export function useNoscaData(profile) {
     verifyPassword, deleteAccount, lookupCode,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */
     canImport, importTargets, importReady, imports,
-    importBegin, importLessons, importUpload, importList, importHashes, undoImport, setPlayerImports, importSort,
+    importBegin, importLessons, importUpload, importList, importHashes, undoImport, setPlayerImports, importSort, importVoice, voiceReady,
     hasFamily: links ? !!links.family : !!profile?.family_id,
     hasCoach: links ? !!links.coach : !!profile?.coach_id,
     /* the ids behind those, so a join link can tell "already with them" apart */

@@ -110,7 +110,7 @@ export const screenshotByPixels = (w, h, hasCamera) => !hasCamera && w > 0 && h 
 /* THE DECISION TABLE, first match wins. `verdict` is the merged answer or
    { status: "review" | "failed" } or null (not sorted yet); `prior` the
    plan of the calendar day before, for a recap. */
-export function decide({ day, verdict, existing, otherLesson, named, playerFiles, prior }) {
+export function decide({ day, verdict, existing, otherLesson, named, playerFiles, coachClips, prior }) {
   if (existing) {
     const fresh = existing.newFiles || 0;
     if (!fresh) return { state: "already", ticked: false, locked: true, reason: REASONS.already };
@@ -125,6 +125,9 @@ export function decide({ day, verdict, existing, otherLesson, named, playerFiles
   if (d === "lesson") return { state: "lesson", ticked: true, reason: null, kind: "private" };
   if (d === "practice" && playerFiles) return { state: "practice", ticked: true, reason: null, kind: "practice" };
   if (d === "recap" && prior && prior.isLesson) return { state: "recap", ticked: false, leftOut: true, recapInto: prior.iso, reason: null };
+  /* THE COACH'S CLIP OR VOICE NOTE MAKES THE DAY A LESSON (29 November; the founder: "everything that comes in one
+     day, take it as one lesson"): a day the coach filmed or spoke on is never left for the person to find */
+  if ((d === "chat" || d === "unsure") && coachClips) return { state: "lesson", ticked: true, reason: null, kind: "private" };
   if (d === "chat") return day.msgs.some((x) => x.file) ? { state: "chat", ticked: false, reason: REASONS.chat } : { state: "chat", ticked: false, leftOut: true, reason: null };
   return { state: "unsure", ticked: false, reason: REASONS.unsure };
 }

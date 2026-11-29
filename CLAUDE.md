@@ -1134,6 +1134,55 @@ seeded data and no account.
   behaviour on both sides. Nothing purges a deleted lesson's files yet.
   This supersedes "the coach's record stays" wherever Recently deleted
   says so. `bin.cjs` (g), (k3), (w), (z), (ca)–(ch); behaviour.sql 8i.
+- **An imported chat: its voice notes written down, a day the coach filmed or spoke on one lesson, every clip with its poster (29 November).** The founder:
+  "everything that comes in one day, take it as one lesson … the audio
+  files will be transcribed into text by the API … a 2-line summary … add
+  tips … they must be in a different place to the videos", and of the
+  first real import with its media: "often they don't upload on the
+  player's view". So:
+  - **Posters.** An imported clip had no small JPEG beside it
+    (`<path>.jpg`, posters.js) — 93 videos on the live project, none with
+    one — so every other phone pulled the whole video to draw a row, a
+    thumbnail or a feed card; the importer's own phone hid it. `posterUp()`
+    in job.js draws it from the file and uploads it before the file counts
+    as up (the batch's folder takes it only while the batch is open), and
+    the sweep keeps a `.jpg` beside a file a lesson still names. A lesson
+    imported before this has none: remove that import and import again.
+  - **Voice notes into words.** `netlify/functions/voice-text.mjs` (GET
+    `{ ready }`; POST the audio's bytes, 4 MB at most, the person's bearer,
+    `x-nosca-player`, `x-nosca-ext`; the sorter's gate and its answers,
+    plus `skip`) hands one of the coach's voice notes to a speech service —
+    `GROQ_API_KEY` (whisper-large-v3-turbo) or `OPENAI_API_KEY`
+    (gpt-4o-mini-transcribe), Functions only, never `VITE_`. `hearVoices()`
+    runs before the days are sorted: the words become that message's own
+    (the day's lines, the note, the tip), are kept by the file's hash
+    (`VOICE`, with the manifest) so a note is paid for once, and ride on
+    the file as `lesson_media.transcript`. Only the coach's notes are sent.
+    With no key (`voiceReady` false) nothing is sent and the opening page
+    and the consent line say what they always said; with one they say a
+    voice note goes to a speech service (`importSafe`, `lib.voiceOn()`).
+    The progress line reads "Writing down voice notes · 3 of 12".
+  - **One day, one lesson.** A day the coach sent a clip or a voice note
+    on is a lesson, ticked — with no words of theirs (`startSorting`) or
+    whatever the sorter called it (`decide`'s `coachClips`). A photo alone
+    is not enough.
+  - **The tip is a tip, the note the short summary.** The summary is asked
+    for at one or two sentences. The coach's tip line goes with the lesson
+    as `tip`, and `import_lessons` writes it to `tips` with `lesson_id`
+    (cascade: it goes with the lesson; `trg_tips_notify` says nothing for a
+    tip that carries one) and it is out of the note; a practice keeps its
+    line. A player reaches Tips from the profile pill's switcher
+    (`sheet-tips`, there once they have one).
+  - **Voice notes stand apart.** On the lesson's page the stage and its
+    strip are what was filmed; voice notes are a list of their own under
+    it (`lesson-voices`: three, then "Show all N"), each with its words
+    and, for the coach, Remove; the feed leaves them out of a lesson that
+    has clips (`feedOnly`). A lesson of voice notes alone is as it was.
+  - The Import screen's running block says "Videos take a while to upload
+    · the lessons reach the player once every file is in", and the
+    Imported toast ends "videos may take a moment to show".
+  `scripts/e2e/voice-text.mjs`; `import.cjs` (x1)–(x6), (w4);
+  behaviour.sql 10's import waves and 8i.
 - **Seed data must never reach a real account.** With `data` present a
   screen reads real values; seeds are for the harness only. The gate is
   the `LiveCtx` context (`useLive()`, provided by Nosca as `!!account`);
