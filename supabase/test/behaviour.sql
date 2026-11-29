@@ -798,7 +798,7 @@ select (select count(*) from public.lessons where id = :'del_j' and deleted_at i
        (select count(*) from public.notifications where data->>'id' = :'del_j' and title like '% asked to delete %') as igone2,
        (select count(*) from public.notifications where user_id = :'c1' and kind = 'lesson' and title like '% deleted a lesson' and body like 'Backhand · %') as idel \gset
 select (:'i_e3' = '' and :ic = 1 and :igone2 = 0 and :idel = 1) as ok \gset
-\if :ok \echo PASS an adult deletes a junior's lesson: gone for both, the ask closed with its notices, the coach told once though it was said twice (8i) \else \echo FAIL delete e=:i_e3 row=:ic notice=:igone2 told=:idel (8i) \endif
+\if :ok \echo PASS an adult deletes a junior s lesson: gone for both, the ask closed with its notices, the coach told once though it was said twice (8i) \else \echo FAIL delete e=:i_e3 row=:ic notice=:igone2 told=:idel (8i) \endif
 -- Restore brings it back; the coach may not delete for both, nor another coach ask
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'p1'), true) \gset _
 select set_config('test.l', :'del_j', false) \gset _
@@ -822,8 +822,6 @@ select (select count(*) from public.lessons where id = :'del_j' and deleted_at i
        (select count(*) from public.lessons where id = :'del_a' and deleted_at is null and delete_asked_at is null) as id2 \gset
 select (:'i_e4' = '' and :id1 = 1 and :'i_e5' like 'Only the player or their parent%' and :'i_e6' like 'Only the lesson''s coach%' and :id2 = 1) as ok \gset
 \if :ok \echo PASS Restore brings a lesson back for both; a coach cannot delete for both and another coach cannot ask (8i) \else \echo FAIL restore e=:i_e4 back=:id1 coach=:i_e5 other=:i_e6 untouched=:id2 (8i) \endif
-select (select count(*) from public.notifications where kind = 'tip' and (body like 'Toss higher and reach%' or title like '%Toss higher and reach%')) = 0 as ok \gset
-\if :ok \echo PASS an imported lesson's tip tells nobody: the import's one notice says the lessons came (8i) \else \echo FAIL an imported tip sent a notice (8i) \endif
 delete from public.notifications where data->>'id' in (:'del_a', :'del_j') or title like '% kept a lesson' or title like '% deleted a lesson';
 delete from public.lessons where id in (:'del_a', :'del_j');
 \echo === 8i. importing a chat: the guard, the hold, the one notice, removing
@@ -920,6 +918,11 @@ begin
                             where x.import_id = b1 and x.kind = 'private' and t.title = 'Toss higher and reach' and t.body is null and t.coach_id = c1::uuid and t.player_id = a1::uuid) = 1
                       and (select count(*) from public.tips t where t.lesson_id in (select x.id from public.lessons x where x.import_id = b1)) = 1,
                       'a voice note s words ride on its own row, and the day s tip is a tip tied to its lesson (a practice has none)', 'the words and the tip of an import');
+  perform pg_temp.as_user(a1);
+  perform pg_temp.say((select count(*) from public.notifications n where n.user_id = a1::uuid and n.kind = 'tip' and n.body like 'Toss higher and reach%') = 0
+                      and (select count(*) from public.tips t where t.player_id = a1::uuid and t.title = 'Toss higher and reach') in (0, 1),
+                      'an imported lesson s tip tells nobody: the import s one notice says the lessons came', 'an imported tip sent a notice');
+  perform pg_temp.as_user(c1);
   r := public.import_lessons(b1, '[]'::jsonb, true);
   perform pg_temp.say(r->>'status' = 'done' and (r->>'total')::int = 3, 'the last call finishes the batch', 'done ' || r::text);
   perform pg_temp.as_user(a1);

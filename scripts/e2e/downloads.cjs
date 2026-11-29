@@ -151,7 +151,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
       const t2 = await text();
       const vsrc = await page.locator('[data-tour="lesson-clip"] video').first().getAttribute("src").catch(() => null);
       const thumbs = await page.locator('[data-tour="lesson-clip"] button[aria-pressed]').count();
-      check("(h) the lesson page plays the clip from the phone, with the photo and the voice note, the note, the tip and the drills", /^blob:/.test(vsrc || "") && thumbs === 3 && t2.includes(NOTE) && t2.includes("Trust the shallow") && t2.includes("Gate drill") && t2.includes("Towel under the arms"), `${vsrc} · ${thumbs} · ${t2.slice(0, 200)}`);
+      check("(h) the lesson page plays the clip from the phone, with the photo beside it and the voice note in its own list, the note, the tip and the drills", /^blob:/.test(vsrc || "") && thumbs === 2 && (await page.locator('[data-tour="lesson-voice"]').count()) === 1 && t2.includes(NOTE) && t2.includes("Trust the shallow") && t2.includes("Gate drill") && t2.includes("Towel under the arms"), `${vsrc} · ${thumbs} · ${t2.slice(0, 200)}`);
       const foot = page.locator('[data-tour="lesson-save"]');
       check("(i) the foot reads Downloaded with the size", /Downloaded · \d+ (KB|MB)/.test(await foot.innerText()), await foot.innerText());
       await foot.click(); await page.waitForTimeout(600);
