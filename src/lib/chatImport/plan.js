@@ -23,7 +23,8 @@ export function mergeVerdicts(list) {
   if (!ok.length) return null;
   const day = RANK.find((k) => ok.some((v) => v.day === k));
   const uniq = (xs) => [...new Set(xs)];
-  return { day, focus: uniq(ok.flatMap((v) => v.focus || [])), note: ok.flatMap((v) => v.note || []), tip: ok.flatMap((v) => v.tip || []).slice(0, 1), drills: ok.flatMap((v) => v.drills || []) };
+  return { day, focus: uniq(ok.flatMap((v) => v.focus || [])), note: ok.flatMap((v) => v.note || []), tip: ok.flatMap((v) => v.tip || []).slice(0, 1), drills: ok.flatMap((v) => v.drills || []),
+    summary: ok.map((v) => (typeof v.summary === "string" ? v.summary.trim() : "")).filter(Boolean).join("\n") };
 }
 
 /* THE NOTE: each run of contiguous chosen segments of one message is the
@@ -80,18 +81,22 @@ export function namesOther(day, otherFirstNames) {
   return (otherFirstNames || []).find((n) => n && words.has(fold(n))) || null;
 }
 
-/* A FILE'S DEFAULT on a ticked day: the coach's ticked; the main player-side
-   label's clips on a lesson or practice day, its photos on a lesson day, its
-   voice notes never; a second player-side label's never ("From Pat"); a
-   screenshot-shaped photo never ("Looks like a screenshot"). IN A CHAT
-   SHARED WITH PEOPLE LEFT OUT (`shared`: a club's group, 29 November) the
-   coach's own files start unticked ("Group chat"): a clip the coach sent a
-   whole squad may show any child in it, and no child's clip is filed under
-   another's name unless a person ticks it. */
-export function fileDefault(f, { kind, mainSide, shared = false }) {
+/* A FILE'S DEFAULT on a ticked day: the coach's ticked; the player's side's
+   clips on a lesson or practice day, its photos on a lesson day, its voice
+   notes never; a screenshot-shaped photo never ("Looks like a screenshot").
+   THE MEDIA COMES WITH THE DAY (29 November). The first real import, of a
+   coach's group chat, brought in 55 lessons and not one file: for an hour
+   the coach's own files started unticked wherever somebody in the chat was
+   left out, a second name on the player's side never had its files ticked
+   ("From Pat"), and the player's side's clips were asked for on a "lesson"
+   day while the row said "private", so they were never ticked either. A
+   name is on the player's side because a person put it there, and
+   somebody left out is in no day at all; what is in a day is the lesson's.
+   Every file is still listed on its day, to be unticked, before anything
+   is added. */
+export function fileDefault(f, { kind }) {
   if (f.screenshot) return { ticked: false, reason: "Looks like a screenshot" };
-  if (f.side === "C") return shared ? { ticked: false, reason: "Group chat" } : { ticked: true, reason: null };
-  if (f.who !== mainSide) return { ticked: false, reason: `From ${String(f.who || "").split(" ")[0]}` };
+  if (f.side === "C") return { ticked: true, reason: null };
   if (f.kind === "video") return { ticked: kind === "lesson" || kind === "practice", reason: null };
   if (f.kind === "photo") return { ticked: kind === "lesson", reason: null };
   return { ticked: false, reason: null };

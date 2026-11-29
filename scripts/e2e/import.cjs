@@ -367,8 +367,8 @@ const cut = (page) => page.evaluate(() => {
         opts[0] === "Coach" && /side$/.test(opts[1] || "") && opts[2] === "Leave out" && opts.length === 5 && opts.slice(3).every((o) => /^Same person as /.test(o))
         && (l1.find((x) => x[0] === "Pat Doyle") || [])[1] === "other" && /Left out$/.test(patRow) && why1 === "Nobody chosen under For", JSON.stringify([opts, patRow, why1]));
       const shared = (await c.page.locator(sel("import-shared")).innerText().catch(() => "")).trim();
-      check("(u4) with somebody left out, Found says whose files start unticked and for whom, and Sort is awake",
-        shared === "Group chat · Niamh's files start unticked · tick the ones that show Cian" && (await count(c.page, sel("import-missing"))) === 0 && !(await c.page.locator(sel("import-sort")).isDisabled()), shared);
+      check("(u4) with somebody left out, Found says the one thing to do — untick any file that isn't the player's — and Sort is awake",
+        shared === "Group chat · untick any file that isn't Cian's" && (await count(c.page, sel("import-missing"))) === 0 && !(await c.page.locator(sel("import-sort")).isDisabled()), shared);
       const cutAt = await cut(c.page);
       check("(u4b) nothing on Found is cut at 390", cutAt.length === 0, cutAt.join(" | "));
       await c.shot("u1-group-found");
@@ -381,12 +381,12 @@ const cut = (page) => page.evaluate(() => {
       const dayText = await c.text();
       const filesOf = () => c.page.$$eval(sel("import-day-file"), (els) => els.map((e) => ({ on: e.dataset.on, text: e.innerText.replace(/\s+/g, " ").trim() })));
       const f0 = await filesOf();
-      check("(u6) the lesson of 13 Mar is ticked; its page holds no line and no clip of Pat's; the coach's photo is there, unticked, and says Group chat",
-        !!r13 && r13.on && !/Jack|Doyle|\bPat\b/.test(dayText) && /landing spot/.test(dayText) && f0.length === 1 && f0[0].on === "0" && /^Photo\b.*Niamh.*Group chat$/.test(f0[0].text), JSON.stringify([r13, f0]));
+      check("(u6) the lesson of 13 Mar is ticked; its page holds no line and no clip of Pat's; the coach's photo comes with the day, ticked, with no caution",
+        !!r13 && r13.on && /1 file/.test(r13.text) && !/Jack|Doyle|\bPat\b/.test(dayText) && /landing spot/.test(dayText) && f0.length === 1 && f0[0].on === "1" && /^Photo\b.*Niamh$/.test(f0[0].text), JSON.stringify([r13, f0]));
       await c.shot("u2-group-day");
       await c.page.locator(sel("import-day-file-tick")).first().click(); await c.page.waitForTimeout(500);
       const f1 = await filesOf();
-      check("(u7) a tap ticks it: the coach's file is the coach's to add", f1.length === 1 && f1[0].on === "1", JSON.stringify(f1));
+      check("(u7) a tap unticks it: a file that is not this player's is left out by hand", f1.length === 1 && f1[0].on === "0", JSON.stringify(f1));
       await backBtn(c.page);
       await openDay(c.page, "2025-03-20");
       const f20 = await filesOf();
@@ -1008,7 +1008,8 @@ const cut = (page) => page.evaluate(() => {
       await openDay(c.page, "2025-06-14");
       const ids = ((await c.page.locator("[data-focus-ids]").getAttribute("data-focus-ids")) || "").split(",").filter(Boolean);
       const labels = ids.map((id) => (M.IMPORT_FOCUS.golf.find((a) => a.id === id) || {}).label);
-      const tiles = await c.page.$$eval(`${sel("import-day-focus")} button[aria-label]`, (els) => els.map((e) => [e.getAttribute("aria-label"), getComputedStyle(e).backgroundColor]));
+      /* a chosen tile is told by its ring, its ledge and its word since the render: the face is white either way */
+      const tiles = await c.page.$$eval(`${sel("import-day-focus")} button[aria-label]`, (els) => els.map((e) => { const cs = getComputedStyle(e), w = e.querySelector("span") ? getComputedStyle(e.querySelector("span")) : cs; return [e.getAttribute("aria-label"), [cs.backgroundColor, cs.boxShadow, cs.borderTopColor, w.color].join("|")]; }));
       const onBg = new Set(tiles.filter(([l]) => labels.includes(l)).map((x) => x[1])), offBg = new Set(tiles.filter(([l]) => !labels.includes(l)).map((x) => x[1]));
       const files14 = await c.page.$$eval(sel("import-day-file"), (els) => els.map((e) => ({ on: e.dataset.on === "1", text: e.innerText.replace(/\s+/g, " ") })));
       await c.shot("w2-day");

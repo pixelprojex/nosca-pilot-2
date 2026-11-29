@@ -12586,6 +12586,16 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
           {/* picking: the one red key across the foot, asleep until something is ticked */}
           {picking && (
             <div className="sticky bottom-0 px-6" data-tour="lessons-pick-foot" style={{ paddingTop: 10, paddingBottom: 10, background: t.page, zIndex: 5 }}>
+              {/* SELECT ALL (29 November, the founder: "there should be select all option when selecting videos to
+                  delete"): one tap ticks every lesson that can be deleted, and the same key clears them — a term's
+                  lessons were a tap each */}
+              {(() => { const all = lessons.filter((l) => bin.can(l)); const every = all.length > 0 && all.every((l) => picked.has(String(l.id)));
+                return (
+                  <button data-tour="lessons-select-all" aria-pressed={every} onClick={() => { haptic(6); setPicked(every ? new Set() : new Set(all.map((l) => String(l.id)))); }}
+                          className="w-full active:opacity-50" style={{ minHeight: 44, marginBottom: 6, fontFamily: ui, fontSize: 15, fontWeight: 600, color: t.accent, textAlign: "center" }}>
+                    {every ? tr("Clear all") : `${tr("Select all")} · ${all.length}`}
+                  </button>
+                ); })()}
               <Button tone="dangerQuiet" tour="lessons-delete-selected" disabled={!pickedHere.length}
                       onClick={() => bin.ask(pickedHere, endPicking)}>{pickedHere.length ? `${tr("Delete")} ${pickedHere.length}` : tr("Delete")}</Button>
             </div>
@@ -22663,9 +22673,10 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                 ))}
               </div>
               {/* A CHAT SHARED WITH PEOPLE LEFT OUT (a club's group): a clip the coach sent everyone may show any
-                  child in it, so the coach's files start unticked there and a person ticks the ones that are this
-                  player's — said once, here, before the days are read */}
-              {sharedChat && <p data-tour="import-shared" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{`${tr("Group chat")} · ${firstOfName(coachName) || tr("the coach")}${tr("'s files start unticked · tick the ones that show")} ${forFirst || tr("the player")}`}</p>}
+                  child in it. The coach's files come in ticked, as in any chat (they started unticked for an hour
+                  and the first real import brought in 55 lessons and no file), so the one thing to do is said
+                  once, here, before the days are read */}
+              {sharedChat && <p data-tour="import-shared" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{`${tr("Group chat")} · ${tr("untick any file that isn't")} ${forFirst ? `${forFirst}${tr("'s")}` : tr("the player's")}`}</p>}
             </div>
             <div className="nsc-list" style={{ marginTop: SPACE.block }}>
               {!lone && <ImportDoor label={tr("For")} tour="import-for" value={forP ? <><span style={{ color: t.ink }}>{forP.name}</span>{lib.mainSide(mine) ? <span style={{ color: t.sub }}>{` ${lib.mainSide(mine)}`}</span> : null}</> : null}

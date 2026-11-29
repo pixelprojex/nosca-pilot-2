@@ -20,7 +20,7 @@
  */
 import { FOCUS } from "../../../src/lib/taxonomy.js";
 
-export const PROMPT_V = "1";
+export const PROMPT_V = "2";
 export const SPORTS = ["golf", "tennis", "rowing", "squash", "padel", "equestrian"];
 
 /* 150 segments, 6,000 UTF-8 bytes of text, a 16,384-byte JSON body —
@@ -198,11 +198,16 @@ export function schemaFor(sport) {
   const ints = { type: "array", items: { type: "integer" } };
   return {
     type: "object", additionalProperties: false,
-    required: ["day", "focus", "note", "tip", "drills"],
+    required: ["day", "focus", "note", "tip", "drills", "summary"],
     properties: {
       day: { type: "string", enum: DAY_KINDS },
       focus: { type: "array", items: { type: "string", enum: ids } },
       note: ints, tip: ints, drills: ints,
+      /* THE SHORT NOTE (29 November). The founder, of a first real import: "the text is not a shortened version at
+         all like it should be". A note was the coach's chosen lines word for word — a WhatsApp message, greeting
+         and all. The model now also writes one short summary of those lines; code cleans it (cleanSummary) and the
+         phone uses it as the note's draft, which a person reads, and can change, before anything is added. */
+      summary: { type: "string" },
     },
   };
 }
@@ -215,6 +220,17 @@ export function cleanVerdict(v, sport, issued) {
   const seen = new Set();
   const focus = (Array.isArray(v.focus) ? v.focus : []).map((x) => areaIds.find((id) => id.toLowerCase() === String(x).toLowerCase())).filter((x) => x && !seen.has(x) && seen.add(x));
   const nums = (xs) => { const s = new Set(); return (Array.isArray(xs) ? xs : []).filter((n) => Number.isInteger(n) && issued.has(n) && !s.has(n) && s.add(n)); };
-  if (v.day === "chat") return { day: "chat", focus: [], note: [], tip: [], drills: [] };
-  return { day: v.day, focus, note: nums(v.note), tip: nums(v.tip).slice(0, 1), drills: nums(v.drills) };
+  if (v.day === "chat") return { day: "chat", focus: [], note: [], tip: [], drills: [], summary: "" };
+  const note = nums(v.note);
+  return { day: v.day, focus, note, tip: nums(v.tip).slice(0, 1), drills: nums(v.drills), summary: note.length ? cleanSummary(v.summary) : "" };
+}
+/* the summary as it may be kept: plain text on a few lines, no word standing for something taken out, no link, no
+   run of digits a phone number could be, cut at a sentence's end inside 400 characters; anything else is no summary */
+export const SUMMARY_MAX = 400;
+export function cleanSummary(s) {
+  if (typeof s !== "string") return "";
+  let t = s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, " ").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{2,}/g, "\n").trim();
+  if (!t || /[\u27E8\u27E9]|\[(?:omitted|message|video|photo|voice note|file)\]|https?:\/\/|www\.|@[a-z0-9-]+\.|\d[\d ()+-]{6,}\d/i.test(t)) return "";
+  if (t.length > SUMMARY_MAX) { const cut = t.slice(0, SUMMARY_MAX); const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"), cut.lastIndexOf("! "), cut.lastIndexOf("? ")); t = end > 120 ? cut.slice(0, end + 1) : ""; }
+  return t;
 }
