@@ -84,6 +84,38 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **An imported lesson brings its files and a short note (29 November,
+  the first real import).** The founder's coach imported a group chat:
+  55 lessons, not one file, and notes that were WhatsApp messages word
+  for word. "There's no video showing up or no audio files … and also
+  the text is not a shortened version at all like it should be!" Three
+  defaults had kept every file out: the coach's own files started
+  unticked wherever somebody was left out (an hour old); a second name
+  on the player's side never had its files ticked ("From Pat"); and the
+  player's side's clips were ticked on a "lesson" day while the row's
+  kind said "private", so never. Now (`fileDefault`, `dayFiles`): the
+  coach's files are ticked in any chat; every name on the player's side
+  is alike — its clips on a lesson or practice day, its photos on a
+  lesson day, its voice notes never; a screenshot never; a day ticked by
+  hand takes its files by the same rules. Every file is still listed on
+  its day to be unticked. **The note is a short summary**: the sorting
+  function returns `summary` beside the chosen lines (one to three plain
+  sentences, written only from those lines; `PROMPT_V` 2), `cleanSummary`
+  refuses one that holds a placeholder, a link or a phone number, and the
+  phone uses it as the note's draft with "Tip ·" and "Drills ·" under it
+  in the coach's own words. A line tapped in or out makes the note those
+  lines again, word for word; a junior's day still starts empty; a
+  project whose function has not been redeployed answers without a
+  summary and the note is the lines as before. Only the coach's scrubbed
+  words are sent, as ever. It supersedes "every note is the coach's exact
+  words" in the import's own bullet and SPEC.md. `import-parse.mjs`,
+  `import-relay.mjs`, `import.cjs` (u4)–(u8), (w2), (w3).
+- **Select all, while picking lessons to delete (29 November).** The
+  founder: "there should be select all option when selecting videos to
+  delete". The picking foot carries `lessons-select-all` over the red
+  key: "Select all · 4" ticks every lesson that can be deleted, and the
+  same key reads Clear all and unticks them.
+
 - **A group chat is imported, and somebody in it can be left out (29
   November).** The founder, testing with a coach: "the WhatsApp import
   only works for private chat and most coaches do this through group
@@ -100,11 +132,10 @@ seeded data and no account.
   nobody has placed start Left out, except a name that shares a word
   with the chosen player's, which stays a choice (`guess`; the coach
   places a family, never thirty strangers); a family's group asks about
-  every name, as a private chat does. **Where somebody is left out the
-  coach's own files start unticked and say "Group chat"**
-  (`fileDefault`'s `shared`): a clip sent to a whole squad may show any
-  child in it, and no child's clip is filed under another's name unless
-  a person ticks it; Found says so once (`import-shared`). Sort, asleep,
+  every name, as a private chat does. **The media comes with the day,
+  in a group too** (the bullet below): Found says the one thing to do
+  where somebody is left out, "Group chat · untick any file that isn't
+  Cian's" (`import-shared`). Sort, asleep,
   says why in one line (`import-missing`: "No coach chosen in the chat",
   "2 names have no part", "Nobody chosen under For"). It is still one
   player an import: a squad's chat is imported once for each player it

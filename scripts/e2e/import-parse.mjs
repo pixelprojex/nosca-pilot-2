@@ -21,7 +21,7 @@ import { parseChat, dateOf, lockShape, localIso } from "../../src/lib/chatImport
 import { buildDays, dayLines, dayParts, bodyFor, segmentsOf, fileKind, halves, sharedChat } from "../../src/lib/chatImport/days.js";
 import { buildNote, decide, mergeVerdicts, focusFor, namesOther, fileDefault, screenshotByName, screenshotByPixels, lessonKey } from "../../src/lib/chatImport/plan.js";
 import { openSource } from "../../src/lib/chatImport/source.js";
-import { validate, measure, BUDGET, MARKERS, scrub, heldBack, PROMPT_V } from "../../netlify/functions/lib/import-shared.mjs";
+import { validate, measure, BUDGET, MARKERS, scrub, heldBack, PROMPT_V, cleanSummary, cleanVerdict } from "../../netlify/functions/lib/import-shared.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -234,16 +234,21 @@ const wire = JSON.stringify(bodies);
   check(`the decision table, every row (${rows.length})`, rows.every((r) => r[1]), rows.filter((r) => !r[1]).map((r) => r[0]).join("; "));
   const fd = [fileDefault({ side: "C", kind: "photo" }, { kind: "lesson", mainSide: "Cian M" }).ticked, fileDefault({ side: "P", who: "Cian M", kind: "video" }, { kind: "practice", mainSide: "Cian M" }).ticked,
     !fileDefault({ side: "P", who: "Cian M", kind: "photo" }, { kind: "practice", mainSide: "Cian M" }).ticked, !fileDefault({ side: "P", who: "Cian M", kind: "audio" }, { kind: "lesson", mainSide: "Cian M" }).ticked,
-    fileDefault({ side: "P", who: "Pat Doyle", kind: "video" }, { kind: "lesson", mainSide: "Cian M" }).reason === "From Pat", fileDefault({ side: "C", kind: "photo", screenshot: true }, { kind: "lesson" }).reason === "Looks like a screenshot"];
+    fileDefault({ side: "P", who: "Pat Doyle", kind: "video" }, { kind: "lesson", mainSide: "Cian M" }).ticked, fileDefault({ side: "C", kind: "photo", screenshot: true }, { kind: "lesson" }).reason === "Looks like a screenshot"];
   check("file defaults by sender and day kind", fd.every(Boolean), JSON.stringify(fd));
-  const sh = [fileDefault({ side: "C", kind: "video" }, { kind: "lesson", mainSide: "Cian M", shared: true }), fileDefault({ side: "P", who: "Cian M", kind: "video" }, { kind: "lesson", mainSide: "Cian M", shared: true })];
-  check("in a chat shared with people left out the coach's own file starts unticked and says Group chat; the player's side's clip is as it was", !sh[0].ticked && sh[0].reason === "Group chat" && sh[1].ticked && !sh[1].reason, JSON.stringify(sh));
+  const sh = [fileDefault({ side: "C", kind: "video" }, { kind: "lesson", mainSide: "Cian M", shared: true }), fileDefault({ side: "P", who: "Cian M", kind: "video" }, { kind: "lesson", mainSide: "Cian M", shared: true }), fileDefault({ side: "P", who: "Cian M", kind: "audio" }, { kind: "lesson" }), fileDefault({ side: "P", who: "Cian M", kind: "video" }, { kind: "recap" })];
+  check("the media comes with the day, in a group too: the coach's file ticked with no caution, the player's side's clip ticked on a lesson day; its voice note and a recap day's clip are not", sh[0].ticked && !sh[0].reason && sh[1].ticked && !sh[1].reason && !sh[2].ticked && !sh[3].ticked, JSON.stringify(sh));
+  const cs = [cleanSummary("Worked on the backhand grip.  Keep the wrist firm.\n\n"), cleanSummary("Call \u27E8number\u27E9 about it"), cleanSummary("See https://example.com"), cleanSummary("Ring 087 123 4567"), cleanSummary(12), cleanSummary("A. " + "b".repeat(500))];
+  const mv = mergeVerdicts([{ day: "lesson", focus: [], note: [1], tip: [], drills: [], summary: "First part." }, { day: "chat", focus: [], note: [], tip: [], drills: [], summary: "" }, { day: "lesson", focus: [], note: [2], tip: [], drills: [], summary: "Second part." }]);
+  const cv = cleanVerdict({ day: "lesson", focus: [], note: [1], tip: [], drills: [], summary: "Grip work." }, "golf", new Set([1])), cv0 = cleanVerdict({ day: "lesson", focus: [], note: [], tip: [], drills: [], summary: "Made up." }, "golf", new Set([1])), cvc = cleanVerdict({ day: "chat", focus: [], note: [1], tip: [], drills: [], summary: "x" }, "golf", new Set([1]));
+  check("the short note: tidied, and no summary at all where it holds a placeholder, a link, a phone number, is not text or cannot be cut at a sentence; none without note lines or on a chat day; a split day's parts join",
+    cs[0] === "Worked on the backhand grip. Keep the wrist firm." && cs.slice(1).every((x) => x === "") && mv.summary === "First part.\nSecond part." && cv.summary === "Grip work." && cv0.summary === "" && cvc.summary === "", JSON.stringify([cs, mv.summary, cv, cv0, cvc]));
   check("a screenshot by name, and by a phone screen's shape with no camera", screenshotByName({ ext: "png" }) && screenshotByName({ ext: "jpg", name: "Screenshot 2025.jpg" }) && screenshotByPixels(1170, 2532, false) && !screenshotByPixels(1170, 2532, true) && !screenshotByPixels(4032, 3024, false));
   const k = await lessonKey("11111111-1111-4111-8111-111111111111", PLAYER, "2025-06-14");
   const crypto = await import("node:crypto");
   check("the client's key equals the server's formula", k === crypto.createHash("sha256").update(`nosca-import|11111111-1111-4111-8111-111111111111|${PLAYER}|2025-06-14`).digest("hex"));
   check("the shape lock is a stable key", lockShape(pi.messages.length ? ip.text.split("\n") : []) !== null);
-  check("the version is pinned", PROMPT_V === "1");
+  check("the version is pinned", PROMPT_V === "2");
 }
 /* ---------------------------------------------------------------- refusals by content */
 {

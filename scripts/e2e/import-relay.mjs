@@ -145,10 +145,11 @@ function world({ gate = "ok", gateStatus = 200, answer = null, throws = null, en
   }
   const odd = await world({ throws: () => new TypeError("boom") }).post(day());
   check("anything else is a 500 that reads busy", odd.status === 500 && odd.body.status === "busy", odd);
-  const dirty = await ok({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ day: "lesson", focus: ["PUTT", "driving", "putt"], note: [1, 7, 1], tip: [2, 1], drills: [3] }) }], usage: {} }).post(day());
-  check("an unknown area and an unissued number are removed, a tip is one", JSON.stringify(dirty.body) === JSON.stringify({ status: "ok", day: "lesson", focus: ["putt"], note: [1], tip: [2], drills: [] }), dirty.body);
+  const dirty = await ok({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ day: "lesson", focus: ["PUTT", "driving", "putt"], note: [1, 7, 1], tip: [2, 1], drills: [3], summary: "  Putting stroke and setup.  Keep the face square. " }) }], usage: {} }).post(day());
+  check("an unknown area and an unissued number are removed, a tip is one, and the short summary comes back tidied", JSON.stringify(dirty.body) === JSON.stringify({ status: "ok", day: "lesson", focus: ["putt"], note: [1], tip: [2], drills: [], summary: "Putting stroke and setup. Keep the face square." }), dirty.body);
   const chat = await ok({ stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify({ day: "chat", focus: ["putt"], note: [1], tip: [2], drills: [] }) }], usage: {} }).post(day());
-  check("chat empties the lists", JSON.stringify(chat.body) === JSON.stringify({ status: "ok", day: "chat", focus: [], note: [], tip: [], drills: [] }), chat.body);
+  check("chat empties the lists and carries no summary", JSON.stringify(chat.body) === JSON.stringify({ status: "ok", day: "chat", focus: [], note: [], tip: [], drills: [], summary: "" }), chat.body);
+  check("the schema asks for the summary as plain text, with nothing a structured answer cannot hold", schemaFor("tennis").required.includes("summary") && JSON.stringify(schemaFor("tennis").properties.summary) === JSON.stringify({ type: "string" }) && schemaFor("tennis").additionalProperties === false);
 }
 /* ---------- what is logged ---------- */
 {

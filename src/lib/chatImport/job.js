@@ -543,7 +543,8 @@ const dayFiles = (j, day, d, ticked, into = null) => {
     n += 1; if (n > PER_DAY) return;
     const f = { name: x.file.name, kind: x.file.kind, mime: x.file.mime, ext: x.file.ext, side: x.side, who: x.who, mi, src: day.iso, into: into || day.iso, size: entry ? entry.size : 0, at: fileAt(day, x, n - 1),
       day: into ? weekDay(day.iso) : null, time: `${(x.h % 12) || 12}:${pad(x.min)} ${x.h < 12 ? "am" : "pm"}`, screenshot: screenshotByName({ ext: x.file.ext, name: x.file.name }) };
-    const def = fileDefault({ ...f, who: x.who }, { kind: d.kind || "private", mainSide: main, shared: sharedChat(j.roles) });
+    /* the row's kind is the lesson's own (private · practice); the defaults ask whether it is a lesson, a practice or a recap */
+    const def = fileDefault({ ...f, who: x.who }, { kind: d.kind === "practice" ? "practice" : d.kind === "recap" ? "recap" : "lesson", mainSide: main });
     const own = e.files && e.files[f.name];
     f.reason = def.reason; f.ticked = own !== undefined ? own : ticked && def.ticked;
     out.push(f);
@@ -590,6 +591,11 @@ export function replan() {
   for (const r of Object.values(rows)) {
     const day = DAYS[IDX.get(r.iso)]; const e = EDITS[r.iso] || {};
     let note = buildNote(day, r.chosen.note, r.chosen.tip, r.chosen.drills);
+    /* THE SHORT NOTE: the day's summary, then the tip and the drills in the coach's own words — the draft a person
+       reads and can change. Once a line has been tapped in or out the note is those lines again, word for word; a
+       junior's day still starts empty. */
+    const v0 = DAYV.get(r.iso); const tapped = (e.off && e.off.length) || (e.add && e.add.length);
+    if (v0 && v0.summary && !r.junior && !tapped && r.chosen.note.length) note = [v0.summary, buildNote(day, [], r.chosen.tip, r.chosen.drills)].filter(Boolean).join("\n");
     for (const iso of r.recaps || []) { const rr = rows[iso]; const t = buildNote(DAYS[IDX.get(iso)], rr.chosen.note, rr.chosen.tip, rr.chosen.drills); if (t) note = note ? `${note}\n${t}` : t; }
     r.note = e.note !== undefined ? e.note : note;
     /* a day already imported reads as the lesson it already is */
