@@ -3204,13 +3204,15 @@ language plpgsql security definer set search_path = '' as $fn$
 declare me uuid := auth.uid(); d date := (now() at time zone 'Europe/Dublin')::date; ok int;
 begin
   if me is null or public.import_may(p_player) is null then return 'no'; end if;
+  -- 2,000 a person a day and 10,000 for everyone (they were 600 and 3,000) since 29 November: a voice note
+  -- written down is asked here too, and a club's group chat holds more voice notes than days
   insert into public.import_usage_total (day, used) values (d, 1)
-  on conflict (day) do update set used = public.import_usage_total.used + 1 where public.import_usage_total.used < 3000
+  on conflict (day) do update set used = public.import_usage_total.used + 1 where public.import_usage_total.used < 10000
   returning 1 into ok;
   if ok is null then return 'over'; end if;
   ok := null;
   insert into public.import_usage (user_id, day, used) values (me, d, 1)
-  on conflict (user_id, day) do update set used = public.import_usage.used + 1 where public.import_usage.used < 600
+  on conflict (user_id, day) do update set used = public.import_usage.used + 1 where public.import_usage.used < 2000
   returning 1 into ok;
   if ok is null then update public.import_usage_total set used = used - 1 where day = d; return 'over'; end if;
   return 'ok';

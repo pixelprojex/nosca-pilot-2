@@ -1162,6 +1162,10 @@ seeded data and no account.
     and the consent line say what they always said; with one they say a
     voice note goes to a speech service (`importSafe`, `lib.voiceOn()`).
     The progress line reads "Writing down voice notes · 3 of 12".
+    A voice note asks the same gate a sorted day does, so `import_gate` allows
+    2,000 a person a day and 10,000 for everyone (600 and 3,000 before), and
+    three notes the service cannot read before it has read one stop the
+    listening. The function's GET also answers `via`, the service's host.
   - **One day, one lesson.** A day the coach sent a clip or a voice note
     on is a lesson, ticked — with no words of theirs (`startSorting`) or
     whatever the sorter called it (`decide`'s `coachClips`). A photo alone
