@@ -944,7 +944,9 @@ seeded data and no account.
   as history. behaviour.sql 10d; `families-requests.cjs` (b2).
 - **Nobody is given a family.** A family is a row someone created. An
   adult in it looks after its juniors (`my_family_ids()`); a junior sees
-  the family and nothing they cannot do. `data.family` is the family,
+  the family and nothing they cannot do. `data.family` is the family, A coach
+  reaches it from Settings › Privacy › Family (`settings-coach-family`,
+  pushed, since a coach has no Family tab).
   `data.dependants` the juniors an adult looks after.
 - **Notifications are written by triggers only** (section 10 of
   nosca.sql), in the same transaction as the thing they describe. The

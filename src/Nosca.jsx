@@ -20646,7 +20646,10 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
        "Account & Privacy", and held the sign-in and Delete account too. */
     { id: "privacy", title: coach ? tr("Privacy") : tr("Family & Privacy"), tour: "settings-privacy-page", sections: [
       [!coach && { label: tr("Family"), sub: live ? (familyName || tr("Start or join")) : null, tour: "settings-dashboard",
-         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] }],
+         onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
+       /* a coach can be in a family too (create_family and join_family ask no role): Family has no tab of theirs, so it opens on top */
+       coach && live && { label: tr("Family"), sub: familyName || tr("Start or join"), tour: "settings-coach-family",
+         onTap: () => push(familyName ? "family" : "familyCode"), keys: ["children", "parent", "code", "join", "family"] }],
       [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
     ] },
     { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
