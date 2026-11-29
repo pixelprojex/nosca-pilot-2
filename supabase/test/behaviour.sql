@@ -759,6 +759,71 @@ select coalesce((select not has_function_privilege('anon', f, 'execute') from to
    and not has_table_privilege('authenticated', 'public.group_absences', 'delete') as ok \gset
 \if :ok \echo PASS nobody signed out can mark anybody out, and nobody signed in writes the table directly (8h) \else \echo FAIL group_absences privileges (8h) \endif
 
+\echo === 8i. a lesson deleted for both sides, and a coach who asks first
+insert into public.lessons (coach_id, player_id, kind, focus, lesson_date) values (:'c1', :'a1', 'private', 'Serve', '2026-08-30') returning id as del_a \gset
+insert into public.lessons (coach_id, player_id, kind, focus, lesson_date) values (:'c1', :'j1', 'private', 'Backhand', '2026-08-31') returning id as del_j \gset
+-- the coach asks Aoife to delete her lesson, and Ellie's: nothing is deleted; Aoife is told once, and Ellie and her father
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true) \gset _
+select set_config('test.l', :'del_a', false), set_config('test.l2', :'del_j', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.lesson_delete_ask(current_setting('test.l')::uuid, true); perform public.lesson_delete_ask(current_setting('test.l2')::uuid, true);
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as i_e1 \gset
+select (select count(*) from public.lessons where id in (:'del_a', :'del_j') and delete_asked_at is not null and deleted_at is null) as ia,
+       (select count(*) from public.notifications where user_id = :'a1' and kind = 'lesson' and title like '% asked to delete a lesson' and body like 'Serve · %' and data->>'screen' = 'lesson' and data->>'id' = :'del_a') as in1,
+       (select count(*) from public.notifications where user_id = :'j1' and title like '% asked to delete a lesson' and data->>'id' = :'del_j') as in2,
+       (select count(*) from public.notifications where user_id = :'p1' and title like '% asked to delete %''s lesson' and data->>'id' = :'del_j') as in3 \gset
+select (:'i_e1' = '' and :ia = 2 and :in1 = 1 and :in2 = 1 and :in3 = 1) as ok \gset
+\if :ok \echo PASS the coach asks to delete a lesson: nothing is deleted; the player is told once, a junior and their adult too (8i) \else \echo FAIL ask e=:i_e1 asked=:ia player=:in1 junior=:in2 adult=:in3 (8i) \endif
+-- Aoife says no: the ask is over, its notice goes, the coach is told she kept it
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'a1'), true) \gset _
+select set_config('test.l', :'del_a', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.lesson_delete_ask(current_setting('test.l')::uuid, false);
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as i_e2 \gset
+select (select count(*) from public.lessons where id = :'del_a' and delete_asked_at is null and deleted_at is null) as ib,
+       (select count(*) from public.notifications where data->>'id' = :'del_a' and title like '% asked to delete %') as igone,
+       (select count(*) from public.notifications where user_id = :'c1' and kind = 'lesson' and title like '% kept a lesson' and body like 'Serve · %') as ikept \gset
+select (:'i_e2' = '' and :ib = 1 and :igone = 0 and :ikept = 1) as ok \gset
+\if :ok \echo PASS the player says no: the lesson stays, the asking notice goes, the coach is told it was kept (8i) \else \echo FAIL keep e=:i_e2 row=:ib notice=:igone told=:ikept (8i) \endif
+-- Marcus deletes Ellie's lesson (the coach's ask is his yes): deleted for both, set by him, the ask closed, the coach told once
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'p1'), true) \gset _
+select set_config('test.l', :'del_j', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.lesson_delete(current_setting('test.l')::uuid, true); perform public.lesson_delete(current_setting('test.l')::uuid, true);
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as i_e3 \gset
+select (select count(*) from public.lessons where id = :'del_j' and deleted_at is not null and deleted_by = :'p1' and delete_asked_at is null) as ic,
+       (select count(*) from public.notifications where data->>'id' = :'del_j' and title like '% asked to delete %') as igone2,
+       (select count(*) from public.notifications where user_id = :'c1' and kind = 'lesson' and title like '% deleted a lesson' and body like 'Backhand · %') as idel \gset
+select (:'i_e3' = '' and :ic = 1 and :igone2 = 0 and :idel = 1) as ok \gset
+\if :ok \echo PASS an adult deletes a junior's lesson: gone for both, the ask closed with its notices, the coach told once though it was said twice (8i) \else \echo FAIL delete e=:i_e3 row=:ic notice=:igone2 told=:idel (8i) \endif
+-- Restore brings it back; the coach may not delete for both, nor another coach ask
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'p1'), true) \gset _
+select set_config('test.l', :'del_j', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.lesson_delete(current_setting('test.l')::uuid, false);
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as i_e4 \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true) \gset _
+select set_config('test.l', :'del_a', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.lesson_delete(current_setting('test.l')::uuid, true);
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as i_e5 \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c2'), true) \gset _
+select set_config('test.l', :'del_a', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.lesson_delete_ask(current_setting('test.l')::uuid, true);
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as i_e6 \gset
+select (select count(*) from public.lessons where id = :'del_j' and deleted_at is null and deleted_by is null) as id1,
+       (select count(*) from public.lessons where id = :'del_a' and deleted_at is null and delete_asked_at is null) as id2 \gset
+select (:'i_e4' = '' and :id1 = 1 and :'i_e5' like 'Only the player or their parent%' and :'i_e6' like 'Only the lesson''s coach%' and :id2 = 1) as ok \gset
+\if :ok \echo PASS Restore brings a lesson back for both; a coach cannot delete for both and another coach cannot ask (8i) \else \echo FAIL restore e=:i_e4 back=:id1 coach=:i_e5 other=:i_e6 untouched=:id2 (8i) \endif
+delete from public.notifications where data->>'id' in (:'del_a', :'del_j') or title like '% kept a lesson' or title like '% deleted a lesson';
+delete from public.lessons where id in (:'del_a', :'del_j');
 \echo === 8i. importing a chat: the guard, the hold, the one notice, removing
 -- Every part below runs as the people who would do it (pg_temp.as_user sets the role and the claims inside
 -- one DO block, as section 14 of nosca.sql does), and writes its PASS and FAIL lines to t_8i, printed at the end.

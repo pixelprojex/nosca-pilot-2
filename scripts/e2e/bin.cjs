@@ -114,7 +114,8 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       check("(e) the lesson is gone from the list: three rows, no Short game", f1.length === 3 && !f1.includes("Short game"), f1.join(" | "));
       const b1 = binOf(db, IDS.adult);
       check("(f) it rides on the player's own preferences row: binned [{ id, at }]", Array.isArray(b1) && b1.length === 1 && b1[0].id === L.a && !!b1[0].at && !b1[0].gone, JSON.stringify(b1));
-      check("(g) the lesson row is untouched, nothing was deleted from the database and nobody was told", db.lessons.length === lessonsBefore && db.lessons.some((l) => l.id === L.a) && !db.deletes.some((d) => d.table === "lessons") && db.notifications.length === 0, `${db.lessons.length} lessons, ${db.notifications.length} notices`);
+      await page.waitForTimeout(700);
+      check("(g) the lesson is deleted for both sides: the row stays, flagged, nothing is removed from the database, and the coach is told once", db.lessons.length === lessonsBefore && !!(db.lessons.find((l) => l.id === L.a) || {}).deleted_at && !db.deletes.some((d) => d.table === "lessons") && db.notifications.length === 1 && db.notifications[0].user_id === IDS.coach && / deleted a lesson$/.test(db.notifications[0].title) && /^Short game · /.test(db.notifications[0].body || ""), `${db.lessons.length} lessons, ${JSON.stringify(db.notifications.map((n) => [n.title, n.body]))}`);
       const door = page.locator('[data-tour="lessons-binned"]');
       check("(h) Recently deleted is a door under the list, carrying 1", (await door.count()) === 1 && /Recently deleted\s*1/.test(M.norm(await door.innerText())), await door.innerText().catch(() => ""));
       /* the feed */
@@ -148,6 +149,8 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       const t2 = await text();
       check("(k) Restore: the row goes, Nothing deleted, the toast says Restored", (await brow.count()) === 0 && /Nothing deleted/.test(t2) && /Restored/.test(t2), t2.slice(-160));
       check("(k2) …and the preferences row carries an empty list", JSON.stringify(binOf(db, IDS.adult)) === "[]", JSON.stringify(binOf(db, IDS.adult)));
+      await page.waitForTimeout(700);
+      check("(k3) …and Restore brings it back for the coach too: the flag is cleared", !(db.lessons.find((l) => l.id === L.a) || {}).deleted_at, JSON.stringify(db.lessons.find((l) => l.id === L.a)));
       await page.waitForTimeout(1500);
       await tap(page, '[aria-label="Back"]', 900);
       const f2 = await focusOf(page);
@@ -208,8 +211,10 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       await tap(page, '[data-tour="today-archive"]', 1200);
       const all = await page.evaluate(() => [...document.querySelectorAll("[data-focus]")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
       const hers = db.lessons.filter((l) => l.coach_id === IDS.coach).length;
-      check("(w) the coach's All lessons still holds every lesson she taught, the player's deleted ones among them", all.length === hers && ["Short game", "Driving", "Putting", "Bunker play"].every((f) => all.includes(f)) && db.lessons.length === lessonsBefore, `${all.length} of ${hers}: ${all.join(" | ")}`);
-      check("(w2) …and the coach was told nothing", db.notifications.length === 0 && !/Recently deleted/.test(await text()), String(db.notifications.length));
+      const gone = db.lessons.filter((l) => l.coach_id === IDS.coach && l.deleted_at).length;
+      check("(w) the coach's All lessons no longer holds the lessons the player deleted: they are deleted for both", gone >= 1 && all.length === hers - gone && db.lessons.length === lessonsBefore, `${all.length} of ${hers}, ${gone} deleted: ${all.join(" | ")}`);
+      const toldW = db.notifications.filter((n) => n.user_id === IDS.coach && / deleted a lesson$/.test(n.title)).length;
+      check("(w2) …and the coach was told of each, with no Recently deleted of her own", toldW >= gone && !/Recently deleted/.test(await text()), `${toldW} told, ${gone} gone`);
       await ctx.close();
     }
 
@@ -229,7 +234,7 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       await ctx.close();
       const kid = await boot(db, "junior");
       const fk = await focusOf(kid.page);
-      check("(z) the child's own app still has both lessons", fk.length === 2 && fk.includes("Chipping"), fk.join(" | "));
+      check("(z) the child's own app has lost it too: a parent's delete is for the whole family and the coach", fk.length === 1 && !fk.includes(f0[0]) && !!(db.lessons.find((l) => l.id === L.k) || {}).deleted_at, fk.join(" | "));
       await kid.ctx.close();
     }
 
@@ -327,6 +332,66 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
         check("(ah) the harness, with no account: a lesson deleted leaves the seeded list for Recently deleted, and Restore brings it back", n0 > 1 && n1 === n0 - 1 && door && inBin === 1 && n2 === n0, seen);
       } catch (e) { check("(ah) the harness, with no account: a lesson deleted leaves the seeded list for Recently deleted, and Restore brings it back", false, `${seen} ${String(e && e.message || e).slice(0, 300)}`); }
       await ctx.close();
+    }
+
+    /* ---------- a coach asks first; the player answers (29 November) ---------- */
+    {
+      const db3 = freshDb();
+      const who = db3.profiles[IDS.adult].name.split(" ")[0], coachFirst = db3.profiles[IDS.coach].name.split(" ")[0];
+      const la = () => db3.lessons.find((l) => l.id === L.a);
+      const dots = "button:has(span.rounded-full + span.rounded-full + span.rounded-full)";
+      const coachSheet = async (d) => {
+        const c = await boot(d, "coach"); await tap(c.page, '[data-tour="today-archive"]', 1200);
+        await c.page.locator("[data-focus]", { hasText: /^Short game$/ }).first().click(); await c.page.waitForTimeout(1200);
+        await c.page.locator(dots).first().click(); await c.page.waitForTimeout(600);
+        await c.page.locator("button", { hasText: "Delete this lesson" }).first().click(); await c.page.waitForTimeout(800);
+        return c;
+      };
+      const playerPage = async () => {
+        const p = await boot(db3, "adult");
+        await p.page.locator('[data-tour="lessons-row"]', { has: p.page.locator("[data-focus]", { hasText: /^Short game$/ }) }).first().locator("button").first().click(); await p.page.waitForTimeout(1200);
+        return p;
+      };
+      let c = await coachSheet(db3);
+      const s0 = M.norm(await c.page.locator('[data-tour="lesson-ask-delete-sheet"]').innerText().catch(() => ""));
+      check("(ca) a coach's Delete is an ask: the sheet names the player, says it is deleted for both once they say yes, and offers Ask and Keep it", /Delete lesson/.test(s0) && s0.includes(`${who} is asked first`) && /deleted for both once they say yes/.test(s0) && s0.includes(`Ask ${who}`) && /Keep it/.test(s0), s0);
+      await c.shot("06-coach-ask");
+      await c.page.locator('[data-tour="lesson-ask-delete"]').click(); await c.page.waitForTimeout(1500);
+      const n1 = db3.notifications.filter((n) => n.user_id === IDS.adult);
+      check("(cb) asked: nothing is deleted, the lesson carries the ask, the toast says Asked, and the player is told once — who asked, the lesson and its day", !!la().delete_asked_at && !la().deleted_at && db3.lessons.length === lessonsBefore && !db3.deletes.some((d) => d.table === "lessons") && n1.length === 1 && n1[0].title === `${coachFirst} asked to delete a lesson` && /^Short game · /.test(n1[0].body || "") && n1[0].data.id === L.a && /Asked/.test(await c.text()), JSON.stringify(n1.map((n) => [n.title, n.body])));
+      await c.page.waitForTimeout(2600);
+      check("(cc) the coach's page for it says it is waiting on the player", (await c.page.locator('[data-tour="lesson-delete-waiting"]').count()) === 1, (await c.text()).slice(0, 240));
+      await c.ctx.close();
+      let p = await playerPage();
+      const banner = p.page.locator('[data-tour="lesson-delete-asked"]');
+      const bt = M.norm(await banner.innerText().catch(() => ""));
+      check("(cd) the player's page carries the ask: who asked, Keep and Delete, and no second Delete under it", bt.includes(`${coachFirst} asked to delete this lesson`) && /Keep/.test(bt) && /Delete/.test(bt) && (await p.page.locator('[data-tour="lesson-delete"]').count()) === 0, bt);
+      const bad = await p.page.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('[data-tour="lesson-delete-asked"], [data-tour="lesson-delete-asked"] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > w + 0.5 || e.scrollWidth > e.clientWidth + 1); }).length; });
+      check("(cd2) …nothing of it is cut or off the page", bad === 0, String(bad));
+      await p.shot("07-player-asked");
+      await p.page.locator('[data-tour="lesson-delete-keep"]').click(); await p.page.waitForTimeout(1600);
+      const n2 = db3.notifications.filter((n) => n.user_id === IDS.coach);
+      check("(ce) Keep: the ask is over, the lesson stays for both, the coach is told the player kept it, the asking notice is gone and the page is as it was", !la().delete_asked_at && !la().deleted_at && n2.length === 1 && / kept a lesson$/.test(n2[0].title) && db3.notifications.filter((n) => n.user_id === IDS.adult).length === 0 && (await banner.count()) === 0 && (await p.page.locator('[data-tour="lesson-delete"]').count()) === 1, JSON.stringify(db3.notifications.map((n) => n.title)));
+      await p.ctx.close();
+      c = await coachSheet(db3);
+      await c.page.locator('[data-tour="lesson-ask-delete"]').click(); await c.page.waitForTimeout(1500);
+      await c.ctx.close();
+      p = await playerPage();
+      await p.page.locator('[data-tour="lesson-delete-allow"]').click(); await p.page.waitForTimeout(800);
+      await p.page.locator('[data-tour="lesson-delete-go"]').click(); await p.page.waitForTimeout(2400);
+      const fp = await focusOf(p.page);
+      check("(cf) Delete: the lesson is deleted for both — flagged in the database, the ask closed, out of the player's list and in Recently deleted", !!la().deleted_at && !la().delete_asked_at && !fp.includes("Short game") && (await p.page.locator('[data-tour="lessons-binned"]').count()) === 1 && db3.lessons.length === lessonsBefore, fp.join(" | "));
+      await p.ctx.close();
+      c = await boot(db3, "coach"); await tap(c.page, '[data-tour="today-archive"]', 1200);
+      const fc = await c.page.evaluate(() => [...document.querySelectorAll("[data-focus]")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+      const told = db3.notifications.filter((n) => n.user_id === IDS.coach).map((n) => n.title);
+      check("(cg) the coach's All lessons has lost it, and the coach is told the player deleted it", !fc.includes("Short game") && fc.length > 0 && told.some((x) => / deleted a lesson$/.test(x)) && db3.notifications.filter((n) => / asked to delete /.test(n.title)).length === 0, `${fc.join(" | ")} · ${told.join(" | ")}`);
+      await c.ctx.close();
+      /* a project whose SQL has not been re-run: the coach's own Delete sheet, as before */
+      const db4 = freshDb(); db4.noLessonDelete = true;
+      c = await coachSheet(db4);
+      check("(ch) without the functions the coach keeps the old Delete sheet, never an ask that nothing would answer", (await c.page.locator('[data-tour="lesson-ask-delete-sheet"]').count()) === 0 && /Delete/.test(M.norm(await c.text())), (await c.text()).slice(0, 160));
+      await c.ctx.close();
     }
 
     check("(zz) no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

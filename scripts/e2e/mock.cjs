@@ -931,6 +931,45 @@ async function attach(page, db, opts = {}) {
           .filter((m) => mineIds.includes(m)).forEach((m) => out.push({ booking_id: b.id, player_id: m })));
         return json(200, out);
       }
+      /* lesson_delete() and lesson_delete_ask(): a lesson deleted for both
+         sides by its player (or an adult for a junior), and the coach's ask
+         to delete one — the checks and the words of nosca.sql, and who is
+         told as trg_lessons_delete_notify tells them. db.noLessonDelete
+         plays a project whose SQL has not been re-run. */
+      if (fn === "lesson_delete" || fn === "lesson_delete_ask") {
+        if (db.noLessonDelete) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
+        if (!args.p_lesson) return json(200, null);
+        const l = db.lessons.find((x) => x.id === args.p_lesson);
+        if (!l) return human("That lesson is gone.");
+        if (!l.player_id) return human(fn === "lesson_delete" ? "A group lesson can't be deleted for everyone." : "A group lesson has nobody to ask.");
+        const theirs = l.player_id === meId || S.looked.includes(l.player_id);
+        const what = `${String(l.focus || "").trim() || "Lesson"} · ${niceDate(l.lesson_date)}`;
+        const on = args.p_on !== false;
+        const unask = () => { for (let i = db.notifications.length - 1; i >= 0; i--) { const n = db.notifications[i]; if (n.data && n.data.id === l.id && / asked to delete /.test(n.title)) db.notifications.splice(i, 1); } };
+        if (fn === "lesson_delete") {
+          if (!theirs) return human("Only the player or their parent can delete that lesson.");
+          if (on && !l.deleted_at) { l.deleted_at = nowIso(db); l.deleted_by = meId; if (l.delete_asked_at) { l.delete_asked_at = null; unask(); } notify(db, l.coach_id, "lesson", `${nameOf(db, l.player_id)} deleted a lesson`, what, {}); }
+          if (!on) { l.deleted_at = null; l.deleted_by = null; }
+          return json(200, on);
+        }
+        if (l.coach_id === meId) {
+          if (l.deleted_at) return human("That lesson is deleted already.");
+          if (on && !l.delete_asked_at) {
+            l.delete_asked_at = nowIso(db);
+            notify(db, l.player_id, "lesson", `${firstOf(db, l.coach_id)} asked to delete a lesson`, what, { screen: "lesson", id: l.id });
+            const kid = db.profiles[l.player_id];
+            if (kid && kid.account_type === "junior" && kid.family_id) Object.values(db.profiles).filter((x) => x.family_id === kid.family_id && x.id !== kid.id && x.account_type !== "junior")
+              .forEach((x) => notify(db, x.id, "lesson", `${firstOf(db, l.coach_id)} asked to delete ${firstOf(db, kid.id)}'s lesson`, what, { screen: "lesson", id: l.id }));
+          }
+          if (!on && l.delete_asked_at) { l.delete_asked_at = null; unask(); }
+          return json(200, on);
+        }
+        if (theirs && !on) {
+          if (l.delete_asked_at) { l.delete_asked_at = null; unask(); notify(db, l.coach_id, "lesson", `${nameOf(db, l.player_id)} kept a lesson`, what, { screen: "lesson", id: l.id }); }
+          return json(200, false);
+        }
+        return human("Only the lesson's coach can ask for that.");
+      }
       /* set_group_absence(): a member, or an adult for a junior, out of one
          group lesson or back in — the checks and the words of nosca.sql, and
          the coach told as trg_group_absences_notify tells them.

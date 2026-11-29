@@ -203,7 +203,7 @@ const StarCtx = createContext({ ids: [], has: () => false, toggle: null });
    when it went, the days left. `can(l)`: may this person bin it at all —
    never a lesson they taught, which keeps the coach's own real Delete. */
 const BIN_DAYS = 30;
-const BinCtx = createContext({ list: [], can: () => false, bin: null, restore: null, purge: null, ask: null });
+const BinCtx = createContext({ list: [], can: () => false, bin: null, restore: null, purge: null, ask: null, keep: null });
 const binClean = (v) => (Array.isArray(v) ? v.filter((b) => b && b.id != null).map((b) => ({ id: b.id, at: b.at || null, ...(b.gone ? { gone: true } : {}) })) : []);
 const binDaysLeft = (at, now = Date.now()) => { const ms = at ? now - new Date(at).getTime() : 0; return Math.max(0, BIN_DAYS - Math.floor((isNaN(ms) ? 0 : Math.max(0, ms)) / 86400000)); };
 /* THE IMPORT, as a lesson page reads it: who is looking (an importer reads
@@ -13224,7 +13224,21 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             })()}
             {/* DELETE, for whoever did not teach it: the quiet red key at the foot.
                 It leaves their app for Recently deleted; the coach's record stays */}
-            {mayBin && <div style={{ marginTop: SPACE.row }}><Button tone="dangerQuiet" tour="lesson-delete" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>}
+            {/* THE COACH ASKED TO DELETE IT (29 November): a coach's delete is an ask, and the player answers it
+                here — Delete takes it out of both apps (Recently deleted keeps it thirty days), Keep tells the
+                coach no. The coach's own page says it is waiting. */}
+            {lesson.deleteAskedAt && mayBin && bin.keep && (
+              <div data-tour="lesson-delete-asked" style={{ marginTop: SPACE.block, padding: 16, borderRadius: R.surface, background: t.wash }}>
+                <p style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{`${firstOfName(lesson.coach) || tr("The coach")} ${tr("asked to delete this lesson")}`}</p>
+                <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{tr("Deleted here, it is deleted for both")}</p>
+                <div className="flex gap-2 mt-3">
+                  <div className="flex-1 min-w-0"><Button tone="quiet" tour="lesson-delete-keep" onClick={() => bin.keep(lesson)}>{tr("Keep")}</Button></div>
+                  <div className="flex-1 min-w-0"><Button tone="dangerQuiet" tour="lesson-delete-allow" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>
+                </div>
+              </div>
+            )}
+            {lesson.deleteAskedAt && role === "coach" && <p data-tour="lesson-delete-waiting" style={{ marginTop: SPACE.row, ...TYPE.small, color: t.sub }}>{tr("Asked to delete · waiting on the player")}</p>}
+            {mayBin && !lesson.deleteAskedAt && <div style={{ marginTop: SPACE.row }}><Button tone="dangerQuiet" tour="lesson-delete" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>}
           </div>
           {/* the last control clears the tab bar */}
           <div style={{ height: SPACE.section + 62 }} />
@@ -23141,6 +23155,23 @@ function LessonDeleteBody({ lesson, mediaCount = 0, onConfirm, say, close }) {
 
 /* DELETE, FOR WHOEVER DID NOT TEACH IT: one line saying where it goes,
    the one red confirm, and the way back. Nothing is taken from the coach. */
+/* THE COACH'S DELETE IS AN ASK. One sheet: who is asked and what happens, the one key, and the way back; once
+   asked, the same sheet says it is waiting and takes the ask back. */
+function LessonAskDeleteBody({ who, asked, onConfirm, close }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const go = async () => { setBusy(true); setErr(""); const r = await onConfirm(); setBusy(false); if (r && r.error) { hapticWarn(); setErr(r.error.message); } };
+  return (
+    <div data-tour="lesson-ask-delete-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{asked ? tr("Asked to delete") : tr("Delete lesson")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{asked ? `${tr("Waiting on")} ${who}` : `${who} ${tr("is asked first · deleted for both once they say yes")}`}</p>
+      {err && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{err}</p>}
+      <Button tone={asked ? "quiet" : "dangerQuiet"} tour="lesson-ask-delete" disabled={busy} onClick={go}>{busy ? "…" : asked ? tr("Withdraw the request") : `${tr("Ask")} ${who}`}</Button>
+      <button onClick={() => { haptic(6); close(); }} className="w-full mt-2 active:opacity-50" style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{asked ? tr("Back") : tr("Keep it")}</button>
+    </div>
+  );
+}
 function LessonBinBody({ n = 1, onConfirm, close }) {
   const t = useT();
   return (
@@ -23226,13 +23257,17 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const binKey = account ? `nosca.binned.${account.id}` : null;
   const [binned, setBinned] = useState(() => { if (!binKey) return []; try { return binClean(JSON.parse(localStorage.getItem(binKey) || "[]")); } catch (e) { return []; } });
   const binnedIds = useMemo(() => new Set(binned.map((b) => String(b.id))), [binned]);
+  const [unbin, setUnbin] = useState(() => new Set());
   const myId = account ? account.id : null;
   const allLessons = allData ? allData.lessons : null;
   const shownLessons = useMemo(() => {
-    if (!allLessons || !binnedIds.size) return allLessons;
-    const out = allLessons.filter((l) => !(l && binnedIds.has(String(l.id)) && !(myId && l.coachId === myId)));
+    if (!allLessons || (!binnedIds.size && !allLessons.some((l) => l && l.deletedAt))) return allLessons;
+    /* DELETED FOR BOTH SIDES (29 November): a lesson its player deleted (lesson_delete) is in nobody's lists — the
+       coach's too, taught or not. It was hidden in the player's own app and stayed in the coach's. One being
+       restored is shown at once, before the server has answered */
+    const out = allLessons.filter((l) => !(l && ((l.deletedAt && !unbin.has(String(l.id))) || (binnedIds.has(String(l.id)) && !(myId && l.coachId === myId)))));
     return out.length === allLessons.length ? allLessons : out;
-  }, [allLessons, binnedIds, myId]);
+  }, [allLessons, binnedIds, myId, unbin]);
   const data = useMemo(() => (allData && shownLessons !== allData.lessons ? { ...allData, lessons: shownLessons } : allData), [allData, shownLessons]);
   /* `showcase` renders one state of the product — inert, seeded, at
      390×780 — for the walkthrough. Everything it names arrives as lazy
@@ -25576,8 +25611,22 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       .sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   }, [binned, allLessons]);
   const askBin = (xs, after) => { const ls = (Array.isArray(xs) ? xs : [xs]).filter(Boolean); if (!ls.length) return; setBinAsk({ lessons: ls, after: after || null }); setSheet("lessonBin"); };
-  const binNow = (xs) => { const n = binLessons(xs); if (n) done(tr("Deleted"), `${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`); return n; };
-  const binCtx = useMemo(() => ({ list: binList, can: canBin, bin: binNow, restore: restoreLessons, purge: purgeLessons, ask: askBin }), [binList, binned, role, account, allData, downloads]);
+  /* THE PLAYER'S DELETE IS THE COACH'S TOO. A lesson with one player, deleted by that player or by an adult who
+     looks after them, is deleted for both sides through the database (lesson_delete), and Restore brings it back
+     for both. A group lesson has no one player: it leaves only this person's app, as before. */
+  const mineToDelete = (l) => !!(l && typeof l === "object" && l.playerId && myId && (l.playerId === myId || ((allData && allData.dependants) || []).some((k) => k.id === l.playerId)));
+  const serverBin = (xs, on) => {
+    if (!allData || !allData.canDeleteForAll || !allData.binLessonForAll) return;
+    const ls = (Array.isArray(xs) ? xs : [xs]).filter(mineToDelete); if (!ls.length) return;
+    if (!on) setUnbin((u) => new Set([...u, ...ls.map((l) => String(l.id))]));
+    ls.forEach((l) => { Promise.resolve(allData.binLessonForAll(l.id, on)).then((r) => { if (r && r.error) say(r.error.message); }).catch(() => {})
+      .then(() => { if (!on) setUnbin((u) => { const n = new Set(u); n.delete(String(l.id)); return n; }); }); });
+  };
+  const binNow = (xs) => { const n = binLessons(xs); if (n) { serverBin(xs, true); done(tr("Deleted"), `${tr("In Recently deleted for")} ${BIN_DAYS} ${tr("days")}`); } return n; };
+  const restoreNow = (xs) => { const n = restoreLessons(xs); if (n) serverBin(xs, false); return n; };
+  /* the player's no to the coach's ask */
+  const keepLesson = async (l) => { if (!allData || !allData.askDeleteLesson || !l) return; const r = await allData.askDeleteLesson(l.id, false); if (r && r.error) { hapticWarn(); say(r.error.message); } else done(tr("Kept"), l.focus || undefined); };
+  const binCtx = useMemo(() => ({ list: binList, can: canBin, bin: binNow, restore: restoreNow, purge: purgeLessons, ask: askBin, keep: keepLesson }), [binList, binned, role, account, allData, downloads]);
   const togglePractice = (id) => {
     if (data) {                                   // real account: persist it
       const cur = (data.drills || []).find((d) => d.id === id);
@@ -27565,6 +27614,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             hapticSuccess(); say(`${files.length} ${files.length === 1 ? tr("file") : tr("files")} · ${tr("uploading")}`);
                                           }}
                                           close={() => { setEditLesson(null); setSheet(null); }} />
+              : sheet === "lessonDelete" && editLesson && data && editLesson.playerId && data.canDeleteForAll && account && editLesson.coachId === account.id ? (() => {
+                  /* A COACH ASKS FIRST: a lesson with a player is that player's to delete. The ask goes to them (and a
+                     junior's adults); nothing is deleted until they say so, and the same sheet takes the ask back */
+                  const whoName = ((data.roster || []).find((r) => r.id === editLesson.playerId) || {}).name || editLesson.who || "";
+                  const whoFirst = firstOfName(whoName) || tr("the player"); const asked = !!editLesson.deleteAskedAt;
+                  return <LessonAskDeleteBody who={whoFirst} asked={asked} close={() => { setEditLesson(null); setSheet(null); }}
+                    onConfirm={async () => { const r = await data.askDeleteLesson(editLesson.id, !asked);
+                      if (!(r && r.error)) { setEditLesson(null); setSheet(null); done(asked ? tr("Withdrawn") : tr("Asked"), asked ? undefined : `${whoFirst} ${tr("is asked to delete it")}`); }
+                      return r; }} />;
+                })()
               : sheet === "lessonDelete" && editLesson && data ? <LessonDeleteBody lesson={editLesson} say={say}
                                           mediaCount={editLesson.media ?? editLesson.videos ?? 0}
                                           onConfirm={async () => { const r = await data.deleteLesson(editLesson.id); if (!(r && r.error)) { setEditLesson(null); pop(); } return r; }}
