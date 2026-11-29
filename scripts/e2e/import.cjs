@@ -71,7 +71,7 @@ function freshDb({ allow = false, noImport = false, ready = true } = {}) {
 }
 
 const { check, summary } = M.checker("import");
-/* ONLY=a,b,v,r,u,coach,h,i,n7,k,m,o,w,s,t runs those scenes alone (coach is c, d, e, f, p, g, j, q, l and the coach's own Remove) */
+/* ONLY=a,b,v,r,u,coach,h,i,n7,k,m,o,w,x,s,t runs those scenes alone (coach is c, d, e, f, p, g, j, q, l and the coach's own Remove) */
 const want = (k) => !process.env.ONLY || process.env.ONLY.split(",").includes(k);
 const until = async (fn, ms = 15000, every = 250) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await new Promise((r) => setTimeout(r, every)); } return !!(await fn()); };
 const sel = (t) => `[data-tour="${t}"]`;
@@ -990,6 +990,53 @@ const cut = (page) => page.evaluate(() => {
       await c6.close();
     }
 
+    /* ================================================================ (x) VOICE NOTES, POSTERS AND THE TIP (29 November) */
+    if (want("x")) {
+      const db = freshDb({ allow: true }); db.voiceReady = true;
+      db.voiceText = () => "Good work today on the short game. Tip: keep your head still through the putt.";
+      const c = await boot(db, "coach");
+      await openImport(c.page, true);
+      await choose(c.page, chat("chat-iphone.zip"));
+      if (await count(c.page, '[data-label="Cian M"][data-role=""]')) await setRole(c.page, "Cian M", "player");
+      await setFor(c.page, IDS.cian);
+      const consent = (await c.page.locator(sel("import-consent")).innerText()).replace(/\s+/g, " ");
+      check("(x1) with the speech service set up the page says where a voice note goes", /voice notes to a speech service to be written down/.test(consent) && /no photo or video is sent/.test(consent), consent);
+      await c.page.locator(sel("import-sort")).click(); await c.page.waitForTimeout(600);
+      await sorted(c.page);
+      const vp = db.voicePosts || [];
+      check("(x2) each of the coach's voice notes is sent once to be written down, as the person, for that player", vp.length >= 1 && vp.every((v) => v.ext === "opus" && v.bearer && v.bytes > 0 && v.player === IDS.cian), JSON.stringify(vp));
+      check("(x2b) the sorter then reads those words as the coach's own lines", db.importPosts.some((b) => b && b.segs && b.segs.some((x) => x.a === "C" && /keep your head still through the putt/i.test(x.text))), String(db.importPosts.length));
+      await c.page.locator(sel("import-go")).click();
+      await doneFor(db, IDS.cian);
+      const told = await until(async () => /videos may take a moment to show/.test(await c.page.evaluate(() => document.body.innerText)), 6000, 120);
+      await c.page.waitForTimeout(1200);
+      check("(x2c) when it is in, the coach is told the videos may take a moment to show for the player", !!told, String(told));
+      const mine = db.lessons.filter((l) => l.import_id && l.player_id === IDS.cian);
+      const at = (iso) => mine.find((l) => l.lesson_date === iso);
+      const audio = db.media.filter((m) => m.import_id && m.kind === "audio");
+      check("(x3) the words ride on the voice note's own row, and on no other file", audio.length >= 1 && audio.every((m) => /keep your head still/.test(m.transcript || "")) && db.media.filter((m) => m.kind !== "audio").every((m) => !m.transcript), JSON.stringify(audio.map((m) => m.transcript)));
+      const tips = db.tips.filter((x) => x.lesson_id);
+      check("(x4) a day's tip is a tip of its own, tied to its lesson, out of the note, and nobody is told of it", tips.length >= 1 && tips.every((x) => mine.some((l) => l.id === x.lesson_id && !/Tip · /.test(l.notes || "")) && x.coach_id === IDS.coach && x.player_id === IDS.cian) && !db.notifications.some((n) => n.kind === "tip"),
+        JSON.stringify(tips.map((x) => [x.title, (mine.find((l) => l.id === x.lesson_id) || {}).lesson_date])));
+      const filmed = db.media.filter((m) => m.import_id && (m.kind === "video" || m.kind === "photo"));
+      const posters = filmed.filter((m) => db.files.media[`${m.storage_path}.jpg`]);
+      check("(x5) every imported clip and photo has its small picture beside it, so the other side's phone draws it at once", filmed.length >= 3 && posters.length === filmed.length, `${posters.length} of ${filmed.length} · ${Object.keys(db.files.media).filter((k) => /\.jpg$/.test(k)).length} jpgs`);
+      /* a lesson with a clip and a voice note: the voice note in its own list, with its words */
+      const l14 = at("2025-06-14");
+      const vrow = M.addMedia(db, { lessonId: l14.id, kind: "audio", path: `import/${l14.import_id}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.opus`, createdAt: l14.created_at, importId: l14.import_id, importHash: "f".repeat(64) });
+      vrow.transcript = "Hands ahead at impact.";
+      await c.close();
+      const c2 = await boot(db, "coach");
+      await c2.page.locator(sel("today-archive")).click(); await c2.page.waitForTimeout(1200);
+      await c2.page.locator("[data-focus]", { hasText: /^Full swing · Pitching$/ }).first().click(); await c2.page.waitForTimeout(1800);
+      const vs = (await c2.page.locator(sel("lesson-voices")).innerText().catch(() => "")).replace(/\s+/g, " ");
+      const thumbs = await c2.page.$$eval(`${sel("lesson-clip")} button[aria-pressed]`, (els) => els.map((e) => e.getAttribute("aria-label")));
+      const cut = await c2.page.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('[data-tour="lesson-voices"], [data-tour="lesson-voices"] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > w + 0.5); }).length; });
+      check("(x6) on the lesson's page a voice note is in its own list with its words, never a thumbnail among the clips", /Voice note/.test(vs) && /Hands ahead at impact\./.test(vs) && thumbs.length === 2 && !thumbs.includes("Voice note") && cut === 0, `${vs} · ${thumbs.join(",")} · cut ${cut}`);
+      await c2.shot("x6-voices");
+      await c2.close();
+    }
+
     /* ================================================================ (w) THE FOUNDER'S WORDS */
     /* (launch, 28 November) "Pull out all the dates … what was said on those dates … use AI to create the lesson. So
        create the title, tick all the boxes … upload all the content, the videos and media from that date, and then …
@@ -1031,8 +1078,8 @@ const cut = (page) => page.evaluate(() => {
       const coachSaid = FX.DAYS.flatMap(([, msgs]) => msgs.filter((m) => m[1] === "C").flatMap((m) => [m[2].replace(/^<This message was edited> /, ""), (m[3] && m[3].caption) || null].filter(Boolean)));
       const pieces = mine.flatMap((l) => String(l.notes || "").split("\n").filter(Boolean)).flatMap((ln) => (/^Drills · /.test(ln) ? ln.slice(9).split(" · ") : [ln.replace(/^Tip · /, "")]));
       const invented = pieces.filter((x) => !coachSaid.some((s) => s.includes(x)));
-      check("(w4) every note is the coach's own words, cut down to the coaching — 5 June's booking line gone, 27 March's tip lifted to its end", (at("2025-06-05") || {}).notes === "Mental game today, the pre-shot routine."
-        && (at("2025-03-27") || {}).notes === "Bunker play today. Open the face and splash the sand.\nThe splash\nTip · commit to the shot." && pieces.length > 10 && invented.length === 0,
+      check("(w4) every note is the coach's own words, cut down to the coaching — 5 June's booking line gone, 27 March's tip lifted out as a tip of its own", (at("2025-06-05") || {}).notes === "Mental game today, the pre-shot routine."
+        && (at("2025-03-27") || {}).notes === "Bunker play today. Open the face and splash the sand.\nThe splash" && db.tips.some((x) => x.lesson_id === (at("2025-03-27") || {}).id && x.title === "commit to the shot.") && pieces.length > 10 && invented.length === 0,
         `${JSON.stringify((at("2025-06-05") || {}).notes)} · ${JSON.stringify((at("2025-03-27") || {}).notes)} · ${invented.slice(0, 3).join(" | ")}`);
       const chatty = /What time|See you Thursday|Paid for April|€40|Running late|Thanks Niamh|Brilliant|Will do|Cheers/;
       check("(w5) what is not about lessons is skipped: no lesson on the days that only arranged times or paid, no such line in any note", !at("2025-03-08") && !at("2025-04-24") && !mine.some((l) => chatty.test(l.notes || "")), mine.filter((l) => chatty.test(l.notes || "")).map((l) => l.lesson_date).join(","));

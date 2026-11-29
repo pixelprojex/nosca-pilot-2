@@ -532,8 +532,12 @@ function importRpc(db, fn, args, meId) {
       let n = 0;
       (l.files || []).forEach((f, i) => {
         if (db.media.some((m) => m.lesson_id === lesson.id && m.import_hash === f.hash)) return;
-        addMedia(db, { lessonId: lesson.id, kind: f.kind, path: f.path, createdAt: clamp(f.at), importId: b.id, importHash: f.hash }); n += 1;
+        const mrow = addMedia(db, { lessonId: lesson.id, kind: f.kind, path: f.path, createdAt: clamp(f.at), importId: b.id, importHash: f.hash }); n += 1;
+        mrow.transcript = f.kind === "audio" && String(f.text || "").trim() ? String(f.text).trim().slice(0, 4000) : null;
       });
+      /* the day's tip: a tip of its own on a lesson newly added, tied to it, and nobody is told (trg_tips_notify) */
+      const tip = String(l.tip || "").trim().slice(0, 600);
+      if (st === "added" && knd === "private" && tip) db.tips.push({ id: uuid("71000000"), coach_id: b.coach_id, player_id: b.player_id, title: tip.length <= 140 ? tip : `${tip.slice(0, 137).replace(/\s+\S*$/, "")}…`, body: tip.length > 140 ? tip : null, created_at: lesson.created_at, lesson_id: lesson.id });
       nf += n; out.push({ day: d, id: lesson.id, state: st, files: n });
     }
     b.lessons += nl; b.files += nf; b.touched_at = now; [b.first_day, b.last_day] = importDays(db, b);
@@ -1057,7 +1061,7 @@ async function attach(page, db, opts = {}) {
       lesson_media: { rows: () => db.media, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
       lesson_attendees: { rows: () => db.attendees, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
       drills: { rows: () => db.drills, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
-      tips: { rows: () => db.tips, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
+      tips: { rows: () => (db.tips = db.tips.filter((x) => !x.lesson_id || db.lessons.some((l) => l.id === x.lesson_id))), see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
       attendance_sessions: { rows: () => db.sessions, see: (x) => x.coach_id === meId || db.marks.some((m) => m.session_id === x.id && S.playerScope(m.player_id)) },
       attendance_marks: { rows: () => db.marks, see: (x) => S.playerScope(x.player_id) || db.sessions.some((s) => s.id === x.session_id && s.coach_id === meId) },
       bookings: { rows: () => db.bookings, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) || (x.kind === "group" && ((!!mine && x.coach_id === mine.coach_id) || S.looked.some((k) => (db.profiles[k] || {}).coach_id === x.coach_id))) },
@@ -1226,6 +1230,15 @@ async function importRoute(route, db) {
   const req = route.request(), url = new URL(req.url());
   const answer = (status, body) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
   if (db.offline) return route.abort("internetdisconnected");
+  /* voice-text: { ready } to a GET; a POST is kept in db.voicePosts and answered from db.voiceText (a string, an
+     answer, or a function of the index) — the words a speech service would give */
+  if (/\/\.netlify\/functions\/voice-text\/?$/.test(url.pathname)) {
+    if (req.method() === "GET") return answer(200, { ready: !!db.voiceReady });
+    const hdr = req.headers(); const buf = req.postDataBuffer(); db.voicePosts = db.voicePosts || [];
+    const i = db.voicePosts.push({ player: hdr["x-nosca-player"], ext: hdr["x-nosca-ext"], bytes: buf ? buf.length : 0, bearer: /^Bearer /.test(hdr["authorization"] || "") }) - 1;
+    const said = typeof db.voiceText === "function" ? db.voiceText(i) : db.voiceText;
+    return answer(200, said && typeof said === "object" ? said : { status: "ok", text: said || "Good session today. We worked on the short game. Tip: keep your head still through the putt." });
+  }
   if (!/\/\.netlify\/functions\/lesson-import\/?$/.test(url.pathname)) return answer(200, {});
   if (req.method() === "GET") return answer(200, { ready: !!db.importReady });
   if (req.method() !== "POST") return answer(405, {});

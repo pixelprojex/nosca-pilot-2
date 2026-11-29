@@ -575,6 +575,15 @@ alter table public.lessons      add column if not exists import_id   uuid refere
 alter table public.lessons add column if not exists deleted_at      timestamptz;
 alter table public.lessons add column if not exists deleted_by      uuid;
 alter table public.lessons add column if not exists delete_asked_at timestamptz;
+-- A VOICE NOTE'S WORDS, AND A TIP THAT BELONGS TO A LESSON (29 November, the
+-- import). A coach's voice note in an imported chat is written down by the
+-- speech service (netlify/functions/voice-text.mjs) and its words ride on
+-- the file's own row, so both sides read them under the recording. The
+-- day's tip is a tip of its own — the player's Tips hold it — tied to its
+-- lesson by lesson_id: it goes when the lesson goes, and a tip carrying one
+-- tells nobody (the import's one notice says the lessons came).
+alter table public.lesson_media add column if not exists transcript text;
+alter table public.tips add column if not exists lesson_id uuid references public.lessons (id) on delete cascade;
 alter table public.lessons      add column if not exists import_key  text;
 alter table public.lesson_media add column if not exists import_id   uuid references public.lesson_imports (id) on delete set null;
 alter table public.lesson_media add column if not exists import_hash text;
@@ -2648,6 +2657,7 @@ create or replace function public.trg_tips_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
 declare a uuid;
 begin
+  if new.lesson_id is not null then return new; end if;   -- an imported lesson's tip: the import says so once
   perform public.notify(new.player_id, 'tip', 'Something to work on', new.title || ' · ' || public.name_of(new.coach_id),
     jsonb_build_object('screen', 'tips'));
   for a in select public.adults_for(new.player_id) loop
@@ -2996,7 +3006,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $fn$
 declare
   me uuid := auth.uid(); b public.lesson_imports%rowtype; r text;
   arr jsonb := coalesce(p_lessons, '[]'::jsonb); l jsonb; f jsonb; part text;
-  lid uuid; d date; k text; knd text; st text; nf int; there boolean;
+  lid uuid; d date; k text; knd text; st text; nf int; there boolean; tip text;
   n_l int := 0; n_f int := 0; out jsonb := '[]'::jsonb;
   has_storage boolean := to_regclass('storage.objects') is not null;
   today date := (now() at time zone 'Europe/Dublin')::date;
@@ -3058,10 +3068,20 @@ begin
         if not there then raise exception 'A file that isn''t uploaded'; end if;
       end if;
       continue when exists (select 1 from public.lesson_media m where m.lesson_id = lid and m.import_hash = f->>'hash');
-      insert into public.lesson_media (lesson_id, kind, storage_path, created_at, import_id, import_hash)
-      values (lid, f->>'kind', f->>'path', least(coalesce((f->>'at')::timestamptz, now()), now()), p_id, f->>'hash');
+      insert into public.lesson_media (lesson_id, kind, storage_path, created_at, import_id, import_hash, transcript)
+      values (lid, f->>'kind', f->>'path', least(coalesce((f->>'at')::timestamptz, now()), now()), p_id, f->>'hash',
+              case when f->>'kind' = 'audio' then nullif(left(btrim(coalesce(f->>'text','')), 4000), '') end);
       nf := nf + 1;
     end loop;
+    -- the coach's tip from that day: a tip of its own on a lesson newly added, never said twice
+    tip := left(btrim(coalesce(l->>'tip','')), 600);
+    if st = 'added' and knd = 'private' and tip <> '' then
+      insert into public.tips (coach_id, player_id, title, body, created_at, lesson_id)
+      values (b.coach_id, b.player_id,
+              case when length(tip) <= 140 then tip else regexp_replace(left(tip, 137), '\s+\S*$', '') || '…' end,
+              case when length(tip) > 140 then tip end,
+              least(coalesce((l->>'at')::timestamptz, d::timestamp at time zone 'Europe/Dublin'), now()), lid);
+    end if;
     n_f := n_f + nf;
     out := out || jsonb_build_object('day', d, 'id', lid, 'state', st, 'files', nf);
   end loop;

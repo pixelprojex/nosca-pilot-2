@@ -53,7 +53,8 @@ export function makeSweep({ fetch: doFetch = (...a) => fetch(...a), env = proces
         /* a batch filling is swept only once it is finished: touched since it was found, it is left alone */
         if (b.status === "adding") { const st = await rpc("import_expire", { p_id: b.id }); if (!st) continue; out.expired += 1; }
         const refs = new Set((await rpc("import_refs", { p_id: b.id })) || []);
-        const gone = (await listAll(b.id)).filter((p) => !refs.has(p));
+        /* a file's small poster (<path>.jpg) lives as long as the file a lesson names */
+        const gone = (await listAll(b.id)).filter((p) => !refs.has(p) && !(p.endsWith(".jpg") && refs.has(p.slice(0, -4))));
         for (let i = 0; i < gone.length; i += CHUNK) {
           const r = await doFetch(`${base()}/storage/v1/object/media`, { method: "DELETE", headers: restHeaders(env.SUPABASE_SERVICE_ROLE_KEY), body: JSON.stringify({ prefixes: gone.slice(i, i + CHUNK) }) });
           if (!r.ok) throw new Error(`remove ${r.status}`);
