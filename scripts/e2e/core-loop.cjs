@@ -85,7 +85,8 @@ const leaks = [];
       const vsrc = (await vid.count()) ? await vid.first().getAttribute("src") : null;
       check("(a) a real <video playsinline> with the signed URL, no browser chrome at rest", !!vsrc && vsrc.includes(`${SB}/storage/v1/object/sign/media/`) && vsrc.includes("1-swing.mp4") && (await vid.first().getAttribute("playsinline")) !== null, String(vsrc));
       const pill = page.getByRole("button", { name: "Voice note" });
-      check("(a) a pill for the voice note", (await pill.count()) > 0);
+      /* since 29 November a voice note is in its own list under the clips, never a thumbnail among them */
+      check("(a) the voice note in its own list, not a thumbnail among the clips", (await page.locator('[data-tour="lesson-voice"]').count()) === 1 && (await pill.count()) === 0);
       if (await pill.count()) { await pill.first().click(); await page.waitForTimeout(500); }
       const aud = page.locator("audio[controls]");
       const asrc = (await aud.count()) ? await aud.first().getAttribute("src") : null;
