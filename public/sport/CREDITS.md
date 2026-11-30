@@ -6,8 +6,10 @@ photos, stock images in the app itself … I do like it on the sign up page"). E
 Licence (https://www.pexels.com/license/): free to use, commercial use
 allowed, attribution not required, modification allowed. They are the
 website's own pictures (`website/assets/photo`, where each source page,
-author, fetch date and edit is recorded), resized for a phone: 900 wide,
-WebP at quality 66.
+author, fetch date and edit is recorded), at the website's own full size: 2400
+wide (the rowing crew 2400 by 3000), WebP. They were 900 wide at quality 66
+until 30 November, and a phone or a laptop filling the screen with one read them
+as blurred.
 
 The licence does not allow showing identifiable people in a bad light or
 implying that they endorse a product. Nobody in them faces the camera, and
