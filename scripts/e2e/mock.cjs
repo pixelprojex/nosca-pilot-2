@@ -879,7 +879,9 @@ async function attach(page, db, opts = {}) {
       if ((method === "DELETE" || (method === "POST" && body && Array.isArray(body.prefixes))) && !objPath) {
         const asked = (body && body.prefixes) || [];
         /* nothing under import/ is a client's to delete: the sweep owns it */
-        const gone = asked.filter((g) => !String(g).startsWith("import/"));
+        /* …and only what is under the caller's own folder goes ("media: delete from your own folder", and the avatars'
+           the same): a path in somebody else's is left where it is and said nothing of, as Storage does */
+        const gone = asked.filter((g) => !String(g).startsWith("import/") && String(g).split("/")[0] === me());
         if (asked.length && !gone.length) { db.deletes.push({ table: "storage:" + bucket, rows: [], by: me(), refused: asked }); return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }); }
         gone.forEach((g) => { if (db.files[bucket]) delete db.files[bucket][g]; if (bucket === "media") delete db.posterFiles[g]; }); db.deletes.push({ table: "storage:" + bucket, rows: gone, by: me() });
         return json(200, gone.map((n) => ({ name: n }))); }

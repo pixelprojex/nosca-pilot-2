@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase";
-import { putSnapshot, getSnapshot } from "./offline";
+import { putSnapshot, getSnapshot, clearOwner } from "./offline";
 import { makePoster, keepPoster, sharePoster, noteLead, posterPathOf, openPosters, setPosterUploader } from "./posters";
 
 /* THE DATA LAYER
@@ -2149,23 +2149,49 @@ export function useNoscaData(profile) {
          each lesson folder is listed in turn and the full file paths
          are removed. An entry with no id is a folder; one with an id
          is a file. */
+      /* EVERY FOLDER, NOT THE FIRST HUNDRED (5 December). A listing answers
+         a hundred entries unless it is asked for more, and this asked once:
+         a coach with more lessons than that deleted their account and left
+         the files of every lesson past the hundredth in the bucket, with no
+         row anywhere that named them. Listed a thousand at a time until a
+         short page, as the import lists its folder, and removed a hundred at
+         a time. */
       const bucket = supabase.storage.from("media");
-      const { data: top } = await bucket.list(profile.id);
+      const listAll = async (store, prefix) => {
+        const out = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data: page, error } = await store.list(prefix, { limit: 1000, offset });
+          if (error || !page) break;
+          out.push(...page);
+          if (page.length < 1000) break;
+        }
+        return out;
+      };
+      const removeAll = async (store, list) => { for (let i = 0; i < list.length; i += 100) await store.remove(list.slice(i, i + 100)); };
       const paths = [];
-      for (const entry of top || []) {
+      for (const entry of await listAll(bucket, profile.id)) {
         if (entry.id) { paths.push(`${profile.id}/${entry.name}`); continue; }
-        const { data: inner } = await bucket.list(`${profile.id}/${entry.name}`);
-        for (const f of inner || []) if (f.id) paths.push(`${profile.id}/${entry.name}/${f.name}`);
+        for (const f of await listAll(bucket, `${profile.id}/${entry.name}`)) if (f.id) paths.push(`${profile.id}/${entry.name}/${f.name}`);
       }
-      if (paths.length) await bucket.remove(paths);
+      await removeAll(bucket, paths);
       const pics = supabase.storage.from("avatars");
-      const { data: mine } = await pics.list(profile.id);
-      const picPaths = (mine || []).filter((f) => f.id).map((f) => `${profile.id}/${f.name}`);
-      if (picPaths.length) await pics.remove(picPaths);
+      await removeAll(pics, (await listAll(pics, profile.id)).filter((f) => f.id).map((f) => `${profile.id}/${f.name}`));
     } catch (e) { /* nothing uploaded, or already gone */ }
 
     const { error } = await supabase.rpc("delete_my_account");
     if (error) return { error: { message: error.message } };
+    /* AND WHAT THIS PHONE KEPT OF IT (5 December). The account went and its
+       copy stayed: the last load (every lesson's note, the roster, the
+       messages), the posters, and the keys kept under the account's id —
+       a coach's notes on players among them where the column is missing —
+       all on a phone that may be handed on. clearOwner was written for
+       exactly this and never called. */
+    try { await clearOwner(profile.id); } catch (e) { /* the account is gone either way */ }
+    try {
+      const mine = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("nosca.") && k.endsWith(`.${profile.id}`)) mine.push(k); }
+      mine.forEach((k) => localStorage.removeItem(k));
+    } catch (e) { /* private mode */ }
     await supabase.auth.signOut();
     return {};
   };

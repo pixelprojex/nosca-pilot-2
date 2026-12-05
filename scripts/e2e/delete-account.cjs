@@ -11,6 +11,7 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const UID = "00000000-0000-4000-8000-00000000c0ac";
 const LESSON_A = "10000000-0000-4000-8000-0000000000aa", LESSON_B = "10000000-0000-4000-8000-0000000000bb";
+const MANY = 130;
 function freshDb() {
   const db = M.emptyDb();
   M.addUser(db, { id: UID, email: "coach@t.ie" });
@@ -21,6 +22,15 @@ function freshDb() {
   M.addMedia(db, { lessonId: LESSON_A, kind: "audio", path: `${UID}/${LESSON_A}/2-note.m4a` });
   M.addMedia(db, { lessonId: LESSON_B, kind: "photo", path: `${UID}/${LESSON_B}/3-photo.jpg` });
   db.files.avatars[`${UID}/avatar-1725000000000.jpg`] = { size: 10 };
+  /* A HUNDRED AND THIRTY MORE LESSONS, A CLIP AND ITS POSTER ON EACH (5 December). A storage listing answers a
+     hundred entries unless asked for more (the mock's does too), and the delete asked once: every folder past
+     the hundredth kept its files after the account had gone. */
+  for (let i = 0; i < MANY; i++) {
+    const id = `11000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+    M.addLesson(db, { id, coachId: UID, date: "2026-07-01", focus: "Chipping", groupName: "Tuesday group" });
+    M.addMedia(db, { lessonId: id, kind: "video", path: `${UID}/${id}/1-clip.mp4` });
+    db.files.media[`${UID}/${id}/1-clip.mp4.jpg`] = { size: 10 };
+  }
   return db;
 }
 const { check, summary } = M.checker("delete-account");
@@ -36,6 +46,16 @@ const { check, summary } = M.checker("delete-account");
     await M.injectSession(page, M.session(db.users["coach@t.ie"], db));
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
     const text = () => M.rootText(page);
+    /* WHAT THE PHONE KEEPS OF THE ACCOUNT (5 December): the last load, and the keys filed under the account's id —
+       here the view it opens on, and a coach's notes on players where the project has no column for them */
+    await page.evaluate((id) => { localStorage.setItem(`nosca.view.${id}`, "list"); localStorage.setItem(`nosca.notes.${id}`, JSON.stringify({ someone: "Left-handed. Nervous on the first tee." })); localStorage.setItem("nosca.ui.reduceMotion", "false"); }, UID);
+    const kept = () => page.evaluate((id) => new Promise((res) => {
+      const keys = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.endsWith(`.${id}`)) keys.push(k); }
+      const r = indexedDB.open("nosca-offline"); r.onerror = () => res({ keys, snap: null });
+      r.onsuccess = () => { try { const g = r.result.transaction("snapshots", "readonly").objectStore("snapshots").get(id); g.onsuccess = () => { res({ keys, snap: !!g.result, lessons: g.result && g.result.data ? (g.result.data.lessons || []).length : 0 }); r.result.close(); }; g.onerror = () => res({ keys, snap: null }); } catch (e) { res({ keys, snap: null }); } };
+    }), UID);
+    let before = null; for (let i = 0; i < 20 && !(before && before.snap); i++) { before = await kept(); if (!before.snap) await page.waitForTimeout(300); }
+    check("(k) signed in, the phone keeps the account's last load and the keys under its id", !!before && before.snap === true && before.lessons > 100 && before.keys.length >= 2, JSON.stringify(before));
     /* header avatar → You */
     await M.tap(page, 'button[aria-label="Your profile"]', 800);
     let t = await text();
@@ -58,9 +78,14 @@ const { check, summary } = M.checker("delete-account");
       const gone = db.deletes.filter((d) => d.table === "storage:media").flatMap((d) => d.rows);
       const want = [`${UID}/${LESSON_A}/1-clip.mp4`, `${UID}/${LESSON_A}/2-note.m4a`, `${UID}/${LESSON_B}/3-photo.jpg`];
       check("all three media files were listed by folder and removed by full path", want.every((w) => gone.includes(w)) && Object.keys(db.files.media).length === 0, JSON.stringify(gone));
+      const left = Object.keys(db.files.media);
+      check(`a coach with more than a hundred lessons leaves no file behind: ${3 + MANY * 2} files in ${2 + MANY} folders, every one removed, a hundred at a time at most`,
+        left.length === 0 && gone.length === 3 + MANY * 2 && db.deletes.filter((d) => d.table === "storage:media").every((d) => d.rows.length <= 100), `${left.length} left of ${3 + MANY * 2}, ${gone.length} removed · ${left.slice(0, 2).join(" ")}`);
       const pics = db.deletes.filter((d) => d.table === "storage:avatars").flatMap((d) => d.rows);
       check("the profile picture was removed from the avatars bucket too", pics.includes(`${UID}/avatar-1725000000000.jpg`) && Object.keys(db.files.avatars).length === 0, JSON.stringify(pics));
       check("the storage removals happened before the account call", db.log.findIndex((l) => /DELETE \/storage\/v1\/object\/media/.test(l)) < db.log.findIndex((l) => /rpc\/delete_my_account/.test(l)), db.log.filter((l) => /storage|delete_my/.test(l)).join(" ; "));
+      const after = await kept(); const ui = await page.evaluate(() => localStorage.getItem("nosca.ui.reduceMotion"));
+      check("(k2) the account gone, the phone keeps nothing of it: no last load, no key under its id — and the phone's own settings are untouched", !!after && after.snap === false && after.keys.length === 0 && ui === "false", `${JSON.stringify(after)} · ui ${ui}`);
       check("signed out", db.log.some((c) => c.includes("/auth/v1/logout")));
       check("back on the landing screen", /Create account/.test(t), t.slice(0, 100));
       await page.screenshot({ path: path.join(outDir, "after-delete.png") });

@@ -256,6 +256,26 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **Deleting an account removes every file, and what the phone kept
+  (5 December).** A storage listing answers a hundred entries unless it
+  is asked for more, and `deleteAccount` asked once: a coach with more
+  than a hundred lessons left the files of every lesson past the
+  hundredth in the bucket with no row anywhere naming them. Listed a
+  thousand at a time until a short page, removed a hundred at a time
+  (`listAll`, `removeAll`). And the phone kept the account's last load
+  (every lesson's note, the roster, the messages), its posters and the
+  keys filed under its id — a coach's notes on players among them where
+  the project has no column — on a phone that may be handed on:
+  `clearOwner` (offline.js) was written for exactly this and never
+  called. It is now, with every `nosca.*.<id>` key, once the database
+  has said the account is gone. `delete-account.cjs`: 263 files in 132
+  folders, none left; (k), (k2). Not fixed, and it needs the server:
+  when a *player* deletes their account their lessons' rows cascade
+  away and the clips stay in the coach's folder, which only the coach
+  may delete from — as does a clip a coach removes from under a
+  player's folder (the mock now leaves such a file where it is, as
+  Storage does). The hourly sweep that clears `import/` is where that
+  belongs (the handoff's report has the plan).
 - **A write that never reached the server says so in the app's words,
   and a toast is never cut (5 December).** With the requests failing
   and the phone still believing it was online — a range, a lake, the
