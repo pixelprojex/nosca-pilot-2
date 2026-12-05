@@ -4835,6 +4835,11 @@ seeded data and no account.
   a misreading and was undone the same hour ("I said the morning was
   better I didn't say get rid of it"). Change the site only with a
   screenshot the founder has seen and said yes to.
+  One change since, seen as a recording and said yes to: a scroll that
+  stops on the seam between two beats of a scene glides on to the beat
+  it was heading for (live.js `settle()`); anywhere else a scene rests
+  where it was left. A CSS snap was tried and pulled every short scroll
+  back to its beat.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
