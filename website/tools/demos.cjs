@@ -359,7 +359,11 @@ async function still(browser, name) {
     const png = path.join(FRAMES, `fx-${name}.png`), webp = path.join(OUT, `fx-${name}.webp`);
     fs.mkdirSync(FRAMES, { recursive: true });
     await page.screenshot({ path: png });
-    execFileSync("python3", ["-c", WEBP, png, webp, st.dark ? "94" : "86"], { stdio: "inherit" });
+    /* the same as WEBP above with ffmpeg alone (no Pillow needed): the bar is the app's own top row carried up */
+    const size = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", png]).toString().trim();
+    if (size !== `1170,${2532 - 54 * 3}`) throw new Error(`${png} is ${size}, not 1170 x ${2532 - 54 * 3}`);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", `format=rgb24,pad=1170:2532:0:${54 * 3}:color=0xFFFFFF,fillborders=top=${54 * 3}:mode=smear,scale=780:1688:flags=lanczos,setsar=1`,
+      "-frames:v", "1", "-c:v", "libwebp", "-quality", st.dark ? "94" : "86", "-compression_level", "6", "-preset", "picture", webp], { stdio: "inherit" });
     console.log(`${name}: ${path.relative(ROOT, webp)} (${Math.round(fs.statSync(webp).size / 1024)} KB)`);
   } finally {
     const e = L.noise(errors); if (e.length) console.warn(`  page errors: ${e.slice(0, 3).join(" | ")}`);

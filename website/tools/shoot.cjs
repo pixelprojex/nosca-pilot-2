@@ -213,6 +213,8 @@ const MARKUP = JSON.parse(fs.readFileSync(path.join(__dirname, "markup-plan.json
   const CHAT = require("./fixtures/import-chat.cjs").write(path.join(outDir, "chats"));
   const importTo = async (page) => {
     await L.tap(page, '[data-tour="profile-pill"]', 1000);
+    /* Settings is a first page of categories since 28 November: Import is on Coaching's page */
+    await page.locator("button", { hasText: /^\s*Coaching/ }).first().dispatchEvent("click"); await L.wait(page, 1000);
     await L.tap(page, '[data-tour="settings-import"]', 1400);
     await page.setInputFiles('[data-tour="import-file"]', CHAT);
     await page.waitForSelector('[data-tour="import-found"]', { timeout: 15000 });
