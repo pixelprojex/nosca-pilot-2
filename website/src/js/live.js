@@ -119,7 +119,9 @@
         const dec = () => { if (im.decode) im.decode().then(ok, ok); else ok(); };
         if (im.complete && im.naturalWidth) dec(); else { im.addEventListener('load', dec, { once: true }); im.addEventListener('error', no, { once: true }); }
       });
-      Promise.all(imgs.map(got)).then(() => el.classList.add('is-ready'), () => {});
+      /* an opening a phone has already begun to play without its strips (drive()) plays out as it began: taking the
+         strips in halfway changed which pieces show and how long each runs, and a ring vanished mid-pour */
+      Promise.all(imgs.map(got)).then(() => { const sc = el.closest('[data-pin]'); if (!(sc && sc._played)) el.classList.add('is-ready'); }, () => {});
     });
   }
 
@@ -274,9 +276,11 @@
   const D_BEAT = 900, SKIP = .35, OPEN_MS = 3600;
   function drive(scene) {
     const tied = (a) => a.timeline && a.timeline !== D.timeline && a.effect && a.effect.target && !a.effect.pseudoElement;
-    scene.getAnimations({ subtree: true }).filter(tied).forEach((a) => a.effect.target.classList.add('tk'));
-    const n = parseFloat(getComputedStyle(scene).getPropertyValue('--n')) || 1;
     const open = scene.classList.contains('op');
+    scene.getAnimations({ subtree: true }).filter(tied).forEach((a) => a.effect.target.classList.add('tk'));
+    /* the opening's pieces are on the clock from the first paint (site.css 15f), so none of them is tied any more */
+    if (open) scene.querySelectorAll('.sd').forEach((el) => el.classList.add('tk'));
+    const n = parseFloat(getComputedStyle(scene).getPropertyValue('--n')) || 1;
     const T = open ? OPEN_MS : n * D_BEAT;
     scene.style.setProperty('--T', T + 'ms');
     const mine = () => scene.getAnimations({ subtree: true }).filter((a) => a.effect && a.effect.target && a.effect.target.classList.contains('tk'));
@@ -302,7 +306,7 @@
       if (!lk || lk.classList.contains('is-ready')) go();
       else {
         new MutationObserver((m, o) => { if (lk.classList.contains('is-ready')) { o.disconnect(); go(); } }).observe(lk, { attributes: true, attributeFilter: ['class'] });
-        setTimeout(go, 1500);
+        setTimeout(go, 2500);
       }
       return;
     }
