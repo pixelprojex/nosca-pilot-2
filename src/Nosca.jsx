@@ -26000,6 +26000,20 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
 
   const bleed = inApp && (screen === "log" || screen === "home") && homeViewNow === "feed" && role !== "coach";
   let body, bare = !inApp;
+  /* TO REVIEW IS FOR THE PEOPLE THE COACH HAS NOW (5 December). A clip
+     leaves it when the coach opens it — the lesson is marked seen, a write
+     the database takes only for one of the coach's own players (nosca.sql
+     section 12). A clip from somebody who has since left could never be
+     marked, and is no longer the coach's to answer: it stays in the
+     archive, off this list. (`coached` is on every person a fresh load
+     reads; a copy kept on the phone from before it says nothing either
+     way, and the list stands as it was.) */
+  const clipsToReview = () => {
+    const people = data.people || [];
+    const known = people.some((p) => "coached" in p);
+    const mine = new Set(people.filter((p) => p.coached).map((p) => p.id));
+    return taught(data.lessons).filter((l) => isSentClip(l) && l.unread && (!known || mine.has(l.playerId)));
+  };
   /* where each player stands, for the grey line under a name — the
      roster's and the group page's members alike (C6): the next confirmed
      lesson, else the last one taught (Drifting where the home's own rule
@@ -26647,7 +26661,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } else if (screen === "layout") {
     body = <LayoutEditor layout={layout} onSave={saveLayout} pop={pop} say={say} />;
   } else if (screen === "clips") {
-    body = <ClipsToReview lessons={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []} pop={pop} sport={coachSport}
+    body = <ClipsToReview lessons={data ? clipsToReview() : []} pop={pop} sport={coachSport}
                           liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                           onOpen={(l) => push(`clesson:${l.id}:${l.who || ""}`)} />;
   } else if (screen === "unlogged") {
@@ -26763,7 +26777,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                   week={homeWeek} onOpenDay={(i) => { const d = homeWeek[i]; if (!d) return; landOnDay(d.at, null); go("calendar"); }}
                   toWriteUp={openUnlogged}
                   onWriteUp={() => push("unlogged")}
-                  toReview={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []}
+                  toReview={data ? clipsToReview() : []}
                   onReview={() => push("clips")}
                   onLogFor={(b) => { setPrefill({ m: todayMD.m, d: todayMD.d, ...b }); go("log"); }}
                   onNoShow={(b) => { setPeek(b); setSheet("cancelLesson"); }}

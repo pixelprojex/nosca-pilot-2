@@ -1847,4 +1847,243 @@ select (:'dob_outcomes' = 'saved,refused,refused,saved,refused,saved,refused,sav
     and not public.is_junior_of(:'nc') and (select date_of_birth from public.profiles where id = :'nc') = '1979-09-09') as ok \gset
 \if :ok \echo PASS nobody edits themselves across eighteen: a junior s date cannot become an adult s (or nothing), an adult s or a parent s cannot become a child s, and each still corrects the date on their own side (11) \else \echo FAIL the date of birth moved an account across eighteen: :dob_outcomes (11) \endif
 drop table t_dob;
+\echo === 12. a coach writes for their own players, and nobody else s
+\set wc '1c1c1c1c-1c1c-41c1-81c1-1c1c1c1c1c1c'
+\set wf '1f1f1f1f-1f1f-41f1-81f1-1f1f1f1f1f1f'
+\set ws '15151515-1515-4151-8151-151515151515'
+\set wa '1a1a1a1a-1a1a-41a1-81a1-1a1a1a1a1a1a'
+\set wp '1b1b1b1b-1b1b-41b1-81b1-1b1b1b1b1b1b'
+\set wk '1d1d1d1d-1d1d-41d1-81d1-1d1d1d1d1d1d'
+-- Wren coaches Ava (an adult) and Kit (a junior, Pat s child). Ava used to be with Former Coach, whom
+-- Kit once asked; A Stranger is a player nobody is linked to.
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'wc', 'wren@example.ie', '{"role":"coach","name":"Wren Coach","sport":"golf","account_type":"coach"}'),
+ (:'wf', 'former@example.ie', '{"role":"coach","name":"Former Coach","sport":"golf","account_type":"coach"}'),
+ (:'ws', 'stranger@example.ie', '{"role":"player","name":"A Stranger","sport":"golf","account_type":"adult","date_of_birth":"1990-01-01"}'),
+ (:'wa', 'ava@example.ie', '{"role":"player","name":"Ava Adult","sport":"golf","account_type":"adult","date_of_birth":"1992-02-02"}'),
+ (:'wp', 'pat@example.ie', '{"role":"player","name":"Pat Parent","sport":"golf","account_type":"parent"}');
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'wk', 'kit@example.ie', jsonb_build_object('role','player','name','Kit Kid','sport','golf','account_type','junior','date_of_birth', (current_date - interval '12 years')::date::text,
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = :'wp')));
+select set_config('test.wc', :'wc', false) \gset _
+select set_config('test.wf', :'wf', false) \gset _
+select set_config('test.wa', :'wa', false) \gset _
+select set_config('test.wk', :'wk', false) \gset _
+-- while Ava was Former s: a lesson, a drill and a lesson still in the diary, written by him as her coach; and a clip she sent him
+update public.profiles set coach_id = :'wf' where id = :'wa';
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, notes, lesson_date) values (:'wf', :'wa', 'private', 'Driving', 'From before', current_date - 30) returning id as old_les \gset
+insert into public.drills (coach_id, player_id, title) values (:'wf', :'wa', 'Old drill') returning id as old_drill \gset
+insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (:'wf', :'wa', current_date + 5, '9:00 am', 45, 'private', 'confirmed') returning id as old_bk \gset
+insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (:'wf', :'wa', current_date + 12, '9:00 am', 45, 'private', 'confirmed') returning id as old_bk2 \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wf', :'wa', 'private', 'My swing', :'wa') returning id as old_sent \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'old_sent', 'video', :'wa' || '/' || :'old_sent' || '/1-swing.mp4');
+select public.leave_coach();
+commit;
+update public.profiles set coach_id = :'wc' where id in (:'wa', :'wk');
+insert into public.coach_requests (player_id, coach_id, status, decided_at) values (:'wk', :'wf', 'declined', now());
+select set_config('test.old_les', :'old_les', false) \gset _
+select set_config('test.old_drill', :'old_drill', false) \gset _
+select set_config('test.old_bk', :'old_bk', false) \gset _
+select set_config('test.old_sent', :'old_sent', false) \gset _
+select (select count(*) from public.notifications where user_id = :'wa') as n_ava,
+       (select count(*) from public.notifications where user_id = :'wk') as n_kit,
+       (select count(*) from public.notifications where user_id = :'wp') as n_pat \gset
+
+-- (a) somebody who is not a coach, and not linked to the child at all
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'ws'), true) \gset _
+do $t$
+declare n int := 0; ok int := 0; me uuid := auth.uid(); kid uuid := current_setting('test.wk')::uuid;
+begin
+  begin insert into public.lessons (coach_id, player_id, kind, focus, notes) values (me, kid, 'private', 'Hello', 'message me somewhere else'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.lessons (coach_id, group_name, kind, focus) values (me, 'A group of mine', 'group', 'Hello'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.drills (coach_id, player_id, title) values (me, kid, 'Do this'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.tips (coach_id, player_id, title, body) values (me, kid, 'A tip', 'from nobody'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (me, kid, current_date + 3, '10:00 am', 45, 'private', 'confirmed'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.bookings (coach_id, group_name, booking_date, start_time, duration, kind, status) values (me, 'A group of mine', current_date + 3, '11:00 am', 60, 'group', 'confirmed'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.competitions (coach_id, player_id, name, event_date) values (me, kid, 'Come to this', current_date + 9); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (me, kid, 2, '5:00 pm', 'weekly'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.attendance_sessions (coach_id, label, session_date) values (me, 'A clinic of mine', current_date); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  perform set_config('test.n', n::text, false); perform set_config('test.ok', ok::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n, current_setting('test.ok') as wrote \gset
+select (:'n' = '9' and :'wrote' = '0'
+    and (select count(*) from public.lessons where coach_id = :'ws') = 0
+    and (select count(*) from public.notifications where user_id = :'wk') = :n_kit
+    and (select count(*) from public.notifications where user_id = :'wp') = :n_pat) as ok \gset
+\if :ok \echo PASS an account that is no coach writes nothing as one: no lesson, group, drill, tip, booking, competition, recurring slot or register for a child it knows the id of, and nobody is told anything (12) \else \echo FAIL a stranger wrote rows for a child: refused :n of 9, wrote :wrote (12) \endif
+
+-- (b) a coach the player has left, and one the child once asked: nothing new in front of either
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+do $t$
+declare n int := 0; ok int := 0; me uuid := auth.uid(); ava uuid := current_setting('test.wa')::uuid; kid uuid := current_setting('test.wk')::uuid;
+        old_les uuid := current_setting('test.old_les')::uuid; old_drill uuid := current_setting('test.old_drill')::uuid; old_bk uuid := current_setting('test.old_bk')::uuid;
+        ses uuid; grp uuid;
+begin
+  -- new rows for a player who has left
+  begin insert into public.lessons (coach_id, player_id, kind, focus) values (me, ava, 'private', 'One more'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.drills (coach_id, player_id, title) values (me, ava, 'One more drill'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.tips (coach_id, player_id, title) values (me, ava, 'One more tip'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (me, ava, current_date + 6, '10:00 am', 45, 'private', 'confirmed'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.competitions (coach_id, player_id, name, event_date) values (me, ava, 'An outing', current_date + 9); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (me, ava, 2, '5:00 pm', 'weekly'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- his own register and his own group lesson are his; her name on either is not
+  insert into public.attendance_sessions (coach_id, label, session_date) values (me, 'His clinic', current_date) returning id into ses;
+  begin insert into public.attendance_marks (session_id, player_id, state) values (ses, ava, 'out'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  insert into public.lessons (coach_id, group_name, kind, focus) values (me, 'His clinic', 'group', 'Short game') returning id into grp;
+  begin insert into public.lesson_attendees (lesson_id, player_id) values (grp, ava); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- the lesson from before: no new clip on it, no new words, no asking for a rating, and none of his lessons re-addressed to her
+  begin insert into public.lesson_media (lesson_id, kind, storage_path) values (old_les, 'video', me || '/' || old_les || '/9-new.mp4'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.lessons set notes = 'New words' where id = old_les; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.lessons set rating_requested = true where id = old_les; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.drills set title = 'New words' where id = old_drill; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.lessons set player_id = ava, group_name = null, kind = 'private' where id = grp; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- the lesson still in his diary with her: not moved, not confirmed again
+  begin update public.bookings set booking_date = current_date + 7 where id = old_bk; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- and the child who only ever asked him
+  begin insert into public.lessons (coach_id, player_id, kind, focus) values (me, kid, 'private', 'Hello'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.drills (coach_id, player_id, title) values (me, kid, 'Do this'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  perform set_config('test.n', n::text, false); perform set_config('test.ok', ok::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n, current_setting('test.ok') as wrote \gset
+select (:'n' = '16' and :'wrote' = '0'
+    and (select notes = 'From before' and not rating_requested from public.lessons where id = :'old_les')
+    and (select title from public.drills where id = :'old_drill') = 'Old drill'
+    and (select booking_date = current_date + 5 and status = 'confirmed' from public.bookings where id = :'old_bk')
+    and (select count(*) from public.lesson_media where lesson_id = :'old_les') = 0
+    and (select count(*) from public.notifications where user_id = :'wa') = :n_ava
+    and (select count(*) from public.notifications where user_id = :'wk') = :n_kit
+    and (select count(*) from public.notifications where user_id = :'wp') = :n_pat) as ok \gset
+\if :ok \echo PASS a coach whose player has left, or whom a child once asked, puts nothing new in front of them: no lesson, clip, drill, tip, booking, mark or change to an old lesson, and nobody is told (12) \else \echo FAIL a former coach wrote for a player who left: refused :n of 16, wrote :wrote (12) \endif
+
+-- …nor through the one function that moves a lesson, from either side
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.move_booking(current_setting('test.old_bk')::uuid, current_date + 8, '9:00 am');
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as mv_coach \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.move_booking(current_setting('test.old_bk')::uuid, current_date + 8, '9:00 am');
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as mv_player \gset
+select (:'mv_coach' = 'Ava is not on your roster any more. Call the lesson off instead.'
+    and :'mv_player' = 'That lesson is with a former coach. Cancel it instead.'
+    and (select booking_date = current_date + 5 and status = 'confirmed' from public.bookings where id = :'old_bk')) as ok \gset
+\if :ok \echo PASS move_booking keeps the same rule: a lesson with a player who has left is not moved by the coach, nor asked to be moved by the player, each told why (12) \else \echo FAIL moving a lesson with a player who left: coach=:mv_coach player=:mv_player (12) \endif
+
+-- (c) …but what is already his he still reads and removes, and the lesson still in his diary he may call off
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+select (select count(*) from public.lessons where id = :'old_les') as c_reads \gset
+update public.bookings set status = 'cancelled', cancel_reason = 'No longer coaching' where id = :'old_bk';
+-- a day called off for the weather takes her lesson with the rest of it, as the app writes it
+update public.bookings set status = 'weather' where coach_id = :'wf' and booking_date = current_date + 12 and status in ('confirmed', 'requested');
+delete from public.drills where id = :'old_drill';
+commit;
+select (:c_reads = 1
+    and (select status = 'cancelled' and cancel_reason = 'No longer coaching' from public.bookings where id = :'old_bk')
+    and (select status from public.bookings where id = :'old_bk2') = 'weather'
+    and not exists (select 1 from public.drills where id = :'old_drill')
+    and (select count(*) from public.notifications where user_id = :'wa' and kind = 'booking') >= 1) as ok \gset
+\if :ok \echo PASS …and still reads his own old lesson, removes his own old drill, and calls off the lessons left in his diary with her — one cancelled, one with its day for the weather — which she is told (12) \else \echo FAIL a former coach lost his own rows, or could not call a lesson off (12) \endif
+
+-- (d) the coach they are with writes everything, as ever
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wc'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus) values (:'wc', :'wa', 'private', 'Putting') returning id as d_les_a \gset
+insert into public.lessons (coach_id, player_id, kind, focus) values (:'wc', :'wk', 'private', 'Chipping') returning id as d_les_k \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'d_les_k', 'video', :'wc' || '/' || :'d_les_k' || '/1-chip.mp4');
+insert into public.lessons (coach_id, group_name, kind, focus) values (:'wc', 'Saturday clinic', 'group', 'Bunkers') returning id as d_grp \gset
+insert into public.lesson_attendees (lesson_id, player_id) values (:'d_grp', :'wa'), (:'d_grp', :'wk');
+insert into public.drills (coach_id, player_id, title) values (:'wc', :'wk', 'Ten chips');
+insert into public.drills (coach_id, player_id, title) values (:'wc', :'wa', 'Gate drill') returning id as d_drill \gset
+insert into public.tips (coach_id, player_id, title) values (:'wc', :'wa', 'Quiet hands');
+insert into public.attendance_sessions (coach_id, label, session_date) values (:'wc', 'Saturday clinic', current_date) returning id as d_ses \gset
+insert into public.attendance_marks (session_id, player_id, state) values (:'d_ses', :'wa', 'in'), (:'d_ses', :'wk', 'out');
+insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (:'wc', :'wk', current_date + 4, '4:00 pm', 45, 'private', 'confirmed') returning id as d_bk \gset
+insert into public.bookings (coach_id, group_name, booking_date, start_time, duration, kind, status) values (:'wc', 'Saturday clinic', current_date + 6, '10:00 am', 60, 'group', 'confirmed');
+insert into public.competitions (coach_id, player_id, name, event_date) values (:'wc', :'wa', 'Club medal', current_date + 20);
+insert into public.competitions (coach_id, name, event_date) values (:'wc', 'Open day', current_date + 25);
+insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (:'wc', :'wk', 4, '4:00 pm', 'weekly');
+update public.lessons set notes = 'Better already', rating_requested = true where id = :'d_les_a';
+update public.bookings set booking_date = current_date + 5 where id = :'d_bk';
+commit;
+select ((select count(*) from public.lessons where coach_id = :'wc') = 3
+    and (select count(*) from public.lesson_attendees where lesson_id = :'d_grp') = 2
+    and (select count(*) from public.drills where coach_id = :'wc') = 2
+    and (select count(*) from public.attendance_marks where session_id = :'d_ses') = 2
+    and (select notes from public.lessons where id = :'d_les_a') = 'Better already'
+    and (select booking_date from public.bookings where id = :'d_bk') = current_date + 5
+    and (select count(*) from public.notifications where user_id = :'wk') > :n_kit
+    and (select count(*) from public.notifications where user_id = :'wp') > :n_pat) as ok \gset
+\if :ok \echo PASS the coach they are with writes it all as before — lessons, a clip, a group and who was there, drills, a tip, the register, bookings, competitions, a recurring slot, and changes to them — and the player and the parent are told (12) \else \echo FAIL the player s own coach was refused something (12) \endif
+
+-- (e) a clip from the player s side: to the coach they have, never onto one they sent a coach they have left
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wc', :'wa', 'private', 'My putting', :'wa') returning id as e_sent \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'e_sent', 'video', :'wa' || '/' || :'e_sent' || '/1-putt.mp4');
+do $t$
+declare old_sent uuid := current_setting('test.old_sent')::uuid;
+begin
+  insert into public.lesson_media (lesson_id, kind, storage_path) values (old_sent, 'video', auth.uid() || '/' || old_sent || '/2-again.mp4');
+  perform set_config('test.n', 'written', false);
+exception when insufficient_privilege then perform set_config('test.n', 'refused', false);
+end $t$;
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wp'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wc', :'wk', 'private', 'Kit at the range', :'wp') returning id as e_kid \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'e_kid', 'video', :'wp' || '/' || :'e_kid' || '/1-range.mp4');
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = 'refused'
+    and (select count(*) from public.lesson_media where lesson_id = :'e_sent') = 1
+    and (select count(*) from public.lesson_media where lesson_id = :'e_kid') = 1
+    and (select count(*) from public.lesson_media where lesson_id = :'old_sent') = 1) as ok \gset
+\if :ok \echo PASS a player still sends their coach a clip, and a parent a child s; a new file on a clip once sent to a coach they have left is refused (12) \else \echo FAIL sent clips: a file onto the old one was :n (12) \endif
+
+-- (f) the player s half of a drill is the tick
+select set_config('test.d_drill', :'d_drill', false) \gset _
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+do $t$
+declare n int := 0; d uuid := current_setting('test.d_drill')::uuid;
+begin
+  begin update public.drills set title = 'Rewritten by the player' where id = d; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.drills set coach_id = current_setting('test.wf')::uuid where id = d; exception when insufficient_privilege then n := n + 1; end;
+  update public.drills set done = true where id = d;
+  perform set_config('test.n', n::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = '2' and (select done and title = 'Gate drill' and coach_id = :'wc' from public.drills where id = :'d_drill')) as ok \gset
+\if :ok \echo PASS a player ticks their drill and changes nothing else of it: not its words, not the coach it names (12) \else \echo FAIL a player rewrote a drill: refused :n of 2 (12) \endif
+
+-- (g) a coach who is also somebody s player is written for like any player, sends a clip like one — and coaches only his own
+select invite_code as wren_code from public.profiles where id = :'wc' \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+select public.join_coach(:'wren_code') ->> 'status' as g_asked \gset
+select id as g_req from public.coach_requests where player_id = :'wf' and coach_id = :'wc' and status = 'pending' \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wc'), true) \gset _
+select public.respond_to_request(:'g_req', true);
+insert into public.lessons (coach_id, player_id, kind, focus) values (:'wc', :'wf', 'private', 'A coach learning') returning id as g_les \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wc', :'wf', 'private', 'My own swing', :'wf') returning id as g_sent \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'g_sent', 'video', :'wf' || '/' || :'g_sent' || '/1-own.mp4');
+do $t$
+begin
+  insert into public.lessons (coach_id, player_id, kind, focus) values (auth.uid(), current_setting('test.wa')::uuid, 'private', 'As her coach s player');
+  perform set_config('test.n', 'written', false);
+exception when insufficient_privilege then perform set_config('test.n', 'refused', false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'g_asked' = 'pending' and (select coach_id from public.profiles where id = :'wf') = :'wc'
+    and exists (select 1 from public.lessons where id = :'g_les')
+    and (select count(*) from public.lesson_media where lesson_id = :'g_sent') = 1
+    and :'n' = 'refused') as ok \gset
+\if :ok \echo PASS a coach who takes lessons is written for by his own coach and sends that coach a clip, like any player — and being a player of hers gives him none of her players (12) \else \echo FAIL a coach as a player: the lesson for her player was :n (12) \endif
 \echo === done

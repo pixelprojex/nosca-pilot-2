@@ -207,6 +207,29 @@ insert into public.lessons (id, coach_id, player_id, focus, lesson_date) values
 insert into public.lesson_media (lesson_id, kind, storage_path) values
  ('73737373-7373-4373-8373-737373737373', 'video', '71717171-7171-4171-8171-717171717171/73737373-7373-4373-8373-737373737373/1-a.mp4'),
  ('74747474-7474-4474-8474-747474747474', 'photo', '71717171-7171-4171-8171-717171717171/74747474-7474-4474-8474-747474747474/2-b.jpg');
+-- WHOSE ROW IT IS, BEFORE THIS FILE (5 December): on the older project a
+-- player writes role = 'coach' onto their own row, and an account that is
+-- nobody's coach logs a lesson for a player it knows the id of. Written
+-- down here as it happens, put back, and tried again after the upgrade.
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('75757575-7575-4575-8575-757575757575', 'up.stranger@x.ie', '{"role":"player","name":"Up Stranger","sport":"tennis","account_type":"adult","date_of_birth":"1990-01-01"}');
+create table public.t_whose (k text primary key, v text);
+do $t$
+begin
+  perform set_config('request.jwt.claims', '{"sub":"72727272-7272-4272-8272-727272727272","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  update public.profiles set role = 'coach' where id = '72727272-7272-4272-8272-727272727272';
+  execute 'reset role';
+  insert into public.t_whose values ('role before', (select role from public.profiles where id = '72727272-7272-4272-8272-727272727272'));
+  update public.profiles set role = 'player' where id = '72727272-7272-4272-8272-727272727272';
+  perform set_config('request.jwt.claims', '{"sub":"75757575-7575-4575-8575-757575757575","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  insert into public.lessons (coach_id, player_id, focus) values ('75757575-7575-4575-8575-757575757575', '72727272-7272-4272-8272-727272727272', 'From a stranger');
+  execute 'reset role';
+  insert into public.t_whose values ('lesson before', (select count(*)::text from public.lessons where coach_id = '75757575-7575-4575-8575-757575757575'));
+  delete from public.lessons where coach_id = '75757575-7575-4575-8575-757575757575';
+  delete from public.notifications where user_id = '72727272-7272-4272-8272-727272727272';
+end $t$;
 SQL
   $PU -d withdata --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null
   $PU -d withdata --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null
@@ -219,6 +242,44 @@ select (select string_agg(column_name, ',' order by ordinal_position desc) from 
    and exists (select 1 from pg_trigger where tgname = 'lesson_media_import_guard')
    and exists (select 1 from pg_policies where tablename = 'lessons' and policyname = 'lessons: an import is held until it is done' and permissive = 'RESTRICTIVE')
    and public.import_lessons(null, null, null) is null;
+SQL
+  $PU -d withdata >/dev/null 2>&1 <<'SQL'
+do $t$
+declare res text;
+begin
+  perform set_config('request.jwt.claims', '{"sub":"72727272-7272-4272-8272-727272727272","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  begin
+    update public.profiles set role = 'coach' where id = '72727272-7272-4272-8272-727272727272';
+    res := 'written';
+  exception when insufficient_privilege then res := 'refused';
+  end;
+  update public.profiles set bio = 'Still mine to write' where id = '72727272-7272-4272-8272-727272727272';
+  execute 'reset role';
+  insert into public.t_whose values ('role after', res);
+  perform set_config('request.jwt.claims', '{"sub":"75757575-7575-4575-8575-757575757575","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  begin
+    insert into public.lessons (coach_id, player_id, focus) values ('75757575-7575-4575-8575-757575757575', '72727272-7272-4272-8272-727272727272', 'From a stranger');
+    res := 'written';
+  exception when insufficient_privilege then res := 'refused';
+  end;
+  execute 'reset role';
+  insert into public.t_whose values ('lesson after', res);
+  perform set_config('request.jwt.claims', '{"sub":"71717171-7171-4171-8171-717171717171","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  insert into public.lessons (coach_id, player_id, focus) values ('71717171-7171-4171-8171-717171717171', '72727272-7272-4272-8272-727272727272', 'From their coach');
+  execute 'reset role';
+end $t$;
+SQL
+  VDB=withdata verdict "on an older project a player wrote role = 'coach' onto their own row and a stranger logged them a lesson; after this file neither can, the player's own details are still theirs, and their coach still writes for them" "the upgrade left a row writable by somebody it is not for" <<'SQL'
+select (select v from public.t_whose where k = 'role before') = 'coach'
+   and (select v from public.t_whose where k = 'lesson before') = '1'
+   and (select v from public.t_whose where k = 'role after') = 'refused'
+   and (select v from public.t_whose where k = 'lesson after') = 'refused'
+   and (select role = 'player' and bio = 'Still mine to write' from public.profiles where id = '72727272-7272-4272-8272-727272727272')
+   and (select count(*) from public.lessons where focus = 'From their coach') = 1
+   and (select count(*) from public.lessons where focus = 'From a stranger') = 0;
 SQL
 else echo "NOT RUN the upgrade over lessons and files: 969a788 is not in this clone (git fetch --unshallow)"; fi
 

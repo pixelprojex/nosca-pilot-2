@@ -866,6 +866,13 @@ async function attach(page, db, opts = {}) {
     const human = (msg) => json(400, { code: "P0001", message: msg, details: null, hint: null });
     const meId = me(); const S = scopeFor(db, meId); const mine = S.mine;
     const table = p.replace("/rest/v1/", "");
+    /* coach_of(), my_player() and booking_unchanged() of nosca.sql section 7: a coach writes for the players
+       whose coach_id names them now, and nobody else's; a row with no player on it (a group's) needs a coach */
+    const coachOf = (pid) => (db.profiles[pid] || {}).coach_id || null;
+    const myPlayer = (pid) => S.isCoach && !!pid && coachOf(pid) === meId;
+    const forPlayer = (pid) => (pid == null ? S.isCoach : myPlayer(pid));
+    const sameBooking = (a, b) => a.coach_id === b.coach_id && (a.player_id || null) === (b.player_id || null) && a.booking_date === b.booking_date
+      && a.start_time === b.start_time && a.duration === b.duration && a.kind === b.kind && (a.note || null) === (b.note || null);
 
     /* ---- sections 6, 8, 9: the functions ---- */
     if (p.startsWith("/rest/v1/rpc/")) {
@@ -1020,6 +1027,8 @@ async function attach(page, db, opts = {}) {
         const isCoach = meId === b.coach_id, theirs = meId === b.player_id || S.looked.includes(b.player_id);
         if (!isCoach && !theirs) return human("Only the coach, the player or their parent can move that.");
         if (!isCoach && meId === b.player_id && S.iAmJunior) return human("A parent moves a junior's lesson.");
+        /* a lesson with somebody who has since left that coach is called off, never moved, by either side */
+        if (coachOf(b.player_id) !== b.coach_id) return human(isCoach ? `${firstOf(db, b.player_id)} is not on your roster any more. Call the lesson off instead.` : "That lesson is with a former coach. Cancel it instead.");
         if (db.bookings.some((o) => o.coach_id === b.coach_id && o.id !== b.id && o.booking_date === args.p_date && String(o.start_time).trim() === nt && ["requested", "confirmed"].includes(o.status))) return human("That time is taken.");
         const old = { ...b };
         b.booking_date = args.p_date; b.start_time = nt; if (!isCoach) b.status = "requested";
@@ -1111,16 +1120,24 @@ async function attach(page, db, opts = {}) {
       if (table === "lesson_media" && rows.some((r) => String(r.storage_path || "").split("/")[0] !== meId)) { db.posts.push({ table, rows, by: meId, refused: true }); return human("A file outside your folder"); }
       const ok = (r) => {
         /* the coach's own, or a clip a player sends their coach: sent_by themselves, for themselves or a junior they look after, to that player's coach */
-        if (table === "lessons") return (S.isCoach && r.coach_id === meId)
+        /* "…: the coach writes them" — a coach, for one of their own players as the roster stands now, or for no
+           player at all (a group's); and the player's own arms beside it */
+        if (table === "lessons") return (r.coach_id === meId && forPlayer(r.player_id))
           /* the policy itself does not ask whether the sender is a junior — the app's camera does; a junior's own practice is theirs */
-          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === ((db.profiles[r.player_id] || {}).coach_id || null));
-        if (table === "lesson_media") return (S.isCoach && db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId))
-          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId);
-        if (table === "lesson_attendees") return S.isCoach && db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId);
-        if (table === "drills" || table === "tips" || table === "recurring" || table === "attendance_sessions") return S.isCoach && r.coach_id === meId;
-        if (table === "attendance_marks") return db.sessions.some((s) => s.id === r.session_id && s.coach_id === meId);
-        if (table === "bookings") return S.isCoach ? r.coach_id === meId : (!S.iAmJunior && (r.status || "confirmed") === "requested" && (r.player_id === meId || S.looked.includes(r.player_id)) && r.coach_id === (db.profiles[r.player_id] || {}).coach_id);
-        if (table === "competitions") return S.isCoach ? r.coach_id === meId : r.player_id === meId;
+          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === coachOf(r.player_id));
+        if (table === "lesson_media") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId && forPlayer(l.player_id))
+          /* the sender's clip, while the lesson's coach is still that player's coach */
+          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId && (l.player_id === meId || S.looked.includes(l.player_id)) && l.coach_id === coachOf(l.player_id));
+        if (table === "lesson_attendees") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId) && myPlayer(r.player_id);
+        if (table === "drills" || table === "tips") return r.coach_id === meId && myPlayer(r.player_id);
+        if (table === "recurring") return r.coach_id === meId && forPlayer(r.player_id);
+        if (table === "attendance_sessions") return S.isCoach && r.coach_id === meId;
+        if (table === "attendance_marks") return db.sessions.some((s) => s.id === r.session_id && s.coach_id === meId) && myPlayer(r.player_id);
+        if (table === "bookings") return (r.coach_id === meId && forPlayer(r.player_id))
+          /* a player asks their own coach; an adult asks a junior's (a junior asks nobody) */
+          || ((r.status || "confirmed") === "requested" && ((r.player_id === meId && !S.iAmJunior) || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === coachOf(r.player_id));
+        if (table === "competitions") return (r.coach_id === meId && forPlayer(r.player_id))
+          || (r.player_id === meId && (r.coach_id == null || r.coach_id === coachOf(meId)));
         /* The three arms of "messages: send as yourself in your own
            thread", as nosca.sql actually writes them. This used to let a
            coach insert any row carrying their own coach_id, without
@@ -1130,7 +1147,6 @@ async function attach(page, db, opts = {}) {
            player could not message their own coach. */
         if (table === "messages") {
           if (r.sender_id !== meId || S.iAmJunior) return false;
-          const coachOf = (pid) => (db.profiles[pid] || {}).coach_id || null;
           if (S.isCoach && r.coach_id === meId && coachOf(r.player_id) === meId) return true;        // a coach, to one of theirs
           if (r.player_id === meId && r.coach_id && r.coach_id === coachOf(meId)) return true;       // a player, to their coach
           if (S.looked.includes(r.player_id) && r.coach_id === coachOf(r.player_id)) return true;    // an adult, for a child
@@ -1194,14 +1210,30 @@ async function attach(page, db, opts = {}) {
         if (upd.some((r) => juniorRow(r, db.now()) !== juniorRow({ ...r, ...body }, db.now()))) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: 'new row violates row-level security policy for table "profiles"', details: null, hint: null }); }
       }
       if (table === "notifications" || table === "preferences") upd = upd.filter((r) => (r.user_id || r.id) === meId);
-      if (table === "drills") upd = upd.filter((r) => r.coach_id === meId || (S.playerScope(r.player_id) && Object.keys(body).every((k) => k === "done")));
-      /* a player's own cancel: the status and the reason, nothing else (booking_unchanged() in the policy) */
-      if (table === "bookings") upd = upd.filter((r) => r.coach_id === meId || (S.playerScope(r.player_id) && body.status === "cancelled" && Object.keys(body).every((k) => k === "status" || k === "cancel_reason")));
-      if (table === "lessons") upd = upd.filter((r) => r.coach_id === meId);
+      /* THE COACH'S TABLES. `using` picks the rows — the coach's own, and for a drill or a booking the player's
+         side too — and the new row must pass the policy's with-check or the whole statement is refused (42501),
+         as Postgres refuses it: a coach writes for their own players as the roster stands now; a lesson left in
+         the diary with somebody who has gone may be called off and nothing else; a player's half of a drill is
+         its tick, and of a booking its cancellation (booking_unchanged() holds the rest) */
+      const after = (r) => ({ ...r, ...body });
+      let passes = null;
+      if (table === "drills") { upd = upd.filter((r) => r.coach_id === meId || r.player_id === meId);
+        passes = (r) => { const n = after(r); return (n.coach_id === meId && myPlayer(n.player_id))
+          || (n.player_id === meId && n.coach_id === r.coach_id && r.player_id === meId && n.title === r.title && (n.due || null) === (r.due || null)); }; }
+      if (table === "bookings") { upd = upd.filter((r) => r.coach_id === meId || S.playerScope(r.player_id));
+        passes = (r) => { const n = after(r); return (r.coach_id === meId && n.coach_id === meId && (n.player_id == null ? S.isCoach : (myPlayer(n.player_id) || (["cancelled", "weather"].includes(n.status) && S.isCoach && sameBooking(n, r)))))
+          || (S.playerScope(r.player_id) && n.status === "cancelled" && sameBooking(n, r)); }; }
+      if (table === "lessons" || table === "recurring" || table === "competitions") { upd = upd.filter((r) => r.coach_id === meId);
+        passes = (r) => { const n = after(r); return n.coach_id === meId && forPlayer(n.player_id); }; }
+      if (table === "tips") { upd = upd.filter((r) => r.coach_id === meId);
+        passes = (r) => { const n = after(r); return n.coach_id === meId && myPlayer(n.player_id); }; }
+      if (table === "attendance_sessions") { upd = upd.filter((r) => r.coach_id === meId); passes = (r) => S.isCoach && after(r).coach_id === meId; }
+      if (table === "attendance_marks") { upd = upd.filter((r) => db.sessions.some((x) => x.id === r.session_id && x.coach_id === meId));
+        passes = (r) => { const n = after(r); return db.sessions.some((x) => x.id === n.session_id && x.coach_id === meId) && myPlayer(n.player_id); }; }
+      if (table === "lesson_media" || table === "lesson_attendees") { upd = upd.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
+        passes = (r) => { const n = after(r); return db.lessons.some((l) => l.id === n.lesson_id && l.coach_id === meId && (table === "lesson_attendees" ? myPlayer(n.player_id) : forPlayer(l.player_id))); }; }
+      if (passes && !upd.every(passes)) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return forbidden(); }
       if (table === "messages") upd = upd.filter((r) => r.sender_id !== meId);
-      /* an arrangement is changed in place by the coach who owns it; a
-         player reads theirs and changes nothing (zero rows, no error) */
-      if (table === "recurring") upd = upd.filter((r) => r.coach_id === meId);
       /* a project whose SQL has not been re-run: a column the app knows and the table does not */
       { const goneP = (db.missingColumns && db.missingColumns[table]) || []; const badP = goneP.find((k) => k in body);
         if (badP) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(400, { code: "42703", message: `column "${badP}" of relation "${table}" does not exist`, details: null, hint: null }); } }

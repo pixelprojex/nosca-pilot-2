@@ -301,6 +301,15 @@ export function useNoscaData(profile) {
   }, [profileId]);
 
   const isCoach = profile?.role === "coach";
+  /* A COACH WRITES FOR THEIR OWN PLAYERS (5 December; nosca.sql section
+     12). A lesson, a clip, a drill, a tip, a booking or a register's mark
+     for somebody who is not on the coach's roster now — a player who has
+     left — is refused by the database in its own words ("new row violates
+     row-level security policy"). On a coach's write that refusal is said
+     as a sentence, on the very error the caller already shows. */
+  const NOT_YOURS = "They're not on your roster any more.";
+  const refusedRow = (error) => !!error && /row-level security|42501/i.test(`${error.code || ""} ${error.message || ""}`);
+  const said = (error) => (isCoach && refusedRow(error) ? { ...error, message: NOT_YOURS } : error);
 
   /* EVERY LESSON, A THOUSAND AT A TIME. PostgREST hands back a thousand
      rows at most, and an imported chat alone can be six hundred lessons a
@@ -542,7 +551,8 @@ export function useNoscaData(profile) {
       setCoachName(theCoach?.name || null);
       setCoachSport(theCoach?.sport || null);
       setCoach(theCoach ? { id: theCoach.id, name: theCoach.name, sport: theCoach.sport || null, avatarPath: theCoach.avatar_path || null, bio: theCoach.bio || null, club: theCoach.club || null } : null);
-      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null })));
+      /* `coached`: this person is coached by the account now — a player on the roster, or a coach who takes lessons */
+      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: x.coach_id === profile.id })));
 
       /* Requests: the ones waiting on this coach, with who is asking;
          or, for a player, the one they have out, with who they asked. */
@@ -956,7 +966,7 @@ export function useNoscaData(profile) {
       kind: f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : "photo",
       storage_path: path,
     });
-    if (rowErr) return { error: rowErr.message || "Uploaded, but couldn't be attached." };
+    if (rowErr) return { error: said(rowErr).message || "Uploaded, but couldn't be attached." };
     if (poster) poster.then((b) => { if (b) sharePoster(path, b); });
     return {};
   };
@@ -1058,7 +1068,7 @@ export function useNoscaData(profile) {
       res = await supabase.from("lessons").insert(row).select().single();
     }
     const { data: lesson, error } = res;
-    if (error) return { error };
+    if (error) return { error: said(error) };
 
     /* WHO WAS THERE. A group lesson has no player_id, so without this
        the session counts for nobody: not on the coach's view of each
@@ -1107,7 +1117,7 @@ export function useNoscaData(profile) {
     }
     if (!Object.keys(patch).length) return {};
     const { data: rows, error } = await supabase.from("lessons").update(patch).eq("id", id).select("id");
-    if (error) return { error: { message: rpcMessage(error, "Couldn't save that lesson.") } };
+    if (error) return { error: { message: rpcMessage(said(error), "Couldn't save that lesson.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't change that lesson." } };
     mediaCache.current.delete(id);
     await load();
@@ -1176,7 +1186,7 @@ export function useNoscaData(profile) {
     const { error } = await supabase.from("drills")
       .insert({ coach_id: profile.id, player_id: playerId, title });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* several at once — one insert, one reload */
@@ -1186,7 +1196,7 @@ export function useNoscaData(profile) {
     if (!rows.length) return { error: { message: "Nothing to set." } };
     const { error } = await supabase.from("drills").insert(rows);
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* The coach may rename or remove a drill they set; the policies
@@ -1196,7 +1206,7 @@ export function useNoscaData(profile) {
     const clean = (title || "").trim();
     if (!clean) return { error: { message: "A drill needs a name." } };
     const { data: rows, error } = await supabase.from("drills").update({ title: clean }).eq("id", id).select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) return { error: { message: "Couldn't change that drill." } };
     await load();
     return {};
@@ -1228,7 +1238,7 @@ export function useNoscaData(profile) {
     const { error } = await supabase.from("tips")
       .insert({ coach_id: profile.id, player_id: playerId, title, body: body || null });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* EVERYTHING A LESSON SETS, FOR EVERYONE WHO WAS AT IT, IN TWO WRITES.
@@ -1253,11 +1263,11 @@ export function useNoscaData(profile) {
     if (!drillRows.length && !tipRows.length) return {};
     if (drillRows.length) {
       const { error } = await supabase.from("drills").insert(drillRows);
-      if (error) return { error };
+      if (error) return { error: said(error) };
     }
     if (tipRows.length) {
       const { error } = await supabase.from("tips").insert(tipRows);
-      if (error) return { error };
+      if (error) return { error: said(error) };
     }
     await load();
     return {};
@@ -1286,7 +1296,8 @@ export function useNoscaData(profile) {
       if (markErr) {
         /* an empty session helps nobody: take it back out and say so */
         await supabase.from("attendance_sessions").delete().eq("id", session.id);
-        return { error: { message: "Couldn't save the register. Try again." } };
+        /* somebody on it who has since left the roster: trying again changes nothing, so it says why */
+        return { error: { message: isCoach && refusedRow(markErr) ? NOT_YOURS : "Couldn't save the register. Try again." } };
       }
     }
     if (replace) {
@@ -1340,7 +1351,7 @@ export function useNoscaData(profile) {
       ...(bookingNotes && String(note || "").trim() ? { note: String(note).trim().slice(0, 200) } : {}),
     });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* Several at once — a standing arrangement or a group books its
@@ -1362,7 +1373,7 @@ export function useNoscaData(profile) {
     if (!rows.length) return { count: 0 };
     const { data: made, error } = await supabase.from("bookings").insert(rows).select("id");
     if (!error) await load();
-    return { error, count: (made || []).length };
+    return { error: said(error), count: (made || []).length };
   };
 
   /* `status` is 'cancelled' or 'weather'; `why` is the canceller's reason
@@ -1390,7 +1401,7 @@ export function useNoscaData(profile) {
     /* only a request still waiting: one the player took back while the
        sheet was open moves nowhere, and the stale row leaves Today */
     const { data: rows, error } = await supabase.from("bookings").update({ booking_date: date, start_time: time, status: "confirmed" }).eq("id", id).eq("status", "requested").select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) { await load(); return { error: { message: "Couldn't offer that time." } }; }
     await load();
     return {};
@@ -1452,7 +1463,7 @@ export function useNoscaData(profile) {
     if (duration) patch.duration = duration;
     if (!Object.keys(patch).length) return {};
     const { data: rows, error } = await supabase.from("bookings").update(patch).eq("id", id).select("id");
-    if (error) return { error: { message: rpcMessage(error, "Couldn't move that lesson.") } };
+    if (error) return { error: { message: rpcMessage(said(error), "Couldn't move that lesson.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't move that lesson." } };
     await load();
     return {};
@@ -1474,7 +1485,7 @@ export function useNoscaData(profile) {
   /* The coach accepts a player's request. */
   const confirmBooking = async (id) => {
     const { data: rows, error } = await supabase.from("bookings").update({ status: "confirmed" }).eq("id", id).eq("status", "requested").select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) { await load(); return { error: { message: "Couldn't confirm that booking." } }; }
     await load();
     return {};
@@ -1491,7 +1502,7 @@ export function useNoscaData(profile) {
       name, kind: kind || null, venue: venue || null, event_date: date,
     });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   const removeCompetition = async (id) => {
@@ -1510,7 +1521,7 @@ export function useNoscaData(profile) {
       weekday, start_time: time, cadence,
     }).select("id");
     if (!error) await load();
-    return { error, id: made && made[0] ? made[0].id : null };
+    return { error: said(error), id: made && made[0] ? made[0].id : null };
   };
 
   /* An arrangement changed in place: the same row and the same id, so
@@ -1522,7 +1533,7 @@ export function useNoscaData(profile) {
     if (time) patch.start_time = time;
     if (cadence) patch.cadence = cadence;
     const { data: rows, error } = await supabase.from("recurring").update(patch).eq("id", id).select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) return { error: { message: "Couldn't change that arrangement." } };
     await load();
     return {};
@@ -1820,7 +1831,7 @@ export function useNoscaData(profile) {
     if (!lessonId) return { error: { message: "No lesson to ask about." } };
     const { data: rows, error } = await supabase.from("lessons")
       .update({ rating_requested: true }).eq("id", lessonId).select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) return { error: { message: "Couldn't update that lesson." } };
     setLessons((v) => v.map((l) => (l.id === lessonId ? { ...l, ratingRequested: true } : l)));
     return {};

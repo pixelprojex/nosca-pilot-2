@@ -1153,6 +1153,38 @@ create or replace function public.coach_of(p_player uuid)
 returns uuid language sql stable security definer set search_path = ''
 as $fn$ select p.coach_id from public.profiles p where p.id = p_player; $fn$;
 
+-- IS THE CALLER A COACH, AND IS THIS PLAYER THEIRS NOW? (5 December.)
+-- Every policy that lets "the coach" write a row for a player asks
+-- these two. They used to ask only that the row's coach_id was the
+-- caller's own id — which any signed-in account can write, a player's
+-- too — so anybody who knew a player's id (a former coach, a coach the
+-- player once asked) could put a lesson, a clip, a drill, a tip, a
+-- booking or a register's mark in front of that player, and the
+-- triggers of section 10 told the player and a junior's parents of each
+-- one. A coach's players are the people whose coach_id names them, now:
+-- somebody who has left is nobody's to write for.
+create or replace function public.is_coach()
+returns boolean language sql stable security definer set search_path = ''
+as $fn$ select coalesce((select p.role = 'coach' from public.profiles p where p.id = auth.uid()), false); $fn$;
+
+create or replace function public.my_player(p_player uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select public.is_coach()
+     and exists (select 1 from public.profiles p where p.id = p_player and p.coach_id = auth.uid());
+$fn$;
+
+-- is this drill, as the new row would have it, the same drill but for
+-- its tick? The player's half of "the coach edits, the player ticks":
+-- done may change, and not the coach it names, the words or the day.
+create or replace function public.drill_unchanged(p_id uuid, p_coach uuid, p_player uuid, p_title text, p_due date)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select exists (select 1 from public.drills d
+                  where d.id = p_id and d.coach_id = p_coach and d.player_id = p_player
+                    and d.title = p_title and d.due is not distinct from p_due);
+$fn$;
+
 -- coaches you have asked to join: while they decide, so their name can
 -- be shown next to "request sent" — and for a month after a refusal,
 -- so the screen can say who it was
@@ -1361,7 +1393,8 @@ grant execute on function public.set_group_absence(uuid, uuid, boolean) to authe
 -- Ireland's clock, a time gone, the time it is at, a time the coach
 -- already holds (requested or confirmed), a group's lesson (its members
 -- are told of a status change only, so a clinic keeps the call-off), a
--- junior moving their own, and anybody else's lesson. The policies on
+-- junior moving their own, a lesson with a player who has since left
+-- the coach, and anybody else's lesson. The policies on
 -- bookings let a player change the status and the reason and nothing
 -- else, which is why this is a function. trg_bookings_notify tells the
 -- other side. Asked with no lesson it returns null and raises nothing:
@@ -1400,6 +1433,16 @@ begin
   theirs := (me = b.player_id) or (b.player_id in (select public.my_family_ids()));
   if not mine and not theirs then raise exception 'Only the coach, the player or their parent can move that.'; end if;
   if not mine and me = b.player_id and public.is_junior() then raise exception 'A parent moves a junior''s lesson.'; end if;
+  -- a lesson with somebody who has since left that coach is called off,
+  -- never moved, by either side: section 12's rule for what a coach may
+  -- write (5 December), which a function that runs as the owner must
+  -- keep for itself
+  if public.coach_of(b.player_id) is distinct from b.coach_id then
+    if mine then
+      raise exception '% is not on your roster any more. Call the lesson off instead.', coalesce(public.first_name_of(b.player_id), 'That player');
+    end if;
+    raise exception 'That lesson is with a former coach. Cancel it instead.';
+  end if;
   if exists (select 1 from public.bookings o
               where o.coach_id = b.coach_id and o.id <> b.id and o.booking_date = p_date
                 and trim(o.start_time) = trim(p_time) and o.status in ('requested', 'confirmed')) then
@@ -1452,7 +1495,8 @@ begin
     'my_family_ids()', 'my_family_coach_ids()', 'my_players_guardian_ids()', 'coach_of(uuid)',
     'my_pending_coach_ids()', 'my_requesting_player_ids()', 'coach_availability(uuid)',
     'my_attendance_session_ids()', 'my_lesson_ids()', 'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text)',
-    'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)'
+    'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)',
+    'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
@@ -3515,9 +3559,20 @@ create policy "lessons: yours, your family's, and your coach's group lessons" on
     or id in (select public.my_lesson_ids())
   );
 
+-- A COACH WRITES FOR THEIR OWN PLAYERS, AND NOBODY ELSE'S (5 December).
+-- The rows a coach already has stay theirs to read and remove (using);
+-- what may be written — a new row, or a change to an old one — must be
+-- by a coach, and for one of that coach's players as the roster stands
+-- now, or for no player at all (a group's lesson, whose people are the
+-- rows of lesson_attendees, each checked the same way). is_coach() and
+-- my_player() are section 7's. The same rule stands on every table a
+-- coach writes below: lesson_media, lesson_attendees, drills, tips,
+-- the registers, bookings, competitions and recurring.
 create policy "lessons: the coach writes them" on public.lessons
   for all to authenticated
-  using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+  using (coach_id = auth.uid())
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
 
 -- A PLAYER SENDS A PRACTICE CLIP. The row is theirs to insert — for
 -- themselves, or an adult's for a junior in their family — marked
@@ -3552,16 +3607,23 @@ create policy "lesson_media: files of lessons you can see" on public.lesson_medi
     exists (select 1 from public.lessons l where l.id = lesson_id)
   );
 
+-- a file goes onto a lesson only while its player is still the coach's:
+-- a clip added to an old lesson is a new thing in front of that player
 create policy "lesson_media: the lesson's coach writes them" on public.lesson_media
   for all to authenticated
   using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()))
-  with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()));
+  with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()
+                       and (case when l.player_id is null then public.is_coach() else public.my_player(l.player_id) end)));
 
 -- the sender attaches the clip to the lesson they sent (the file itself
 -- goes under their own folder in the media bucket, as every upload does)
+-- — while it is still theirs to send: the player is them or a junior
+-- they look after, and the lesson's coach is still that player's coach
 create policy "lesson_media: the sender attaches their clip" on public.lesson_media
   for insert to authenticated with check (
-    exists (select 1 from public.lessons l where l.id = lesson_id and l.sent_by = auth.uid())
+    exists (select 1 from public.lessons l where l.id = lesson_id and l.sent_by = auth.uid()
+             and (l.player_id = auth.uid() or l.player_id in (select public.my_family_ids()))
+             and l.coach_id = public.coach_of(l.player_id))
   );
 
 -- ---------- lesson_imports ----------
@@ -3582,10 +3644,13 @@ create policy "lesson_attendees: of lessons you can see" on public.lesson_attend
     exists (select 1 from public.lessons l where l.id = lesson_id)
   );
 
+-- …and whoever is written down as there must be one of the coach's own
+-- players: a row here shows the lesson to that person and tells them
 create policy "lesson_attendees: the lesson's coach writes them" on public.lesson_attendees
   for all to authenticated
   using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()))
-  with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()));
+  with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid())
+              and public.my_player(player_id));
 
 -- ---------- drills ----------
 create policy "drills: yours or your family's" on public.drills
@@ -3596,12 +3661,15 @@ create policy "drills: yours or your family's" on public.drills
   );
 
 create policy "drills: the coach sets them" on public.drills
-  for insert to authenticated with check (coach_id = auth.uid());
+  for insert to authenticated with check (coach_id = auth.uid() and public.my_player(player_id));
 
+-- the player's half is the tick and nothing else (drill_unchanged): the
+-- whole row was theirs to rewrite, the coach it names and its words too
 create policy "drills: the coach edits, the player ticks" on public.drills
   for update to authenticated
   using      (coach_id = auth.uid() or player_id = auth.uid())
-  with check (coach_id = auth.uid() or player_id = auth.uid());
+  with check ((coach_id = auth.uid() and public.my_player(player_id))
+              or (player_id = auth.uid() and public.drill_unchanged(id, coach_id, player_id, title, due)));
 
 create policy "drills: the coach removes them" on public.drills
   for delete to authenticated using (coach_id = auth.uid());
@@ -3616,7 +3684,8 @@ create policy "tips: yours or your family's" on public.tips
 
 create policy "tips: the coach writes them" on public.tips
   for all to authenticated
-  using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+  using (coach_id = auth.uid())
+  with check (coach_id = auth.uid() and public.my_player(player_id));
 
 -- ---------- attendance ----------
 create policy "attendance_sessions: yours, or ones you were marked in" on public.attendance_sessions
@@ -3627,7 +3696,8 @@ create policy "attendance_sessions: yours, or ones you were marked in" on public
 
 create policy "attendance_sessions: the coach takes them" on public.attendance_sessions
   for all to authenticated
-  using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+  using (coach_id = auth.uid())
+  with check (coach_id = auth.uid() and public.is_coach());
 
 create policy "attendance_marks: yours, your family's, or your register" on public.attendance_marks
   for select to authenticated using (
@@ -3637,10 +3707,13 @@ create policy "attendance_marks: yours, your family's, or your register" on publ
                where s.id = session_id and s.coach_id = auth.uid())
   );
 
+-- a mark goes on a player's own record (Progress reads it to them and
+-- to a junior's parents), so it is for the coach's own players only
 create policy "attendance_marks: the coach marks them" on public.attendance_marks
   for all to authenticated
   using      (exists (select 1 from public.attendance_sessions s where s.id = session_id and s.coach_id = auth.uid()))
-  with check (exists (select 1 from public.attendance_sessions s where s.id = session_id and s.coach_id = auth.uid()));
+  with check (exists (select 1 from public.attendance_sessions s where s.id = session_id and s.coach_id = auth.uid())
+              and public.my_player(player_id));
 
 -- ---------- bookings ----------
 create policy "bookings: yours, your family's, and your coach's group slots" on public.bookings
@@ -3653,9 +3726,21 @@ create policy "bookings: yours, your family's, and your coach's group slots" on 
              or coach_id in (select public.my_family_coach_ids())))
   );
 
+-- The coach books and changes lessons for their own players, and a
+-- group's (no player on the row; its members are read off the roster by
+-- group_members). A lesson still in the diary with somebody who has
+-- since left may be called off — cancelled, or for the weather with the
+-- rest of its day; the status and the reason, with booking_unchanged()
+-- holding everything else — and nothing more.
 create policy "bookings: the coach manages the diary" on public.bookings
   for all to authenticated
-  using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+  using (coach_id = auth.uid())
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach()
+                        else public.my_player(player_id)
+                             or (status in ('cancelled', 'weather') and public.is_coach()
+                                 and public.booking_unchanged(id, coach_id, player_id, booking_date, start_time, duration, kind, note))
+                   end));
 
 -- A player may only ask; the coach confirms. A junior's guardian asks
 -- for them.
@@ -3707,7 +3792,9 @@ create policy "competitions: yours or your family's" on public.competitions
 
 create policy "competitions: the coach manages theirs and their players'" on public.competitions
   for all to authenticated
-  using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+  using (coach_id = auth.uid())
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
 
 create policy "competitions: a player adds their own" on public.competitions
   for insert to authenticated with check (
@@ -3728,7 +3815,9 @@ create policy "recurring: yours or your family's" on public.recurring
 
 create policy "recurring: the coach sets the slots" on public.recurring
   for all to authenticated
-  using (coach_id = auth.uid()) with check (coach_id = auth.uid());
+  using (coach_id = auth.uid())
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
 
 -- ---------- preferences ----------
 create policy "preferences: yours alone" on public.preferences
@@ -4062,7 +4151,7 @@ with
                         'my_coach_id', 'is_junior_of', 'is_junior', 'my_family_id', 'my_family_member_ids',
                         'my_family_ids', 'my_family_coach_ids', 'my_players_guardian_ids', 'coach_of',
                         'my_pending_coach_ids', 'my_requesting_player_ids', 'coach_availability',
-                        'my_attendance_session_ids',
+                        'my_attendance_session_ids', 'is_coach', 'my_player', 'drill_unchanged',
                         'join_coach', 'respond_to_request', 'cancel_request', 'leave_coach',
                         'create_family', 'join_family', 'rename_family', 'leave_family',
                         'notify', 'adults_for', 'trg_lessons_notify', 'trg_lessons_rating_notify', 'trg_requests_notify', 'trg_bookings_notify',

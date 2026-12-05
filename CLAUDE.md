@@ -118,6 +118,29 @@ seeded data and no account.
   `€` is in the import's list of payment words to take out of a chat
   (the `job` chunk), and its only "Subscription" is the browser's own
   push names (`getSubscription`, the worker's `oldSubscription`).
+- **A coach writes for their own players, and nobody else's (5
+  December).** Every policy that let "the coach" write a row asked only
+  that the row's `coach_id` was the caller's own id, which any signed-in
+  account can write, a player's too. So anybody who knew a player's id (a
+  former coach, a coach the player once asked) could put a lesson, a
+  clip, a drill, a tip, a booking, a register's mark or a group lesson's
+  "was there" in front of that player, and section 10's triggers told the
+  player and a junior's parents of each one. Now `is_coach()` and
+  `my_player(player)` (section 7) stand in every with-check a coach
+  writes through: lessons, lesson_media, lesson_attendees, drills, tips,
+  the registers, bookings, competitions, recurring. The row must be by a
+  coach and for somebody whose `coach_id` names them **now**, or for no
+  player at all (a group's). What a coach already has stays theirs to
+  read and remove; a lesson left in the diary with somebody who has gone
+  may be called off (cancelled, or for the weather with its day;
+  `booking_unchanged` holds the rest) and nothing else, `move_booking()`
+  keeps the same rule in words, and the player's half of a drill is its
+  tick (`drill_unchanged`). The app says a refusal as "They're not on
+  your roster any more." (`said` in useNoscaData), and To review holds
+  only clips from people the coach has now (`clipsToReview`, the
+  `coached` flag on `data.people`). A new table a coach writes needs the
+  same two functions in its with-check, and the mock's `forPlayer` /
+  `myPlayer` beside it. behaviour.sql 12; `own-rows.cjs` (e)–(m).
 - **A person changes their own details, never what they are (5
   December).** `grant update on profiles` was the whole row's and the
   policy pinned only `coach_id` and `family_id`: one request wrote
@@ -133,7 +156,7 @@ seeded data and no account.
   change it." before the database refuses). A real mistake across the
   line, and a junior who has turned 18 (`account_type` stays `junior`
   until it is changed), are put right in the SQL editor. behaviour.sql
-  11; `own-rows.cjs`.
+  11; `own-rows.cjs` (a)–(d).
 
 - **An imported lesson brings its files and a short note (29 November,
   the first real import).** The founder's coach imported a group chat:

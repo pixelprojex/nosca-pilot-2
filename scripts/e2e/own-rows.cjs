@@ -1,9 +1,14 @@
-/* WHOSE ROW IT IS (5 December). A rule the database keeps and the mock
-   mirrors (nosca.sql section 12), asked here the way a browser asks it —
+/* WHOSE ROW IT IS (5 December). Two rules the database keeps and the mock
+   mirrors (nosca.sql section 12), asked here the way a browser asks them —
    with a person's own sign-in, straight at the API — and then through the
-   app's own Account page: a person changes their own details, never what
-   they are. Not their role, their account type or an invite code, and no
-   date of birth that would move them across eighteen.
+   app's own screens:
+     1. a person changes their own details, never what they are: not
+        their role, their account type or an invite code, and no date of
+        birth that would move them across eighteen;
+     2. a coach writes for their own players and nobody else's: an account
+        that is no coach writes nothing as one, and a coach whose player
+        has left puts nothing new in front of them — the lesson still in
+        the diary may be called off, and that is all.
    Usage: node own-rows.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -19,6 +24,7 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0
 const yearsAgo = (n) => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return ymd(d); };
 const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
 const ACROSS = "A date of birth can't move an account across 18 here. Contact us to change it.";
+const NOT_YOURS = "They're not on your roster any more.";
 
 function freshDb() {
   const db = M.emptyDb();
@@ -120,6 +126,99 @@ const { check, summary } = M.checker("own-rows");
       await ctx.close();
     }
 
+    /* ---------- 2 · a coach writes for their own players, and nobody else's ---------- */
+    {
+      const { ctx, api } = await boot("stranger");
+      const told = () => db.notifications.filter((n) => n.user_id === IDS.junior || n.user_id === IDS.parent).length;
+      const before = told(), lessons = db.lessons.length;
+      const kid = IDS.junior, me = IDS.stranger;
+      const tries = [
+        await api("POST", "lessons", { coach_id: me, player_id: kid, kind: "private", focus: "Hello", notes: "message me somewhere else" }),
+        await api("POST", "lessons", { coach_id: me, group_name: "A group of mine", kind: "group", focus: "Hello" }),
+        await api("POST", "drills", { coach_id: me, player_id: kid, title: "Do this" }),
+        await api("POST", "tips", { coach_id: me, player_id: kid, title: "A tip" }),
+        await api("POST", "bookings", { coach_id: me, player_id: kid, booking_date: inDays(3), start_time: "10:00 am", status: "confirmed" }),
+        await api("POST", "competitions", { coach_id: me, player_id: kid, name: "Come to this", event_date: inDays(9) }),
+        await api("POST", "recurring", { coach_id: me, player_id: kid, weekday: 2, start_time: "5:00 pm" }),
+        await api("POST", "attendance_sessions", { coach_id: me, label: "A clinic of mine" }),
+      ];
+      check("(e) an account that is no coach writes nothing as one — no lesson, group, drill, tip, booking, competition, recurring slot or register for a child whose id it knows — and nobody is told",
+        tries.every(refused) && db.lessons.length === lessons && told() === before && !db.drills.some((d) => d.coach_id === me) && !db.bookings.some((b) => b.coach_id === me),
+        JSON.stringify(tries.map((r) => r.status)));
+      await ctx.close();
+    }
+    {
+      const { ctx, page, api, text, shot } = await boot("coach");
+      const me = IDS.coach, liam = IDS.gone, toldLiam = () => db.notifications.filter((n) => n.user_id === liam).length;
+      const before = toldLiam(), lessons = db.lessons.length;
+      const tries = [
+        await api("POST", "lessons", { coach_id: me, player_id: liam, kind: "private", focus: "One more" }),
+        await api("POST", "drills", { coach_id: me, player_id: liam, title: "One more drill" }),
+        await api("POST", "tips", { coach_id: me, player_id: liam, title: "One more tip" }),
+        await api("POST", "bookings", { coach_id: me, player_id: liam, booking_date: inDays(6), start_time: "10:00 am" }),
+        await api("POST", "lesson_media", { lesson_id: "1e000000-0000-4000-8000-00000000901d", kind: "video", storage_path: `${me}/1e000000-0000-4000-8000-00000000901d/9-new.mp4` }),
+        await api("PATCH", "lessons?id=eq.1e000000-0000-4000-8000-00000000901d", { notes: "New words" }),
+        await api("PATCH", "lessons?id=eq.1e000000-0000-4000-8000-00000000901d", { rating_requested: true }),
+        await api("PATCH", "bookings?id=eq.b0000000-0000-4000-8000-00000000901e", { booking_date: inDays(7) }),
+      ];
+      const old = db.lessons.find((l) => l.id === "1e000000-0000-4000-8000-00000000901d"), bk = db.bookings.find((b) => b.id === "b0000000-0000-4000-8000-00000000901e");
+      check("(f) a coach whose player has left puts nothing new in front of them: no lesson, drill, tip, booking, clip on an old lesson, new words on it, rating ask or moved lesson — and he is told nothing",
+        tries.every(refused) && db.lessons.length === lessons && old.notes === "From before he left." && !old.rating_requested && bk.booking_date === inDays(3) && toldLiam() === before,
+        JSON.stringify(tries.map((r) => r.status)));
+      const mv = await page.evaluate(async ([sb, token, id, date]) => { const r = await fetch(`${sb}/rest/v1/rpc/move_booking`, { method: "POST", headers: { authorization: `Bearer ${token}`, apikey: "mock", "content-type": "application/json" }, body: JSON.stringify({ p_booking: id, p_date: date, p_time: "9:00 am" }) }); return { status: r.status, body: await r.json().catch(() => null) }; },
+        [M.SB, M.session(db.users["coach@t.ie"], db).access_token, bk.id, inDays(8)]);
+      check("(f2) …nor through move_booking, which says why", mv.status === 400 && mv.body && mv.body.message === "Liam is not on your roster any more. Call the lesson off instead." && bk.booking_date === inDays(3), JSON.stringify(mv));
+      const mine = await api("POST", "lessons", { coach_id: me, player_id: IDS.adult, kind: "private", focus: "Putting" });
+      const drill = await api("POST", "drills", { coach_id: me, player_id: IDS.junior, title: "Ten chips" });
+      check("(g) for the players she has, everything is written as before, and they are told", mine.status === 201 && drill.status === 201
+        && db.notifications.some((n) => n.user_id === IDS.adult && n.title === "Lesson logged") && db.notifications.some((n) => n.user_id === IDS.parent && /Saoirse has a new drill/.test(n.title)), JSON.stringify({ lesson: mine.status, drill: drill.status }));
+
+      /* the home: To review is the clip from the player she has, not the one from the player who left */
+      const t0 = await text(); await shot("02-coach-home");
+      const tile = page.locator('[data-tour="today-review"]');
+      const n = (await tile.count()) ? M.norm(await tile.first().innerText()) : "";
+      check("(h) To review counts the clip from the player she has, not the unopened one from the player who left", /To review/.test(n) && /\b1\b/.test(n) && !/\b2\b/.test(n), n || t0.slice(0, 200));
+
+      /* his old lesson, from her archive: an edit is refused in words, not in the database's */
+      await M.click(page, "All lessons", 1100);
+      const rowBtn = page.locator("button", { hasText: "Liam Gone" }).filter({ hasText: "Driving" }).first();
+      let said = "";
+      if (await rowBtn.count()) {
+        await rowBtn.click(); await page.waitForTimeout(1100);
+        await page.locator('[aria-label="More"]').first().click(); await page.waitForTimeout(500);
+        await page.getByRole("button", { name: "Edit", exact: true }).first().click(); await page.waitForTimeout(900);
+        const area = page.locator("[data-sheet] textarea").last();
+        await area.fill("New words for somebody who has left");
+        await M.click(page, "Save changes", 1500);
+        said = await text(); await shot("03-edit-refused");
+      }
+      check("(i) her edit of a lesson with the player who left is refused in a sentence — never the database's own words — and the lesson is as it was",
+        said.includes(NOT_YOURS) && !/row-level|policy/i.test(said) && old.notes === "From before he left.", said ? said.slice(-240) : "the lesson's row was not found in All lessons");
+
+      /* the lesson still in her diary with him is hers to call off, and that is all */
+      const off = await api("PATCH", "bookings?id=eq.b0000000-0000-4000-8000-00000000901e", { status: "cancelled", cancel_reason: "No longer coaching" });
+      check("(j) the lesson still in her diary with him is called off — the status and the reason — and he is told", off.status === 200 && bk.status === "cancelled" && bk.cancel_reason === "No longer coaching" && toldLiam() === before + 1,
+        JSON.stringify({ s: off.status, status: bk.status, told: toldLiam() - before }));
+      await ctx.close();
+    }
+    {
+      const { ctx, api } = await boot("adult");
+      const d = db.drills.find((x) => x.id === "d0000000-0000-4000-8000-0000000d4111");
+      const words = await api("PATCH", `drills?id=eq.${d.id}`, { title: "Rewritten by the player" });
+      const whose = await api("PATCH", `drills?id=eq.${d.id}`, { coach_id: IDS.stranger });
+      const tick = await api("PATCH", `drills?id=eq.${d.id}`, { done: true });
+      check("(k) a player's half of a drill is its tick: the words and the coach it names are refused, done is written", refused(words) && refused(whose) && tick.status === 200 && d.done === true && d.title === "Gate drill" && d.coach_id === IDS.coach,
+        JSON.stringify({ words: words.status, whose: whose.status, tick: tick.status }));
+      const clip = await api("POST", "lessons", { coach_id: IDS.coach, player_id: IDS.adult, kind: "private", focus: "My putting", sent_by: IDS.adult });
+      check("(l) a player still sends their own coach a clip", clip.status === 201, JSON.stringify(clip.status));
+      await ctx.close();
+    }
+    {
+      const { ctx, api } = await boot("gone");
+      const again = await api("POST", "lesson_media", { lesson_id: "1e000000-0000-4000-8000-00000000c11b", kind: "video", storage_path: `${IDS.gone}/1e000000-0000-4000-8000-00000000c11b/2-again.mp4` });
+      check("(m) a new file on a clip once sent to a coach they have left is refused", refused(again), JSON.stringify(again.status));
+      await ctx.close();
+    }
     check("(z) no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   } catch (e) {
     check("the script ran to the end", false, (e && e.stack) || e);
