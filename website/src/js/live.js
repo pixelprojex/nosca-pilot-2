@@ -84,6 +84,7 @@
       let due = 0;
       const set = (k) => {
         if (scene._at === k) return; scene._at = k;
+        if (scene._goBeat) scene._goBeat(k);
         all((v, i) => { if (i !== k) { v._beat = false; if (Site.film) Site.film(v); } });
         clearTimeout(due);
         due = setTimeout(() => {
@@ -265,9 +266,65 @@
     all.forEach((el) => io.observe(el));
   }
 
+  /* ───────── a pinned scene on a phone: beat to beat on its own clock (html.tap; site.css 15f) ─────────
+     Every animation the scene ties to the scroll is handed to time (.tk): the scene's clock runs --T for its whole
+     length (D_BEAT a beat), each piece over its own --s0 to --s1 of it. The scene rests at the middle of a beat; when
+     the next beat's mark crosses the middle of the screen (beats(), below) it skips the still stretch to just before
+     the change and plays the change, at the screen's own rate, to the next beat's middle. The opening plays through once. */
+  const D_BEAT = 900, SKIP = .35, OPEN_MS = 3600;
+  function drive(scene) {
+    const tied = (a) => a.timeline && a.timeline !== D.timeline && a.effect && a.effect.target && !a.effect.pseudoElement;
+    scene.getAnimations({ subtree: true }).filter(tied).forEach((a) => a.effect.target.classList.add('tk'));
+    const n = parseFloat(getComputedStyle(scene).getPropertyValue('--n')) || 1;
+    const open = scene.classList.contains('op');
+    const T = open ? OPEN_MS : n * D_BEAT;
+    scene.style.setProperty('--T', T + 'ms');
+    const mine = () => scene.getAnimations({ subtree: true }).filter((a) => a.effect && a.effect.target && a.effect.target.classList.contains('tk'));
+    let t = 0, from = 0, to = 0, rate = 1, t0 = 0, timer = 0, moving = false;
+    const now = () => (moving ? from + Math.sign(to - from) * Math.min(Math.abs(to - from), (performance.now() - t0) * rate) : t);
+    const hold = (x) => { mine().forEach((a) => { a.pause(); a.currentTime = x; }); t = x; moving = false; };
+    const play = (a0, a1, r) => {
+      clearTimeout(timer); hold(a0);
+      if (Math.abs(a1 - a0) < 1) return;
+      const dir = a1 > a0 ? 1 : -1;
+      mine().forEach((a) => {
+        const end = a.effect.getComputedTiming().endTime;
+        /* a piece already past its end (going on) or before its start (going back) only holds: play() would rewind it */
+        if ((dir > 0 && a0 < end) || (dir < 0 && a0 > 0)) { a.playbackRate = dir * r; a.play(); } else a.currentTime = a1;
+      });
+      from = a0; to = a1; rate = r; t0 = performance.now(); moving = true;
+      timer = setTimeout(() => hold(a1), Math.abs(a1 - a0) / r);
+    };
+    if (open) {
+      hold(0);
+      const go = () => { if (scene._played) return; scene._played = true; play(0, T, 1); };
+      const lk = scene.querySelector('.lk');
+      if (!lk || lk.classList.contains('is-ready')) go();
+      else {
+        new MutationObserver((m, o) => { if (lk.classList.contains('is-ready')) { o.disconnect(); go(); } }).observe(lk, { attributes: true, attributeFilter: ['class'] });
+        setTimeout(go, 1500);
+      }
+      return;
+    }
+    hold(.5 * D_BEAT);
+    scene._goBeat = (k) => {
+      const x = now(), at = x / D_BEAT, target = (k + .5) * D_BEAT;
+      if (Math.abs(target - x) < 1) return;
+      const dir = target > x ? 1 : -1;
+      /* the stretch either side of a beat's middle is still: skip it, so the change starts the moment it is asked for */
+      const start = dir > 0 ? Math.max(x, (Math.floor(at) + .5 + SKIP) * D_BEAT) : Math.min(x, (Math.ceil(at) - .5 - SKIP) * D_BEAT);
+      const a0 = dir > 0 ? Math.min(start, target) : Math.max(start, target);
+      play(a0, target, Math.max(1, Math.abs(target - a0) / D_BEAT));
+    };
+  }
+  function scenes() {
+    if (!H.classList.contains('tap') || !glide || reduced) return;
+    document.querySelectorAll('[data-pin]').forEach((scene) => { try { drive(scene); } catch (e) { console.error(e); } });
+  }
+
   function start() {
     if (started) return;
-    try { arrivals(); keys(); anchors(); menu(); films(); beats(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
+    try { arrivals(); scenes(); keys(); anchors(); menu(); films(); beats(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');

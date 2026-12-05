@@ -856,6 +856,24 @@ html.tap:not(.tap-free) .rl__fan:not(.go) .rl__ph{animation-play-state:paused}
 @keyframes tp-fan-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
 @keyframes tp-fan-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}
 
+/* ───────────── 15f. on a phone, a pinned scene moves beat to beat on its own clock (5 December) ─────────────
+   The founder's own recording, on an iPhone: the scenes tied frame by frame to the finger showed what lies between two
+   beats wherever a finger slowed or stopped — two sports' names half rolled over each other, two screens stacked in one
+   phone, the counter's numerals mid-roll — and drew them late. So on a phone or a tablet (html.tap) a scene still holds
+   the screen while the page passes (15c) and still changes as the reader scrolls, but each change is played whole, on
+   its own clock, the moment the scroll reaches its beat: live.js (drive()) hands every animation the scene ties to the
+   scroll (.tk) to time instead, --s0 and --s1 of the scene's --T, holds it at the beat's middle and plays it to the
+   next beat's middle as the next beat's mark crosses the middle of the screen. The opening plays once through as the
+   page opens, and is one screen tall. Nothing here draws differently; only what decides how far it has played. */
+html.tap [data-pin] .tk{animation-timeline:auto!important;animation-range:normal!important;
+  animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused}
+html.tap [data-pin]>.pin>.pin__in,html.tap .op__vid>.vid__in{animation:none!important}
+@supports (animation-timeline:view()){
+@media (min-height:540px){
+  html.tap.glide .op[data-pin]{height:100vh;height:100lvh}
+  html.tap.glide .op[data-pin]+*{margin-top:0}
+}}
+
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}
 ::view-transition-old(root){animation:vt-out .3s cubic-bezier(.4,0,.2,1) both}
