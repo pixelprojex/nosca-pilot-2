@@ -1385,9 +1385,11 @@ create temp table t_8j (at timestamptz not null default clock_timestamp(), line 
 grant all on t_8j to authenticated;
 create or replace function pg_temp.say8j(ok boolean, pass text, fail text) returns void language plpgsql as $f$
 begin insert into pg_temp.t_8j (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (8j)' else 'FAIL ' || fail || ' (8j)' end); end $f$;
+-- the pilot's door (section 5b) is shut here, so the two coaches come in by a code each, removed with them
+insert into public.access_codes (code, label) values ('BHVJ11', 'Guard Coach'), ('BHVJ22', 'Other Guard');
 insert into auth.users (id, email, raw_user_meta_data) values
- ('b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1', 'guard.coach@example.ie',    '{"role":"coach","name":"Guard Coach","sport":"tennis","account_type":"coach"}'),
- ('b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2', 'guard.other@example.ie',    '{"role":"coach","name":"Other Guard","sport":"tennis","account_type":"coach"}'),
+ ('b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1', 'guard.coach@example.ie',    '{"role":"coach","name":"Guard Coach","sport":"tennis","account_type":"coach","access_code":"BHVJ11"}'),
+ ('b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2', 'guard.other@example.ie',    '{"role":"coach","name":"Other Guard","sport":"tennis","account_type":"coach","access_code":"BHVJ22"}'),
  ('b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3', 'guard.ada@example.ie',      '{"role":"player","name":"Ada Adult","sport":"tennis","account_type":"adult","date_of_birth":"1990-02-02"}'),
  ('b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4', 'guard.ben@example.ie',      '{"role":"player","name":"Ben Second","sport":"tennis","account_type":"adult","date_of_birth":"1991-03-03"}'),
  ('b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5', 'guard.pia@example.ie',      '{"role":"player","name":"Pia Parent","sport":"tennis","account_type":"parent","date_of_birth":"1980-04-04"}'),
@@ -1470,12 +1472,13 @@ begin
   select count(*) into n from public.attendance_marks where session_id = os;
   perform pg_temp.say8j(n = 2, 'a coach s register keeps the marks of their own players and leaves out somebody who is not one', format('register marks %s, wanted 2', n));
 
-  -- a player who has left: what was written stays the coach's to correct and to cancel, and nothing new is written for them
+  -- a player who has left: the lesson the coach booked stays theirs to cancel, what is already written stays as it was, and
+  -- nothing new is written for them (the coach's policies ask my_player() of every write, the notes included)
   perform pg_temp.as_owner();
   update public.profiles set coach_id = null where id = ka::uuid;
   delete from public.notifications where user_id = ka::uuid;
   perform pg_temp.as_user(kc);
-  update public.lessons set notes = 'for Ada, corrected' where id = pl;
+  e5 := null; begin update public.lessons set notes = 'for Ada, rewritten' where id = pl; exception when others then e5 := sqlerrm; end;
   update public.bookings set status = 'cancelled' where id = bk;
   e := null;  begin insert into public.lessons (coach_id, player_id, kind, focus) values (kc::uuid, ka::uuid, 'private', 'After she left'); exception when others then e := sqlerrm; end;
   e2 := null; begin insert into public.drills (coach_id, player_id, title) values (kc::uuid, ka::uuid, 'after she left'); exception when others then e2 := sqlerrm; end;
@@ -1488,8 +1491,8 @@ begin
          (select count(*) from public.lessons where coach_id = kc::uuid and player_id = ka::uuid) as l, (select count(*) from public.drills where player_id = ka::uuid) as d,
          (select count(*) from public.bookings where player_id = ka::uuid and status = 'confirmed') as b,
          (select count(*) from public.notifications where user_id = ka::uuid and title in ('Lesson logged', 'New drill', 'Lesson booked')) as told into q;
-  perform pg_temp.say8j(q.notes = 'for Ada, corrected' and q.st = 'cancelled' and q.who = kb::uuid and e = no and e2 = no and e3 = no and e4 = no and q.l = 0 and q.d = 0 and q.b = 0 and q.told = 0,
-    'once a player has left, the coach still corrects the lesson they wrote and cancels the lesson they booked, and writes her nothing new; a lesson moves between the coach s own players and onto nobody else',
+  perform pg_temp.say8j(q.notes = 'for Ada' and e5 is not null and q.st = 'cancelled' and q.who = kb::uuid and e = no and e2 = no and e3 = no and e4 = no and q.l = 0 and q.d = 0 and q.b = 0 and q.told = 0,
+    'once a player has left, the coach cancels the lesson they booked, rewrites none of hers and writes her nothing new; a lesson moves between the coach s own players and onto nobody else',
     format('after a player left: notes "%s" booking %s lesson now %s · new lesson "%s" drill "%s" booking "%s" move "%s" · rows %s %s %s · told %s', q.notes, q.st, q.who, e, e2, e3, e4, q.l, q.d, q.b, q.told));
   update public.profiles set coach_id = kc::uuid where id = ka::uuid;
 
@@ -1521,6 +1524,7 @@ select line from t_8j order by at;
 delete from public.families where id in (select family_id from public.profiles where id = 'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5');
 delete from auth.users where id in ('b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1', 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2', 'b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3', 'b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4',
                                     'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5', 'b6b6b6b6-b6b6-4b6b-8b6b-b6b6b6b6b6b6', 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b7b7');
+delete from public.access_codes where code in ('BHVJ11', 'BHVJ22');
 
 \echo === 9. delete_my_account cascades, and links held by others are released
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true);
@@ -2113,9 +2117,10 @@ begin
   begin insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (me, ava, 2, '5:00 pm', 'weekly'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
   -- his own register and his own group lesson are his; her name on either is not
   insert into public.attendance_sessions (coach_id, label, session_date) values (me, 'His clinic', current_date) returning id into ses;
-  begin insert into public.attendance_marks (session_id, player_id, state) values (ses, ava, 'out'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- a roll leaves a name that is not the coach's player out quietly (trg_roster_guard), so no row is a refusal too
+  begin insert into public.attendance_marks (session_id, player_id, state) values (ses, ava, 'out'); if found then ok := ok + 1; else n := n + 1; end if; exception when insufficient_privilege then n := n + 1; end;
   insert into public.lessons (coach_id, group_name, kind, focus) values (me, 'His clinic', 'group', 'Short game') returning id into grp;
-  begin insert into public.lesson_attendees (lesson_id, player_id) values (grp, ava); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.lesson_attendees (lesson_id, player_id) values (grp, ava); if found then ok := ok + 1; else n := n + 1; end if; exception when insufficient_privilege then n := n + 1; end;
   -- the lesson from before: no new clip on it, no new words, no asking for a rating, and none of his lessons re-addressed to her
   begin insert into public.lesson_media (lesson_id, kind, storage_path) values (old_les, 'video', me || '/' || old_les || '/9-new.mp4'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
   begin update public.lessons set notes = 'New words' where id = old_les; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
