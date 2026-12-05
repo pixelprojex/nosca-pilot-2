@@ -151,7 +151,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 /* ───────── the bar of a scene with beats: a numeral that rolls to the beat's own, and a fine gold line that fills ─────────
    Shown only where the scene is pinned. --n is the scene's (4 or 6): the line is ticked at each beat, and the numerals
    stand in a column that rolls up a place at each beat. On a desk a beat's short name stands under its stretch of the
-   line and lights for its beat. */
+   line. */
 .bar{display:none}
 @supports (animation-timeline:view()){
 @media (min-height:540px){
@@ -166,11 +166,10 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   html.glide .bar__names{display:none}
   @keyframes sd-roll4{0%,22%{transform:translate3d(0,0,0)}28%,47%{transform:translate3d(0,-25%,0)}53%,72%{transform:translate3d(0,-50%,0)}78%,100%{transform:translate3d(0,-75%,0)}}
   @keyframes sd-roll6{0%,14.6%{transform:translate3d(0,0,0)}18.7%,31.3%{transform:translate3d(0,-16.6667%,0)}35.4%,48%{transform:translate3d(0,-33.3333%,0)}52%,64.6%{transform:translate3d(0,-50%,0)}68.7%,81.3%{transform:translate3d(0,-66.6667%,0)}85.4%,100%{transform:translate3d(0,-83.3333%,0)}}
-  @keyframes sd-name{0%{opacity:.5}14%{opacity:1}86%{opacity:1}100%{opacity:.5}}
   @media (min-width:900px){
     html.glide .bar:has(.bar__names){margin-bottom:26px}
     html.glide .bar__names{display:grid;position:absolute;left:0;right:0;top:11px;grid-template-columns:repeat(var(--n),minmax(0,1fr));font:600 12px/1.4 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--fg-2)}
-    html.glide [data-pin] .bar__names>b{font-weight:600;--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sd-name}
+    html.glide .bar__names>b{font-weight:600}
   }
 }}
 
@@ -204,16 +203,21 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   /* the four beats share one place: their words in one, their phones in the other */
   html.glide .app__beats{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px;min-height:0}
   html.glide .beat{display:contents}
-  html.glide .beat__copy{grid-area:1 / 1;--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sd-cap}
-  html.glide .beat:first-child .beat__copy{animation-name:sd-cap-first}
-  html.glide .beat:last-child .beat__copy{animation-name:sd-cap-last}
+  html.glide .beat__copy{grid-area:1 / 1;overflow:clip;padding:0 2px 4px;margin:0 -2px -4px}
+  html.glide [data-pin] .beat__words{min-height:100%;--s0:calc((var(--i) - .1) / var(--n));--s1:calc((var(--i) + 1.1) / var(--n));animation-name:sd-cap}
+  html.glide [data-pin] .beat:first-child .beat__words{animation-name:sd-cap-first}
+  html.glide [data-pin] .beat:last-child .beat__words{animation-name:sd-cap-last}
   html.glide .beat__h{font-size:clamp(28px,9.2vw,44px)}
   html.glide .beat__h .bl{display:inline}
   html.glide .beat__h::before{display:none}
   html.glide .beat__p{margin-top:10px;font-size:16px;line-height:1.42}
   /* a beat's phone comes up over the one before it, in the same frame: only the first draws the phone itself */
-  html.glide .beat__dev{grid-area:2 / 1;container-type:size;isolation:isolate;place-items:start center}
-  html.glide .beat__dev.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
+  html.glide .beat__dev{grid-area:2 / 1;container-type:size;isolation:isolate;place-items:start center;pointer-events:none}
+  html.glide [data-pin] .beat__dev.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + 1.14) / var(--n));animation-name:sd-over}
+  html.glide [data-pin] .beat:last-child .beat__dev.sd{--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
+  /* (the first phone is the phone itself and stays; only its screen is put away once the second covers it) */
+  html.glide [data-pin] .beat:first-child .phone__screen{--s0:calc(1.13 / var(--n));--s1:calc(1.14 / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-out;
+    animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1))}
   html.glide .beat__phone{--phone-w:min(100cqw,calc(100cqh * .462),400px)}
   html.glide .beat:not(:first-child) .phone__body{background:none;box-shadow:none}
   html.glide .beat:not(:first-child) .phone__body::before,html.glide .beat:not(:first-child) .phone__body::after,html.glide .beat:not(:first-child) .phone__floor{display:none}
@@ -244,7 +248,8 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .sx__in{position:relative;display:grid;row-gap:clamp(40px,6vw,72px);padding-block:clamp(88px,14vw,150px) calc(var(--sec) + var(--after,0px))}
 .sx__h{max-width:9em;font-size:var(--t-h3);line-height:.95;letter-spacing:0}
 .sx__names{margin:clamp(22px,3.2vw,44px) 0 0;display:grid;font:var(--title-wt) clamp(46px,17vw,150px)/.9 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
-.sx__n{display:flex;align-items:flex-end;gap:.07em}
+.sx__n{display:block}
+.sx__nn{display:flex;align-items:flex-end;gap:.07em}
 /* the sport's own colour, as the one dot beside its name, set as the name's full stop: on this dark ground, the colour's
    lighter cloth (palette.css) */
 .sx .sport-dot{width:.15em;height:.15em;min-width:8px;min-height:8px;margin-bottom:.115em;background:var(--club-fairway-mid-lip)}
@@ -269,25 +274,28 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 @media (min-height:540px){
   html.glide .sx>.pin{overflow:clip}
   html.glide .sx__bg~.sx__bg{display:block}
-  html.glide [data-pin] .sx__bg.sd{--s0:calc((var(--i) - .14) / var(--n));--s1:calc((var(--i) + .14) / var(--n));animation-name:sd-in}
+  html.glide [data-pin] .sx__bg.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + 1.14) / var(--n));animation-name:sd-over}
+  html.glide [data-pin] .sx__bg.sd:last-child{--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
+  html.glide [data-pin] .sx__bg:first-child{--s0:calc(1.13 / var(--n));--s1:calc(1.14 / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-out;
+    animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1))}
   /* a ground behind a stage does not drift: the stage stands still */
   html.glide .sx__bg .vid__in,html.glide .sx__bg figure.photo:not(.plx)>picture>img,html.glide .sx__bg figure.photo:not(.plx)>img{animation:none}
   html.glide .sx__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 14px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);row-gap:12px;align-items:start}
   html.glide .sx__h{font-size:clamp(26px,7.6vw,40px)}
   html.glide .sx__names{margin-top:10px;font-size:clamp(50px,17.5vw,96px);line-height:.92}
-  html.glide .sx__n{grid-area:1 / 1}
-  html.glide [data-pin] .sx__n{--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sd-cap}
-  html.glide [data-pin] .sx__n:first-child{animation-name:sd-cap-first}
-  html.glide [data-pin] .sx__n:last-child{animation-name:sd-cap-last}
+  html.glide .sx__n{grid-area:1 / 1;overflow:clip;padding:.06em .04em .04em;margin:-.06em -.04em -.04em}
+  html.glide [data-pin] .sx__nn{--s0:calc((var(--i) - .1) / var(--n));--s1:calc((var(--i) + 1.1) / var(--n));animation-name:sd-cap}
+  html.glide [data-pin] .sx__n:first-child .sx__nn{animation-name:sd-cap-first}
+  html.glide [data-pin] .sx__n:last-child .sx__nn{animation-name:sd-cap-last}
   html.glide .sx__devs{height:100%;min-height:0;padding:0;container-type:size;align-items:center}
   html.glide .sx__phone{--phone-w:min(54cqw,calc(100cqh * .44))}
   html.glide .sx__phone--back{--phone-w:min(46cqw,calc(100cqh * .38));margin:0 -11cqw 4cqh 0}
   html.glide .sx .phone__lift{animation:none}
-  html.glide .sx .phone__screen>.screen{visibility:visible}
-  html.glide [data-pin] .sx__phone .screen:nth-child(n+2){--s0:calc((var(--i) - .14) / var(--n));--s1:calc((var(--i) + .14) / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-in;
-    animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1))}
-  html.glide .sx__phone .screen:nth-child(2){--i:1}html.glide .sx__phone .screen:nth-child(3){--i:2}html.glide .sx__phone .screen:nth-child(4){--i:3}
-  html.glide .sx__phone .screen:nth-child(5){--i:4}html.glide .sx__phone .screen:nth-child(6){--i:5}
+  /* each phone's six screens stand in one column, and the column rolls up a screen at each beat (one layer a phone) */
+  html.glide .sx .phone__roll{inset:0 0 auto;height:calc(var(--screens) * 100%)}
+  html.glide .sx .phone__roll>.screen{position:static;display:block;height:calc(100% / var(--screens));opacity:1;visibility:visible}
+  html.glide [data-pin].sx .phone__roll{--s0:0;--s1:1;animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-roll6;
+    animation-range:cover var(--pa) cover var(--pb)}
   @media (min-width:900px){
     html.glide .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;padding-block:calc(var(--hdr-h) + 28px) 30px;row-gap:22px;align-items:center}
     html.glide .sx .bar{grid-column:1 / -1;grid-row:2}
@@ -296,10 +304,10 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
     html.glide .sx__h{font-size:var(--t-h3)}
     /* on a desk the six stand together and the one whose beat it is lights */
     html.glide .sx__names{margin-top:clamp(18px,2.4vw,34px);font-size:clamp(48px,min(6.6vw,11.4svh),104px)}
-    html.glide .sx__n{grid-area:auto}
-    html.glide [data-pin] .sx__n,html.glide [data-pin] .sx__n:first-child,html.glide [data-pin] .sx__n:last-child{animation-name:sx-lit}
-    html.glide [data-pin] .sx__n:first-child{animation-name:sx-lit-first}
-    html.glide [data-pin] .sx__n:last-child{animation-name:sx-lit-last}
+    html.glide .sx__n{grid-area:auto;overflow:visible}
+    html.glide [data-pin] .sx__nn,html.glide [data-pin] .sx__n:first-child .sx__nn,html.glide [data-pin] .sx__n:last-child .sx__nn{--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sx-lit}
+    html.glide [data-pin] .sx__n:first-child .sx__nn{animation-name:sx-lit-first}
+    html.glide [data-pin] .sx__n:last-child .sx__nn{animation-name:sx-lit-last}
     @keyframes sx-lit{0%{opacity:.36}14%{opacity:1}86%{opacity:1}100%{opacity:.36}}
     @keyframes sx-lit-first{0%{opacity:1}86%{opacity:1}100%{opacity:.36}}
     @keyframes sx-lit-last{0%{opacity:.36}14%{opacity:1}100%{opacity:1}}
@@ -319,26 +327,31 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .rl__role{display:grid;grid-template-columns:5.6em minmax(0,1fr);column-gap:14px;align-items:baseline}
 .rl__role dt{font:600 12px/1.5 var(--display);letter-spacing:.26em;text-transform:uppercase;color:var(--gold-text-on-white)}
 .rl__role dd{margin:0;font:400 var(--t-lede)/1.45 var(--display);color:var(--fg-2);text-wrap:pretty}
-.rl__fan{--fw:min(40vw,190px);position:relative;display:grid;justify-items:center;align-items:center;padding-block:4% 8%}
-.rl__ph{grid-area:1 / 1}
+/* the fan: the player's phone in front, the coach's and the parent's a little smaller behind its shoulders and leaning
+   out. Each overlaps the middle one by an eighth of itself and no more, so the time in every phone's status bar can be
+   seen (the founder's rule for every phone on the site) */
+.rl{overflow:hidden;overflow:clip}
+.rl__fan{--fw:min(34vw,170px);position:relative;display:grid;justify-items:center;align-items:center;padding-block:2% 8%}
+.rl__ph{grid-area:1 / 1;transform-origin:50% 100%}
 .rl__phone{--phone-w:var(--fw)}
 .rl__ph--l .rl__phone,.rl__ph--r .rl__phone{--phone-w:calc(var(--fw) * .88)}
-.rl__ph--l{transform:translate3d(-66%,3%,0) rotate(-8deg)}
-.rl__ph--r{transform:translate3d(66%,3%,0) rotate(8deg)}
+.rl__ph--l{transform:translate3d(-95%,3%,0) rotate(-4deg)}
+.rl__ph--r{transform:translate3d(95%,3%,0) rotate(4deg)}
 .rl__ph--c{position:relative;z-index:1}
 @media (min-width:900px){
   .rl__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);align-items:center}
   .rl__copy{grid-column:1 / span 5}
-  .rl__fan{grid-column:7 / -1;--fw:clamp(200px,19vw,270px)}
+  .rl__fan{grid-column:7 / -1;--fw:clamp(190px,17.4vw,250px)}
 }
 @supports (animation-timeline:view()){
   html.glide .rl__fan{view-timeline:--fan block}
+  html.glide .rl .phone__lift{animation:none}
   html.glide .rl__ph--l{animation:rl-l both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
   html.glide .rl__ph--r{animation:rl-r both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
   html.glide .rl__ph--c{animation:rl-c both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
-  @keyframes rl-l{from{transform:translate3d(-6%,10%,0) rotate(-1deg)}to{transform:translate3d(-66%,3%,0) rotate(-8deg)}}
-  @keyframes rl-r{from{transform:translate3d(6%,10%,0) rotate(1deg)}to{transform:translate3d(66%,3%,0) rotate(8deg)}}
-  @keyframes rl-c{from{transform:translate3d(0,7%,0) scale(.94)}to{transform:translate3d(0,0,0) scale(1)}}
+  @keyframes rl-l{from{transform:translate3d(-10%,9%,0) rotate(-1deg)}to{transform:translate3d(-95%,3%,0) rotate(-4deg)}}
+  @keyframes rl-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
+  @keyframes rl-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}
 }
 
 /* ───────── 6. the name, set as the card's back ───────── */

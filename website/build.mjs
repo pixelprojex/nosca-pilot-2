@@ -240,8 +240,11 @@ const GEN = {
       STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div></div>`;
     const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp" width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>`).join('');
     /* .phone__lift: the phone and its shadow, which rise a little as they pass (site.css 15b) */
+    /* roll="1": the screens stand in one column (.phone__roll) that a pinned scene rolls a screen at a time, one layer
+       for the whole phone; at rest the first screen shows, as in any phone */
+    const inner = a.roll ? `<div class="phone__roll" style="--screens:${names.length}">${imgs}</div>` : imgs;
     return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''}${a.settle ? ` data-phone="${esc(a.settle)}"` : ' data-phone'}><div class="phone__lift">` +
-      `<div class="phone__body"><div class="phone__screen"${names.length + (seq ? 1 : 0) > 1 || a.mode ? ` data-screens="${esc(a.mode || 'fade')}"` : ''}${a.autoplay ? ` data-autoplay="${esc(a.autoplay)}"` : ''}>${imgs}</div>` +
+      `<div class="phone__body"><div class="phone__screen"${names.length + (seq ? 1 : 0) > 1 || a.mode ? ` data-screens="${esc(a.mode || 'fade')}"` : ''}${a.autoplay ? ` data-autoplay="${esc(a.autoplay)}"` : ''}>${inner}</div>` +
       STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i><i class="phone__sheen" aria-hidden="true"><b></b></i></div><i class="phone__floor" aria-hidden="true"></i></div></div>`;
   }
 };

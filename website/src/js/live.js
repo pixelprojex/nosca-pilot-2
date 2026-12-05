@@ -51,7 +51,9 @@
       if (v.preload !== 'auto') v.preload = 'auto';
       if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(arm); }
     };
-    const warm = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting && e.target.preload !== 'auto') e.target.preload = 'auto'; }), { rootMargin: '150% 0px 150% 0px' });
+    /* asked for while still a screen and a half away; but of a scene's films only the showing beat's and the next
+       (beats(), below), or a stage would fetch every film on it at once for the one that plays */
+    const warm = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting && e.target._beat !== false && e.target.preload !== 'auto') e.target.preload = 'auto'; }), { rootMargin: '150% 0px 150% 0px' });
     const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; sync(e.target); }), { rootMargin: '66% 0px 66% 0px' });
     vids.forEach((v) => { warm.observe(v); near.observe(v); });
     D.addEventListener('visibilitychange', () => { vids.forEach(sync); });
@@ -70,9 +72,20 @@
       const marks = $$(':scope > .beat__at', scene); if (!marks.length) return;
       const groups = $$('[data-beat]', scene).map((b) => $$('video[data-video]', b));
       const all = (fn) => groups.forEach((vs, i) => vs.forEach((v) => fn(v, i)));
+      /* the film that was playing rests at once; the new beat's film starts a fifth of a second after the page has
+         come to that beat, from its own start, so a flick through a scene does not start and stop a film at every
+         beat it passes (a decoder started for a third of a second is work done while the page is moving, for nothing) */
+      let due = 0;
       const set = (k) => {
         if (scene._at === k) return; scene._at = k;
-        all((v, i) => { const on = i === k; if (on && v._beat === false) { try { v.currentTime = 0; } catch (e) { /* not loaded yet */ } } v._beat = on; if (Site.film) Site.film(v); });
+        all((v, i) => { if (i !== k) { v._beat = false; if (Site.film) Site.film(v); } });
+        clearTimeout(due);
+        due = setTimeout(() => {
+          if (scene._at !== k) return;
+          (groups[k] || []).forEach((v) => { if (v._beat === false) { try { v.currentTime = 0; } catch (e) { /* not loaded yet */ } } v._beat = true; if (Site.film) Site.film(v); });
+          /* the film of the beat after this one is asked for now, so it is there when its beat comes */
+          (groups[k + 1] || []).forEach((v) => { if (v._near && v.preload !== 'auto') v.preload = 'auto'; });
+        }, 200);
       };
       let io = null;
       const arm = () => {

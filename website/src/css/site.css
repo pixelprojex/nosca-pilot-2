@@ -482,8 +482,9 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 .phone__body::before{left:-.75em;top:27%;height:7%;box-shadow:0 11em 0 #2B2C30}
 .phone__body::after{right:-.75em;top:33%;height:12%}
 .phone__screen{position:relative;z-index:1;aspect-ratio:780/1688;border-radius:13.5em;overflow:hidden;background:#FFFFFF;isolation:isolate;transform:translateZ(0)}
-.phone__screen>.screen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;visibility:hidden}
-.phone__screen>.screen.is-on{opacity:1;visibility:visible}
+.phone__screen>.screen,.phone__roll>.screen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;visibility:hidden}
+.phone__screen>.screen.is-on,.phone__roll>.screen.is-on{opacity:1;visibility:visible}
+.phone__roll{position:absolute;inset:0}
 .phone__screen>video.screen{object-fit:cover}
 .phone__island{position:absolute;z-index:2;top:5.5em;left:50%;width:27em;height:7.6em;margin-left:-13.5em;border-radius:4em;background:#060607}
 /* the status bar, as an iPhone draws it (1pt of the 390-point screen is .241em of the phone): 54 points across the
@@ -739,11 +740,19 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 .strip{position:relative;display:block;overflow:hidden;overflow:clip}
 .strip img{position:absolute;left:0;top:0;width:calc(var(--cols)*100%);height:calc(var(--rows)*100%);max-width:none;display:block}
 @keyframes sd-in{from{opacity:0}to{opacity:1}}
+/* a beat's picture comes up over the one before it (the first fifth), stands, and is put away the moment the next one
+   has fully covered it (the last hundredth: nothing is seen to change), so no more than two of a stack are ever drawn.
+   Play it from .13 of a beat before its beat to 1.14 after: --s0:(i - .13)/n, --s1:(i + 1.14)/n */
+@keyframes sd-over{0%{opacity:0}20.47%{opacity:1}99.21%{opacity:1}100%{opacity:0}}
 @keyframes sd-out{from{opacity:1}to{opacity:0}}
 @keyframes sd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes sd-cap{0%{opacity:0;transform:translate3d(0,22px,0)}12%{opacity:1;transform:translate3d(0,0,0)}88%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:0;transform:translate3d(0,-14px,0)}}
-@keyframes sd-cap-first{0%{opacity:1;transform:translate3d(0,0,0)}88%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:0;transform:translate3d(0,-14px,0)}}
-@keyframes sd-cap-last{0%{opacity:0;transform:translate3d(0,22px,0)}12%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+/* a beat's words ROLL through their own window (the box round them clips): the words of the beat that is ending go up
+   and out as the next come up from below, in the same stretch of scroll, so a stop anywhere shows words, whole or
+   meeting, and never an empty place. A beat's words play over their beat and a tenth of a beat either side:
+   --s0:(i - .1)/n, --s1:(i + 1.1)/n; they stand still for the five sixths between. */
+@keyframes sd-cap{0%{transform:translate3d(0,104%,0)}16.667%{transform:translate3d(0,0,0)}83.333%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
+@keyframes sd-cap-first{0%{transform:translate3d(0,0,0)}83.333%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
+@keyframes sd-cap-last{0%{transform:translate3d(0,104%,0)}16.667%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,0,0)}}
 @keyframes sd-recede{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(0,-3%,0) scale(.94)}}
 @supports (animation-timeline:view()){
 @media (min-height:540px){
@@ -774,10 +783,12 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
      headline; the hairline is its ::before).
    - A SHEET'S SHOULDER carries one fine line of the ground's gold.
    - THE PAPER HAS A TOOTH: the ivory grounds carry a very fine grain (assets/grain.webp, 6 KB, dark and light specks
-     at two or three in 255), laid once under everything on them. It is still; nothing about it moves. */
+     at two or three in 255, a tile of 128 drawn pixel for pixel: 128 across on a plain screen, 64 on a dense one), laid
+     once under everything on them. It is still; nothing about it moves. */
 .sheet{box-shadow:inset 0 1px 0 rgba(194,162,76,.42)}
 .sheet.g-green,.sheet.g-olive{box-shadow:inset 0 1px 0 rgba(205,176,101,.34)}
-.g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:96px 96px}
+.g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:128px 128px}
+@media (min-resolution:1.5dppx){.g-paper,.g-rest{background-size:64px 64px}}
 @supports (animation-timeline:scroll()){
   html.glide .hdr::before{animation:hdr-ground both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
   html.glide .hdr__home,html.glide .hdr__nav,html.glide .hdr__key,html.glide .hdr__menu{animation:hdr-up both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
