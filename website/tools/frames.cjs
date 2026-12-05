@@ -1,7 +1,13 @@
 /* THE FRAME METER. A phone scrolling the whole page, measured: 390 x 844 at DPR 2, the CPU throttled 4x, touch flicks with their own
-   momentum (CDP synthesizeScrollGesture, a wheel: the headless shell scrolls no synthetic touch), a breath between them as a reader takes. Recorded in the page from before
-   its first script: every animation frame's interval, long tasks, long animation frames (LoAF), layout shift, and every
-   video's decode (playing or not, frames decoded and dropped). Prints one JSON line and a summary.
+   momentum (CDP synthesizeScrollGesture, a wheel: the headless shell scrolls no synthetic touch), a breath between them as a reader takes. Two counts:
+   - THE COMPOSITOR'S OWN (a trace of its frame reports, PipelineReporter): of the frames it had to draw, how many were
+     presented whole, how many with the page's own thread late (a "partial" frame: the scroll and every movement the
+     compositor runs are on time, anything the main thread paints is a frame behind), how many dropped, and how many
+     showed a part not yet drawn (checkerboarded: a picture arriving late). Since 5 December every movement on the page
+     is the compositor's (the scroll, the pins, the scroll-driven transforms and strengths), so this is what a visitor sees;
+   - THE PAGE'S OWN THREAD, recorded in the page from before its first script: every animation frame's interval, long
+     tasks, long animation frames (LoAF), layout shift, and every video's decode (playing or not, frames decoded and dropped).
+   Prints one JSON line and a summary.
    A machine that is busy with other work blurs these numbers: measure the two builds in turn, more than once.
    Usage: node website/tools/frames.cjs <base> [label] [rate=4] [page=index.html] */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
@@ -27,9 +33,13 @@ const INIT = () => {
   await page.waitForTimeout(3000);
   /* the opening's own first seconds, measured on their own */
   await page.evaluate(() => { window.__perf.on = true; window.__perf.t0 = performance.now(); });
+  /* the compositor's own report of each frame, for the length of the scroll */
+  const reports = [];
+  cdp.on('Tracing.dataCollected', (d) => { for (const e of d.value) if (e.name === 'PipelineReporter' && e.ph === 'b' && e.args && e.args.frame_reporter) reports.push(e.args.frame_reporter); });
+  await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['cc', 'benchmark', 'disabled-by-default-devtools.timeline.frame'] } });
   const H = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   let y = 0, n = 0;
-  while (y < H - 4 && n < 40) {
+  while (y < H - 4 && n < 70) {
     /* a flick of 700 to 1300 px at 1500 to 2600 px/s, its momentum left on, then a reader's breath */
     const d = 700 + ((n * 373) % 600), sp = 1500 + ((n * 541) % 1100);
     await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 600, yDistance: -d, speed: sp, gestureSourceType: 'mouse' });
@@ -37,6 +47,14 @@ const INIT = () => {
     y = await page.evaluate(() => scrollY); n++;
   }
   await page.waitForTimeout(800);
+  const traced = new Promise((ok) => cdp.once('Tracing.tracingComplete', ok));
+  await cdp.send('Tracing.end'); await traced;
+  const comp = { frames: 0, whole: 0, partial: 0, dropped: 0, checkerboarded: 0 };
+  for (const f of reports) {
+    const st = f.state || ''; if (/NO_UPDATE/.test(st)) continue;
+    if (/DROPPED/.test(st)) { if (!f.affects_smoothness) continue; comp.dropped++; } else if (/PARTIAL/.test(st)) comp.partial++; else comp.whole++;
+    comp.frames++; if (f.has_missing_content || f.checkerboarded_needs_raster || f.checkerboarded_needs_record) comp.checkerboarded++;
+  }
   const r = await page.evaluate(() => {
     const R = window.__perf; R.on = false;
     const f = R.frames, iv = []; for (let i = 1; i < f.length; i++) iv.push(f[i] - f[i - 1]);
@@ -54,8 +72,10 @@ const INIT = () => {
       video: vq
     };
   });
-  console.log(JSON.stringify({ label, rate: RATE, ...r }));
-  console.log(`${label}: ${r.seconds}s scrolled, ${r.fps} fps of rAF, ${r.missedFrames} frames missed (${r.missedPct}%), ${r.janky50} gaps over 50 ms, worst ${r.worst} ms, p95 ${r.p95} ms; long tasks ${r.longTasks} (${r.longTaskMs} ms); LoAF ${r.loaf} (blocking ${r.loafBlockingMs} ms); CLS ${r.cls}; videos playing at once max ${r.videosPlayingMax}, avg ${r.videosPlayingAvg}`);
+  const pc = (x) => (comp.frames ? (100 * x / comp.frames).toFixed(1) : '0') + '%';
+  console.log(JSON.stringify({ label, rate: RATE, screens: +(H / 844 + 1).toFixed(1), compositor: comp, ...r }));
+  console.log(`${label}: ${r.seconds}s scrolled over ${(H / 844 + 1).toFixed(1)} screens. The compositor drew ${comp.frames} frames: ${comp.whole} whole (${pc(comp.whole)}), ${comp.partial} with the page's thread late (${pc(comp.partial)}), ${comp.dropped} dropped (${pc(comp.dropped)}), ${comp.checkerboarded} with a part not yet drawn (${pc(comp.checkerboarded)})`);
+  console.log(`  the page's own thread: ${r.fps} fps of rAF, ${r.missedFrames} frames missed (${r.missedPct}%), ${r.janky50} gaps over 50 ms, worst ${r.worst} ms, p95 ${r.p95} ms; long tasks ${r.longTasks} (${r.longTaskMs} ms); LoAF ${r.loaf} (blocking ${r.loafBlockingMs} ms); CLS ${r.cls}; videos playing at once max ${r.videosPlayingMax}, avg ${r.videosPlayingAvg}`);
   r.video.forEach((v) => console.log(`  video ${v.src}: ${v.playing ? 'playing' : 'paused'}, ${v.total} frames decoded, ${v.dropped} dropped`));
   await b.close();
 })();

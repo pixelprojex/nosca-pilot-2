@@ -4827,12 +4827,14 @@ seeded data and no account.
   first row of Settings' Help & About (`settings-about`, found by
   "website", "story", "partners", "name"), both `openAbout()` — `/about/`
   in a new tab. `install.cjs` (a2), (f2).
-  **The site is as it stood on 30 November (5 December, the founder: "It
-  looked even better before the day started and it's the first page
-  everyone will see").** That day's pinned scenes, cast rings, serif
-  headlines and phone motion (PRs #179's website commits to #185) were
-  taken back out of `website/` whole; they are in the history, not on
-  the site. Change the site only with a screenshot the founder has seen.
+  **The site is the morning sprint's of 5 December (PR #179) and the
+  splash phones' colour to the top (#182), nothing else.** That
+  afternoon's changes (#181, #183–#185: the phone motion, the beat clock,
+  the serif headlines, the header key) were taken out at the founder's
+  word that the morning's was better; a restore to 30 November (#186) was
+  a misreading and was undone the same hour ("I said the morning was
+  better I didn't say get rid of it"). Change the site only with a
+  screenshot the founder has seen and said yes to.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span

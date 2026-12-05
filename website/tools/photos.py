@@ -4,16 +4,22 @@ AVIF beside each WebP width (the build offers both, the browser takes the smalle
 every loop a tiny blurred placeholder (a few hundred bytes of WebP as a data URI, `lqip`), which the build paints as
 the picture's own background so nothing is ever a blank box while the real one arrives.
 
+The app's own screens have theirs too (5 December): every still a phone on the pages can hold (assets/*.webp, a
+film's first frame included) gets the same placeholder, kept by file name in assets/lqip.json, and the build paints
+it under the still. A phone whose picture has not arrived was a white screen in a black case.
+
     python3 website/tools/photos.py            (only what is missing)
     python3 website/tools/photos.py --force    (all of it again)
 
 Needs Pillow with AVIF (Pillow 11.3 and later carry it)."""
-import base64, io, json, os, sys
+import base64, glob, io, json, os, sys
 from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PHOTO = os.path.join(HERE, '..', 'assets', 'photo')
+ASSETS = os.path.join(HERE, '..', 'assets')
+PHOTO = os.path.join(ASSETS, 'photo')
 FORCE = '--force' in sys.argv
+NOT_SCREENS = ('_kit-', 'grain.', 'mark-')        # the kit's cards, the paper's grain and the cast mark are not screens
 
 
 def lqip(path):
@@ -47,8 +53,23 @@ def main():
         poster = os.path.join(PHOTO, l['poster']['file'])
         if os.path.exists(poster) and (FORCE or not l.get('lqip')):
             l['lqip'] = lqip(poster)
-    json.dump(m, open(mp, 'w'), indent=1, ensure_ascii=False)
+    with open(mp, 'w') as fh:
+        json.dump(m, fh, indent=1, ensure_ascii=False)
+        fh.write('\n')
     print(f'{made} AVIF files written; placeholders for {len(m.get("photos", []))} photographs and {len(m.get("loops", []))} loops')
+    # the app's screens: one placeholder a still, by file name (a still that has gone leaves the file with it)
+    sp = os.path.join(ASSETS, 'lqip.json')
+    old = json.load(open(sp)) if os.path.exists(sp) else {}
+    new = {}
+    for f in sorted(glob.glob(os.path.join(ASSETS, '*.webp'))):
+        n = os.path.basename(f)
+        if n.startswith(NOT_SCREENS):
+            continue
+        new[n] = old[n] if (n in old and not FORCE) else lqip(f)
+    with open(sp, 'w') as fh:
+        json.dump(new, fh, indent=1, sort_keys=True)
+        fh.write('\n')
+    print(f'placeholders for {len(new)} screens, {sum(len(v) for v in new.values()) / len(new):.0f} characters each on average')
 
 
 if __name__ == '__main__':
