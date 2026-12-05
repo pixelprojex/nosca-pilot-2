@@ -5,6 +5,28 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 5 December 2026
+
+- **The line:** "One platform. Every lesson. Better coaching." The founder: "Your central proposition
+  should remain consistent". It is the one proposition on the Instagram profile, on the website's opening
+  and in the posts. "Coaching, linked." is retired from public use; the name's origin stays as it is
+  ("From the Irish *nascadh*, linking.").
+- **The opening, in public:** "Open to all coaches from February 2027" (in a sentence: "open to all
+  coaches from February 2027"), never "Opening to every coach". The month only; the internal day below
+  is unchanged.
+- **Posts inform as well as tease.** The founder asked for "more informational videos with real showings
+  of some features", "screen views of somebody going through the app and testing out the features" and
+  "somebody actually talking about the app". Some posts now show what one feature does, on the app's own
+  screens with demo data, and the founder speaks to camera. Still never: how the WhatsApp import works, a
+  whole flow from start to finish, a real player or child, or a price. This replaces "teases and never
+  shows how anything works" in the entry below.
+- **The pilot is by access code.** The launch post of 5 December says Nosca is on Instagram, is in pilot
+  in Ireland and is accepting coaches to test it: a coach messages @noscasports with their name, sport
+  and club and is sent an access code. The founder: "we are now accepting coaches to test the pilot, and
+  they will contact me for a code."
+- **A third page beside the Launch Book and the Social Kit:** the Nosca Briefing, everything to know
+  before going public (https://claude.ai/artifact/8x1U11rQadpJjNgWX5xVoL).
+
 ## 28 November 2026
 
 - **Opening:** to every coach in February 2027. In public, the month only ("Opening to every coach in
