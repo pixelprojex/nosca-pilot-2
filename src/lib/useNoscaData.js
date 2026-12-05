@@ -463,15 +463,27 @@ export function useNoscaData(profile) {
       answered = true;
 
       if (stale()) return;
-      /* once loaded, a network failure on either anchor is the network gone — a radio waking up drops some requests and not others */
-      if (loadedOnce.current && (netErr(pRes) || netErr(lRes))) { lostNetwork(); return; }
-      if (netErr(pRes) && netErr(lRes)) {
-        if (await useSnapshot()) return;
+      /* A LOAD IS WHOLE OR IT IS NOT A LOAD (5 December). A radio waking up
+         drops some requests and not others, and only the two anchors were
+         asked about: a return to the front on which the bookings read alone
+         was dropped emptied the Diary — every `x.data || []` below reads a
+         dropped request as "nothing there" — and wrote that over the kept
+         copy too; a first load that lost only its lessons opened on an
+         account with none. Any of the reads everything is drawn from
+         failing for want of a network is the network gone: the screen (or
+         the kept copy) stays, Offline is said, and the one retry follows. */
+      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes].some(netErr);
+      if (loadedOnce.current && dropped) { lostNetwork(); return; }
+      if (dropped) {
+        if (await useSnapshot()) { lostNetwork(); return; }
         throw new Error("No connection");
       }
       /* a reload the database refused (not the network): the state on
          the screen is the last good one and stays */
       if (loadedOnce.current && (pRes.error || lRes.error)) return;
+      /* …and a FIRST load it refused says what it said (the gate's page, with Try again): it went on with
+         nothing — an empty roster, no lessons — as though the account held none, and kept that as the copy */
+      if (pRes.error || lRes.error) throw new Error((pRes.error || lRes.error).message || "Couldn't load your data.");
       setOffline(false);
 
       const people = pRes.data || [];

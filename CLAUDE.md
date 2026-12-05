@@ -256,6 +256,21 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **A load is whole or it is not a load (5 December).** `load()` asked
+  only its two anchors (profiles, lessons) whether the network had
+  gone, and read every other dropped request as "nothing there"
+  (`x.data || []`): a return to the front on which the bookings read
+  alone failed emptied the Diary and wrote that over the kept copy, and
+  a first load that lost only its lessons — or that the database
+  refused — opened on an account with none. Now any of the fifteen
+  reads the screens are drawn from failing for want of a network is the
+  network gone (the screen or the kept copy stays, Offline, the one
+  retry — after a first load's kept copy too), and a first load the
+  database refuses is the gate's "Couldn't load your data" with what it
+  said and Try again. The reads that may be missing on an older project
+  (`my_group_bookings`, `group_absences`, the import's) are still
+  optional. `refresh.cjs` (g), (h), (i); the mock's lever is
+  `db.failRest = (table, method) => "drop" | { status, body }`.
 - **A sign-in the phone still holds is a person still signed in
   (5 December).** An access token lasts an hour; opened after that, the
   library renews it before it answers anything, and when that request

@@ -86,6 +86,8 @@ function emptyDb() {
     now: () => Date.now(),
     confirmEmail: false,
     failUpload: null,     // (path) => response spec | null — a way to refuse one upload
+    hangUpload: null,     // (path) => true — an upload that never answers and stores nothing (the app put away mid-upload)
+    failRest: null,       // (table, method) => "drop" (the request never arrives) | { status, body } (the database's own refusal)
     failFetch: null,      // (path) => true — a signed file that will not come down (a 500)
     slowFetch: 0,         // ms — every signed file takes this long to start coming down
     offline: false,       // true: every request to the mock fails as a lost connection
@@ -922,6 +924,11 @@ async function attach(page, db, opts = {}) {
     }
 
     /* ---- rest ---- */
+    /* db.failRest: (table or "rpc/<fn>", method) => "drop" — that one request never reaches the server, as on a
+       radio waking up — or a response spec { status, body } the database answers with instead */
+    if (db.failRest && p.startsWith("/rest/v1/")) { const how = db.failRest(p.slice("/rest/v1/".length), method);
+      if (how === "drop") return route.abort("internetdisconnected");
+      if (how && typeof how === "object") return json(how.status || 500, how.body || { code: "XX000", message: "the database is not answering" }); }
     /* db.slowRest: every read and write of the database answers late, as on a weak signal */
     if (db.slowRest && p.startsWith("/rest/v1/")) await new Promise((res) => setTimeout(res, db.slowRest));
     const wantObject = /vnd\.pgrst\.object\+json/.test(hdr["accept"] || "");
