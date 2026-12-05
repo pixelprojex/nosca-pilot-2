@@ -76,6 +76,7 @@ function emptyDb() {
     bookings: [], competitions: [], recurring: [], messages: [], reviews: [], pushSubs: [], absences: [],
     prefs: {},            // id -> preferences row
     files: { media: {}, avatars: {} },   // bucket -> path -> { size, type }
+    feedback: [],         // pilot_feedback: { id, body, created_at, who }
     posterFiles: {},      // <clip path>.jpg -> the JPEG's bytes, as uploaded
     posterUploads: [],    // { path, by, refused } — a poster sent up beside its clip
     posterPolicy: true,   // the storage policy reads a poster beside a clip you can see (nosca.sql since 28 November)
@@ -1163,6 +1164,22 @@ async function attach(page, db, opts = {}) {
     const st = stores[table];
     /* the door's own tables and the settings beside them: row-level security on, no policy, no grant */
     if ((["access_codes", "access_code_misses"].includes(table) && !db.noAccess) || table === "app_settings") return json(403, { code: "42501", message: `permission denied for table ${table}` });
+    /* THE PILOT'S FEEDBACK BOX (nosca.sql section 13): the public website's, posted with no sign-in. Words only;
+       nobody reads it; a day takes five from one sender (the account, else the address the API passes on) and a
+       hundred from everybody, and the next is answered 429 */
+    if (table === "pilot_feedback") {
+      if (method !== "POST") return json(mine ? 403 : 401, { code: "42501", message: "permission denied for table pilot_feedback" });
+      const posts = Array.isArray(body) ? body : [body || {}];
+      if (posts.some((r) => Object.keys(r).some((k) => k !== "body"))) return json(mine ? 403 : 401, { code: "42501", message: "permission denied for table pilot_feedback" });
+      if (posts.some((r) => !String(r.body || "").trim() || String(r.body).trim().length > 2000)) return json(400, { code: "23514", message: 'new row for relation "pilot_feedback" violates check constraint "pilot_feedback_body_check"' });
+      const addr = String(hdr["cf-connecting-ip"] || hdr["x-forwarded-for"] || "").split(",")[0].trim();
+      const who = meId ? `u:${meId}` : addr ? `a:${addr}` : null;
+      const dayAgo = db.now() - 86400000;
+      const today = db.feedback.filter((f) => Date.parse(f.created_at) > dayAgo);
+      if (today.length + posts.length > 100 || (who && today.filter((f) => f.who === who).length + posts.length > 5)) return json(429, { code: "PT429", message: "That is plenty for one day. Thank you.", details: null, hint: null });
+      posts.forEach((r) => db.feedback.push({ id: uuid("fb000000"), body: r.body, created_at: nowIso(db), who }));
+      return json(201, undefined);
+    }
     if (!st) return json(404, { code: "42P01", message: `relation "public.${table}" does not exist` });
     /* group_absences is read only: written through set_group_absence(); lesson_imports through section 10c's functions */
     if (table === "group_absences" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table group_absences" });

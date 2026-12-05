@@ -2434,4 +2434,118 @@ select ((select count(*) from codes) = 300 and (select count(distinct c) from co
 select (not public.coach_signup_open() and (select count(*) from public.profiles where is_admin) = 1
     and (select count(*) from public.access_codes where used_at is null and revoked_at is null and (expires_at is null or expires_at > now())) = 1) as ok \gset
 \if :ok \echo PASS the door ends shut, with one account that issues codes and one code still out (13) \else \echo FAIL the door s final state (13) \endif
+\echo === 14. the pilot s feedback box takes a few words, not a flood
+-- The public website posts here with no sign-in. A day takes five posts from
+-- one sender and a hundred from everybody; nobody reads the table. (The
+-- fingerprint is read through to_jsonb so that a project without the column
+-- gets a FAIL line here, not a stop.)
+delete from public.pilot_feedback;
+-- (a) five from one address, and the sixth is refused as "too many requests"
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.50, 10.0.0.1"}', true) \gset _
+insert into public.pilot_feedback (body) values ('one'), ('two'), ('three');
+insert into public.pilot_feedback (body) values ('four');
+insert into public.pilot_feedback (body) values ('five');
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) values ('six'); exception when others then st := sqlstate || ' ' || sqlerrm; end;
+  perform set_config('test.sixth', st, false);
+end $t$;
+commit;
+-- a post of several rows that would pass the limit is refused whole
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.51"}', true) \gset _
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) select 'row ' || g from generate_series(1, 7) g; exception when others then st := sqlstate; end;
+  perform set_config('test.many', st, false);
+end $t$;
+commit;
+select current_setting('test.sixth') as sixth, current_setting('test.many') as many \gset
+select (:'sixth' = 'PT429 That is plenty for one day. Thank you.' and :'many' = 'PT429'
+    and (select count(*) from public.pilot_feedback) = 5
+    and (select count(distinct to_jsonb(f) ->> 'who') from public.pilot_feedback f) = 1
+    and (select bool_and((to_jsonb(f) ->> 'who') ~ '^[0-9a-f]{32}$') from public.pilot_feedback f)) as ok \gset
+\if :ok \echo PASS the feedback box takes five posts a day from one address and refuses the sixth as too many requests; seven at once are refused whole; the address is kept only as a fingerprint (14) \else \echo FAIL the feedback box is not bounded by sender: sixth=:sixth many=:many (14) \endif
+
+-- (b) somebody else is not shut out by it; a signed-in person is counted by their account, whatever address they come from
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.60"}', true) \gset _
+insert into public.pilot_feedback (body) values ('from somewhere else');
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.50"}', true) \gset _
+insert into public.pilot_feedback (body) select 'signed in ' || g from generate_series(1, 5) g;
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.61"}', true) \gset _
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) values ('a sixth, from another address'); exception when others then st := sqlstate; end;
+  perform set_config('test.sixth', st, false);
+end $t$;
+commit;
+-- with no address passed on at all, only the count of everybody applies
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '', true) \gset _
+insert into public.pilot_feedback (body) select 'no address ' || g from generate_series(1, 7) g;
+commit;
+select current_setting('test.sixth') as sixth \gset
+select (:'sixth' = 'PT429' and (select count(*) from public.pilot_feedback) = 18
+    and (select count(*) from public.pilot_feedback f where to_jsonb(f) ->> 'who' is null) = 7
+    and (select count(distinct to_jsonb(f) ->> 'who') from public.pilot_feedback f) = 3) as ok \gset
+\if :ok \echo PASS another address still posts, an account is counted as itself whatever address it comes from, and with no address only the count of everybody applies (14) \else \echo FAIL the feedback box counts the wrong sender: sixth=:sixth (14) \endif
+
+-- (c) a hundred in a day from everywhere, and the next is refused whoever sends it; a day on it takes words again
+insert into public.pilot_feedback (body) select 'filler ' || g from generate_series(1, 82) g;
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"192.0.2.200"}', true) \gset _
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) values ('the hundred and first'); exception when others then st := sqlstate; end;
+  perform set_config('test.full', st, false);
+end $t$;
+commit;
+select count(*) as n_full from public.pilot_feedback \gset
+update public.pilot_feedback set created_at = now() - interval '25 hours';
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.50"}', true) \gset _
+insert into public.pilot_feedback (body) values ('the next day');
+commit;
+select current_setting('test.full') as full \gset
+select (:'full' = 'PT429' and :n_full = 100
+    and (select count(*) from public.pilot_feedback) = 101
+    and (select count(*) from public.pilot_feedback f where to_jsonb(f) ->> 'who' is not null) = 1
+    and (select count(*) from public.pilot_feedback f where to_jsonb(f) ->> 'who' is not null and f.created_at > now() - interval '1 minute') = 1) as ok \gset
+\if :ok \echo PASS a hundred posts in a day and the box is shut to everybody until the day has passed; yesterday s fingerprints are wiped, the words kept (14) \else \echo FAIL the feedback box has no daily limit: full=:full rows=:n_full (14) \endif
+
+-- (d) nobody reads it, a post carries nothing but its words, and the words are still a few
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"192.0.2.201"}', true) \gset _
+do $t$
+declare shut int := 0; kept text := 'accepted';
+begin
+  begin perform 1 from public.pilot_feedback;                                                        exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.pilot_feedback (body, who) values ('mine', 'somebody else');             exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.pilot_feedback (body, created_at) values ('old', now() - interval '2 days'); exception when insufficient_privilege then shut := shut + 1; end;
+  begin update public.pilot_feedback set body = 'changed';                                           exception when insufficient_privilege then shut := shut + 1; end;
+  begin delete from public.pilot_feedback;                                                           exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.pilot_feedback (body) values (repeat('x', 2001)); exception when check_violation then kept := 'too long'; end;
+  perform set_config('test.shut', shut::text, false); perform set_config('test.kept', kept, false);
+end $t$;
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+do $t$
+declare shut int := 0;
+begin
+  begin perform 1 from public.pilot_feedback; exception when insufficient_privilege then shut := shut + 1; end;
+  perform set_config('test.shut2', shut::text, false);
+end $t$;
+commit;
+select current_setting('test.shut') as shut, current_setting('test.shut2') as shut2, current_setting('test.kept') as kept \gset
+select (:'shut' = '5' and :'shut2' = '1' and :'kept' = 'too long' and (select count(*) from public.pilot_feedback) = 101) as ok \gset
+\if :ok \echo PASS nobody reads, changes or removes the feedback through the API, a post carries its words and nothing else, and 2,000 characters is still the most (14) \else \echo FAIL the feedback box is readable or writable past its words: shut=:shut of 5, signed-in=:shut2, long=:kept (14) \endif
+delete from public.pilot_feedback;
 \echo === done

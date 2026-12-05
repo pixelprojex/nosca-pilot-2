@@ -4488,6 +4488,62 @@ drop policy if exists "pilot_feedback: anyone may leave a few words" on public.p
 create policy "pilot_feedback: anyone may leave a few words" on public.pilot_feedback
   for insert to anon, authenticated with check (true);
 
+-- A FEW WORDS, NOT A FLOOD (5 December). The box took any number of
+-- 2,000-character posts from anybody, signed in or not, for ever: one
+-- loop from one machine could fill the project's database. It is the
+-- public website's box and its visitors are not signed in, so it cannot
+-- ask for a sign-in; it counts instead. A day takes five posts from one
+-- sender and a hundred from everybody, and the next is refused with the
+-- API's own "too many requests" (HTTP 429; the website says it could not
+-- send). The sender is the account where there is one, otherwise the
+-- address the API passes on — kept only as a fingerprint, only for the
+-- count, and wiped after a day. Without an address only the count of
+-- everybody applies.
+alter table public.pilot_feedback add column if not exists who text;
+
+create or replace function public.pilot_feedback_cap()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_hdr  jsonb;
+  v_who  text;
+  n_day  int;
+  n_mine int;
+begin
+  -- one post at a time, so the two counts are exact
+  perform pg_advisory_xact_lock(hashtext('nosca.pilot_feedback'));
+  begin
+    v_hdr := nullif(current_setting('request.headers', true), '')::jsonb;
+    v_who := nullif(btrim(split_part(coalesce(v_hdr ->> 'cf-connecting-ip', v_hdr ->> 'x-forwarded-for', ''), ',', 1)), '');
+  exception when others then
+    v_who := null;
+  end;
+  v_who := case when auth.uid() is not null then md5('u:' || auth.uid()::text)
+                when v_who is not null then md5('a:' || v_who) end;
+
+  update public.pilot_feedback f set who = null
+   where f.who is not null and f.created_at <= now() - interval '1 day';
+  select count(*), count(*) filter (where v_who is not null and f.who = v_who)
+    into n_day, n_mine
+    from public.pilot_feedback f
+   where f.created_at > now() - interval '1 day';
+  if n_mine >= 5 or n_day >= 100 then
+    raise exception using errcode = 'PT429', message = 'That is plenty for one day. Thank you.';
+  end if;
+
+  new.who := v_who;
+  return new;
+end;
+$fn$;
+revoke all on function public.pilot_feedback_cap() from public, anon, authenticated;
+drop trigger if exists trg_pilot_feedback_cap on public.pilot_feedback;
+create trigger trg_pilot_feedback_cap
+  before insert on public.pilot_feedback
+  for each row execute function public.pilot_feedback_cap();
+
 -- ============================================================
 -- 14 · CHECK IT WORKED
 --
@@ -4508,11 +4564,11 @@ declare
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
                                  'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                                 'access_codes', 'access_code_misses'];
+                                 'access_codes', 'access_code_misses', 'pilot_feedback'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
   server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas',
-                                       'access_codes', 'access_code_misses'];
+                                       'access_codes', 'access_code_misses', 'pilot_feedback'];
   tbl        text;
   n          bigint;
   as_user    text := '';
@@ -4620,7 +4676,8 @@ with
                         'undo_import', 'import_gate', 'import_sweep_due', 'import_expire', 'import_refs', 'import_swept',
                         'import_span', 'trg_lesson_imports_notify', 'trg_import_guard', 'trg_import_media_gone',
                         'code_of', 'coach_signup_open', 'find_access_code', 'claim_access_code', 'is_admin',
-                        'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup']) as f
+                        'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup',
+                        'pilot_feedback_cap']) as f
   ),
   have_functions as (
     select p.proname as f

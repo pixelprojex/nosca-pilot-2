@@ -9,8 +9,9 @@
         that is no coach writes nothing as one, and a coach whose player
         has left puts nothing new in front of them — the lesson still in
         the diary may be called off, and that is all.
-   And one of section 13's, asked the same way: profile pictures are
-   listed by nobody they do not belong to.
+   And two of section 13's, asked the same way: profile pictures are
+   listed by nobody they do not belong to, and the website's feedback box
+   takes a few words a day from one sender, never a flood.
    Usage: node own-rows.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -240,6 +241,21 @@ const { check, summary } = M.checker("own-rows");
       check("(n) profile pictures are listed by nobody they do not belong to — not signed in, a stranger, another of the coach's players — while a person lists their own folder and a picture's own address still shows it",
         anon.every((x) => x.length === 0) && other.every((x) => x.length === 0) && own[0].join() === IDS.coach && own[1].join() === "avatar-1764930000000.jpg" && served === 200,
         JSON.stringify({ anon, other, own, served }));
+
+      /* the public website's feedback box, posted with its public key and no sign-in */
+      const post = (addr, body) => page.evaluate(async ([sb, addr, body]) => {
+        const r = await fetch(`${sb}/rest/v1/pilot_feedback`, { method: "POST", headers: { apikey: "mock", authorization: "Bearer mock", "content-type": "application/json", prefer: "return=minimal", ...(addr ? { "x-forwarded-for": addr } : {}) }, body: JSON.stringify(body) });
+        return r.status;
+      }, [M.SB, addr, body]);
+      const five = []; for (let i = 0; i < 5; i++) five.push(await post("203.0.113.50", { body: `A few words, ${i + 1}` }));
+      const sixth = await post("203.0.113.50", { body: "And a sixth" });
+      const elsewhere = await post("198.51.100.60", { body: "From somebody else" });
+      const padded = await post("198.51.100.60", { body: "mine", who: "a:203.0.113.99" });
+      const long = await post("198.51.100.60", { body: "x".repeat(2001) });
+      const read = await page.evaluate(async ([sb]) => (await fetch(`${sb}/rest/v1/pilot_feedback?select=*`, { headers: { apikey: "mock", authorization: "Bearer mock" } })).status, [M.SB]);
+      check("(o) the feedback box takes a few words and not a flood: five posts from one address in a day and the sixth is answered 429, somebody else still posts, a post carries nothing but its words, 2,000 characters at most, and nobody reads it",
+        five.every((s) => s === 201) && sixth === 429 && elsewhere === 201 && padded === 401 && long === 400 && read === 401 && db.feedback.length === 6,
+        JSON.stringify({ five, sixth, elsewhere, padded, long, read, kept: db.feedback.length }));
       await ctx.close();
     }
     check("(z) no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

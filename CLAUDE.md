@@ -138,6 +138,19 @@ seeded data and no account.
   `own-rows.cjs` (n). **Only the live project can show** the Storage
   API's list answering nothing and an upload still landing: the local
   database has the table and its rules, not the Storage server.
+- **The feedback box takes a few words, not a flood (5 December, the
+  systems audit).** `pilot_feedback` is the public website's box, posted
+  with the public key and no sign-in, and it took any number of
+  2,000-character posts from anybody for ever. It cannot ask for a
+  sign-in, so it counts (`pilot_feedback_cap`, a before-insert trigger):
+  five posts a day from one sender — the account where there is one,
+  otherwise the address the API passes on, kept only as an md5
+  fingerprint in `who` and wiped after a day — and a hundred a day from
+  everybody; the next is refused with SQLSTATE `PT429`, which the API
+  answers as HTTP 429, and the website says it could not send. Nobody
+  reads the table through the API (it is in section 14's own check now).
+  A table the public may write without signing in needs a count like
+  this one before it ships. behaviour.sql 14; `own-rows.cjs` (o).
 - **A coach's account needs an access code — the pilot's door (5
   December).** The founder: "we are now accepting coaches to test the
   pilot, and they will contact me for a code." So a COACH account is made
