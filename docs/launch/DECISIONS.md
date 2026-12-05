@@ -7,6 +7,12 @@ same session and update the Launch Book.
 
 ## 5 December 2026
 
+- **Every film opens on a hook (the founder: "This is not negotiable").** A short question or promise,
+  large, from the first frame and gone by the third second ("Still booking lessons over WhatsApp?"),
+  so a thumb stops before the film starts; the caption's first line says the same thing. Every film in
+  the Social Kit carries one, and every new film the weekly task makes opens the same way.
+- **The bio names the founder by first name** where it says who to message for a code, and the link
+  stays nosca.netlify.app/about/ until the founder's own domain opens the site.
 - **The line:** "One platform. Every lesson. Better coaching." The founder: "Your central proposition
   should remain consistent". It is the one proposition on the Instagram profile, on the website's opening
   and in the posts. "Coaching, linked." is retired from public use; the name's origin stays as it is
