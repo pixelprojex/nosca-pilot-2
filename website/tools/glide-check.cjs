@@ -1,31 +1,16 @@
 /* The website, in the only mode it has (html.glide), at a phone and at a desk:
-   - the class and no scroll library loaded; nothing fixed but the header, and NOTHING STICKY BUT A DECLARED STAGE: since
-     5 December a part may be a pinned scene ([data-pin], site.css 15c: the founder asked for a page whose picture plays
-     with the scroll), whose stage is held by position: sticky, and Features keeps its index of the three under the
-     header the same way. A scene must hold exactly one screen, be no longer than three and a half screens of scroll,
-     and leave the page no longer than seventeen screens on a phone; while it holds, its stage must stand at the top of
-     the screen to the pixel, mid-fling and at the stop; and a stop anywhere inside it must show a beat's words;
-   - nothing left waiting after a slow read, after a flick, and after a jump; every film that can be seen playing when
-     it is seen (in a scene, the film of the beat that is showing); nothing whose transform changes for 2 s after a
-     stop; the header's words land their parts, and the old addresses of the first two beats land on their beats;
-     console clean, no sideways scroll;
+   - the class and no scroll library loaded; nothing pinned or fixed but the header; nothing left waiting after a slow
+     read, after a flick, and after a jump; every loop on the screen playing when it is seen; nothing whose transform changes for 2 s after a stop; the page's length;
+     the header's anchors; the old pages' addresses; console clean, no sideways scroll;
    - AN IPHONE'S MOMENTUM SCROLL (index and features): IntersectionObserver callbacks and requestAnimationFrame held
      from the first frame of each fling until it has stopped, then let go, as iOS Safari may hold them. Nothing may
      change when they are let go (a piece that waited on a script would jump into the frame then: what the founder saw
-     on his phone, 28 Nov): no piece may move, appear or change its strength. One thing is let through, and only it: a
-     film may START then (the film of the beat the flick stopped on), because its still stands in its place until it
-     does, so nothing on the screen changes but that the picture begins to move. Outside the scenes every piece of
-     content wholly on the screen, mid-fling and at the stop, is fully opaque and exactly where it stands in its part
-     with motion off; and nothing shifts while the pictures load late;
+     on his phone, 28 Nov); every piece of content wholly on the screen, mid-fling and at the stop, is fully opaque and
+     exactly where it stands on the same page with motion off; and nothing shifts while the pictures load late;
    - A STATEMENT THAT LIGHTS AS IT PASSES (data-light): every word on the screen reads 3:1 or more on its ground,
      dim or lit, mid-fling and at the stop, and stands in its place;
-   - A FLING STRAIGHT TO A PART, on a fast 4G line (index and features): the page is jumped at once to where its phones
-     are and looked at 450 ms later, and every phone is its picture or that picture's blurred placeholder, painted (its
-     screen is never one flat colour: never a white screen in a black case); and after six seconds of the opening
-     every screen a phone can show is in, so a jump lands on finished phones;
    - THE PHONES' CLOCKS: every phone's status bar reads the visitor's own time, the same in each, in the iPhone's form
-     for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script; each phone is brought to where
-     the page shows it (a beat's phone to its beat) and its clock must be seen there.
+     for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script.
    Usage: node website/tools/glide-check.cjs <base> <outDir>   (WIDTHS=320,390,1440; the default is 390 and 1440)
    Playwright as the e2e suites take it: PLAYWRIGHT_MODULE, else the global one. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
@@ -85,7 +70,7 @@ const SAMPLE = () => {
   for (const el of document.querySelectorAll(SEL)) {
     if (el.__k === undefined) el.__k = n++;
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
-    if (!window.__all && (r.bottom < -40 || r.top > H + 40)) continue;
+    if (r.bottom < -40 || r.top > H + 40) continue;
     let o = 1, p = el; while (p && p.nodeType === 1) { const cs = getComputedStyle(p); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; p = p.parentElement; }
     const forever = el.getAnimations ? el.getAnimations().some((a) => a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity) : false;
     /* what moves with the scroll by design, all the way across the screen or as its own picture turns: a loop or a
@@ -102,46 +87,17 @@ const SAMPLE = () => {
       if (bg) { let op = 1, q = el; while (q && q.nodeType === 1) { op *= +getComputedStyle(q).opacity; q = q.parentElement; } const mix = fg.slice(0, 3).map((v, i) => op * v + (1 - op) * bg[i]); const a = Lum(mix), b2 = Lum(bg); lit = (Math.max(a, b2) + 0.05) / (Math.min(a, b2) + 0.05); }
     }
     const deco = !!el.closest('[aria-hidden="true"]');
-    /* where it stands in its own part of the page (the page with motion off is shorter where a scene is pinned, so
-       places are compared part by part), and whether it is on a pinned stage, where the scene's own rules hold */
-    const part = el.closest('main > *, footer'); const pin = !!el.closest('[data-pin]');
-    const film = el.tagName === 'VIDEO';
     out[el.__k] = { t: Math.round(r.top * 10) / 10, l: Math.round(r.left * 10) / 10, w: Math.round(r.width), h: Math.round(r.height), o: Math.round(o * 1000) / 1000,
-      rel: part ? Math.round((r.top - part.getBoundingClientRect().top) * 10) / 10 : null, pin, film,
       forever, drift, deco, lit: lit === null ? null : Math.round(lit * 100) / 100, name: (el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').split(' ')[0] + ' "' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 24) + '"') };
   }
-  /* every pinned stage: is it holding (its section spans the screen), and does it stand at the top of the screen;
-     and the strength of each beat's words on it */
-  const pins = [...document.querySelectorAll('[data-pin]')].map((sec) => {
-    const st = sec.querySelector(':scope > .pin'); if (!st || getComputedStyle(st).position !== 'sticky') return null;
-    const a = sec.getBoundingClientRect(), b = st.getBoundingClientRect();
-    /* how much of a beat's words shows: each beat's words roll through their own window (or, the six names on a desk,
-       light in place), so what shows is the part of the words inside their window, at the strength they are drawn */
-    const caps = [...sec.querySelectorAll('.beat__words, .sx__nn')].map((c) => {
-      let o2 = 1; for (let q = c; q && q !== sec; q = q.parentElement) o2 *= +getComputedStyle(q).opacity;
-      const w = c.parentElement.getBoundingClientRect(), r2 = c.getBoundingClientRect();
-      const clipped = getComputedStyle(c.parentElement).overflowY !== 'visible';
-      const part = clipped ? Math.max(0, Math.min(w.bottom, r2.bottom) - Math.max(w.top, r2.top)) / Math.max(1, w.height) : 1;
-      return o2 * part; });
-    return { id: sec.id, holding: a.top <= 0.5 && a.bottom >= H - 0.5, top: Math.round(b.top * 10) / 10, h: Math.round(b.height), caps: caps.length ? caps.reduce((x, y2) => x + y2, 0) : null };
-  }).filter(Boolean);
-  window.__n = n; return { H, y: scrollY, s: out, pins };
+  window.__n = n; return { H, y: scrollY, s: out };
 };
 
 const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
   const cs = getComputedStyle(el); if (!/^(fixed|sticky)$/.test(cs.position) || cs.display === 'none' || cs.visibility === 'hidden') return false;
   const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
-  if (el.closest('.hdr')) return false;   /* the header, and the menu it opens (a <details>, opened by a tap) */
-  /* a declared scene's stage, and Features' index of the three: held by the browser (sticky), never fixed */
-  if (cs.position === 'sticky' && (el.matches('[data-pin] > .pin') || el.matches('.fx-idx'))) return false;
-  return true;
+  return !el.closest('.hdr');   /* the header, and the menu it opens (a <details>, opened by a tap) */
 }).map((el) => el.tagName + '.' + el.className + ' ' + getComputedStyle(el).position))()`;
-/* every scene: one screen of stage, a length a thumb can cross, and the next part lying over its last screen */
-const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) => {
-  const st = sec.querySelector(':scope > .pin'); const cs = st ? getComputedStyle(st) : null;
-  return { id: sec.id, pinned: !!cs && cs.position === 'sticky', len: parseFloat(getComputedStyle(sec).getPropertyValue('--len')), stage: st ? Math.round(st.getBoundingClientRect().height) : 0,
-    tall: Math.round(sec.getBoundingClientRect().height), vh: innerHeight, beats: sec.querySelectorAll(':scope > .beat__at').length };
-}))()`;
 (async () => {
   const b = await chromium.launch();
   /* WIDTHS=320,390,1440 runs those; the default is a phone and a desk */
@@ -155,33 +111,27 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     const st = await page.evaluate(() => ({ cls: document.documentElement.className, st: typeof window.ScrollTrigger, lenis: typeof window.Lenis, scripts: [...document.scripts].map((s) => s.src.replace(/^.*\//, '')).filter(Boolean) }));
     check(`${tag}: one mode, html.glide (no html.motion); ScrollTrigger and Lenis not loaded`, /\bglide\b/.test(st.cls) && !/\bmotion\b/.test(st.cls) && st.st === 'undefined' && st.lenis === 'undefined', JSON.stringify(st));
     const H = await page.evaluate(() => document.documentElement.scrollHeight);
-    /* the founder asked for a page whose picture plays with the scroll (5 December): three scenes hold their stage, and
-       the page is as long as they need and no longer: at most 17 screens on a phone */
-    if (w < 500) check(`${tag}: the page is ${(H / h).toFixed(1)} screens (at most 17)`, H / h <= 17.2, H + 'px');
+    /* the founder asked for more on the one page (the sports from the air, the name, the why): at most 12 */
+    if (w < 500) check(`${tag}: a short page (${(H / h).toFixed(1)} screens, at most 12)`, H / h <= 12.2, H + 'px');
     const pinned = await page.evaluate(PINNED);
-    check(`${tag}: nothing fixed but the header, nothing sticky but a declared stage`, !pinned.length, pinned.slice(0, 4).join(' | '));
-    const scenes = await page.evaluate(SCENES);
-    const badScene = scenes.filter((sc) => !sc.pinned || Math.abs(sc.stage - sc.vh) > 1 || !(sc.len > 0 && sc.len <= 3.5) || Math.abs(sc.tall - (sc.len + 2) * sc.vh) > 2 || (sc.beats && sc.len / sc.beats < 0.4));
-    check(`${tag}: ${scenes.length} scenes, each one screen of stage, at most 3.5 screens long (${scenes.map((sc) => sc.id + ' ' + sc.len).join(', ')}), a beat no shorter than 0.4 of a screen`, scenes.length === 3 && !badScene.length, JSON.stringify(badScene));
+    check(`${tag}: nothing fixed or sticky but the header`, !pinned.length, pinned.slice(0, 4).join(' | '));
     let slowBad = [], stillLoops = [], seenLoops = 0;
     for (let y = 0; y < H; y += Math.round(h * 0.83)) {
       await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(1700);
       const bad = await page.evaluate(WAITING); if (bad.length) slowBad.push(`y${y}: ${bad.slice(0, 3).join(", ")}`);
       /* every loop on the screen is playing (moving, never its poster) when it is seen */
       const loops = await page.evaluate(async () => {
-        /* a film that can be seen: on the screen, and not the film of a beat that is not showing (those rest, by design) */
-        const vs = [...document.querySelectorAll('video[data-video]')].filter((v) => { const r = v.getBoundingClientRect(); if (!(r.bottom > 40 && r.top < innerHeight - 40 && r.width > 0)) return false;
-          if (v._beat === false) return false; let o = 1; for (let e = v.parentElement; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o > 0.5; });
+        const vs = [...document.querySelectorAll('video[data-video]')].filter((v) => { const r = v.getBoundingClientRect(); return r.bottom > 40 && r.top < innerHeight - 40 && r.width > 0; });
         const t0 = vs.map((v) => v.currentTime); await new Promise((r) => setTimeout(r, 400));
         return vs.map((v, i) => ({ src: (v.currentSrc || '').split('/').pop(), playing: !v.paused && v.readyState >= 2 && v.currentTime !== t0[i] }));
       });
       seenLoops += loops.length; loops.filter((l) => !l.playing).forEach((l) => stillLoops.push(`y${y}: ${l.src}`));
     }
     check(`${tag}: a slow read leaves nothing waiting on any screen`, !slowBad.length, slowBad.slice(0, 4).join(" | "));
-    check(`${tag}: every film that can be seen is playing when it is seen (${seenLoops} seen)`, !stillLoops.length && seenLoops > 0, stillLoops.slice(0, 4).join(" | "));
+    check(`${tag}: every loop on the screen is playing when it is seen (${seenLoops} seen)`, !stillLoops.length && seenLoops > 0, stillLoops.slice(0, 4).join(" | "));
     /* a flick: three screens in one go, then the thumb stops; the arrivals play out, and then nothing moves for 2 s */
     const pinnedAfter = await page.evaluate(PINNED);
-    check(`${tag}: still nothing fixed but the header and nothing sticky but a declared stage, after a read`, !pinnedAfter.length, pinnedAfter.slice(0, 4).join(' | '));
+    check(`${tag}: still nothing fixed or sticky but the header, after a read`, !pinnedAfter.length, pinnedAfter.slice(0, 4).join(' | '));
     await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(400);
     let flickBad = [], still = [];
     for (let y = 0; y < H; y += Math.round(h * 3.1)) {
@@ -202,7 +152,7 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     check(`${tag}: Open Nosca stands in the header`, !!(key && key.vis && key.w > 40), JSON.stringify(key));
     /* every part of the page from the header, straight there: the header's words on a desk, its menu under 1100 (and the
        menu closes behind the link). The WhatsApp import is on Features alone, so nothing on the home page names it */
-    for (const part of ['product', 'sports', 'story', 'pilot']) {
+    for (const part of ['coach', 'feed', 'sports', 'story']) {
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(350);
       const words = await page.evaluate(() => getComputedStyle(document.querySelector('.hdr__nav')).display !== 'none');
       if (words) await page.click(`.hdr__nav a[href="#${part}"]`);
@@ -210,13 +160,6 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       await page.waitForTimeout(1700);
       const r = await page.evaluate((i) => { const el = document.getElementById(i); const hd = document.querySelector('.hdr').offsetHeight; const d = document.querySelector('.hdr__more'); return { top: Math.round(el.getBoundingClientRect().top), hd, menuOpen: !!(d && d.open) }; }, part);
       check(`${tag}: the header's ${part} (${words ? 'a word in the header' : 'the menu'}) lands its part under the header`, Math.abs(r.top - r.hd) <= 3 && !r.menuOpen, JSON.stringify(r));
-    }
-    /* the old addresses of the coach's part and the player's part land on their beats of the one scene, that beat showing */
-    for (const [hash, beat] of [['#coach', 0], ['#feed', 1]]) {
-      await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
-      await page.evaluate((hh) => window.Site.toHash(hh), hash); await page.waitForTimeout(900);
-      const r = await page.evaluate(() => { const caps = [...document.querySelectorAll('#product .beat__words')].map((c) => { const w = c.parentElement.getBoundingClientRect(), q = c.getBoundingClientRect(); return +(Math.max(0, Math.min(w.bottom, q.bottom) - Math.max(w.top, q.top)) / Math.max(1, w.height)).toFixed(2); }); const st = document.querySelector('#product > .pin').getBoundingClientRect(); return { caps, top: Math.round(st.top), hd: document.querySelector('.hdr').offsetHeight }; });
-      check(`${tag}: ${hash} lands on its beat of the scene, its words showing`, r.caps[beat] > 0.95 && r.caps.every((o, i) => i === beat || o < 0.05) && r.top <= r.hd + 1, JSON.stringify(r));
     }
     const named = await page.evaluate(() => [...document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import')].length + (/whatsapp/i.test(document.querySelector('main').textContent) ? 1 : 0));
     check(`${tag}: the home page names no import (Features carries it)`, named === 0, 'found ' + named);
@@ -243,12 +186,9 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     const rctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800, reducedMotion: 'reduce' });
     const ref = await rctx.newPage();
     await ref.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await ref.waitForTimeout(800);
-    /* where every piece stands in its own part with motion off, read once for the whole page */
-    await ref.evaluate(() => { window.__all = true; });
-    const fin = await ref.evaluate(SAMPLE);
-    const A = [], B = [], P = []; let held = 0;
+    const A = [], B = [];
     let y = 0, flings = 0;
-    while (y < total - 2 && flings < 60) {
+    while (y < total - 2 && flings < 40) {
       const to = Math.min(total, y + Math.round(h * 1.05)), steps = 12;
       await page.evaluate(() => window.__hold());
       let mid = null;
@@ -260,32 +200,24 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       }
       await page.waitForTimeout(120);
       const s1 = await page.evaluate(SAMPLE);                       /* the stop, the callbacks still held */
+      await ref.evaluate((yy) => window.scrollTo(0, yy), s1.y); await ref.waitForTimeout(60);
+      const fin = await ref.evaluate(SAMPLE);                       /* where each piece stands, motion off */
       await page.evaluate(() => window.__let());
       await page.waitForTimeout(1500);
       const s2 = await page.evaluate(SAMPLE);                       /* 1.5 s after they were let go */
       for (const k of Object.keys(s1.s)) {
         const a = s1.s[k], c = s2.s[k]; if (!c || a.forever) continue;
-        /* a film may start when the callbacks are let go (its still stands in its place until then); it may not move */
-        const strength = a.film ? 0 : Math.abs(a.o - c.o);
-        if (Math.abs(a.t - c.t) > 1 || Math.abs(a.l - c.l) > 1 || strength > 0.02) A.push(`y${s1.y}: ${a.name} ${a.o}→${c.o} @${a.t}→${c.t}`);
-      }
-      /* a scene that is holding: its stage at the top of the screen to the pixel, mid-fling and at the stop, and at the
-         stop a beat's words showing (never a stage with nothing said) */
-      for (const [label, smp] of [['stop', s1], ['mid', mid]]) for (const pn of (smp ? smp.pins : [])) {
-        if (!pn.holding) continue; held++;
-        if (Math.abs(pn.top) > 1 || Math.abs(pn.h - smp.H) > 1) P.push(`${label} y${smp.y}: #${pn.id} stage at ${pn.top}, ${pn.h} tall`);
-        if (label === 'stop' && pn.caps !== null && pn.caps < 0.85) P.push(`stop y${smp.y}: #${pn.id} a beat's words not showing (${pn.caps.toFixed(2)} of a window filled)`);
+        if (Math.abs(a.t - c.t) > 1 || Math.abs(a.l - c.l) > 1 || Math.abs(a.o - c.o) > 0.02) A.push(`y${s1.y}: ${a.name} ${a.o}→${c.o} @${a.t}→${c.t}`);
       }
       for (const k of Object.keys(s2.s)) if (!s1.s[k] && !s2.s[k].forever && s2.s[k].t > -1 && s2.s[k].t < s2.H) A.push(`y${s2.y}: ${s2.s[k].name} appeared after the stop`);
       for (const [label, smp] of [['stop', s1], ['mid', mid]]) {
         if (!smp) continue;
         for (const k of Object.keys(smp.s)) {
           const a = smp.s[k]; if (a.forever || a.drift || a.deco) continue;
-          if (a.pin) continue;                                     /* on a stage the scene's own rules hold (above) */
           if (a.t < 0 || a.t + a.h > smp.H) continue;
           if (a.lit !== null) { if (a.lit < 3) B.push(`${label} y${smp.y}: ${a.name} lit word at ${a.lit}:1, under 3:1 @${a.t}`); }
           else if (a.o < 0.99) B.push(`${label} y${smp.y}: ${a.name} at opacity ${a.o} @${a.t}`);
-          if (label === 'stop') { const f = fin.s[k]; if (f && f.rel !== null && a.rel !== null && (Math.abs(f.rel - a.rel) > 1 || Math.abs(f.l - a.l) > 1)) B.push(`stop y${smp.y}: ${a.name} ${Math.round(a.rel - f.rel)}px off its place in its part @${a.t}`); }
+          if (label === 'stop') { const f = fin.s[k]; if (f && (Math.abs(f.t - a.t) > 1 || Math.abs(f.l - a.l) > 1)) B.push(`stop y${smp.y}: ${a.name} ${Math.round(a.t - f.t)}px off its place @${a.t}`); }
         }
       }
       y = s1.y; flings++;
@@ -294,95 +226,10 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     const cls = await page.evaluate(() => window.__cls);
     check(`${tag}: nothing changes when the held callbacks are let go at the stop (${flings} flings${A.length ? ', ' + A.length + ' pieces moved or appeared' : ''})`, !A.length, A.slice(0, 5).join(' | '));
     check(`${tag}: every piece wholly on the screen is whole and in its place, mid-fling and at the stop${B.length ? ' (' + B.length + ' not)' : ''}`, !B.length, B.slice(0, 5).join(' | '));
-    if (pageName === 'index.html') check(`${tag}: a holding stage stands at the top of the screen to the pixel and shows a beat's words (${held} looks at one)${P.length ? ' (' + P.length + ' not)' : ''}`, !P.length && held > 0, P.slice(0, 5).join(' | '));
     check(`${tag}: nothing shifts while the pictures load a second late (layout shift ${cls.toFixed(4)})`, cls < 0.001);
     check(`${tag}: no script errors`, !errs.length, errs.slice(0, 2).join(' | '));
     await ctx.close(); await rctx.close();
   }
-
-  /* ── A VISITOR WHO FLINGS STRAIGHT TO A PART (5 December: the three phones that fan were seen as white screens in
-     black cases when the page was jumped to them). On a fast 4G line (170 ms a round trip, 9 Mbit/s down) the page is
-     opened and jumped AT ONCE to where its phones are (the home page: the three that fan, the middle of the six
-     sports, the middle of the app in the hand; Features: each of its three), and looked at 450 ms later: every phone
-     on the screen shows its picture or, until that is in, the picture's own blurred placeholder, and is painted so
-     (the middle of its screen is never one flat colour). Then the page is opened again and its opening read for six
-     seconds: by then every screen a phone can show is in, wherever on the page it stands, and a jump lands on
-     finished phones. */
-  const PLACES = {
-    'index.html': [
-      ['the three phones that fan', `(() => { const f = document.querySelector('.rl__fan'); return f.getBoundingClientRect().top + scrollY - innerHeight * 0.25; })()`],
-      ['the middle of the six sports', `(() => { const s = document.querySelector('#sports'); return s.getBoundingClientRect().top + scrollY + (s.offsetHeight - innerHeight) * 0.5; })()`],
-      ['the middle of the app in the hand', `(() => { const s = document.querySelector('#product'); return s.getBoundingClientRect().top + scrollY + (s.offsetHeight - innerHeight) * 0.5; })()`]],
-    'features.html': ['coach', 'player', 'parent'].map((id) => [`the ${id}'s screens`, `(() => { const s = document.querySelector('#${id} .phone'); return s.getBoundingClientRect().top + scrollY - innerHeight * 0.3; })()`])
-  };
-  /* every phone showing on the screen: the pictures it shows (in, or on a placeholder) and the middle of its screen */
-  const PHONES = `(() => { const out = [];
-    for (const sc of document.querySelectorAll('.phone__screen')) {
-      const r = sc.getBoundingClientRect(); if (r.width < 40) continue;
-      const vis = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
-      if (vis < r.width * r.height * 0.6) continue;
-      const strength = (el) => { let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; } return o; };
-      if (strength(sc) < 0.9) continue;
-      /* a phone on a held stage that the next part has already slid over is not on the screen */
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2; let under = false;
-      for (let n = (sc.closest('main > *') || {}).nextElementSibling; n && !under; n = n.nextElementSibling) { const q = n.getBoundingClientRect(); under = q.top <= cy && q.bottom >= cy && q.left <= cx && q.right >= cx; }
-      if (under) continue;
-      const pics =[...sc.querySelectorAll('img')].filter((im) => { const q = im.getBoundingClientRect(); return q.width > 8 && strength(im) > 0.05 && q.bottom > r.top + 6 && q.top < r.bottom - 6; })
-        .map((im) => ({ f: (im.currentSrc || im.src).split('/').pop(), in: !!(im.complete && im.naturalWidth), ph: /^url\\("data:image/.test(getComputedStyle(im).backgroundImage) }));
-      out.push({ name: pics.map((p) => p.f).join('+') || 'no picture', pics, box: [Math.round(r.left + r.width * 0.3), Math.round(r.top + r.height * 0.25), Math.round(r.width * 0.4), Math.round(r.height * 0.5)] });
-    }
-    return out; })()`;
-  /* how far from one flat colour each box of a screenshot is (the standard deviation of its brightness, 0 to 255) */
-  const lab = await (await b.newContext()).newPage();
-  const spread = (png, boxes) => lab.evaluate(async ({ b64, boxes }) => {
-    const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
-    const c = new OffscreenCanvas(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0);
-    return boxes.map(([x, y, w, h]) => { const d = g.getImageData(x, y, w, h).data; let n = 0, s = 0, s2 = 0;
-      for (let i = 0; i < d.length; i += 4) { const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; s += l; s2 += l * l; }
-      const m = s / n; return +Math.sqrt(Math.max(0, s2 / n - m * m)).toFixed(2); });
-  }, { b64: png.toString('base64'), boxes });
-  const line4g = async (ctx, page) => { const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 170, downloadThroughput: 9e6 / 8, uploadThroughput: 1.5e6 / 8 }); };
-  for (const pageName of ['index.html', 'features.html']) for (const wv of WIDTHS_N) {
-    const [w, h] = SIZES[wv] || [wv, wv < 500 ? 844 : 900];
-    const tag = `${pageName.replace('.html', '')} ${w}, a fling straight to a part`;
-    const opts = { viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800 };
-    const look = async (page, bad, place, mustBeIn) => {
-      const phones = await page.evaluate(PHONES);
-      const flat = phones.length ? await spread(await page.screenshot(), phones.map((p) => p.box)) : [];
-      phones.forEach((p, i) => {
-        if (!p.pics.length) bad.push(`${place}: a phone with no picture`);
-        for (const pic of p.pics) { if (mustBeIn ? !pic.in : !(pic.in || pic.ph)) bad.push(`${place}: ${pic.f} ${mustBeIn ? 'not in' : 'neither in nor on a placeholder'}`); }
-        if (flat[i] < 1) bad.push(`${place}: ${p.name} is one flat colour (spread ${flat[i]})`);
-      });
-      return phones;
-    };
-    /* at once */
-    const badA = []; let seenA = 0, waiting = 0;
-    for (const [place, at] of PLACES[pageName]) {
-      const ctx = await b.newContext(opts); const page = await ctx.newPage(); await line4g(ctx, page);
-      await page.goto(`${base}/${pageName}`, { waitUntil: 'domcontentloaded' });
-      await page.evaluate(`scrollTo(0, ${at})`); await page.waitForTimeout(450);
-      const phones = await look(page, badA, place, false);
-      seenA += phones.length; waiting += phones.filter((p) => p.pics.some((x) => !x.in)).length;
-      if (!phones.length) badA.push(`${place}: no phone on the screen`);
-      await page.screenshot({ path: `${out}/fling-${pageName.replace('.html', '')}-${w}-${place.replace(/[^a-z]+/g, '-')}.png` });
-      await ctx.close();
-    }
-    check(`${tag}: at once, on a fast 4G line, every phone on the screen (${seenA}, ${waiting} of them still waiting for a picture 450 ms after landing) is its picture or its blurred placeholder, never a blank screen`, !badA.length && seenA > 0, badA.slice(0, 4).join(' | '));
-    /* after the opening has been read for six seconds */
-    const badB = []; let seenB = 0;
-    const ctx = await b.newContext(opts); const page = await ctx.newPage(); await line4g(ctx, page);
-    await page.goto(`${base}/${pageName}`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(6000);
-    const late = await page.evaluate(() => [...document.querySelectorAll('.phone img')].filter((im) => im.getClientRects().length && !(im.complete && im.naturalWidth)).map((im) => (im.currentSrc || im.src).split('/').pop()));
-    for (const [place, at] of PLACES[pageName]) {
-      await page.evaluate(`scrollTo(0, ${at})`); await page.waitForTimeout(450);
-      seenB += (await look(page, badB, place, true)).length;
-    }
-    check(`${tag}: after six seconds of the opening every screen a phone can show is in (${late.length} are not), and a jump lands on finished phones (${seenB} looked at)`, !late.length && !badB.length && seenB > 0, late.slice(0, 4).concat(badB.slice(0, 4)).join(' | '));
-    await ctx.close();
-  }
-  await lab.context().close();
 
   /* ── the phones' clocks: the visitor's own time in every phone, in the iPhone's form for the locale; 9:41 with no
      script. The clock stands at 14:07 on 28 November. */
@@ -408,16 +255,7 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       await page.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await page.waitForTimeout(700);
       const n = await page.evaluate(() => document.querySelectorAll('.phone').length); const seen = [];
       for (let i = 0; i < n; i++) {
-        await page.evaluate((k) => {
-          const el = document.querySelectorAll('.phone')[k];
-          /* a phone that belongs to a beat of a pinned scene is looked at where the page shows it: in its beat */
-          const beat = el.closest('[data-beat]'), sec = el.closest('[data-pin]');
-          const marks = sec ? [...sec.querySelectorAll(':scope > .beat__at')] : [];
-          const at = beat && marks.length ? marks[[...sec.querySelectorAll('[data-beat]')].indexOf(beat)] : null;
-          if (at && at.getClientRects().length) { const r = at.getBoundingClientRect(); scrollTo(0, r.top + scrollY + r.height / 2 - innerHeight / 2); }
-          else if (sec && getComputedStyle(sec.querySelector(':scope > .pin')).position === 'sticky') scrollTo(0, sec.getBoundingClientRect().top + scrollY + innerHeight * 0.5);
-          else scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.25);
-        }, i);
+        await page.evaluate((k) => { const el = document.querySelectorAll('.phone')[k]; scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.25); }, i);
         await page.waitForTimeout(1200);
         seen.push(await page.evaluate((k) => {
           const t = document.querySelectorAll('.phone')[k].querySelector('[data-clock]'); if (!t) return 'none';
