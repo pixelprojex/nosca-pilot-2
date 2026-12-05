@@ -1621,8 +1621,16 @@ export function useNoscaData(profile) {
       patch.date_of_birth = dateOfBirth || null;
     }
     if (!Object.keys(patch).length) return {};
+    /* NOBODY EDITS THEMSELVES ACROSS EIGHTEEN (5 December; nosca.sql,
+       "profiles: change your own row"). The date is the person's own to
+       correct, on their own side of eighteen: a junior's cannot become an
+       adult's, nor an adult's a child's, from here. Said in words before
+       the database refuses it in its own — and again if it does. */
+    const across = "A date of birth can't move an account across 18 here. Contact us to change it.";
+    const dobMoved = "date_of_birth" in patch && !!me && (patch.date_of_birth || null) !== (me.date_of_birth || null);
+    if (dobMoved && juniorRow(me) !== juniorRow({ ...me, date_of_birth: patch.date_of_birth })) return { error: { message: across } };
     const { data: rows, error } = await supabase.from("profiles").update(patch).eq("id", profile.id).select("id");
-    if (error) return { error: { message: rpcMessage(error, "Couldn't save your details.") } };
+    if (error) return { error: { message: dobMoved && /row-level|policy|42501/i.test(`${error.code || ""} ${error.message || ""}`) ? across : rpcMessage(error, "Couldn't save your details.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't save your details." } };
     await load();
     return {};

@@ -118,6 +118,22 @@ seeded data and no account.
   `€` is in the import's list of payment words to take out of a chat
   (the `job` chunk), and its only "Subscription" is the browser's own
   push names (`getSubscription`, the worker's `oldSubscription`).
+- **A person changes their own details, never what they are (5
+  December).** `grant update on profiles` was the whole row's and the
+  policy pinned only `coach_id` and `family_id`: one request wrote
+  `role = 'coach'` (and an invite code) onto a player's own row, and a
+  junior wrote themselves an adult. The grant is now seven columns —
+  name, sport, date_of_birth, phone, club, avatar_path, bio, the ones
+  Account writes — so **a column added to `profiles` is the person's to
+  change only once it is added to that grant** (and to `PROFILE_OWN` in
+  mock.cjs). And nobody edits themselves across eighteen: the date of
+  birth is theirs to correct on their own side of it, never from under 18
+  to adult or back (the policy's with-check; `updateProfile` says "A
+  date of birth can't move an account across 18 here. Contact us to
+  change it." before the database refuses). A real mistake across the
+  line, and a junior who has turned 18 (`account_type` stays `junior`
+  until it is changed), are put right in the SQL editor. behaviour.sql
+  11; `own-rows.cjs`.
 
 - **An imported lesson brings its files and a short note (29 November,
   the first real import).** The founder's coach imported a group chat:

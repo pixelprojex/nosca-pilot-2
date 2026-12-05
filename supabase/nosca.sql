@@ -3402,8 +3402,20 @@ revoke all on public.profiles, public.families, public.coach_requests, public.no
               public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas
   from anon;
 
+-- A PERSON CHANGES THEIR OWN DETAILS, NEVER WHAT THEY ARE (5 December).
+-- The right to update was the whole row's, and the policy below guarded
+-- only the two links — so a signed-in player could write role = 'coach'
+-- (with an invite code of their choosing) onto their own row in one
+-- request, which no screen offers; and a junior could write themselves
+-- an adult the same way, account_type and date of birth both. The right
+-- is now these seven columns, the ones the app's own Account page
+-- writes. What a person IS — role, account_type, invite_code — and whom
+-- they are linked to change only through this file's functions, which
+-- run as the owner. A column added later is the person's to change only
+-- once it is added to this line.
 revoke all on public.profiles from authenticated;
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
+grant update (name, sport, date_of_birth, phone, club, avatar_path, bio) on public.profiles to authenticated;
 -- families and requests change only through the functions in section 8;
 -- notifications are written only by the triggers in section 10
 revoke all on public.families, public.coach_requests, public.notifications from authenticated;
@@ -3442,14 +3454,30 @@ create policy "profiles: the people you are linked to" on public.profiles
     or id in (select public.my_requesting_player_ids())      -- players asking to join you
   );
 
--- Your own row, and only the columns that are yours to change: the
--- links (coach_id, family_id) move only through the functions.
+-- Your own row, and only the columns that are yours to change (the
+-- grant above names them): the links (coach_id, family_id) move only
+-- through the functions.
+--
+-- AND NOBODY EDITS THEMSELVES ACROSS EIGHTEEN (5 December). A date of
+-- birth is the person's own to correct — the Account page offers it —
+-- but is_junior_of() trusts it, so the change may not move the account
+-- from under 18 to adult or the other way: a junior does not write an
+-- adult's year and walk out of the junior rules, and an adult who
+-- mistypes a child's year is not shut in them with no way back. The
+-- calendar still does it by itself on an eighteenth birthday; a real
+-- mistake across the line is put right in the SQL editor, by the owner.
+-- is_junior() reads the row as it stands, the new row's own columns say
+-- what it would be.
 create policy "profiles: change your own row" on public.profiles
   for update to authenticated
   using (id = auth.uid())
   with check (id = auth.uid()
               and coach_id is not distinct from public.my_coach_id()
-              and family_id is not distinct from public.my_family_id());
+              and family_id is not distinct from public.my_family_id()
+              and public.is_junior() = (role = 'player'
+                                        and (account_type is not distinct from 'junior'
+                                             or (date_of_birth is not null
+                                                 and date_of_birth > (current_date - interval '18 years')))));
 
 -- ---------- families ----------
 create policy "families: yours" on public.families

@@ -1765,4 +1765,86 @@ select (:'err_again' = '' and (select coach_id from public.profiles where id = :
     and (select status from public.coach_requests where id = :'req_again') <> 'pending'
     and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1) as ok \gset
 \if :ok \echo PASS the coach who already has the player accepting again changes nothing and tells nobody (10d) \else \echo FAIL re-accepting: err=:err_again (10d) \endif
+\echo === 11. a person changes their own details, never what they are
+\set np 'e6e6e6e6-e6e6-4e6e-8e6e-e6e6e6e6e6e6'
+\set nj 'e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e7e7'
+\set na 'e8e8e8e8-e8e8-4e8e-8e8e-e8e8e8e8e8e8'
+\set nc 'e9e9e9e9-e9e9-4e9e-8e9e-e9e9e9e9e9e9'
+-- Nosy is a junior who said so at sign-up; Dara is under 18 by the date alone (an older account, no type);
+-- Ann is an adult; Carol a parent who was never asked a date
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'np', 'nosy@example.ie', jsonb_build_object('role','player','name','Nosy Player','sport','golf','account_type','junior','date_of_birth', (current_date - interval '14 years')::date::text)),
+ (:'nj', 'dara@example.ie', jsonb_build_object('role','player','name','Dara By Date','sport','golf','date_of_birth', (current_date - interval '15 years')::date::text)),
+ (:'na', 'ann@example.ie', '{"role":"player","name":"Ann Adult","sport":"golf","account_type":"adult","date_of_birth":"1990-04-04"}'),
+ (:'nc', 'carol@example.ie', '{"role":"player","name":"Carol Parent","sport":"golf","account_type":"parent"}');
+
+-- (a) what a person is, is not theirs to write
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+do $t$
+declare n int := 0; tried text;
+begin
+  foreach tried in array array['role = ''coach''', 'account_type = ''adult''', 'invite_code = ''HACK22''',
+                               'role = ''coach'', account_type = ''coach'', invite_code = ''HACK22''',
+                               'account_type = ''adult'', date_of_birth = ''1990-01-01''', 'created_at = now()'] loop
+    begin
+      execute 'update public.profiles set ' || tried || ' where id = auth.uid()';
+    exception when insufficient_privilege then n := n + 1;
+    end;
+  end loop;
+  perform set_config('test.n', n::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = '6'
+    and (select role = 'player' and account_type = 'junior' and invite_code is null from public.profiles where id = :'np')
+    and public.is_junior_of(:'np')
+    and not exists (select 1 from public.find_coach_by_code('HACK22'))) as ok \gset
+\if :ok \echo PASS a player cannot write role, account_type or an invite code onto their own row: nobody makes themselves a coach, and a junior does not make themselves an adult (11) \else \echo FAIL a person rewrote what they are: refused :n of 6 (11) \endif
+
+-- (b) …and every detail the Account page writes is still theirs
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+update public.profiles set name = 'Nosy P', sport = 'tennis', date_of_birth = (current_date - interval '13 years')::date, phone = '+353 1 000', club = 'The Club', avatar_path = 'x/avatar.jpg', bio = 'Hello' where id = :'np';
+commit;
+select (name = 'Nosy P' and sport = 'tennis' and date_of_birth = (current_date - interval '13 years')::date and phone = '+353 1 000' and club = 'The Club' and avatar_path = 'x/avatar.jpg' and bio = 'Hello') as ok
+from public.profiles where id = :'np' \gset
+\if :ok \echo PASS …and still changes every detail the Account page writes: name, sport, date of birth, phone, club, picture, bio (11) \else \echo FAIL own details not saved under the column grants (11) \endif
+
+-- (c) nobody edits themselves across eighteen, either way; inside their own side the date is theirs to correct
+select set_config('test.np', :'np', false) \gset _
+select set_config('test.nj', :'nj', false) \gset _
+select set_config('test.na', :'na', false) \gset _
+select set_config('test.nc', :'nc', false) \gset _
+create temp table t_dob (ord serial, who text, tried text, outcome text);
+do $t$
+declare r record; res text;
+begin
+  for r in select * from (values
+      (1, 'np', current_setting('test.np'), '1990-01-01'),                                      -- a junior by type: the date moves, they stay a junior
+      (2, 'nj', current_setting('test.nj'), '1990-01-01'),                                      -- a junior by the date alone: not to an adult's
+      (3, 'nj', current_setting('test.nj'), null),                                              -- …nor to no date at all
+      (4, 'nj', current_setting('test.nj'), (current_date - interval '16 years')::date::text),  -- …but to another under-18 date
+      (5, 'na', current_setting('test.na'), (current_date - interval '9 years')::date::text),   -- an adult: not to a child's
+      (6, 'na', current_setting('test.na'), '1989-03-03'),                                      -- …but to another adult's
+      (7, 'nc', current_setting('test.nc'), (current_date - interval '9 years')::date::text),   -- a parent never asked a date: not to a child's
+      (8, 'nc', current_setting('test.nc'), '1979-09-09')                                       -- …but to their own
+    ) as v (n, who, id, d) order by 1 loop
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', r.id), true);
+    execute 'set local role authenticated';
+    begin
+      update public.profiles set date_of_birth = r.d::date where id = r.id::uuid;
+      res := 'saved';
+    exception when insufficient_privilege then res := 'refused';
+    end;
+    execute 'reset role';
+    insert into t_dob (who, tried, outcome) values (r.who, coalesce(r.d, 'null'), res);
+  end loop;
+end $t$;
+select string_agg(outcome, ',' order by ord) as dob_outcomes from t_dob \gset
+select (:'dob_outcomes' = 'saved,refused,refused,saved,refused,saved,refused,saved'
+    and public.is_junior_of(:'np') and (select date_of_birth from public.profiles where id = :'np') = '1990-01-01'
+    and public.is_junior_of(:'nj') and (select date_of_birth from public.profiles where id = :'nj') = (current_date - interval '16 years')::date
+    and not public.is_junior_of(:'na') and (select date_of_birth from public.profiles where id = :'na') = '1989-03-03'
+    and not public.is_junior_of(:'nc') and (select date_of_birth from public.profiles where id = :'nc') = '1979-09-09') as ok \gset
+\if :ok \echo PASS nobody edits themselves across eighteen: a junior s date cannot become an adult s (or nothing), an adult s or a parent s cannot become a child s, and each still corrects the date on their own side (11) \else \echo FAIL the date of birth moved an account across eighteen: :dob_outcomes (11) \endif
+drop table t_dob;
 \echo === done

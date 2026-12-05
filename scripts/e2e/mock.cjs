@@ -60,6 +60,8 @@ const yearsOld = (dob, at = Date.now()) => {
   return a;
 };
 const juniorRow = (p, at) => !!p && p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth, at) != null && yearsOld(p.date_of_birth, at) < 18));
+/* the columns of their own profile row a signed-in person may update (nosca.sql section 12's grant) */
+const PROFILE_OWN = ["name", "sport", "date_of_birth", "phone", "club", "avatar_path", "bio"];
 
 /* ---------------------------------------------------------------- the database */
 function emptyDb() {
@@ -1180,7 +1182,17 @@ async function attach(page, db, opts = {}) {
       if (table === "lessons" || table === "lesson_media") { delete body.import_id; delete body.import_key; delete body.import_hash;
         if (table === "lesson_media" && body.storage_path !== undefined && String(body.storage_path).split("/")[0] !== meId) return human("A file outside your folder"); }
       let upd = visible();
-      if (table === "profiles") upd = upd.filter((r) => r.id === meId && (body.coach_id === undefined || body.coach_id === r.coach_id) && (body.family_id === undefined || body.family_id === r.family_id));
+      /* "profiles: change your own row", and the grant behind it: a person
+         writes their own details — the seven columns the Account page
+         writes — never what they are (role, account_type, invite_code) or
+         whom they are linked to, which is permission denied before any
+         policy is asked; and no edit moves them across eighteen */
+      if (table === "profiles") {
+        const badKey = Object.keys(body || {}).find((k) => !PROFILE_OWN.includes(k));
+        if (badKey) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: "permission denied for table profiles", details: null, hint: null }); }
+        upd = upd.filter((r) => r.id === meId);
+        if (upd.some((r) => juniorRow(r, db.now()) !== juniorRow({ ...r, ...body }, db.now()))) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: 'new row violates row-level security policy for table "profiles"', details: null, hint: null }); }
+      }
       if (table === "notifications" || table === "preferences") upd = upd.filter((r) => (r.user_id || r.id) === meId);
       if (table === "drills") upd = upd.filter((r) => r.coach_id === meId || (S.playerScope(r.player_id) && Object.keys(body).every((k) => k === "done")));
       /* a player's own cancel: the status and the reason, nothing else (booking_unchanged() in the policy) */
