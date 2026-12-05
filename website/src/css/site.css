@@ -791,14 +791,8 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 .sheet.g-green,.sheet.g-olive{box-shadow:inset 0 1px 0 rgba(205,176,101,.34)}
 .g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:128px 128px}
 @media (min-resolution:1.5dppx){.g-paper,.g-rest{background-size:64px 64px}}
-@supports (animation-timeline:scroll()){
-  html.glide .hdr::before{animation:hdr-ground both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
-  html.glide .hdr__home,html.glide .hdr__nav,html.glide .hdr__key,html.glide .hdr__menu{animation:hdr-up both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
-  html.glide .hdr__mark{animation:hdr-mark both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
-  @keyframes hdr-ground{from{transform:scaleY(1)}to{transform:scaleY(.84)}}
-  @keyframes hdr-up{from{translate:0 0}to{translate:0 -4.5px}}
-  @keyframes hdr-mark{from{scale:1}to{scale:.9}}
-}
+/* (the header drew up a sixth over the first 160px of the scroll until 5 December; it opened a slit between itself
+   and the Features tabs stuck under it and pressed the Open Nosca key to its edges, so it holds its height) */
 @supports (animation-timeline:view()){
   html.glide [data-hair]{view-timeline:--hair block}
   html.glide [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}

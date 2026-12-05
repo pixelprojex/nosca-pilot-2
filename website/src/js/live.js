@@ -158,6 +158,9 @@
      The iPhone's form: the hour and the minutes with no am or pm, in 12 or 24 hours as the visitor's own locale has
      it (Intl), the same in every phone on the page. One timer for the page, set for the turn of each minute. */
   function clocks() {
+    /* 5 December: the phones keep 9:41, as Apple's own pictures do; the visitor's time arrived a moment after the
+       first paint and the clock jumped on every phone */
+    return;
     const els = $$('[data-clock]'); if (!els.length) return;
     let fmt; try { fmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }); } catch (e) { return; }
     const say = () => {
@@ -264,23 +267,34 @@
     const scenes = $$('[data-pin]').filter((sc) => $$(':scope > .beat__at', sc).length >= 3);
     if (!scenes.length) return;
     let lastY = W.scrollY, dir = 1, touching = false, quiet = 0, ours = 0;
-    const EDGE = .12;
+    const EDGE = .16;
+    /* where a scene stands is read the way the browser reads it for the scene's own animations (site.css 15c, the
+       section's view timeline): the cover range runs from the section's top at the screen's foot to its foot at the
+       top of the scrollport, and the scrollport is the screen less the page's scroll-padding (the header). Read off
+       the beat marks instead, the stops just before a seam were judged a whole beat and left half drawn (the audit of
+       5 December: 9 stops in 128, every seam of both scenes). */
+    const beatAt = (sc, y) => {
+      const len = parseFloat(getComputedStyle(sc).getPropertyValue('--len')), n = parseFloat(getComputedStyle(sc).getPropertyValue('--n'));
+      if (!(len > 0 && n > 0)) return null;
+      const pad = parseFloat(getComputedStyle(H).scrollPaddingTop) || 0, vp = W.innerHeight;
+      const top = sc.getBoundingClientRect().top + y, R = sc.offsetHeight + vp - pad;
+      const pa = 1 / (len + 3), span = len / (len + 3);
+      return { n, at: (((y + vp - top) / R) - pa) / span * n, yOf: (b) => Math.round((pa + b / n * span) * R - vp + top) };
+    };
     const check = () => {
       if (touching || performance.now() < ours) return;
       const y = W.scrollY;
       for (const sc of scenes) {
         const marks = $$(':scope > .beat__at', sc);
         if (!marks[0].offsetHeight) return; /* not pinned here (a short screen, Reduce Motion): nothing to settle */
-        const L = marks[2].offsetTop - marks[1].offsetTop; if (!(L > 0)) continue;
-        const n = marks.length, top = sc.getBoundingClientRect().top + y;
-        const at = (y - top) / L; if (at < 0 || at > n) continue;
-        const i = Math.floor(at), f = at - i;
+        const b = beatAt(sc, y); if (!b || b.at < 0 || b.at > b.n) continue;
+        const i = Math.floor(b.at), f = b.at - i;
         let to = null;
-        if (f > 1 - EDGE && i + 1 < n) to = dir > 0 ? i + 1.5 : i + .5;
+        if (f > 1 - EDGE && i + 1 < b.n) to = dir > 0 ? i + 1.5 : i + .5;
         else if (f < EDGE && i > 0) to = dir > 0 ? i + .5 : i - .5;
         if (to === null) return;
         ours = performance.now() + 900;
-        W.scrollTo({ top: Math.round(top + to * L), behavior: 'smooth' });
+        W.scrollTo({ top: b.yOf(to), behavior: 'smooth' });
         return;
       }
     };
