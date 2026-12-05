@@ -1027,7 +1027,10 @@ export function useNoscaData(profile) {
     const landedBefore = again && upErr && /already exists|duplicate|409/i.test(String(upErr.message || upErr.error || ""));
     if (upErr && !landedBefore) {
       const m = String(upErr.message || upErr.error || "");
+      /* no room is asked first, as the import asks it (importUpload): "quota exceeded" was read as "exceeded",
+         and a two-megabyte photo was told it was too big for the 50 MB limit */
       const why = /already exists|duplicate|409/i.test(m) ? "A file with that name is already on this lesson."
+        : /quota|insufficient|storage is full|space/i.test(m) ? "Storage is full"
         : /exceeded|too large|413|maximum/i.test(m) ? `Too big for the storage limit (${MAX_UPLOAD_MB} MB).`
         : /network|fetch|load failed/i.test(m) ? "The connection dropped."
         : /not allowed|policy|row-level|403/i.test(m) ? "Storage refused it — run supabase/nosca.sql again."

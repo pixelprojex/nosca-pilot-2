@@ -23964,7 +23964,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      quiet return picks it up. At most once a minute. */
   const quietRef = useRef(true);
   /* …and never while an import is sorting or writing: a reload loses the file it reads */
-  quietRef.current = stack.length <= 1 && !sheet && !importBusy();
+  /* …nor while a file is going up or a mark-up is being made (5 December): the reload ended both behind the
+     coach's back — Today is a top-level tab with no sheet, which is exactly where the uploads run. The outbox
+     would send the file again; a take still being made has no file yet and would simply be gone */
+  const uploadsMoving = () => !!(data && data.uploads && (data.uploads.items || []).some((it) => it.status === "uploading" || it.status === "making"));
+  quietRef.current = stack.length <= 1 && !sheet && !importBusy() && !uploadsMoving();
   /* what the server is serving against what this phone runs: "newer",
      "same", or null when it could not be asked */
   const serverBuild = async () => {
@@ -24000,6 +24004,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const syncBuild = async () => {
     /* an import running reads a file the reload would lose: it is finished or stopped first */
     if (importBusy()) { hapticWarn(); say(tr("Importing · wait or stop it first")); return; }
+    if (uploadsMoving()) { hapticWarn(); say(tr("Uploading · try again in a moment")); return; }
     if (!BUILT_AT) return;
     const r = await serverBuild();
     if (r === "newer") { say(tr("Updating…")); window.location.reload(); return; }

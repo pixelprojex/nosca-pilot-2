@@ -18,6 +18,9 @@
    (e) a file whose lesson has since been deleted is let go
    (f) somebody else signing in on the same phone is sent nothing of it
    (g) an ordinary upload leaves nothing behind
+   (h) a newer build on the server does not reload the app while a file is
+       still going up; with nothing going up it does
+   (i) a file refused for want of room says Storage is full, not too big
 
    Usage: node upload-outbox.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
@@ -191,6 +194,42 @@ const clipRows = (db) => db.media.filter((m) => /\.mov$/.test(m.storage_path));
       await logWithClip(page, "Nothing in the way.");
       const landed = await until(() => clipRows(db).length === 1);
       check("(g) an ordinary upload lands once and leaves nothing behind on the phone", landed && clipUps(db).length === 1 && clipObjects(db).length === 1 && (await until(async () => { const b = await outbox(page); return !!b && b.length === 0; }, 6000)), `${clipUps(db).length} uploads · ${JSON.stringify(await outbox(page))}`);
+      await ctx.close();
+    }
+
+    /* ---------- (i) no room in the project's storage ---------- */
+    {
+      const db = freshDb(); db.failUpload = (p) => (/\.mov$/.test(p) ? { status: 400, body: { statusCode: "400", error: "quota_exceeded", message: "Storage quota exceeded" } } : null);
+      const { ctx, page } = await open(db);
+      await logWithClip(page, "No room left.");
+      const s1 = await strip(page);
+      check("(i) a file refused for want of room says Storage is full — never that the file is too big", /swing\.mov: Storage is full/.test(s1) && !/Too big/.test(s1), s1);
+      await ctx.close();
+    }
+
+    /* ---------- (h) a newer build waits for the upload ---------- */
+    {
+      const db = freshDb(); db.hangUpload = (p) => /\.mov$/.test(p);
+      const { ctx, page } = await open(db);
+      let mode = "same";
+      await page.route("**/version.json*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ built: mode === "newer" ? "2999-01-01T00:00:00.000Z" : "2000-01-01T00:00:00.000Z" }) }));
+      await logWithClip(page, "A deploy lands mid-upload.");
+      mode = "newer";
+      const navs = []; page.on("framenavigated", (f) => { if (f === page.mainFrame()) navs.push(f.url()); });
+      await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("focus")); });
+      await page.waitForTimeout(2500);
+      check("(h) a newer build does not reload the app while a file is still going up", navs.length === 0 && /Uploading 1 file/.test(await strip(page)), `${navs.length} reloads · ${await strip(page)}`);
+      await ctx.close();
+    }
+    {
+      /* …and with nothing going up, the same return to the front does take the new build (the guard is the upload's alone) */
+      const db = freshDb();
+      const { ctx, page } = await open(db);
+      await page.route("**/version.json*", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ built: "2999-01-01T00:00:00.000Z" }) }));
+      const navs = []; page.on("framenavigated", (f) => { if (f === page.mainFrame()) navs.push(f.url()); });
+      await page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("focus")); });
+      await page.waitForTimeout(2500);
+      check("(h2) …and with nothing going up the same return takes the new build", navs.length >= 1, `${navs.length} reloads`);
       await ctx.close();
     }
 

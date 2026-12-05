@@ -256,6 +256,19 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **A newer build waits for an upload, and a full bucket says so
+  (5 December).** The app reloads itself for a newer build on a return
+  to the front "when nothing is open" (`quietRef`: a root screen, no
+  sheet, no import running) — and Today with a file going up is exactly
+  that: a root tab with no sheet, so the reload ended the upload behind
+  the coach's back, and a mark-up take still being made was simply
+  gone. `uploadsMoving()` (any item of `data.uploads` uploading or
+  making) keeps the app quiet-not, and Sync by hand says "Uploading ·
+  try again in a moment". And a file the project had no room for was
+  told it was "Too big for the storage limit (50 MB)" — "quota
+  exceeded" matched the size rule's `exceeded`: no room is asked first,
+  as the import already asked it, and reads "Storage is full".
+  `upload-outbox.cjs` (h), (i).
 - **A file on its way up is kept on the phone until it has landed — the
   outbox (5 December).** The files of a lesson lived only in the tab's
   memory while they uploaded behind the coach's back. A reload, a dead
