@@ -117,7 +117,8 @@ all the same. No keystore, `.p8` or `.p12` ever goes in the repository
   first address's hop to the second.
 - **Nothing sells.** No price, no plan, no link to buy anything — Apple's
   3.1.3(f) and Google's payments policy. The design harness's mock plan
-  picker exists only behind `?demo`, which the shell cannot open. Keep it
+  picker, its Subscription screen and its prices were taken out of the
+  bundle on 5 December, so the harness sells nothing either. Keep it
   so.
 
 ## Push

@@ -391,7 +391,22 @@ const dayOf = (d) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONS[d.getMonth()]}`;
       const db4 = freshDb(); db4.noLessonDelete = true;
       c = await coachSheet(db4);
       check("(ch) without the functions the coach keeps the old Delete sheet, never an ask that nothing would answer", (await c.page.locator('[data-tour="lesson-ask-delete-sheet"]').count()) === 0 && /Delete/.test(M.norm(await c.text())), (await c.text()).slice(0, 160));
+      /* THE COACH'S OWN DELETE REALLY DELETES (5 December): the mock answered a lesson's delete with its row and
+         removed nothing, so nothing here could see one. The row goes, its file's row with it, the file and its
+         poster leave the bucket, the list loses it, and the player's too. */
+      const clip = `${IDS.coach}/${L.a}/1-clip.mp4`;
+      M.addMedia(db4, { lessonId: L.a, kind: "video", path: clip }); db4.files.media[`${clip}.jpg`] = { size: 10 };
+      await c.page.locator("button", { hasText: /^Delete it$/ }).first().click(); await c.page.waitForTimeout(2200);
+      const gone = db4.deletes.filter((d) => d.table === "storage:media").flatMap((d) => d.rows);
+      const fc2 = await c.page.evaluate(() => [...document.querySelectorAll("[data-focus]")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+      check("(ci) Delete it removes the lesson for good: its row and its file's row gone, the file and its poster out of the bucket, the coach back on a list without it",
+        !db4.lessons.some((l) => l.id === L.a) && !db4.media.some((m) => m.lesson_id === L.a) && gone.includes(clip) && gone.includes(`${clip}.jpg`) && !(clip in db4.files.media) && fc2.length > 0 && !fc2.includes("Short game"),
+        `lesson ${db4.lessons.some((l) => l.id === L.a)} · media rows ${db4.media.filter((m) => m.lesson_id === L.a).length} · removed ${gone.map((g) => g.split("/").pop()).join(" ")} · list ${fc2.join(" | ")}`);
       await c.ctx.close();
+      const p4 = await boot(db4, "adult");
+      const pf = await p4.page.evaluate(() => [...document.querySelectorAll("[data-focus]")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+      check("(cj) …and it is gone from the player's lessons too", pf.length > 0 && !pf.includes("Short game"), pf.join(" | "));
+      await p4.ctx.close();
     }
 
     check("(zz) no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

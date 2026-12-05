@@ -3,7 +3,7 @@ import { ArrowUpRight, Check, ChevronLeft, Eye } from "lucide-react";
 import { supabase, LINK_ERROR } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
-import { isNative, publicOrigin } from "../lib/native";
+import { isNative, publicOrigin, openExternal } from "../lib/native";
 import {
   ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
@@ -18,7 +18,8 @@ import {
  *
  * One decision per screen, cheapest first, commitment last:
  *
- *   coach    join as → main sport → your details
+ *   coach    join as → access code (while the pilot is by invitation)
+ *            → main sport → your details
  *   parent   join as → main sport → your details → your family
  *   player   join as → main sport → your details (with date of
  *            birth) → your codes
@@ -31,6 +32,22 @@ import {
  * database deliberately never fails a sign-up over a code it doesn't
  * recognise — without the check a mistyped code would create the
  * account silently unlinked.
+ *
+ * THE PILOT'S DOOR (5 December). The founder: "we are now accepting
+ * coaches to test the pilot, and they will contact me for a code." A
+ * coach's account is made only with an access code he issued (nosca.sql
+ * section 5b: the trigger claims it with the account, so the database
+ * decides, not this screen). The code is asked for first, straight after
+ * Join as — nobody types their details to learn at the end that they
+ * needed one — and checked live like the other codes
+ * (find_access_code): a tick, or one plain line for a code that is not
+ * one, or is used, no longer valid or expired. Under the boxes one quiet
+ * line for a coach with no code. `?access=CODE` is the founder's link:
+ * sign-up opens as a coach with the boxes filled. The step is there only
+ * while the database says a code is asked for (coach_signup_open): once
+ * the founder opens sign-up to all coaches, or on a project whose SQL
+ * has not been re-run (no such function, no door), a coach goes straight
+ * on to Main sport as before and no box is ever shown that does nothing.
  *
  * GREAT AND SIMPLE (28 November). The founder: the sign-in and create an
  * account page "should also look great while not overcomplicated … cut
@@ -75,6 +92,36 @@ export const friendly = (msg) => {
 
 const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v || "").trim());
 const cleanCode = (v) => (v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+
+/* THE PILOT'S DOOR. Where a coach without a code asks for one, and the
+   two questions the sign-up screen puts to the database before anybody
+   is signed in. */
+const INSTAGRAM = "https://ig.me/m/noscasports";
+/* is a coach asked for an access code — "code" — or not — "open"? null
+   when it could not be asked (no network): asked again when it matters.
+   A project whose SQL has not been re-run has no such function
+   (PGRST202) and no door at all, which is open. */
+const askDoor = async () => {
+  try {
+    const { data, error } = await supabase.rpc("coach_signup_open");
+    if (error) return error.code === "PGRST202" ? "open" : null;
+    return data === true ? "open" : "code";
+  } catch (e) { return null; }
+};
+/* where a code stands, asked once more after a sign-up the database refused: ok · used · revoked · expired ·
+   wait · miss, or null when it could not be asked */
+const askAccess = async (code) => {
+  try {
+    const { data, error } = await supabase.rpc("find_access_code", { p_code: code });
+    if (error) return null;
+    return data && data.length ? data[0].state || null : "miss";
+  } catch (e) { return null; }
+};
+/* a code that will not do, in one plain line */
+const accessIssue = (state) => (state === "miss" ? tr("No access code like that")
+  : state === "used" ? tr("That code has already been used")
+  : state === "revoked" ? tr("That code is no longer valid")
+  : state === "expired" ? tr("That code has expired") : null);
 
 /* Whole years old today. null = not finished typing; "invalid" = not a
    real date. */
@@ -260,7 +307,7 @@ function Landing({ invite, onCreate, onSignIn }) {
             <p className="text-center mb-5" style={{ ...TYPE.body, color: NEUTRAL.ink }}>
               {tr("You've been invited")}
               <span className="block" style={{ ...TYPE.small, color: NEUTRAL.sub, marginTop: 2 }}>
-                {invite.kind === "family" ? tr("Family code") : tr("Coach code")} {invite.code}
+                {invite.kind === "family" ? tr("Family code") : invite.kind === "access" ? tr("Access code") : tr("Coach code")} {invite.code}
               </span>
             </p>
           )}
@@ -402,7 +449,7 @@ function useCodeLookup(fn, value) {
       try {
         const { data, error } = await supabase.rpc(fn, { p_code: code });
         if (!alive) return;
-        if (error) setState({ status: "error" });
+        if (error) setState({ status: "error", code: error.code || null });
         else if (data && data.length) setState({ status: "ok", ...data[0] });
         else setState({ status: "miss" });
       } catch (e) {
@@ -428,6 +475,71 @@ function CodeStatus({ look, value, issue, hint, tried }) {
   if (issue && (complete || tried)) return line(issue, DANGER);
   if (hint) return line(hint, t.sub);
   return line(null, t.sub);
+}
+
+/* ---------- 2 · a coach's access code (while the pilot is by invitation) ---------- */
+/* One field: the six boxes every code in the app is typed into, under
+   the title that says what goes in them and the one line that says when
+   none will be needed. The code is looked up as it is typed, and
+   Continue goes on only with one that is good — or, where the database
+   is counting wrong codes from somewhere and will not look at any just
+   now ("wait"), with the code unchecked: the database still decides when
+   the account is made, and says so then. */
+function AccessStep({ initial, err, onBack, onDone, onNoDoor }) {
+  const t = useT();
+  const [code, setCode] = useState(initial || "");
+  const [tried, setTried] = useState(false);
+  const [pending, setPending] = useState(false);
+  const look = useCodeLookup("find_access_code", code);
+  const wrap = useRef(null);
+  const c = cleanCode(code);
+  const complete = c.length === 6;
+  const found = look.status === "ok" ? look.state : look.status === "miss" ? "miss" : null;
+  const good = found === "ok", unchecked = found === "wait";
+  const issue = !c ? (tried ? tr("Enter your access code") : null)
+    : !complete ? tr("Enter all six characters")
+    : look.status === "error" ? tr("Couldn't check that code. Try again")
+    : accessIssue(found);
+  const settled = !complete || (look.status !== "checking" && look.status !== "idle");
+  /* a project with no door has no such function: there is nothing to ask for, and the step is not shown */
+  useEffect(() => { if (look.status === "error" && look.code === "PGRST202") onNoDoor(); }, [look.status, look.code]);
+
+  const attempt = () => {
+    if (issue || !(good || unchecked)) { hapticWarn(); showProblem(wrap); return; }
+    hapticSuccess();
+    onDone(c);
+  };
+  const submit = () => {
+    setTried(true);
+    if (!settled) { setPending(true); return; }
+    attempt();
+  };
+  /* tapped Continue while the lookup was still in flight: finish it, then go */
+  useEffect(() => {
+    if (!pending || !settled) return;
+    setPending(false);
+    attempt();
+  }, [pending, look.status]);
+
+  return (
+    <AuthShell onBack={onBack} title={tr("Access code")} sub={tr("Open to all coaches from February 2027")}
+               footer={<>
+                 <ErrLine>{err}</ErrLine>
+                 <Button tone="ink" onClick={submit}>{pending ? "…" : tr("Continue")}</Button>
+               </>}>
+      <div ref={wrap} data-tour="auth-access">
+        <div style={CODE_ROW}><CodeBoxes value={code} onChange={setCode} bad={!!issue && (complete || tried)} /></div>
+        <CodeStatus look={good ? { status: "ok", name: tr("Welcome to the pilot") } : look.status === "ok" ? { status: found } : look}
+                    value={code} issue={issue} tried={tried} hint={unchecked ? tr("Couldn't check it just now. Carry on") : null} />
+      </div>
+      {/* the one quiet line for a coach with no code: where to ask for one */}
+      <a data-tour="auth-no-code" href={INSTAGRAM} target="_blank" rel="noopener noreferrer"
+         onClick={(e) => { haptic(6); if (isNative()) { e.preventDefault(); openExternal(INSTAGRAM); } }}
+         className="block active:opacity-60" style={{ ...TYPE.small, color: t.sub, marginTop: SPACE.row, paddingTop: 12, paddingBottom: 12, textDecoration: "none" }}>
+        {tr("No code?")} {tr("Message")} <span style={{ fontWeight: 600, color: t.ink }}>@noscasports</span> {tr("on Instagram with your name, sport and club")}
+      </a>
+    </AuthShell>
+  );
 }
 
 /* ---------- 4 · your codes (players and parents) ---------- */
@@ -671,6 +783,28 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   const [busy, setBusy] = useState(false);
   const [signinEmail, setSigninEmail] = useState("");
   const [inbox, setInbox] = useState(null);       // { email, kind: signup | reset, note }
+  /* THE PILOT'S DOOR: whether a coach is asked for an access code ("code"), or not ("open" — the founder has
+     opened sign-up to all coaches, or the project has no door), or not answered yet (null); and the code itself,
+     from the founder's link or typed on its step */
+  const [door, setDoor] = useState(null);
+  const [access, setAccess] = useState(() => (invite && invite.kind === "access" ? invite.code : ""));
+  const byLink = !!invite && invite.kind === "access";
+  const gated = door !== "open";
+  useEffect(() => {
+    let alive = true;
+    askDoor().then((d) => { if (alive && d) setDoor(d); });
+    return () => { alive = false; };
+  }, []);
+  /* reached the access step before the answer was in (or with no network then): asked once more, and a door that
+     turns out open is not a step — the coach goes on to the sport */
+  useEffect(() => {
+    if (stage !== "access") return undefined;
+    if (door === "open") { setStage("sport"); return undefined; }
+    if (door) return undefined;
+    let alive = true;
+    askDoor().then((d) => { if (alive && d) setDoor(d); });
+    return () => { alive = false; };
+  }, [stage, door]);
 
   const go = (s) => { setErr(""); setStage(s); };
 
@@ -753,11 +887,34 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
             phone: d.phone || "",
             coach_code: (c && c.coach_code) || "",
             family_code: (c && c.family_code) || "",
+            /* a coach's access code, claimed by the trigger with the account (nosca.sql section 5b) */
+            ...(role === "coach" && gated && access ? { access_code: access } : {}),
           },
         },
       });
 
-      if (error) { hapticWarn(); setErr(friendly(error.message)); setBusy(false); return; }
+      if (error) {
+        hapticWarn();
+        /* THE DATABASE REFUSED A COACH AT THE DOOR. The trigger's one refusal reaches the app as the auth
+           server's own "Database error saving new user" and nothing more, so the code is asked about once
+           more and the reason said on its step: somebody else used it a moment ago, or it was taken back.
+           No account was made, and the code (if it was good) is unspent. A code that still checks out was
+           not the reason, and the server's words stand. The code is asked about whatever the server's
+           words were — they are the auth server's to change — and a code that will no longer do sends the
+           coach back to it; the server's own "database error" does so too where the code cannot be vouched for. */
+        if (role === "coach" && gated) {
+          const refused = /database error/i.test(error.message || "");
+          const state = await askAccess(access);
+          if (accessIssue(state) || (refused && state !== "ok")) {
+            /* said once: the step looks the code up again and says why under its boxes; the foot speaks only
+               where the step cannot (the database is not looking at codes just now, or could not be asked) */
+            setStage("access");
+            setErr(accessIssue(state) ? "" : tr("That access code didn't work. Check it, or ask for a new one"));
+            setBusy(false); return;
+          }
+        }
+        setErr(friendly(error.message)); setBusy(false); return;
+      }
 
       /* With email confirmation on, Supabase answers a sign-up for an
          address that already has an account with a fake, identity-less
@@ -775,7 +932,7 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
       try { window.sessionStorage.setItem("nosca.arrival", role); } catch (e) { /* private mode */ }
       /* The join link did its job here — the trigger linked the account
          from the code — so the app is not offered it again. */
-      if (invite && c && (c.coach_code === invite.code || c.family_code === invite.code) && onInviteUsed) onInviteUsed();
+      if (invite && onInviteUsed && ((c && (c.coach_code === invite.code || c.family_code === invite.code)) || (byLink && role === "coach"))) onInviteUsed();
 
       if (!data.session) {
         setSigninEmail(d.email);
@@ -797,7 +954,11 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
 
   /* ---------- screens ---------- */
   if (stage === "landing") {
-    return <Landing invite={invite} onCreate={() => go("who")} onSignIn={() => go("signin")} />;
+    /* the founder's link is a coach's: Create account goes straight to the code, already in its boxes — never
+       to Join as, where a wrong tap would make a player's account that no code can turn into a coach's. Once
+       sign-up is open to all coaches the link is an ordinary visit */
+    const invited = byLink ? (gated ? invite : null) : invite;
+    return <Landing invite={invited} onCreate={() => { if (byLink && gated) { setRole("coach"); go("access"); } else go("who"); }} onSignIn={() => go("signin")} />;
   }
 
   if (stage === "signin") {
@@ -837,7 +998,18 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
     return (
       <Neutral>
         <WhoStep initial={role} onBack={() => go("landing")} onSignIn={() => go("signin")}
-                 onPick={(r) => { setRole(r); go("sport"); }} />
+                 onPick={(r) => { setRole(r); go(r === "coach" && gated ? "access" : "sport"); }} />
+      </Neutral>
+    );
+  }
+
+  if (stage === "access") {
+    return (
+      <Neutral>
+        <AccessStep initial={access} err={err}
+                    onBack={() => go(byLink ? "landing" : "who")}
+                    onNoDoor={() => setDoor("open")}
+                    onDone={(code) => { setAccess(code); go("sport"); }} />
       </Neutral>
     );
   }
@@ -845,7 +1017,7 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   if (stage === "sport") {
     return (
       <Neutral>
-        <SportStep initial={sport} onBack={() => go("who")} onPick={(id) => { setSport(id); go("details"); }} />
+        <SportStep initial={sport} onBack={() => go(role === "coach" && gated ? "access" : "who")} onPick={(id) => { setSport(id); go("details"); }} />
       </Neutral>
     );
   }

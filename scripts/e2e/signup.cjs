@@ -3,6 +3,10 @@
    trigger creates the profile, turns a coach code into a pending request
    and a family code into membership, and makes a parent a family of
    their own; codes are looked up live; join_coach asks, join_family joins.
+   A coach signs up with an access code the founder issued (the pilot's
+   door, 5 December): typed on its own step straight after Join as, and
+   claimed by the trigger with the account. access-codes.cjs is the door's
+   own suite; here it is simply the way a coach gets in.
    Usage: node signup.cjs <distDir> <port> <outDir> [only] */
 const path = require("path");
 const fs = require("fs");
@@ -18,6 +22,8 @@ const BASE = `http://localhost:${PORT}`;
 const COACH_ID = "00000000-0000-4000-8000-000000000c0a";
 const GRAINNE_ID = "00000000-0000-4000-8000-0000000064a1";
 const FAM_ID = "fa000000-0000-4000-8000-0000000fa777";
+/* the access code a coach in these scenarios was sent */
+const ACCESS = "PLT234";
 fs.mkdirSync(outDir, { recursive: true });
 
 function freshDb() {
@@ -28,6 +34,7 @@ function freshDb() {
   M.addFamily(db, { id: FAM_ID, code: "FAM777", createdBy: GRAINNE_ID });
   M.addUser(db, { id: GRAINNE_ID, email: "grainne@example.ie", password: "secret123", meta: { role: "player", name: "Gráinne Tran", sport: "tennis", account_type: "parent" } });
   M.addProfile(db, { id: GRAINNE_ID, role: "player", name: "Gráinne Tran", sport: "tennis", type: "parent", familyId: FAM_ID, createdAt: "2026-01-02T00:00:00Z" });
+  M.addAccessCode(db, { code: ACCESS, label: "Ray Doyle · Golf · Hollow Lane" });
   return db;
 }
 const addPlayer = (db, { email, name, coachId = null, familyId = null, dob = "1985-01-01", type = "adult" }) => {
@@ -81,7 +88,9 @@ async function fillDetails(page, { name, email, phone, pass, dob }) {
 }
 /* Join as and Main sport answer and go on with the tap (28 November): no Continue */
 const pickChoice = async (page, label) => { await btn(page, label).click(); await page.waitForTimeout(600); };
-const startCreate = async (page, who, sport) => { await page.goto(BASE, { waitUntil: "networkidle" }); await btn(page, "Create account").click(); await pickChoice(page, who); await pickChoice(page, sport); };
+/* a coach's access code: its own step, straight after Join as, and Continue once it has checked out */
+const passDoor = async (page) => { await codeBoxes(page).first().fill(ACCESS); await page.waitForTimeout(900); await btn(page, "Continue").click(); await page.waitForTimeout(600); };
+const startCreate = async (page, who, sport) => { await page.goto(BASE, { waitUntil: "networkidle" }); await btn(page, "Create account").click(); await pickChoice(page, who); if (who === "Coach") await passDoor(page); await pickChoice(page, sport); };
 const profileNamed = (db, n) => Object.values(db.profiles).find((p) => p.name === n);
 const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === playerId);
 
@@ -119,7 +128,11 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
     await scenario(browser, "04-sign-up-coach-arrival", async ({ page, db, shot, note }) => {
       await page.goto(BASE, { waitUntil: "networkidle" });
       await btn(page, "Create account").click(); await shot("step1-who");
-      await pickChoice(page, "Coach"); await shot("step2-sport");
+      await pickChoice(page, "Coach"); await shot("step2-access");
+      /* the pilot's door: a coach is asked for the access code before anything else */
+      let ta = await rootText(page);
+      if (!/Access code/.test(ta) || (await codeBoxes(page).count()) !== 6) { note("FAIL a coach was not asked for an access code straight after Join as: " + ta.slice(0, 120)); return; }
+      await passDoor(page); await shot("step2-sport");
       await pickChoice(page, "Golf"); await shot("step3-details-blank");
       if (await page.getByPlaceholder("DD").count()) note("FAIL a coach was asked for a date of birth");
       await btn(page, "Create account").click(); await page.waitForTimeout(400);
@@ -134,8 +147,11 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       note("metadata sent: " + JSON.stringify(s.data));
       if (s.email !== "ray@example.ie") note("FAIL email not lower-cased");
       if (s.data.role !== "coach" || s.data.account_type !== "coach" || s.data.sport !== "golf" || s.data.date_of_birth !== null || s.data.phone !== "+353 87 123 4567") note("FAIL metadata wrong");
+      if (s.data.access_code !== ACCESS) note("FAIL the access code did not travel with the sign-up: " + JSON.stringify(s.data.access_code));
       if (await rootEmpty(page)) { note("FAIL blank page after account creation"); return; }
       const prof = profileNamed(db, "Ray Doyle");
+      const spent = db.accessCodes.find((c) => c.code === ACCESS);
+      if (!prof || !spent || spent.used_by !== prof.id || !spent.used_at) note("FAIL the trigger did not claim the access code with the account: " + JSON.stringify(spent)); else note("the trigger claimed access code " + ACCESS + " with the account");
       await shot("arrival-coach");
       let t = await rootText(page);
       if (!/You're set up/.test(t)) { note("FAIL no arrival screen, got: " + t.slice(0, 120)); return; }
@@ -393,6 +409,8 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       else if (/Check your inbox/.test(t)) note("FAIL sent to 'Check your inbox' for an email that already has an account");
       else note("FAIL message: " + t.slice(0, 160));
       if (!(await btn(page, "Sign in").count())) note("FAIL no Sign in offered alongside the message");
+      /* no account was made, so the access code is as it was */
+      if (db.accessCodes.find((c) => c.code === ACCESS).used_at) note("FAIL a sign-up that made no account spent the access code"); else note("the access code is unspent");
     }, { confirmEmail: true });
 
     await scenario(browser, "12-sign-up-confirm-on-check-inbox", async ({ page, db, shot, note }) => {
@@ -403,6 +421,9 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       let t = await rootText(page);
       if (!/Check your inbox/.test(t) || !t.includes("orla@example.ie")) { note("FAIL no check-your-inbox screen with the address: " + t.slice(0, 160)); return; }
       note("check-your-inbox shown with the address");
+      /* the account exists from the moment of sign-up, confirmed or not, and its code went with it */
+      const orla = profileNamed(db, "Orla Byrne"), her = db.accessCodes.find((c) => c.code === ACCESS);
+      if (!orla || orla.role !== "coach" || her.used_by !== orla.id) note("FAIL the coach's profile and the claim were not made at sign-up, before the email is confirmed"); else note("the profile and the claim are made at sign-up, before the email is confirmed");
       await btn(page, "Resend email").click(); await page.waitForTimeout(500);
       const re = db.emails.find((e) => e.kind === "signup" && e.to === "orla@example.ie");
       if (!re) note("FAIL resend did not reach the server"); else note("resend requested");

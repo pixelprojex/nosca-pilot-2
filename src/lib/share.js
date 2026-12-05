@@ -3,8 +3,8 @@
  * One helper for every place a code leaves the app — the coach's
  * arrival screen, the invite sheet, the family screen. The link carries
  * the code as a query string, so opening it on a phone lands on the
- * sign-up with the code already filled in (App.jsx reads ?join= and
- * ?family= once and strips them from the address bar).
+ * sign-up with the code already filled in (App.jsx reads ?join=,
+ * ?family= and ?access= once and strips them from the address bar).
  *
  * The OS share sheet is used where there is one. Where there isn't
  * (desktop browsers, some in-app webviews) the text is copied instead,
@@ -16,6 +16,10 @@ export const joinLink = (kind, code) => {
   const origin = publicOrigin();
   return `${origin}/?${kind === "family" ? "family" : "join"}=${encodeURIComponent(code || "")}`;
 };
+
+/* the one link the founder sends a coach while the pilot is by invitation: sign-up opens as a coach with the
+   access code already in its boxes */
+export const accessLink = (code) => `${publicOrigin()}/?access=${encodeURIComponent(code || "")}`;
 
 /* true when the text is on the clipboard */
 export async function copyText(text) {

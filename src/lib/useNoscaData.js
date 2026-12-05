@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase";
-import { putSnapshot, getSnapshot } from "./offline";
+import { putSnapshot, getSnapshot, putOutbox, listOutbox, removeOutbox, clearOwner } from "./offline";
 import { makePoster, keepPoster, sharePoster, noteLead, posterPathOf, openPosters, setPosterUploader } from "./posters";
 
 /* THE DATA LAYER
@@ -61,6 +61,12 @@ export const yearsOld = (dob) => {
   return a;
 };
 const juniorRow = (p) => p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth) != null && yearsOld(p.date_of_birth) < 18));
+
+/* run `fn` holding a named lock where the browser has them (Web Locks), plainly where it has not */
+const withLock = (name, fn) => {
+  try { if (typeof navigator !== "undefined" && navigator.locks && navigator.locks.request) return navigator.locks.request(name, () => fn()); } catch (e) { /* no locks here */ }
+  return fn();
+};
 
 /* Files bigger than this are refused before an upload is even tried,
    with a message that says so. Supabase's default per-file limit is
@@ -166,6 +172,39 @@ const MEDIA_TTL = 50 * 60 * 1000;
 /* how long a first load may keep the app behind its loading page before
    the kept copy is put up in its place (see load) */
 const FIRST_WAIT_MS = 1200;
+
+/* A WRITE THAT NEVER REACHED THE SERVER SAYS SO, IN THE APP'S WORDS
+   (5 December). The client hands a lost connection back as an error whose
+   message is the browser's own — "TypeError: Failed to fetch", "Load
+   failed" on an iPhone — and most writes passed it straight to the toast:
+   a coach logging a lesson on a range with no signal read "TypeError:
+   Failed to fetch", a player asking for a time the same, a message that
+   did not send blamed the coach ("Check you're still with this coach"),
+   and the password behind Call off was "not right". One sentence now, for
+   every write this hook hands out (WRITES, wrapped where the hook returns):
+   the one rpcMessage has always given the functions. */
+const NET_FAIL = /failed to fetch|networkerror|load failed|network request failed/i;
+export const NO_REACH = "Couldn't reach the server. Check your connection and try again.";
+const netFail = (e) => NET_FAIL.test(typeof e === "string" ? e : String((e && e.message) || ""));
+/* …and the same for a write the database refused because it carried no sign-in: the hour-long token ran out
+   with no network to renew it, the app opened on the sign-in the phone holds (AuthContext, heldSession), and
+   until the renewal lands a request goes out as nobody — "permission denied for table lessons" is not about
+   the person. Asked only when a write has already come back with an error. */
+const signInWaiting = async () => {
+  try { return !!localStorage.getItem("nosca.auth") && !(await supabase.auth.getSession()).data.session; } catch (e) { return false; }
+};
+const reached = (fn) => async (...args) => {
+  const r = await fn(...args);
+  if (!r || !r.error) return r;
+  if (!netFail(r.error) && !(await signInWaiting())) return r;
+  return { ...r, error: typeof r.error === "string" ? NO_REACH : { ...r.error, message: NO_REACH } };
+};
+const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia", "binLessonForAll", "askDeleteLesson", "setDrill", "setDrills", "updateDrill", "removeDrill", "tickDrill",
+  "setTip", "setLessonExtras", "takeRegister", "requestRating", "sendClip", "logPractice", "addBooking", "addBookings", "cancelBooking", "offerTime", "confirmBooking", "callOffDay",
+  "callOffBookings", "moveBooking", "askMove", "addCompetition", "removeCompetition", "addRecurring", "updateRecurring", "removeRecurring", "linkSeries", "setGroupAbsence",
+  "savePrefs", "saveAvailability", "saveGroups", "setReminderTime", "setPlayerImports", "updateProfile", "uploadAvatar", "removeAvatar", "changePassword", "sendMessage", "broadcast",
+  "markRead", "submitReview", "joinCoach", "respondToRequest", "cancelRequest", "leaveCoach", "createFamily", "joinFamily", "renameFamily", "leaveFamily", "verifyPassword",
+  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications"];
 
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
@@ -301,6 +340,15 @@ export function useNoscaData(profile) {
   }, [profileId]);
 
   const isCoach = profile?.role === "coach";
+  /* A COACH WRITES FOR THEIR OWN PLAYERS (5 December; nosca.sql section
+     12). A lesson, a clip, a drill, a tip, a booking or a register's mark
+     for somebody who is not on the coach's roster now — a player who has
+     left — is refused by the database in its own words ("new row violates
+     row-level security policy"). On a coach's write that refusal is said
+     as a sentence, on the very error the caller already shows. */
+  const NOT_YOURS = "They're not on your roster any more.";
+  const refusedRow = (error) => !!error && /row-level security|42501/i.test(`${error.code || ""} ${error.message || ""}`);
+  const said = (error) => (isCoach && refusedRow(error) ? { ...error, message: NOT_YOURS } : error);
 
   /* EVERY LESSON, A THOUSAND AT A TIME. PostgREST hands back a thousand
      rows at most, and an imported chat alone can be six hundred lessons a
@@ -421,15 +469,27 @@ export function useNoscaData(profile) {
       answered = true;
 
       if (stale()) return;
-      /* once loaded, a network failure on either anchor is the network gone — a radio waking up drops some requests and not others */
-      if (loadedOnce.current && (netErr(pRes) || netErr(lRes))) { lostNetwork(); return; }
-      if (netErr(pRes) && netErr(lRes)) {
-        if (await useSnapshot()) return;
+      /* A LOAD IS WHOLE OR IT IS NOT A LOAD (5 December). A radio waking up
+         drops some requests and not others, and only the two anchors were
+         asked about: a return to the front on which the bookings read alone
+         was dropped emptied the Diary — every `x.data || []` below reads a
+         dropped request as "nothing there" — and wrote that over the kept
+         copy too; a first load that lost only its lessons opened on an
+         account with none. Any of the reads everything is drawn from
+         failing for want of a network is the network gone: the screen (or
+         the kept copy) stays, Offline is said, and the one retry follows. */
+      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes].some(netErr);
+      if (loadedOnce.current && dropped) { lostNetwork(); return; }
+      if (dropped) {
+        if (await useSnapshot()) { lostNetwork(); return; }
         throw new Error("No connection");
       }
       /* a reload the database refused (not the network): the state on
          the screen is the last good one and stays */
       if (loadedOnce.current && (pRes.error || lRes.error)) return;
+      /* …and a FIRST load it refused says what it said (the gate's page, with Try again): it went on with
+         nothing — an empty roster, no lessons — as though the account held none, and kept that as the copy */
+      if (pRes.error || lRes.error) throw new Error((pRes.error || lRes.error).message || "Couldn't load your data.");
       setOffline(false);
 
       const people = pRes.data || [];
@@ -542,7 +602,8 @@ export function useNoscaData(profile) {
       setCoachName(theCoach?.name || null);
       setCoachSport(theCoach?.sport || null);
       setCoach(theCoach ? { id: theCoach.id, name: theCoach.name, sport: theCoach.sport || null, avatarPath: theCoach.avatar_path || null, bio: theCoach.bio || null, club: theCoach.club || null } : null);
-      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null })));
+      /* `coached`: this person is coached by the account now — a player on the roster, or a coach who takes lessons */
+      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: x.coach_id === profile.id })));
 
       /* Requests: the ones waiting on this coach, with who is asking;
          or, for a player, the one they have out, with who they asked. */
@@ -862,6 +923,16 @@ export function useNoscaData(profile) {
 
   useEffect(() => { load(); }, [load]);
 
+  /* THE SIGN-IN RENEWED WHILE THE APP SAT ON ITS KEPT COPY (5 December). Opened with no network after the
+     hour-long token had run out, the app stands on the copy and the sign-in the phone holds; the renewal lands
+     by the library's own clock some time after the network is back, and nothing else would ask the server again
+     before the next return to the front. The load the spent token could not make is made then. */
+  const offlineNow = useRef(false); offlineNow.current = offline;
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => { if (event === "TOKEN_REFRESHED" && offlineNow.current) setTimeout(() => load(), 0); });
+    return () => { try { sub.subscription.unsubscribe(); } catch (e) { /* gone already */ } };
+  }, [load]);
+
   /* the copy for the plane: written after every good load, and only then */
   useEffect(() => {
     if (!goodAt || offline || !profile) return;
@@ -927,9 +998,20 @@ export function useNoscaData(profile) {
        clip reached the lesson. That is the "only one video uploaded"
        everyone kept seeing. A per-file token removes the collision
        whatever the files are called. */
-    const path = `${profile.id}/${lessonId}/${Date.now()}-${token()}-${name}`;
+    /* ONE PATH A FILE, FOR EVERY TRY (5 December). A retry used to take a
+       new path, so a file that had gone up and lost only its answer — or
+       its row — went up a second time beside itself. The path is the
+       file's own now, kept with it in the outbox; a later try first asks
+       whether its row is already there, and a path the bucket already
+       holds is that same file, landed, with only the row left to write. */
+    const path = f.__noscaPath || (f.__noscaPath = `${profile.id}/${lessonId}/${Date.now()}-${token()}-${name}`);
     if (f.size > MAX_UPLOAD_MB * 1048576) {
       return { error: `${mb(f.size)} — the limit is ${MAX_UPLOAD_MB} MB. Trim the clip and try again.` };
+    }
+    const again = !!f.__noscaTried; f.__noscaTried = true;
+    if (again) {
+      const { data: there } = await supabase.from("lesson_media").select("id").eq("storage_path", path).limit(1);
+      if (there && there.length) return {};
     }
     /* THE POSTER, MADE WHILE THE CLIP GOES UP (posters.js): a frame near
        the start that is not black, 480 on the long side, onto this phone
@@ -942,9 +1024,13 @@ export function useNoscaData(profile) {
     const { error: upErr } = await supabase.storage.from("media").upload(path, f, {
       contentType: f.type || undefined, cacheControl: "3600", upsert: false,
     });
-    if (upErr) {
+    const landedBefore = again && upErr && /already exists|duplicate|409/i.test(String(upErr.message || upErr.error || ""));
+    if (upErr && !landedBefore) {
       const m = String(upErr.message || upErr.error || "");
+      /* no room is asked first, as the import asks it (importUpload): "quota exceeded" was read as "exceeded",
+         and a two-megabyte photo was told it was too big for the 50 MB limit */
       const why = /already exists|duplicate|409/i.test(m) ? "A file with that name is already on this lesson."
+        : /quota|insufficient|storage is full|space/i.test(m) ? "Storage is full"
         : /exceeded|too large|413|maximum/i.test(m) ? `Too big for the storage limit (${MAX_UPLOAD_MB} MB).`
         : /network|fetch|load failed/i.test(m) ? "The connection dropped."
         : /not allowed|policy|row-level|403/i.test(m) ? "Storage refused it — run supabase/nosca.sql again."
@@ -956,7 +1042,7 @@ export function useNoscaData(profile) {
       kind: f.type.startsWith("video") ? "video" : f.type.startsWith("audio") ? "audio" : "photo",
       storage_path: path,
     });
-    if (rowErr) return { error: rowErr.message || "Uploaded, but couldn't be attached." };
+    if (rowErr) return { error: said(rowErr).message || "Uploaded, but couldn't be attached." };
     if (poster) poster.then((b) => { if (b) sharePoster(path, b); });
     return {};
   };
@@ -980,11 +1066,26 @@ export function useNoscaData(profile) {
        key and both report whatever the first one did. */
     const keys = list.map((f) => f.__noscaKey || (f.__noscaKey = `${lessonId}:${token()}`));
     list.forEach((f, i) => pendingFiles.current.set(keys[i], f));
+    /* THE OUTBOX (5 December): each file is kept on the phone until it has
+       landed — the lesson, its path and the file itself (offline.js). The
+       files lived only in this tab's memory, so a reload, a dead battery
+       or a phone that put the app away mid-upload left the lesson logged
+       with no clip and nothing said; a clip filmed in the app was gone for
+       good. The next open sends what is still here (the effect below). A
+       phone that cannot keep it uploads as before. */
+    list.forEach((f, i) => {
+      if (f.__noscaKept || f.size > MAX_UPLOAD_MB * 1048576) return;
+      f.__noscaKept = true;
+      const path = f.__noscaPath || (f.__noscaPath = `${profile.id}/${lessonId}/${Date.now()}-${token()}-${safeName(f.name)}`);
+      putOutbox({ key: keys[i], owner: profile.id, lessonId, path, name: f.name, type: f.type || "", size: f.size, blob: f, at: Date.now() }).catch(() => { f.__noscaKept = false; });
+    });
     /* a retry re-lists only the files it retries; what already landed stays counted */
     const fresh = list.map((f, i) => ({ key: keys[i], lessonId, name: f.name, size: f.size, kind: (f.type || "").split("/")[0], status: "uploading", error: null }));
     setUploads((u) => ({ items: [...(((u && u.items) || []).filter((it) => !keys.includes(it.key))), ...fresh] }));
-    const results = await Promise.all(list.map((f) => uploadOne(lessonId, f).catch((e) => ({ error: (e && e.message) || "The upload failed." }))));
-    list.forEach((f, i) => { if (!results[i].error) pendingFiles.current.delete(keys[i]); });
+    /* one lock a file while it goes (where the browser has locks): a second tab opened meanwhile reads the same
+       outbox, and sends only what nobody is sending */
+    const results = await Promise.all(list.map((f, i) => withLock(`nosca-up-${keys[i]}`, () => uploadOne(lessonId, f)).catch((e) => ({ error: (e && e.message) || "The upload failed." }))));
+    list.forEach((f, i) => { if (!results[i].error) { pendingFiles.current.delete(keys[i]); removeOutbox(keys[i]).catch(() => {}); } });
     setUploads((u) => {
       if (!u) return u;
       return { items: u.items.map((it) => {
@@ -1037,7 +1138,11 @@ export function useNoscaData(profile) {
     return { items: next };
   });
   const onUploadRetry = (key, fn) => { if (fn) externalRetry.current.set(key, fn); else externalRetry.current.delete(key); };
-  const dismissUploads = () => { setUploads(null); pendingFiles.current.clear(); externalRetry.current.clear(); };
+  const dismissUploads = () => {
+    /* given up on by hand: off the phone too, or the next open would send it after all */
+    ((uploads && uploads.items) || []).forEach((it) => { if (it.status !== "uploading") removeOutbox(it.key).catch(() => {}); });
+    setUploads(null); pendingFiles.current.clear(); externalRetry.current.clear();
+  };
 
   const logLesson = async ({ who, playerId, groupName, focus, subs, note, files, date, ratingRequested, attendeeIds }) => {
     const row = {
@@ -1058,7 +1163,7 @@ export function useNoscaData(profile) {
       res = await supabase.from("lessons").insert(row).select().single();
     }
     const { data: lesson, error } = res;
-    if (error) return { error };
+    if (error) return { error: said(error) };
 
     /* WHO WAS THERE. A group lesson has no player_id, so without this
        the session counts for nobody: not on the coach's view of each
@@ -1107,7 +1212,7 @@ export function useNoscaData(profile) {
     }
     if (!Object.keys(patch).length) return {};
     const { data: rows, error } = await supabase.from("lessons").update(patch).eq("id", id).select("id");
-    if (error) return { error: { message: rpcMessage(error, "Couldn't save that lesson.") } };
+    if (error) return { error: { message: rpcMessage(said(error), "Couldn't save that lesson.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't change that lesson." } };
     mediaCache.current.delete(id);
     await load();
@@ -1172,11 +1277,40 @@ export function useNoscaData(profile) {
      write-up uses, with the same per-file status and Retry. */
   const addLessonMedia = async (lessonId, files) => uploadFiles(lessonId, files);
 
+  /* WHAT WAS STILL ON ITS WAY UP WHEN THE APP WAS LAST CLOSED GOES UP NOW,
+     once, after the first load has landed: every file the outbox still
+     holds for this account, onto the lesson it was for, under the same
+     strip and the same Retry as any upload. A file whose lesson has gone
+     is let go; one this sitting is already sending, or another tab holds,
+     is left to it. */
+  const outboxAsked = useRef(false);
+  useEffect(() => {
+    if (!goodAt || outboxAsked.current || !profile) return;
+    outboxAsked.current = true;
+    (async () => {
+      const rows = await listOutbox(profile.id);
+      if (!rows.length) return;
+      let held = new Set();
+      try { if (navigator.locks && navigator.locks.query) held = new Set(((await navigator.locks.query()).held || []).map((l) => l.name)); } catch (e) { held = new Set(); }
+      const by = new Map();
+      rows.forEach((r) => {
+        if (pendingFiles.current.has(r.key) || held.has(`nosca-up-${r.key}`)) return;
+        if (!r.blob || !lessons.some((l) => l.id === r.lessonId)) { removeOutbox(r.key).catch(() => {}); return; }
+        let f = r.blob;
+        try { if (typeof File !== "undefined" && !(f instanceof File)) f = new File([r.blob], r.name || "file", { type: r.type || "" }); } catch (e) { return; }
+        f.__noscaKey = r.key; f.__noscaPath = r.path; f.__noscaTried = true; f.__noscaKept = true;
+        if (!by.has(r.lessonId)) by.set(r.lessonId, []);
+        by.get(r.lessonId).push(f);
+      });
+      by.forEach((files, id) => { uploadFiles(id, files).catch(() => {}); });
+    })().catch(() => {});
+  }, [goodAt]);
+
   const setDrill = async (playerId, title) => {
     const { error } = await supabase.from("drills")
       .insert({ coach_id: profile.id, player_id: playerId, title });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* several at once — one insert, one reload */
@@ -1186,7 +1320,7 @@ export function useNoscaData(profile) {
     if (!rows.length) return { error: { message: "Nothing to set." } };
     const { error } = await supabase.from("drills").insert(rows);
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* The coach may rename or remove a drill they set; the policies
@@ -1196,7 +1330,7 @@ export function useNoscaData(profile) {
     const clean = (title || "").trim();
     if (!clean) return { error: { message: "A drill needs a name." } };
     const { data: rows, error } = await supabase.from("drills").update({ title: clean }).eq("id", id).select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) return { error: { message: "Couldn't change that drill." } };
     await load();
     return {};
@@ -1228,7 +1362,7 @@ export function useNoscaData(profile) {
     const { error } = await supabase.from("tips")
       .insert({ coach_id: profile.id, player_id: playerId, title, body: body || null });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* EVERYTHING A LESSON SETS, FOR EVERYONE WHO WAS AT IT, IN TWO WRITES.
@@ -1253,11 +1387,11 @@ export function useNoscaData(profile) {
     if (!drillRows.length && !tipRows.length) return {};
     if (drillRows.length) {
       const { error } = await supabase.from("drills").insert(drillRows);
-      if (error) return { error };
+      if (error) return { error: said(error) };
     }
     if (tipRows.length) {
       const { error } = await supabase.from("tips").insert(tipRows);
-      if (error) return { error };
+      if (error) return { error: said(error) };
     }
     await load();
     return {};
@@ -1286,7 +1420,8 @@ export function useNoscaData(profile) {
       if (markErr) {
         /* an empty session helps nobody: take it back out and say so */
         await supabase.from("attendance_sessions").delete().eq("id", session.id);
-        return { error: { message: "Couldn't save the register. Try again." } };
+        /* somebody on it who has since left the roster: trying again changes nothing, so it says why */
+        return { error: { message: isCoach && refusedRow(markErr) ? NOT_YOURS : "Couldn't save the register. Try again." } };
       }
     }
     if (replace) {
@@ -1340,7 +1475,7 @@ export function useNoscaData(profile) {
       ...(bookingNotes && String(note || "").trim() ? { note: String(note).trim().slice(0, 200) } : {}),
     });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   /* Several at once — a standing arrangement or a group books its
@@ -1362,7 +1497,7 @@ export function useNoscaData(profile) {
     if (!rows.length) return { count: 0 };
     const { data: made, error } = await supabase.from("bookings").insert(rows).select("id");
     if (!error) await load();
-    return { error, count: (made || []).length };
+    return { error: said(error), count: (made || []).length };
   };
 
   /* `status` is 'cancelled' or 'weather'; `why` is the canceller's reason
@@ -1390,7 +1525,7 @@ export function useNoscaData(profile) {
     /* only a request still waiting: one the player took back while the
        sheet was open moves nowhere, and the stale row leaves Today */
     const { data: rows, error } = await supabase.from("bookings").update({ booking_date: date, start_time: time, status: "confirmed" }).eq("id", id).eq("status", "requested").select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) { await load(); return { error: { message: "Couldn't offer that time." } }; }
     await load();
     return {};
@@ -1452,7 +1587,7 @@ export function useNoscaData(profile) {
     if (duration) patch.duration = duration;
     if (!Object.keys(patch).length) return {};
     const { data: rows, error } = await supabase.from("bookings").update(patch).eq("id", id).select("id");
-    if (error) return { error: { message: rpcMessage(error, "Couldn't move that lesson.") } };
+    if (error) return { error: { message: rpcMessage(said(error), "Couldn't move that lesson.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't move that lesson." } };
     await load();
     return {};
@@ -1474,8 +1609,16 @@ export function useNoscaData(profile) {
   /* The coach accepts a player's request. */
   const confirmBooking = async (id) => {
     const { data: rows, error } = await supabase.from("bookings").update({ status: "confirmed" }).eq("id", id).eq("status", "requested").select("id");
-    if (error) return { error };
-    if (!rows || !rows.length) { await load(); return { error: { message: "Couldn't confirm that booking." } }; }
+    if (error) return { error: said(error) };
+    if (!rows || !rows.length) {
+      /* NOTHING CHANGED BECAUSE NOTHING WAS WAITING (5 December). A second tap on Accept — or the same request
+         answered a moment ago on the coach's other phone — finds it already booked, and that is a yes: it said
+         "Booked" and then "Couldn't confirm that booking." about a lesson that was in the diary. Only a request
+         that has gone (withdrawn, called off) is a failure to say. */
+      const { data: now } = await supabase.from("bookings").select("status").eq("id", id).maybeSingle();
+      await load();
+      return now && now.status === "confirmed" ? {} : { error: { message: "Couldn't confirm that booking." } };
+    }
     await load();
     return {};
   };
@@ -1491,7 +1634,7 @@ export function useNoscaData(profile) {
       name, kind: kind || null, venue: venue || null, event_date: date,
     });
     if (!error) await load();
-    return { error };
+    return { error: said(error) };
   };
 
   const removeCompetition = async (id) => {
@@ -1510,7 +1653,7 @@ export function useNoscaData(profile) {
       weekday, start_time: time, cadence,
     }).select("id");
     if (!error) await load();
-    return { error, id: made && made[0] ? made[0].id : null };
+    return { error: said(error), id: made && made[0] ? made[0].id : null };
   };
 
   /* An arrangement changed in place: the same row and the same id, so
@@ -1522,7 +1665,7 @@ export function useNoscaData(profile) {
     if (time) patch.start_time = time;
     if (cadence) patch.cadence = cadence;
     const { data: rows, error } = await supabase.from("recurring").update(patch).eq("id", id).select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) return { error: { message: "Couldn't change that arrangement." } };
     await load();
     return {};
@@ -1621,8 +1764,16 @@ export function useNoscaData(profile) {
       patch.date_of_birth = dateOfBirth || null;
     }
     if (!Object.keys(patch).length) return {};
+    /* NOBODY EDITS THEMSELVES ACROSS EIGHTEEN (5 December; nosca.sql,
+       "profiles: change your own row"). The date is the person's own to
+       correct, on their own side of eighteen: a junior's cannot become an
+       adult's, nor an adult's a child's, from here. Said in words before
+       the database refuses it in its own — and again if it does. */
+    const across = "A date of birth can't move an account across 18 here. Contact us to change it.";
+    const dobMoved = "date_of_birth" in patch && !!me && (patch.date_of_birth || null) !== (me.date_of_birth || null);
+    if (dobMoved && juniorRow(me) !== juniorRow({ ...me, date_of_birth: patch.date_of_birth })) return { error: { message: across } };
     const { data: rows, error } = await supabase.from("profiles").update(patch).eq("id", profile.id).select("id");
-    if (error) return { error: { message: rpcMessage(error, "Couldn't save your details.") } };
+    if (error) return { error: { message: dobMoved && /row-level|policy|42501/i.test(`${error.code || ""} ${error.message || ""}`) ? across : rpcMessage(error, "Couldn't save your details.") } };
     if (!rows || !rows.length) return { error: { message: "Couldn't save your details." } };
     await load();
     return {};
@@ -1712,7 +1863,7 @@ export function useNoscaData(profile) {
       return { error: { message: isCoach ? "Add them to your roster first." : "You don't have a coach yet." } };
     }
     const { error } = await supabase.from("messages").insert({ ...thread, sender_id: profile.id, body, ...(lessonId ? { lesson_id: lessonId } : {}) });
-    if (error) return { error: cannotSend };
+    if (error) return { error: netFail(error) ? { message: NO_REACH } : cannotSend };
     await load();
     return {};
   };
@@ -1782,7 +1933,7 @@ export function useNoscaData(profile) {
     const rows = to.map((r) => ({ coach_id: profile.id, player_id: r.id, sender_id: profile.id, body }));
     if (!rows.length) return { error: { message: Array.isArray(playerIds) ? "Nobody in that group is on your roster now." : "Nobody on your roster yet." }, count: 0 };
     const { data: sent, error } = await supabase.from("messages").insert(rows).select("id");
-    if (error) return { error: cannotSend, count: 0 };
+    if (error) return { error: netFail(error) ? { message: NO_REACH } : cannotSend, count: 0 };
     await load();
     return { error: null, count: (sent || []).length };
   };
@@ -1812,7 +1963,7 @@ export function useNoscaData(profile) {
     if (!lessonId) return { error: { message: "No lesson to ask about." } };
     const { data: rows, error } = await supabase.from("lessons")
       .update({ rating_requested: true }).eq("id", lessonId).select("id");
-    if (error) return { error };
+    if (error) return { error: said(error) };
     if (!rows || !rows.length) return { error: { message: "Couldn't update that lesson." } };
     setLessons((v) => v.map((l) => (l.id === lessonId ? { ...l, ratingRequested: true } : l)));
     return {};
@@ -1839,7 +1990,7 @@ export function useNoscaData(profile) {
      the two failures that aren't theirs get a sentence of their own. */
   const rpcMessage = (error, fallback) => {
     const m = (error && error.message) || "";
-    if (/failed to fetch|networkerror|load failed/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
+    if (NET_FAIL.test(m)) return NO_REACH;
     if (error && error.code === "PGRST202") return "The database needs updating. Run supabase/nosca.sql, then try again.";
     return m || fallback;
   };
@@ -1854,6 +2005,42 @@ export function useNoscaData(profile) {
     const { data: rows, error } = await supabase.rpc(kind === "family" ? "find_family_by_code" : "find_coach_by_code", { p_code: clean });
     if (error) return { found: null, error: { message: rpcMessage(error, "Couldn't check that code.") } };
     return { found: (rows && rows[0]) || null };
+  };
+
+  /* THE PILOT'S DOOR, FROM THE FOUNDER'S SIDE (5 December; nosca.sql
+     section 5b). The one account with profiles.is_admin issues an access
+     code for a coach, takes an unused one back, reads every code with
+     where it stands, and throws the switch that opens coach sign-up to
+     everybody. Each is a function that refuses anyone else in words, and
+     none is asked unless Settings › Pilot codes is open — a screen only
+     that account is shown. */
+  const listAccessCodes = async () => {
+    const [codes, open] = await Promise.all([
+      supabase.rpc("list_access_codes").then((r) => r, (e) => ({ data: null, error: e })),
+      supabase.rpc("coach_signup_open").then((r) => r, (e) => ({ data: null, error: e })),
+    ]);
+    if (codes.error) return { error: { message: rpcMessage(codes.error, "Couldn't read the codes.") } };
+    return {
+      open: !open.error && open.data === true,
+      codes: (codes.data || []).map((c) => ({ code: c.code, label: c.label || "", state: c.state, createdAt: c.created_at, expiresAt: c.expires_at || null,
+        revokedAt: c.revoked_at || null, usedAt: c.used_at || null, usedBy: c.used_by || null, usedName: c.used_name || null, usedSport: c.used_sport || null, usedClub: c.used_club || null })),
+    };
+  };
+  const issueAccessCode = async ({ label, days } = {}) => {
+    const { data: made, error } = await supabase.rpc("issue_access_code", { p_label: (label || "").trim() || null, p_days: days || null });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make a code.") } };
+    if (!made || !made.code) return { error: { message: "Couldn't make a code." } };
+    return { code: made.code, label: made.label || "", expiresAt: made.expires_at || null };
+  };
+  const revokeAccessCode = async (code) => {
+    const { error } = await supabase.rpc("revoke_access_code", { p_code: code });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't revoke that code.") } };
+    return {};
+  };
+  const setCoachSignup = async (open) => {
+    const { data: now, error } = await supabase.rpc("set_coach_signup", { p_open: !!open });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't change that.") } };
+    return { open: now === true };
   };
 
   /* Joining a coach after the fact — from the empty home screen, or
@@ -2069,23 +2256,49 @@ export function useNoscaData(profile) {
          each lesson folder is listed in turn and the full file paths
          are removed. An entry with no id is a folder; one with an id
          is a file. */
+      /* EVERY FOLDER, NOT THE FIRST HUNDRED (5 December). A listing answers
+         a hundred entries unless it is asked for more, and this asked once:
+         a coach with more lessons than that deleted their account and left
+         the files of every lesson past the hundredth in the bucket, with no
+         row anywhere that named them. Listed a thousand at a time until a
+         short page, as the import lists its folder, and removed a hundred at
+         a time. */
       const bucket = supabase.storage.from("media");
-      const { data: top } = await bucket.list(profile.id);
+      const listAll = async (store, prefix) => {
+        const out = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data: page, error } = await store.list(prefix, { limit: 1000, offset });
+          if (error || !page) break;
+          out.push(...page);
+          if (page.length < 1000) break;
+        }
+        return out;
+      };
+      const removeAll = async (store, list) => { for (let i = 0; i < list.length; i += 100) await store.remove(list.slice(i, i + 100)); };
       const paths = [];
-      for (const entry of top || []) {
+      for (const entry of await listAll(bucket, profile.id)) {
         if (entry.id) { paths.push(`${profile.id}/${entry.name}`); continue; }
-        const { data: inner } = await bucket.list(`${profile.id}/${entry.name}`);
-        for (const f of inner || []) if (f.id) paths.push(`${profile.id}/${entry.name}/${f.name}`);
+        for (const f of await listAll(bucket, `${profile.id}/${entry.name}`)) if (f.id) paths.push(`${profile.id}/${entry.name}/${f.name}`);
       }
-      if (paths.length) await bucket.remove(paths);
+      await removeAll(bucket, paths);
       const pics = supabase.storage.from("avatars");
-      const { data: mine } = await pics.list(profile.id);
-      const picPaths = (mine || []).filter((f) => f.id).map((f) => `${profile.id}/${f.name}`);
-      if (picPaths.length) await pics.remove(picPaths);
+      await removeAll(pics, (await listAll(pics, profile.id)).filter((f) => f.id).map((f) => `${profile.id}/${f.name}`));
     } catch (e) { /* nothing uploaded, or already gone */ }
 
     const { error } = await supabase.rpc("delete_my_account");
     if (error) return { error: { message: error.message } };
+    /* AND WHAT THIS PHONE KEPT OF IT (5 December). The account went and its
+       copy stayed: the last load (every lesson's note, the roster, the
+       messages), the posters, and the keys kept under the account's id —
+       a coach's notes on players among them where the column is missing —
+       all on a phone that may be handed on. clearOwner was written for
+       exactly this and never called. */
+    try { await clearOwner(profile.id); } catch (e) { /* the account is gone either way */ }
+    try {
+      const mine = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("nosca.") && k.endsWith(`.${profile.id}`)) mine.push(k); }
+      mine.forEach((k) => localStorage.removeItem(k));
+    } catch (e) { /* private mode */ }
     await supabase.auth.signOut();
     return {};
   };
@@ -2208,10 +2421,14 @@ export function useNoscaData(profile) {
   };
 
   const verifyPassword = async (password) => {
-    const email = profile?.email || (await supabase.auth.getUser()).data?.user?.email;
+    /* the address off the session the phone holds: asking the server for it was a round trip, and with no
+       network it came back empty and the answer was "Couldn't confirm your account" */
+    const email = profile?.email || (await supabase.auth.getSession()).data?.session?.user?.email;
     if (!email) return { error: "Couldn't confirm your account." };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: "That password isn't right." };
+    /* wrong only when the server said so: with no network it was "not right" too, and a coach calling a day off
+       from a wet car park was told their own password was wrong */
+    if (error) return { error: netFail(error) ? NO_REACH : /rate limit|too many/i.test(String(error.message || "")) ? "Too many tries. Wait a minute." : "That password isn't right." };
     return {};
   };
 
@@ -2313,7 +2530,7 @@ export function useNoscaData(profile) {
   };
   const mediaFor = lessonMediaShared;
 
-  return {
+  const api = {
     loading, loadError, offline, isCoach, inviteCode, coachName, coachSport, coach, people,
     /* the family: { id, code, name, displayName, members } or null; the
        juniors an adult looks after; each one's coach's hours */
@@ -2340,6 +2557,8 @@ export function useNoscaData(profile) {
     joinCoach, respondToRequest, cancelRequest, leaveCoach,
     createFamily, joinFamily, renameFamily, leaveFamily,
     verifyPassword, deleteAccount, lookupCode,
+    /* the pilot's door, for the founder's own account */
+    listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */
     canImport, importTargets, importReady, imports,
     importBegin, importLessons, importUpload, importList, importHashes, undoImport, setPlayerImports, importSort, importVoice, voiceReady,
@@ -2349,4 +2568,7 @@ export function useNoscaData(profile) {
     coachId: links ? links.coach : (profile?.coach_id || null),
     familyId: links ? links.family : (profile?.family_id || null),
   };
+  /* a write that never reached the server says so, whichever write it was (WRITES, above) */
+  for (const k of WRITES) if (typeof api[k] === "function") api[k] = reached(api[k]);
+  return api;
 }

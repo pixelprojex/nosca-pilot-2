@@ -1,0 +1,52 @@
+{
+ "frames": 40,
+ "cols": 8,
+ "rows": 5,
+ "pair_frames": 16,
+ "pair_cols": 4,
+ "pair_rows": 4,
+ "half": 11.2,
+ "box": [
+  -4.0,
+  -3.5,
+  44.0,
+  31.0
+ ],
+ "yaw": 62.0,
+ "pitch": 24.0,
+ "apart": 4.0,
+ "tile": 448,
+ "tile_s": 288,
+ "pair_ppu": 16,
+ "pair_ppu_s": 12,
+ "first": 560,
+ "mark_ppu": 30,
+ "units": [
+  48.0,
+  34.5
+ ],
+ "left": [
+  14.0,
+  12.5
+ ],
+ "right": [
+  26.0,
+  12.5
+ ],
+ "pair_tile": [
+  768,
+  552
+ ],
+ "pair_tile_s": [
+  576,
+  414
+ ],
+ "mark": [
+  1440,
+  1035
+ ],
+ "bytes": {
+  "desk": 1394206,
+  "phone": 977748
+ }
+}

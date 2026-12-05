@@ -84,6 +84,396 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **Real people are never seeded (5 December).** The design harness is
+  public — `?demo`, `#demo` and `/demo` open it with no account, and
+  this repository is public too — and until today it carried the
+  founder's own family as "a real household rather than sample data":
+  the parents and the children by name, their ages and the month each
+  turns 18, their clubs and their coaches; one parent's name was a row
+  of the default roster and a person in three suites. The harness
+  carries an invented household now (`HOUSEHOLD`, `loadHousehold`, the
+  toolbar's Lavelle key) with the same shape and nothing true in it: two
+  parents, five children across two sports, two coaches, a rained-off
+  lesson, a child with no coach yet, one very competitive
+  fourteen-year-old. So nothing in the seed, a suite, a fixture, a doc
+  or a screenshot may be a real person's name or a real person's club,
+  and what the harness shows as an address or a number must be one
+  nobody can own: a seeded address ends `example.com` or `.example`, a
+  seeded phone number is one of ComReg's drama numbers (020 91X XXXX,
+  written `+353 20 91…`). Grep the tree for a name before it goes into
+  the seed, and a real one found there comes out the same day. The
+  founder's own name stays where he put it, on his business card
+  (`scripts/business-card.py`, the website's card).
+- **The harness names no price and sells nothing (5 December).**
+  `docs/launch/DECISIONS.md`, 28 November: "no price appears on the
+  website or in the app" — and the harness is the app, public at
+  `?demo`. Taken out of it: the sign-up sketch's plan picker (three
+  plans, their euro prices, "Start 30 days free"), the Subscription
+  screen and the two Settings rows that led to it, the Help question
+  about cancelling one, the coach's "Your subscription" notification
+  category, "Plan" and "Free until" on the code screen, the
+  subscription clause of the harness's Delete sheet, and "PROVISIONAL
+  NAME" under the harness's mark. The sketch now runs club, code,
+  setup. What a grep of the built app still finds is neither: its one
+  `€` is in the import's list of payment words to take out of a chat
+  (the `job` chunk), and its only "Subscription" is the browser's own
+  push names (`getSubscription`, the worker's `oldSubscription`).
+- **Profile pictures are listed by nobody (5 December, the systems
+  audit).** The `avatars` bucket is public, so a picture's own address
+  (`<account id>/avatar-<time>.jpg`, given out only by a profile row the
+  reader may see) serves it with no policy asked. A SELECT policy on a
+  public bucket decides something else — who may **list** it — and
+  "avatars: anyone can see a picture" (`for select to anon,
+  authenticated using (bucket_id = 'avatars')`) let anybody, signed in or
+  not, list every account's id and every picture's name, children's
+  included, while the comment on the bucket said they were listed
+  nowhere. It is dropped; "avatars: see your own picture's file" is the
+  person's own folder, which is all that replacing a picture (an upsert
+  reads the old row), removing one and deleting an account (which lists
+  the folder first) need. **Never give a public bucket a select policy
+  for everybody.** Where nosca.sql may not change storage rules the old
+  one stays, and the last row's `storage_policies` then ends "AND DELETE
+  the policy …" (README, Part 2). run.sh's `storage` database asks as
+  nobody, a stranger and the owner; the mock's listing says the same,
+  `own-rows.cjs` (n). **Only the live project can show** the Storage
+  API's list answering nothing and an upload still landing: the local
+  database has the table and its rules, not the Storage server.
+- **The feedback box takes a few words, not a flood (5 December, the
+  systems audit).** `pilot_feedback` is the public website's box, posted
+  with the public key and no sign-in, and it took any number of
+  2,000-character posts from anybody for ever. It cannot ask for a
+  sign-in, so it counts (`pilot_feedback_cap`, a before-insert trigger):
+  five posts a day from one sender — the account where there is one,
+  otherwise the address the API passes on, kept only as an md5
+  fingerprint in `who` and wiped after a day — and a hundred a day from
+  everybody; the next is refused with SQLSTATE `PT429`, which the API
+  answers as HTTP 429, and the website says it could not send. Nobody
+  reads the table through the API (it is in section 14's own check now).
+  A table the public may write without signing in needs a count like
+  this one before it ships. behaviour.sql 14; `own-rows.cjs` (o).
+- **A coach's account needs an access code — the pilot's door (5
+  December).** The founder: "we are now accepting coaches to test the
+  pilot, and they will contact me for a code." So a COACH account is made
+  only with a code he issued: one code, one coach, once. Players, parents
+  and juniors join as they always did, and no account that exists is
+  touched. What a later session keeps:
+  - **The database decides, in the sign-up's own transaction** (nosca.sql
+    5b). `handle_new_user()` claims the code from the metadata
+    (`access_code`) with one `update … where used_at is null and
+    revoked_at is null and not expired` (`claim_access_code`): two
+    sign-ups racing for one code queue on its row and the second finds it
+    spent; a sign-up that fails afterwards rolls the claim back, so a code
+    is never burnt by a failure. A coach with no good code is **refused**
+    (SQLSTATE `NSC01`) — the trigger's one deliberate raise, and the only
+    one: the auth server answers "Database error saving new user", no
+    user and no profile exist, the address stays free. Every other fault
+    in the trigger still ends in a bare player profile.
+  - **The codes** (`access_codes`): `new_code()`'s alphabet, now drawn
+    from `gen_random_uuid()` and unique across coach, family and access
+    codes; a label in the founder's words (name · sport · club), an
+    optional expiry, `revoked_at`, `used_by` · `used_at`. No browser reads
+    the table. A used code stays used when its coach's account is deleted
+    (`used_by` goes null, no name is kept); a used code cannot be revoked,
+    and revoking never touches a coach.
+  - **The check** is `find_access_code(code)`, callable signed out like
+    `find_coach_by_code`: one word — ok · used · revoked · expired — or no
+    row, never the label and never whose it was. Wrong codes are counted
+    (`access_code_misses`: eight from one address in ten minutes, two
+    hundred from everywhere in an hour) and the answer is then `wait`; the
+    claim is never slowed, so the sign-up screen lets a coach carry on
+    unchecked and the database decides.
+  - **The founder's screen** is Settings › **Pilot codes** (`PilotCodes`,
+    route `pilotCodes`, `settings-pilot`), the first row of Settings for
+    the one account with `profiles.is_admin` and offered to nobody else:
+    the plus, a line for whom (optional), For good · 7 days · 30 days,
+    Create — the code large on its card with Copy link and Share
+    (`accessLink`: the app's address with `?access=CODE`); every code with
+    where it stands, the unused first; an unused row unfolds to Copy link
+    · Share · Revoke. `is_admin` is set in the SQL editor and nowhere else
+    (it is not in the profiles grant; the line is under 5b), read only
+    through AuthContext's `select("*")` — **never add it to a select
+    list**, a project without the column would fail the whole read — and
+    every function behind the screen refuses anyone else in words ("Only
+    the pilot's own account can do that.").
+  - **The switch** is one row of `app_settings` (`coach_signup` = `open`),
+    thrown from the same screen (Coach sign-up: By code · Open to all,
+    which asks before it opens) or by the one SQL line under 5b: sign-up
+    is then open to every coach with no release and no code asked for —
+    February's. Re-running nosca.sql never changes it.
+  - **Sign-up** (Auth.jsx): Join as › Coach goes to **Access code**
+    (`AccessStep`: "Open to all coaches from February 2027", the six
+    boxes checked as they are typed, one quiet line to @noscasports on
+    Instagram) before Main sport; `?access=CODE` opens the landing as
+    invited and Create account goes straight to the code, never to Join
+    as. The door is asked once on arrival (`coach_signup_open`); open, or
+    a project whose SQL has not been re-run (PGRST202), shows no step and
+    sends no code. A refusal at Create account asks the code again and
+    says why on its step, once.
+  - **The mock keeps the same door** (`db.coachSignup`, `M.addAccessCode`,
+    `db.noAccess`): a suite that signs a coach up adds a code first.
+  A wiped or new project has nobody to issue the first code: the two SQL
+  lines under 5b make the first code and name the founder's account.
+  behaviour.sql 0 and 13, run.sh's `door` database (two real connections
+  racing for one code); `access-codes.cjs`, `signup.cjs`,
+  `auth-basics.cjs`.
+- **A coach writes for their own players, and nobody else's (5
+  December).** Every policy that let "the coach" write a row asked only
+  that the row's `coach_id` was the caller's own id, which any signed-in
+  account can write, a player's too. So anybody who knew a player's id (a
+  former coach, a coach the player once asked) could put a lesson, a
+  clip, a drill, a tip, a booking, a register's mark or a group lesson's
+  "was there" in front of that player, and section 10's triggers told the
+  player and a junior's parents of each one. Now `is_coach()` and
+  `my_player(player)` (section 7) stand in every with-check a coach
+  writes through: lessons, lesson_media, lesson_attendees, drills, tips,
+  the registers, bookings, competitions, recurring. The row must be by a
+  coach and for somebody whose `coach_id` names them **now**, or for no
+  player at all (a group's). What a coach already has stays theirs to
+  read and remove; a lesson left in the diary with somebody who has gone
+  may be called off (cancelled, or for the weather with its day;
+  `booking_unchanged` holds the rest) and nothing else, `move_booking()`
+  keeps the same rule in words, and the player's half of a drill is its
+  tick (`drill_unchanged`). The app says a refusal as "They're not on
+  your roster any more." (`said` in useNoscaData), and To review holds
+  only clips from people the coach has now (`clipsToReview`, the
+  `coached` flag on `data.people`). A new table a coach writes needs the
+  same two functions in its with-check, and the mock's `forPlayer` /
+  `myPlayer` beside it. behaviour.sql 12; `own-rows.cjs` (e)–(m).
+- **A person changes their own details, never what they are (5
+  December).** `grant update on profiles` was the whole row's and the
+  policy pinned only `coach_id` and `family_id`: one request wrote
+  `role = 'coach'` (and an invite code) onto a player's own row, and a
+  junior wrote themselves an adult. The grant is now seven columns —
+  name, sport, date_of_birth, phone, club, avatar_path, bio, the ones
+  Account writes — so **a column added to `profiles` is the person's to
+  change only once it is added to that grant** (and to `PROFILE_OWN` in
+  mock.cjs). And nobody edits themselves across eighteen: the date of
+  birth is theirs to correct on their own side of it, never from under 18
+  to adult or back (the policy's with-check; `updateProfile` says "A
+  date of birth can't move an account across 18 here. Contact us to
+  change it." before the database refuses). A real mistake across the
+  line, and a junior who has turned 18 (`account_type` stays `junior`
+  until it is changed), are put right in the SQL editor. behaviour.sql
+  11; `own-rows.cjs` (a)–(d).
+
+- **The mock deletes a lesson, and hands back only the names the reader
+  may read (5 December).** Two more places it was kinder than the
+  database. A `DELETE` on `lessons` answered the rows and removed
+  none, so no suite could see the coach's own Delete do anything: it
+  removes the row now, and what hangs off it as the foreign keys say —
+  its files' rows, who was at it and a tip tied to it go; a booking
+  logged as it and a thread line that opened it stay, unlinked —
+  `bin.cjs` (ci), (cj). And `lessons_view` is `security_invoker`: its
+  `who` and `coach_name` are joined off `profiles` under the reader's
+  own policy, so once a player has left, the coach's past lessons with
+  them come back with no name, and the player's with no coach's name.
+  The mock handed both over whatever the link. It answers null now —
+  which is how the app has always met a real project: "what the app
+  shows a coach of a player who has left" is the founder's to decide
+  (the handoff's report), and no suite could even see the question.
+- **A newer build waits for an upload, and a full bucket says so
+  (5 December).** The app reloads itself for a newer build on a return
+  to the front "when nothing is open" (`quietRef`: a root screen, no
+  sheet, no import running) — and Today with a file going up is exactly
+  that: a root tab with no sheet, so the reload ended the upload behind
+  the coach's back, and a mark-up take still being made was simply
+  gone. `uploadsMoving()` (any item of `data.uploads` uploading or
+  making) keeps the app quiet-not, and Sync by hand says "Uploading ·
+  try again in a moment". And a file the project had no room for was
+  told it was "Too big for the storage limit (50 MB)" — "quota
+  exceeded" matched the size rule's `exceeded`: no room is asked first,
+  as the import already asked it, and reads "Storage is full".
+  `upload-outbox.cjs` (h), (i).
+- **A file on its way up is kept on the phone until it has landed — the
+  outbox (5 December).** The files of a lesson lived only in the tab's
+  memory while they uploaded behind the coach's back. A reload, a dead
+  battery or a phone that put the app away mid-upload left the lesson
+  logged with no clip and nothing said, and a clip filmed in the app
+  was gone for good. `uploadFiles` now puts each file in the offline
+  store's `outbox` (IndexedDB: the lesson, the path, the file) and
+  takes it out when it lands; the first good load of the next open
+  sends whatever is still there, under the same strip and the same
+  Retry. A file has one path for every try (`__noscaPath`): a later try
+  asks first whether its row is already there, and a path the bucket
+  already holds is that same file landed with only its row to write —
+  a retry after a lost answer used to send a second copy beside the
+  first. A file whose lesson has gone is let go; Dismiss on a failed
+  file takes it off the phone; another account on the same phone is
+  sent nothing of it; a second tab leaves alone what the first is
+  sending (Web Locks, where the browser has them). A phone that cannot
+  keep it (no IndexedDB, no room) uploads as before. `upload-outbox.cjs`
+  (a)–(g); the mock's levers are `db.hangUpload` (never answers, stores
+  nothing) and `db.uploadLostResponse` (stored, the answer lost — any
+  upload now, not an import's alone).
+- **A load is whole or it is not a load (5 December).** `load()` asked
+  only its two anchors (profiles, lessons) whether the network had
+  gone, and read every other dropped request as "nothing there"
+  (`x.data || []`): a return to the front on which the bookings read
+  alone failed emptied the Diary and wrote that over the kept copy, and
+  a first load that lost only its lessons — or that the database
+  refused — opened on an account with none. Now any of the fifteen
+  reads the screens are drawn from failing for want of a network is the
+  network gone (the screen or the kept copy stays, Offline, the one
+  retry — after a first load's kept copy too), and a first load the
+  database refuses is the gate's "Couldn't load your data" with what it
+  said and Try again. The reads that may be missing on an older project
+  (`my_group_bookings`, `group_absences`, the import's) are still
+  optional. `refresh.cjs` (g), (h), (i); the mock's lever is
+  `db.failRest = (table, method) => "drop" | { status, body }`.
+- **A sign-in the phone still holds is a person still signed in
+  (5 December).** An access token lasts an hour; opened after that, the
+  library renews it before it answers anything, and when that request
+  cannot reach the server — a plane, a course with no signal, a radio
+  still waking as the Home Screen app opens — it tries again and again
+  for most of half a minute and then answers "no session" (`getSession`,
+  and `INITIAL_SESSION` with null), though it has thrown nothing away:
+  the sign-in stays in storage until the server itself says it is over.
+  The gate drew nothing while it waited and read the answer as signed
+  out, so the app was a white page for twenty-five seconds and then
+  Create account · Sign in, with the downloads and the kept copy behind
+  a door nobody can open offline — the offline open of "downloaded means
+  instant" worked only inside the hour, which is the one case every
+  suite played (the mock's `injectSession` writes a fresh sign-in on
+  every load; a suite that needs a spent or a removed one puts it on the
+  phone once, `bootHeld` in `no-network.cjs`). Now, in AuthContext: the
+  sign-in in storage (`heldSession`, `nosca.auth`) opens the app after
+  `HELD_WAIT_MS` (1200, the moment the profile and the data give a slow
+  network) when the library has not answered — never while a reset or a
+  confirmation link is being read off the address — and stands in
+  whenever the library answers none and the event is not `SIGNED_OUT`.
+  The profile and the data open on their kept copies with Offline said.
+  Until the renewal lands a request goes out as nobody, so a refusal
+  then is not about the person: the profile keeps its copy
+  (`unrenewed`), a write says the connection (`signInWaiting`), and the
+  hook loads again on `TOKEN_REFRESHED` while it is on the copy — the
+  library renews by its own clock, up to a minute and a half after the
+  network is back. **Sign out is this phone's, whatever the network
+  says**: the library's sign-out tells the server first and,
+  unreachable, left the sign-in where it was — a white page until the
+  app was closed, signed in again on the next open. It falls back to
+  the local scope and the storage is emptied. `no-network.cjs` (f), (g).
+- **Deleting an account removes every file, and what the phone kept
+  (5 December).** A storage listing answers a hundred entries unless it
+  is asked for more, and `deleteAccount` asked once: a coach with more
+  than a hundred lessons left the files of every lesson past the
+  hundredth in the bucket with no row anywhere naming them. Listed a
+  thousand at a time until a short page, removed a hundred at a time
+  (`listAll`, `removeAll`). And the phone kept the account's last load
+  (every lesson's note, the roster, the messages), its posters and the
+  keys filed under its id — a coach's notes on players among them where
+  the project has no column — on a phone that may be handed on:
+  `clearOwner` (offline.js) was written for exactly this and never
+  called. It is now, with every `nosca.*.<id>` key, once the database
+  has said the account is gone. `delete-account.cjs`: 263 files in 132
+  folders, none left; (k), (k2). Not fixed, and it needs the server:
+  when a *player* deletes their account their lessons' rows cascade
+  away and the clips stay in the coach's folder, which only the coach
+  may delete from — as does a clip a coach removes from under a
+  player's folder (the mock now leaves such a file where it is, as
+  Storage does). The hourly sweep that clears `import/` is where that
+  belongs (the handoff's report has the plan).
+- **A write that never reached the server says so in the app's words,
+  and a toast is never cut (5 December).** With the requests failing
+  and the phone still believing it was online — a range, a lake, the
+  far end of a yard — Log it said "TypeError: Failed to fetch", a
+  player's Request the same, a message blamed the coach ("Check you're
+  still with this coach"), and the password behind Call off and Delete
+  account was "not right" (or "Couldn't confirm your account": it asked
+  the server for the address the session already holds). The hook now
+  answers a lost connection with one sentence for every write it hands
+  out (`NO_REACH`, the one `rpcMessage` always gave; `WRITES`, wrapped
+  where the hook returns — a new write goes on that list), and
+  `verifyPassword` says wrong only when the server said so. The toast
+  cut that sentence, and the database's own refusals, with an ellipsis:
+  a line too long for the strip now wraps to a second (three at most);
+  a short one is as it was. And a Request that did not send comes back
+  as it was — the sheet shut and emptied its note before the write was
+  tried, so a failure left the time to pick and the note to type again
+  (`sheetNow`: only when no other sheet has opened since).
+  `no-network.cjs` (a)–(d) at 390 and 320; (e) is the double tap — two
+  clicks with no time between on Log it, Send, Request and Present each
+  write one row, which every `busy` guard set before its first `await`
+  already gave. The mock's lever is `db.offline`.
+- **A policy says which rows; only a grant says which columns
+  (5 December).** Two tables were granted `update` whole behind a row
+  policy. `messages`: "a recipient marks it read" let the other side
+  rewrite the words too — a player could change what the coach had
+  written to them and the thread showed it as sent. `profiles`: "change
+  your own row" pins `coach_id` and `family_id` and nothing else, so a
+  junior could set their own `account_type` to adult — `is_junior()`
+  then says no: they message the coach themselves and read a brother's
+  or sister's lessons as an adult of the family — or make themselves a
+  coach with a code of their choosing. Now `update (read_at)` on
+  messages and `update (name, sport, date_of_birth, phone, club,
+  avatar_path, bio)` on profiles, which is everything the app writes
+  (`updateProfile`, the picture, `markRead`). A new column the app
+  must write on either table needs its grant. The mock answers a patch
+  outside those columns 403 (`PROFILE_OWN`, `noColumn`);
+  `behaviour.sql` (8j). Not changed, and the founder's to decide: a
+  junior stays a junior after their eighteenth birthday —
+  `account_type = 'junior'` holds whatever the date of birth says.
+- **A row that names a player is written only while that coach coaches
+  them — the roster guard (5 December).** The write policies asked "is
+  `coach_id` you?" and nothing about the player, so anybody signed in
+  could write a lesson with its note and clips, a drill, a tip, a
+  booking, a standing slot or a competition into any account whose id
+  they held — a coach a junior had left, or had only ever asked, among
+  them — and the triggers then told the junior and her parents "Lesson
+  logged". (An id is not a secret: a former coach holds it for good,
+  and `find_coach_by_code` hands a coach's to anybody with their card.)
+  Messages always asked `coach_of(player_id)`; `trg_roster_guard` asks
+  it of everything else a coach writes, the way `trg_import_guard`
+  guards a file's path: a new row written as its coach, or an old one
+  moved to another player, is refused — "That player isn't on your
+  roster." (42501) — unless that coach is the player's coach; a row
+  with no player or no coach passes; a row left as it was passes the
+  guard, but the coach's own policies ask `my_player()` of every write
+  (the bullet "A coach writes for their own players"), so of a lesson
+  with somebody who has since left the coach may call a booking off and
+  rewrites nothing — the two were written apart on 5 December and the
+  stricter stands (behaviour.sql 8j); a player's and a parent's own rows
+  are held by their policies, as they were. On a roll
+  (`lesson_attendees`, `attendance_marks`) a name that is not the
+  coach's player is left out quietly and the rest stands. Definer
+  functions (the import, sign-up), the SQL editor and the service key
+  pass. The mock refuses and leaves out the same (`PAIRED`,
+  `offRoster`); `behaviour.sql` (8j). Still open, and the founder's to
+  decide: a coach has no way to take a player off their roster — only
+  the player can leave.
+- **A group lesson is read by the people who were at it (5 December).**
+  The lessons policy handed every group lesson of a coach to every
+  player of that coach — and through `lesson_media` and the storage
+  policy its note and its clips, other people's children among them —
+  whether they were at it or not. No screen has shown that since
+  `lesson_attendees` (`mineOnly`), so it was a reach only somebody
+  reading the API with their own sign-in had. The policy is now "yours,
+  your family's, and the group lessons you were at": the coach, the
+  people marked at it and a junior's adults (`my_lesson_ids()`). A
+  group lesson logged before attendees were kept names nobody and is
+  its coach's alone, as it already was on every screen. The mock's
+  `lessonVisible` says the same; `behaviour.sql` (8j) reads it as a
+  player of the same coach who was not there (nothing: not the lesson,
+  the view, the clip or the roll), as the junior who was, as her parent
+  and as the coach. Group *bookings* are still every player's to read:
+  a name, a day and a time, and the diary draws taken hours from them.
+- **The app reads a lesson off `lessons_view`, so a column it reads goes
+  on the view in the same commit (5 December).** "A lesson its player
+  deletes is deleted for the coach; a coach asks first" (29 November)
+  never worked on the real database: `lesson_delete()` and
+  `lesson_delete_ask()` wrote `deleted_at` and `delete_asked_at`, the
+  hook read them off the view (`toLesson`), and section 11's view never
+  selected either — so the lesson stayed in the coach's app while their
+  bell said "deleted a lesson", and the coach's ask never reached the
+  player's page. Every suite passed, because the mock's view was the
+  whole row (`...l`) and `behaviour.sql` read the table. Both columns
+  are on the view now; the mock's view carries exactly the columns
+  section 11 selects off `l`, read from `nosca.sql` itself
+  (`VIEW_LESSON_COLS`; `NOSCA_SQL=<an older copy>` shows a suite what a
+  project that has not re-run the file hands the app — `bin.cjs` fails
+  (w), (z), (cc), (cd) against the view as it was); and `behaviour.sql`
+  (8i) reads the ask as the player and the deletion as the coach
+  through the view. When the mock is kinder than the database, the
+  suites prove the mock.
 - **An imported lesson brings its files and a short note (29 November,
   the first real import).** The founder's coach imported a group chat:
   55 lessons, not one file, and notes that were WhatsApp messages word
@@ -1111,7 +1501,11 @@ seeded data and no account.
 - **Sign-up is a database trigger** (`on_auth_user_created` →
   `handle_new_user()`). The browser sends everything as metadata in one
   `signUp` call and never touches `profiles` during sign-up. Nothing on
-  `profiles` may reject an insert — the trigger must never raise.
+  `profiles` may reject an insert — the trigger must never raise by
+  accident. It raises once on purpose (5 December, the pilot's door): a
+  coach with no good access code is refused with SQLSTATE `NSC01`, which
+  the handler re-raises and nothing else uses. Any other new refusal
+  belongs in a function the app calls after sign-up, never here.
 - **A lesson its player deletes is deleted for the coach too, and a coach asks first (29 November).** The founder:
   "Coaches should have the ability to delete lessons, but they must
   request permission from the player. And if a player deletes a lesson,
@@ -2476,7 +2870,7 @@ seeded data and no account.
   (About Nosca, Walkthrough, Contact us · Version, Sync · Terms,
   Privacy, Licences). The harness's own rows (Paperwork, Requests,
   Roster & groups, Branding under Coaching; Photo, Personal details,
-  Connections, Subscription under Account & Privacy) are filed the same
+  Connections under Account & Privacy) are filed the same
   way. A category with nothing in it for this person is not drawn.
   `settingsGroups` builds them ({ id, title, tour, sections, opens };
   `rows` is the sections flat) of rows ({ label, sub, value, onTap,
@@ -3858,7 +4252,7 @@ seeded data and no account.
   ticked to end or call off, the sporting record's rows and the
   main-sport rows (chosen in ink or the accent, the edge at rest) —
   and the harness's Close, transcribe, capture cards, annotate tools,
-  check-ins, plans and family filter chips, for the one rule. The first pass took the
+  check-ins and family filter chips, for the one rule. The first pass took the
   twenty-four on `t.hair` and the three on the ink at 14% and 18%; the
   review found eleven more drawn at 0.5px, as a surface fill on the
   hairline, or as `on ? t.ink : t.hair`, which no grep for `t.hair` on
@@ -5403,8 +5797,9 @@ seeded data and no account.
   library takes the app down. A tapped notification reaches Nosca through
   `onNativeOpen` with the worker's own keys. Nothing that sells or points
   to a purchase, ever (Apple 3.1.3(f), Google's payments policy): the
-  harness's mock plan picker is behind `?demo`, which the shell cannot
-  open. The web is unchanged — `install.cjs`, `refresh.cjs`,
+  harness's mock plan picker, its Subscription screen and its prices are
+  gone from the bundle (5 December, above), so there is nothing to keep
+  behind `?demo`. The web is unchanged — `install.cjs`, `refresh.cjs`,
   `notifications.cjs` and `capture.cjs` on a mock build; the shell itself
   is checked on a phone (the README's last section).
 

@@ -1,81 +1,158 @@
 <!--
-title: Nosca · Coaching, linked.
-description: One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; opening to every coach in February 2027.
+title: Nosca · One platform. Every lesson. Better coaching.
+description: One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; open to all coaches from February 2027.
 world: green
 header: green
 preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
 -->
 
-<!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), what the coach
-     does, what the player keeps, the six sports from the air, the name and the why, and how to start.
-     Light and dark grounds take turns; the card's language (the olive and the deep green, the gold pinstripes, the
-     band, the gold rule, the woven mark) carries the moments. Nothing is pinned, no script runs on the scroll and
-     nothing waits on a script to be seen: what moves with the scroll the browser moves itself (site.css 15b), the
-     three statements that matter light word by word as they pass (data-light), and the loops are already playing
-     when they are seen. -->
+<!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), the app in the hand, the six sports, who it is
+     for, the name and the why, whose the record is, and how to start. Light and dark grounds take turns, each part
+     sliding over the one before as a sheet with round shoulders; the card's language (the olive and the deep green,
+     the gold pinstripes, the gold rule, the cast mark) carries the moments.
+     Three parts are PINNED SCENES (site.css 15c): their stage stays on the screen while the scroll plays it. The pin is
+     position: sticky and every movement the browser's own scroll-driven animation of a transform or an opacity, so no
+     script runs on the scroll and nothing waits on a script to be seen; at rest (no script, Reduce Motion, a browser
+     that cannot tie an animation to the scroll) every part is a finished part of the page. -->
 
-<!-- 1. WHAT IT IS. One film, the founder's: horses in a misty pasture at dawn, at full quality; over it only the name,
-     the one line and, in the corner, the month Nosca opens to every coach. The whole entrance is CSS that starts with the first paint. -->
-<section class="g-green op" id="top" data-header="green" aria-labelledby="op-title">
-  <!-- @include loop name="loop-pasture-mist-1" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
-  <div class="op__in wrap">
-    <div class="op__copy">
-      <p class="op__sig" aria-hidden="true"><span class="seal"><!-- @include mark cast="1" --></span><span class="wordmark">Nosca</span></p>
-      <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>Coaching,</span></span> <span class="ln" style="--li:1"><span>linked.</span></span></h1>
-      <p class="op__p">One app for coach, player and parent.</p>
-    </div>
-    <p class="op__when"><span class="op__wk">Opening to every coach</span><span class="op__wd">February 2027</span></p>
-  </div>
-</section>
-
-<!-- THE PRODUCT: what the coach does and what the player keeps. The header's old Product address (product.html)
-     lands on the first of the two. (The WhatsApp import is one feature among the others, on Features alone.) -->
-<div class="prod" id="product">
-
-<!-- 3. WHAT THE COACH DOES. On the deep green ground; the opening's film dissolves into it. -->
-<section class="g-green pr" id="coach" data-header="green" aria-labelledby="pr-coach">
-  <div class="wrap">
-    <article class="piece">
-      <div class="piece__copy">
-        <h2 class="piece__h" id="pr-coach" data-lines><span class="ln" style="--li:0"><span>Log a lesson</span></span> <span class="ln" style="--li:1"><span>in seconds.</span></span></h2>
-        <p class="piece__p">Pick the player, tap what you worked on and log it. A clip, a photo or a voice note goes with it.</p>
+<!-- 1. WHAT IT IS: THE RINGS LINK. The founder's film (horses in a misty pasture at dawn), and over it the mark being
+     made: two cast-gold rings, a coach's and a player's, turn as they come together and are poured into one piece,
+     which then settles above the line as the signature. Scrubbed with the scroll, frame for frame (tools/rings.py
+     renders the frames; build.mjs, "rings", lays them out). Under it the proposition, a sentence a line, and the
+     month Nosca opens to all coaches. At rest the mark stands made, above the line. -->
+<section class="g-green op" id="top" data-pin data-header="green" style="--len:1.9" aria-labelledby="op-title">
+  <div class="pin">
+    <!-- @include loop name="loop-pasture-mist-1" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
+    <div class="pin__in op__in wrap">
+      <!-- @include rings -->
+      <div class="op__copy">
+        <p class="op__sig" aria-hidden="true"><img class="op__mark sd" src="assets/rings/mark.webp" width="1440" height="1035" alt="" decoding="async"><span class="wordmark sd">Nosca</span></p>
+        <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>One platform.</span></span> <span class="ln" style="--li:1"><span>Every lesson.</span></span> <span class="ln" style="--li:2"><span>Better coaching.</span></span></h1>
+        <p class="op__p">For coach, player and parent.</p>
       </div>
-      <div class="piece__devs">
-        <!-- @include phone screens="coach-log-golf" alts="Logging a lesson for Cian Murphy: golf's areas as tiles, Chipping and Putting chosen, Video, Photo and Voice, a note, and Log it" class="piece__phone" attrs="style='--turn:-14deg'" -->
+      <p class="op__when"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. ONE PLATFORM: THE APP IN THE HAND. One phone stays put and the scroll turns four beats through it, the words
+     beside it changing with it: log a lesson, the player's feed, a clip marked up, the diary. The scroll chooses the
+     beat (the browser's own scroll-driven animation: site.css 15c); inside a beat the film of the app plays by itself
+     (website/tools/demos.cjs and feed-demo.cjs: the real app on a mock build, used at a person's pace). At rest
+     (no script, Reduce Motion, a browser that cannot tie an animation to the scroll) it is four phones down the page,
+     each with its words. product.html's old address lands here; #coach and #feed are its first two beats. -->
+<section class="g-rest app sheet" id="product" data-pin data-header="rest" style="--len:3.2;--n:4" aria-label="The app">
+  <div class="pin">
+    <div class="pin__in app__in wrap">
+      <p class="bar" data-n="4" aria-hidden="true">
+        <span class="bar__count"><span class="bar__roll sd"><b>01</b><b>02</b><b>03</b><b>04</b></span></span><span class="bar__of">/ 04</span>
+        <span class="bar__line"><i class="sd"></i><span class="bar__names"><b>Log</b><b>Feed</b><b>Mark-up</b><b>Diary</b></span></span>
+      </p>
+      <div class="app__beats">
+        <article class="beat" data-beat id="coach" style="--i:0">
+          <div class="beat__copy"><div class="beat__words sd">
+            <h2 class="beat__h"><span class="bl">Log a lesson</span> <span class="bl">in seconds.</span></h2>
+            <p class="beat__p">Pick the player, tap what you worked on and log it. A clip, a photo or a voice note goes with it.</p>
+          </div></div>
+          <div class="beat__dev"><!-- @include phone film="demo-log" alt="A coach logging a lesson in Nosca: the plus, Log a lesson, Cian, Chipping and Putting, Log it, Logged" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
+        <article class="beat" data-beat id="feed" style="--i:1">
+          <div class="beat__copy"><div class="beat__words sd">
+            <h2 class="beat__h"><span class="bl">Every lesson,</span> <span class="bl">kept.</span></h2>
+            <p class="beat__p">Every clip, photo and note lands in the player’s feed, to watch again at half speed and star the ones that matter.</p>
+          </div></div>
+          <div class="beat__dev sd"><!-- @include phone film="feed-demo" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
+        <article class="beat" data-beat id="markup" style="--i:2">
+          <div class="beat__copy"><div class="beat__words sd">
+            <h2 class="beat__h">Mark it up.</h2>
+            <p class="beat__p">Draw on a clip and talk over it. The player gets the recording.</p>
+          </div></div>
+          <div class="beat__dev sd"><!-- @include phone film="demo-markup" alt="Marking up a swing in Nosca: the spine's angle, the shaft plane and a ring round the hands drawn on the clip" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
+        <article class="beat" data-beat id="diary" style="--i:3">
+          <div class="beat__copy"><div class="beat__words sd">
+            <h2 class="beat__h">The diary.</h2>
+            <p class="beat__p">Your hours and your lessons in one place. A player asks for a free hour and you accept.</p>
+          </div></div>
+          <div class="beat__dev sd"><!-- @include phone film="demo-diary" alt="A coach's diary in Nosca: Monday opened on the month, Ciara's request accepted" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
       </div>
-    </article>
+    </div>
+  </div>
+  <i class="beat__at" data-for="coach" style="--i:0"></i><i class="beat__at" data-for="feed" style="--i:1"></i><i class="beat__at" data-for="markup" style="--i:2"></i><i class="beat__at" data-for="diary" style="--i:3"></i>
+</section>
+
+<!-- 3. THE SIX SPORTS. One stage, six beats: as each name comes up, its own place comes up behind it (a course from the
+     air, a clay rally, a four on dark water, a squash floor, a padel court in low sun, two riders on a beach; the loops
+     where there is one) and the app in that sport's own colour and its own words comes up in the phones: the front door
+     behind, the log page in front. The sport's colour shows inside its screens and as the dot beside its name, nowhere
+     else. At rest it is the six names over the course from the air, and the app in golf. -->
+<section class="g-green sx sheet" id="sports" data-pin data-header="green" style="--len:2.7;--n:6" aria-labelledby="sx-title">
+  <div class="pin">
+    <div class="sx__bgs" aria-hidden="true">
+      <div class="sx__bg" data-beat style="--i:0"><!-- @include loop name="loop-golf-air-1" class="bgv" alt="" bg="1" --></div>
+      <div class="sx__bg sd" data-beat style="--i:1"><!-- @include loop name="loop-tennis-air-2" class="bgv" alt="" bg="1" --></div>
+      <div class="sx__bg sd" data-beat style="--i:2"><!-- @include photo name="rowing-crew-2" class="bgp" sizes="100vw" alt="" --></div>
+      <div class="sx__bg sd" data-beat style="--i:3"><!-- @include photo name="squash-laces-3" class="bgp" sizes="100vw" alt="" --></div>
+      <div class="sx__bg sd" data-beat style="--i:4"><!-- @include photo name="padel-shadows-3" class="bgp" sizes="100vw" alt="" --></div>
+      <div class="sx__bg sd" data-beat style="--i:5"><!-- @include loop name="loop-ride-beach-1" class="bgv" alt="" bg="1" --></div>
+    </div>
+    <div class="pin__in sx__in wrap">
+      <p class="bar" data-n="6" aria-hidden="true">
+        <span class="bar__count"><span class="bar__roll sd"><b>01</b><b>02</b><b>03</b><b>04</b><b>05</b><b>06</b></span></span><span class="bar__of">/ 06</span>
+        <span class="bar__line"><i class="sd"></i></span>
+      </p>
+      <div class="sx__copy">
+        <h2 class="sx__h" id="sx-title">Six sports, one&nbsp;app.</h2>
+        <ol class="sx__names">
+          <li class="sx__n" style="--i:0"><span class="sx__nn sd">Golf<i class="sport-dot" data-sport="golf"></i></span></li>
+          <li class="sx__n" style="--i:1"><span class="sx__nn sd">Tennis<i class="sport-dot" data-sport="tennis"></i></span></li>
+          <li class="sx__n" style="--i:2"><span class="sx__nn sd">Rowing<i class="sport-dot" data-sport="rowing"></i></span></li>
+          <li class="sx__n" style="--i:3"><span class="sx__nn sd">Squash<i class="sport-dot" data-sport="squash"></i></span></li>
+          <li class="sx__n" style="--i:4"><span class="sx__nn sd">Padel<i class="sport-dot" data-sport="padel"></i></span></li>
+          <li class="sx__n" style="--i:5"><span class="sx__nn sd">Equestrian<i class="sport-dot" data-sport="equestrian"></i></span></li>
+        </ol>
+      </div>
+      <div class="sx__devs">
+        <!-- @include phone screens="splash-golf,splash-tennis,splash-rowing,splash-squash,splash-padel,splash-equestrian" alts="Nosca opening in golf's green, the two gold rings over the word NOSCA" class="sx__phone sx__phone--back" roll="1" attrs="data-arrive='none'" -->
+        <!-- @include phone screens="coach-log-golf,coach-log-tennis,coach-log-rowing,coach-log-squash,coach-log-padel,coach-log-equestrian" alts="Logging a lesson in golf: golf's own areas as tiles|The same page in tennis, with tennis's own areas|In rowing|In squash|In padel|In equestrian" class="sx__phone sx__phone--front" roll="1" attrs="data-arrive='none'" -->
+      </div>
+    </div>
+  </div>
+  <i class="beat__at" style="--i:0"></i><i class="beat__at" style="--i:1"></i><i class="beat__at" style="--i:2"></i><i class="beat__at" style="--i:3"></i><i class="beat__at" style="--i:4"></i><i class="beat__at" style="--i:5"></i>
+</section>
+
+<!-- 4. WHO IT IS FOR: three phones fan out as the part arrives, the coach's day, the player's feed and a parent's
+     family, with one line for each. The line over them is the brand's own. -->
+<section class="g-paper rl sheet" id="roles" data-header="paper" aria-labelledby="rl-title">
+  <div class="wrap rl__in">
+    <div class="rl__copy">
+      <h2 class="rl__h" id="rl-title" data-lines data-hair><span class="ln" style="--li:0"><span>A coach, a player</span></span> <span class="ln" style="--li:1"><span>and a family,</span></span> <span class="ln" style="--li:2"><span>linked.</span></span></h2>
+      <dl class="rl__roles">
+        <div class="rl__role"><dt>Coach</dt><dd>Logs the lesson, keeps the diary, takes the register.</dd></div>
+        <div class="rl__role"><dt>Player</dt><dd>Every lesson kept, with drills and progress.</dd></div>
+        <div class="rl__role"><dt>Parent</dt><dd>Books for a child and sees each lesson.</dd></div>
+      </dl>
+    </div>
+    <div class="rl__fan">
+      <div class="rl__ph rl__ph--l"><!-- @include phone screens="coach-today-golf" alts="A coach's day in Nosca: the lesson on now at the top, then the day's lessons" class="rl__phone" attrs="data-arrive='none'" --></div>
+      <div class="rl__ph rl__ph--r"><!-- @include phone screens="parent-family" alts="A parent's family in Nosca: who is up next, the children, and what is coming up" class="rl__phone" attrs="data-arrive='none'" --></div>
+      <div class="rl__ph rl__ph--c"><!-- @include phone screens="player-feed" alts="A player's feed in Nosca: a lesson's clip filling the screen, the coach's note under it" class="rl__phone" attrs="data-arrive='none'" --></div>
+    </div>
   </div>
 </section>
 
-<!-- 4. WHAT THE PLAYER KEEPS. The app's own feed, playing as a player uses it, large and on light, said in a line. -->
-<section class="g-rest fd" id="feed" data-header="rest" aria-labelledby="fd-title">
-  <div class="fd__in wrap">
-    <div class="fd__copy">
-      <h2 class="fd__h" id="fd-title" data-lines><span class="ln" style="--li:0"><span>Every lesson,</span></span> <span class="ln" style="--li:1"><span>kept.</span></span></h2>
-      <p class="fd__p lit" data-light>Every clip, photo and note lands in the player’s feed, to watch again at half speed and star the ones that matter.</p>
-    </div>
-    <figure class="fd__dev">
-      <!-- @include phone film="feed-demo" screens="player-progress" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" alts="A player's progress in Nosca" class="fd__phone" attrs="style='--turn:12deg'" -->
-    </figure>
-  </div>
-</section>
-
-</div>
-
-<!-- 5. THE SIX SPORTS. A parkland course from a drone, and over it the six names as large as the page allows, each
-     lighting as it passes. -->
-<section class="g-green sx" id="sports" data-header="green" aria-labelledby="sx-title">
-  <div class="sx__band">
-    <!-- @include loop name="loop-golf-air-1" class="sx__bg bgv vid--veil" alt="" bg="1" -->
-    <div class="sx__head wrap">
-      <h2 class="sx__h" id="sx-title" data-lines><span class="ln" style="--li:0"><span>Six sports, one&nbsp;app.</span></span></h2>
-      <p class="sx__big" data-light="4 60">Golf Tennis Rowing Squash Padel Equestrian</p>
-    </div>
+<!-- 5. WHY, on the olive card's front: its two wedges of gold pinstripes in opposing corners. -->
+<section class="g-olive why sheet" data-header="olive" aria-label="Why">
+  <!-- @include pins class="why__pins" attrs="data-pins" -->
+  <div class="why__in wrap">
+    <p class="why__q" data-light>A coach picks up the phone mid-lesson, does one thing in seconds and puts it&nbsp;down.</p>
   </div>
 </section>
 
 <!-- 6. THE NAME, set as the card's back: ivory, the woven mark in gold, NOSCA, the gold rule. -->
-<section class="g-paper nm" id="story" data-header="paper" aria-labelledby="nm-title">
+<section class="g-paper nm sheet" id="story" data-header="paper" aria-labelledby="nm-title">
   <div class="nm__in wrap">
     <span class="seal nm__seal"><!-- @include weave attrs="data-weave" label="Two rings, each passing through the other: the Nosca mark" --></span>
     <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
@@ -84,37 +161,31 @@ preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
   </div>
 </section>
 
-<!-- 7. WHY, on the olive card's front: its two wedges of gold pinstripes in opposing corners. -->
-<section class="g-olive why" data-header="olive" aria-label="Why">
-  <!-- @include pins class="why__pins" attrs="data-pins" -->
-  <div class="why__in wrap">
-    <p class="why__q" data-light>A coach picks up the phone mid-lesson, does one thing in seconds and puts it&nbsp;down.</p>
-  </div>
-</section>
-
-<!-- 8. THE RECORD IS THE PLAYER'S, over a misty pasture. Only what the app's own Privacy and "Your sporting record"
+<!-- 7. THE RECORD IS THE PLAYER'S, over a lone sculler. Only what the app's own Privacy and "Your sporting record"
      pages say: it belongs to the player; a lesson downloads to the phone; an export or an erasure on request at any
-     time; everything encrypted in transit and at rest; lesson media and messages seen only by the coach, the player
-     and, for a parent-managed profile, the parent. (The climate block it replaces was cut by the founder, 28 Nov.) -->
-<section class="g-green cl" data-header="green" aria-labelledby="cl-title">
+     time; lesson media and messages seen only by the coach, the player and, for a parent-managed profile, the parent. -->
+<section class="g-green cl sheet" data-header="green" aria-labelledby="cl-title">
   <!-- @include photo name="rowing-sculler-3" class="cl__pic plx photo--veil" sizes="100vw" -->
   <div class="cl__in wrap">
-    <h2 class="cl__h" id="cl-title">The player’s own.</h2>
+    <h2 class="cl__h" id="cl-title" data-hair>The player’s own.</h2>
     <p class="cl__p">Players can download their lessons, export them or have them erased whenever they ask. Only the coach, the player and, for a junior, their parent can see them.</p>
   </div>
 </section>
 
-<!-- 10. HOW TO START, the finale: the two cards laid on the ivory paper, as /install lays them (on the green they
-     read as the ground itself), the pilot and the way in. -->
-<section class="g-paper pi" id="pilot" data-header="paper" aria-labelledby="pi-title">
+<!-- 8. THE DOOR, the finale: the two cards laid on the ivory paper, as /install lays them, and the way in as the
+     launch post gives it: Nosca is in pilot in Ireland; a coach who wants to take part messages @noscasports on
+     Instagram with their name, sport and club and is sent an access code. Open Nosca stays for whoever already has a
+     code or a coach. -->
+<section class="g-paper pi sheet" id="pilot" data-header="paper" aria-labelledby="pi-title">
   <div class="wrap pi__in">
     <div class="pi__copy">
-      <h2 class="pi__h" id="pi-title" data-lines><span class="ln" style="--li:0"><span>In pilot,</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland.</span></span></h2>
-      <p class="pi__p">In English, on iPhone, Android and computer.</p>
+      <h2 class="pi__h" id="pi-title" data-lines data-hair><span class="ln" style="--li:0"><span>In pilot,</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland.</span></span></h2>
+      <p class="pi__p">To take part as a coach, message <span class="nw">@noscasports</span> on Instagram with your name, your sport and your club. We send you an access code.</p>
       <div class="keys pi__keys" data-rise>
-        <a class="key key--lg" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
-        <a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a>
+        <a class="key key--lg" href="{{instagramUrl}}" target="_blank" rel="noopener">Message @noscasports <!-- @include arrow --></a>
+        <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca</a>
       </div>
+      <p class="pi__have">Open Nosca if you already have a code or a coach. <a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a></p>
       <details class="pi__fb" data-fb>
         <summary class="pi__fbq"><span class="link" data-fb-q>Tested the pilot? Tell us how it went</span></summary>
         <form class="pi__fbf" data-fb-form>

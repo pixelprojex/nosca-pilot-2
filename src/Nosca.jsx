@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, createContext } from "react";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
-import { joinLink, shareOrCopy, copyText } from "./lib/share";
+import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
 import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
 import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
@@ -132,18 +132,6 @@ const SWATCHES = [
   { id: "brick",  name: "Brick",         accent: "#9C4A2E", onAccent: "#FFFFFF" },
 ];
 
-/* ==================================================================
-   PLANS · coach pays, players are free. Tiered on roster size, which
-   is the number a coach actually knows about themselves.
-================================================================== */
-const PLANS = [
-  { id: "solo",    name: "Solo",    price: 24, cap: 20,   blurb: "Up to 20 on your roster",
-    lines: ["Unlimited lessons and video", "Drills, tips and messaging", "Bookings and payments"] },
-  { id: "studio",  name: "Studio",  price: 44, cap: 60,   blurb: "Up to 60 on your roster", popular: true,
-    lines: ["Everything in Solo", "Recurring groups and clinics", "Your own branding"] },
-  { id: "academy", name: "Academy", price: 89, cap: null, blurb: "Unlimited roster",
-    lines: ["Everything in Studio", "Multiple coaches on one club", "Shared drill library"] },
-];
 /* A code gets someone into the queue, not onto the roster. The coach
    accepts — which matters most where the people involved are minors. */
 /* What a coach needs to know about someone in the moment before a
@@ -365,128 +353,129 @@ const LESSON_REQUESTS = [
 
 
 /* ==================================================================
-   THE BREATHNACH FAMILY
-   A real household rather than sample data: two parents, five children,
-   two coaches, two sports, and the ordinary mess that comes with it —
-   a rained-off lesson, a child with no coach yet, and one very
-   competitive fourteen-year-old.
+   THE LAVELLE FAMILY
+   An invented household, never a real one: every name, club, age and
+   date here is made up, and real people are never seeded (CLAUDE.md).
+   Two parents, five children, two coaches, two sports, and the
+   ordinary mess that comes with it — a rained-off lesson, a child with
+   no coach yet, and one very competitive fourteen-year-old.
 
    Kept entirely separate from the default seeds so the existing
    prototypes are untouched. Loaded from the toolbar.
 ================================================================== */
-const BREATHNACH = {
+const HOUSEHOLD = {
   coaches: {
-    tennis: { name: "Conor Twomey", club: "Bishopstown Lawn Tennis Club" },
-    golf:   { name: "Shane Irwin",  club: "Monkstown Golf Club" },
+    tennis: { name: "Lorcan Devlin", club: "Fernbank Lawn Tennis Club" },
+    golf:   { name: "Niall Furlong", club: "Heronsford Golf Club" },
   },
 
-  /* Gráinne manages the children's accounts, so she is profile 1. */
+  /* Mairéad manages the children's accounts, so she is profile 1. */
   people: [
-    { id: 1, name: "Gráinne O'Donnell", age: null, sport: "tennis", lessons: 50,
+    { id: 1, name: "Mairéad O'Hanlon", age: null, sport: "tennis", lessons: 50,
       role: "manager",
       tip: "Split-step before every return",
       note: "Manages the children's accounts",
-      event: { name: "Club Doubles", kind: "Competition", when: "Sat 12 Sep", where: "Bishopstown LTC", time: "10:00 am", days: 22 } },
+      event: { name: "Club Doubles", kind: "Competition", when: "Sat 12 Sep", where: "Fernbank LTC", time: "10:00 am", days: 22 } },
 
-    { id: 2, name: "Eoin Breathnach", age: null, sport: "golf", lessons: 20,
+    { id: 2, name: "Ruairí Lavelle", age: null, sport: "golf", lessons: 20,
       second: { sport: "tennis", lessons: 5 },
       tip: "Finish the turn through it",
       note: "Plays both. Golf is the serious one.",
-      event: { name: "Winter League", kind: "League", when: "Sun 6 Dec", where: "Monkstown Golf Club", time: "8:30 am", days: 138 } },
+      event: { name: "Winter League", kind: "League", when: "Sun 6 Dec", where: "Heronsford Golf Club", time: "8:30 am", days: 138 } },
 
-    { id: 3, name: "Fionn Breathnach", age: 15, turns18: "March 2029", sport: "golf", lessons: 1,
+    { id: 3, name: "Cathal Lavelle", age: 16, turns18: "May 2028", sport: "golf", lessons: 1,
       tip: "One swing thought, not four",
       note: "First proper block. Two hours, covered everything.",
       rainedOff: true },
 
-    { id: 4, name: "Róisín Breathnach", age: 14, turns18: "August 2030", sport: "tennis", lessons: 500,
+    { id: 4, name: "Ailbhe Lavelle", age: 14, turns18: "February 2030", sport: "tennis", lessons: 500,
       tip: "Recover to the middle after every ball",
       note: "Trains most days. Video after nearly every session.",
-      event: { name: "Leinster Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Bishopstown LTC", time: "9:00 am", days: 4 } },
+      event: { name: "Fernbank Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Fernbank LTC", time: "9:00 am", days: 4 } },
 
-    { id: 5, name: "Eimear Breathnach", age: 12, turns18: "June 2032", sport: "tennis", lessons: 60,
+    { id: 5, name: "Muireann Lavelle", age: 11, turns18: "October 2032", sport: "tennis", lessons: 60,
       tip: "Toss a little further in front",
-      event: { name: "Leinster Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Bishopstown LTC", time: "11:00 am", days: 4 } },
+      event: { name: "Fernbank Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Fernbank LTC", time: "11:00 am", days: 4 } },
 
-    { id: 6, name: "Síofra Breathnach", age: 10, turns18: "January 2034", sport: "tennis", lessons: 5,
+    { id: 6, name: "Fiadh Lavelle", age: 9, turns18: "April 2035", sport: "tennis", lessons: 5,
       tip: "Watch the ball onto the strings",
-      event: { name: "Leinster Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Bishopstown LTC", time: "2:00 pm", days: 4 } },
+      event: { name: "Fernbank Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Fernbank LTC", time: "2:00 pm", days: 4 } },
 
-    { id: 7, name: "Órna Breathnach", age: 7, turns18: "November 2036", sport: null, lessons: 0 },
+    { id: 7, name: "Éabha Lavelle", age: 6, turns18: "September 2037", sport: null, lessons: 0 },
   ],
 
-  /* What Shane and Conor have actually been doing with them. */
+  /* What Niall and Lorcan have been doing with them. */
   history: {
-    "Eoin Breathnach": [
+    "Ruairí Lavelle": [
       { d: "18 Jul", focus: "Chipping", note: "Bump and run from a tight lie.", videos: 2 },
       { d: "04 Jul", focus: "Full swing",    note: "Held the finish. Cleanest strike in months.", videos: 1 },
       { d: "20 Jun", focus: "Full swing",  note: "Five iron from 180. Trap it.", videos: 2 },
       { d: "06 Jun", focus: "Putting",    note: "Pace on the long ones.", videos: 0 },
       { d: "23 May", focus: "On course",  note: "Played nine. Course management.", videos: 1 },
     ],
-    "Gráinne O'Donnell": [
+    "Mairéad O'Hanlon": [
       { d: "21 Jul", focus: "Serve",   note: "Second serve with more shape.", videos: 1 },
-      { d: "14 Jul", focus: "Net game", note: "Doubles positioning with Conor feeding.", videos: 2 },
+      { d: "14 Jul", focus: "Net game", note: "Doubles positioning with Lorcan feeding.", videos: 2 },
       { d: "07 Jul", focus: "Return",  note: "Split-step timing.", videos: 0 },
     ],
-    "Fionn Breathnach": [
+    "Cathal Lavelle": [
       { d: "17 Jul", focus: "Everything", note: "Two hours. Driver, irons, wedges, putter. Long way to go but he'll get there.", videos: 3 },
     ],
-    "Róisín Breathnach": [
+    "Ailbhe Lavelle": [
       { d: "22 Jul", focus: "Backhand",  note: "Down the line under pressure.", videos: 3 },
       { d: "21 Jul", focus: "Movement",  note: "Recovery step after the wide ball.", videos: 2 },
       { d: "19 Jul", focus: "Serve",     note: "Kick serve to the backhand.", videos: 4 },
       { d: "18 Jul", focus: "Match play", note: "Practice sets. Held her nerve at 4-4.", videos: 1 },
       { d: "16 Jul", focus: "Forehand",  note: "Heavier ball cross-court.", videos: 2 },
     ],
-    "Eimear Breathnach": [
+    "Muireann Lavelle": [
       { d: "20 Jul", focus: "Serve",    note: "Toss drifting behind her.", videos: 1 },
       { d: "13 Jul", focus: "Forehand", note: "Good depth. Watch the grip.", videos: 1 },
     ],
-    "Síofra Breathnach": [
+    "Fiadh Lavelle": [
       { d: "19 Jul", focus: "Rallying", note: "Ten in a row for the first time.", videos: 0 },
     ],
   },
 
   /* Everything currently happening to this family at once. */
   today: [
-    { time: "8:00 am",  who: "Eoin Breathnach",  kind: "Private",   sport: "golf",   done: true, hoursUntil: -3.2 },
-    { time: "10:00 am", who: "Róisín Breathnach", kind: "Private",  sport: "tennis", done: true, hoursUntil: -1.2 },
-    { time: "4:00 pm",  who: "Junior squad",     kind: "Group · 6", sport: "tennis", hoursUntil: 4.5 },
-    { time: "6:00 pm",  who: "Fionn Breathnach", kind: "Private",   sport: "golf",   hoursUntil: 6.5, calledOff: true },
+    { time: "8:00 am",  who: "Ruairí Lavelle", kind: "Private",   sport: "golf",   done: true, hoursUntil: -3.2 },
+    { time: "10:00 am", who: "Ailbhe Lavelle", kind: "Private",   sport: "tennis", done: true, hoursUntil: -1.2 },
+    { time: "4:00 pm",  who: "Junior squad",   kind: "Group · 6", sport: "tennis", hoursUntil: 4.5 },
+    { time: "6:00 pm",  who: "Cathal Lavelle", kind: "Private",   sport: "golf",   hoursUntil: 6.5, calledOff: true },
   ],
 
   alerts: [
-    { who: "Shane Irwin", what: "Called off Fionn's 6pm — range is flooded", when: "20 min ago", kind: "weather" },
-    { who: "Conor Twomey", what: "New tip for Róisín · recover to the middle", when: "1 hour ago", kind: "tip" },
-    { who: "Junior squad", what: "Conor: Bring a spare grip on Saturday", when: "2 hours ago", kind: "group" },
-    { who: "Conor Twomey", what: "Three of yours are drawn at Fitzwilliam on Monday", when: "Yesterday", kind: "comp" },
+    { who: "Niall Furlong", what: "Called off Cathal's 6pm — range is flooded", when: "20 min ago", kind: "weather" },
+    { who: "Lorcan Devlin", what: "New tip for Ailbhe · recover to the middle", when: "1 hour ago", kind: "tip" },
+    { who: "Junior squad", what: "Lorcan: Bring a spare grip on Saturday", when: "2 hours ago", kind: "group" },
+    { who: "Lorcan Devlin", what: "Three of yours are drawn at Fernbank on Monday", when: "Yesterday", kind: "comp" },
   ],
 };
 
 /* Reshapes the fixture into the state the app already understands. */
-const loadBreathnach = () => {
-  const profiles = BREATHNACH.people.map((p) => ({ id: p.id, name: p.name, age: p.age, turns18: p.turns18 }));
+const loadHousehold = () => {
+  const profiles = HOUSEHOLD.people.map((p) => ({ id: p.id, name: p.name, age: p.age, turns18: p.turns18 }));
   const conns = [];
   let cid = 1;
-  BREATHNACH.people.forEach((p) => {
+  HOUSEHOLD.people.forEach((p) => {
     if (p.sport) {
-      const c = BREATHNACH.coaches[p.sport];
+      const c = HOUSEHOLD.coaches[p.sport];
       conns.push({ id: cid++, profileId: p.id, sport: p.sport, coach: c.name, club: c.club, seeded: true });
     }
     if (p.second) {
-      const c = BREATHNACH.coaches[p.second.sport];
+      const c = HOUSEHOLD.coaches[p.second.sport];
       conns.push({ id: cid++, profileId: p.id, sport: p.second.sport, coach: c.name, club: c.club, seeded: true });
     }
   });
   return { profiles, conns };
 };
 
-const bFile = (name) => {
-  const p = BREATHNACH.people.find((x) => x.name === name);
-  const h = BREATHNACH.history[name] || [];
+const householdFile = (name) => {
+  const p = HOUSEHOLD.people.find((x) => x.name === name);
+  const h = HOUSEHOLD.history[name] || [];
   if (!p) return null;
-  return { done: p.lessons, tip: p.tip || null, note: p.note || "",
+  return { done: p.lessons, tip: p.tip || null, note: p.note || "", rainedOff: !!p.rainedOff,
            lastFocus: h[0] ? h[0].focus : null, lastOn: h[0] ? h[0].d : null, recent: h, event: p.event || null };
 };
 
@@ -521,7 +510,6 @@ const SEED_REQUESTS = [
   { name: "Cian Murphy",   when: "2h ago",  note: "Code RD4K9P" },
 ];
 
-const ROSTER_BANDS = ["Just starting out", "Under 20", "20 to 60", "More than 60"];
 /* Ireland set the GDPR digital age of consent at 16, which is what
    decides whether a child can hold their own account here. */
 /* Optical borders: a hairline that carries a little of the ink beneath
@@ -1016,7 +1004,6 @@ export const R = {
 
 const ADULT_AGE = 18;
 export const CONSENT_AGE = ADULT_AGE;   // one number, used everywhere
-const BAND_TO_PLAN = { "Just starting out": "solo", "Under 20": "solo", "20 to 60": "studio", "More than 60": "academy" };
 
 
 /* The theme before a sport: sign-up, sign-in, arrival. Its controls and
@@ -2050,7 +2037,7 @@ const ROSTER = [
   { id: "p06", name: "Aoife Nolan",    lessons: 34, since: "Sep 2025", pack: [4, 10], last: 3 },
   { id: "p07", name: "Tom Beckett",    lessons: 19, since: "Nov 2025", pack: [6, 10], last: 2 },
   { id: "p08", name: "Hannah Doyle",   lessons: 27, since: "Aug 2025", pr: [2, 4], last: 5 },
-  { id: "p09", name: "Eoin Breathnach",lessons: 41, since: "Jan 2025", pack: [1, 10], last: 1 },
+  { id: "p09", name: "Donal Hennessy", lessons: 41, since: "Jan 2025", pack: [1, 10], last: 1 },
   { id: "p10", name: "Sinead Walsh",   lessons: 15, since: "Feb 2026", last: 8 },
   { id: "p11", name: "Cian Murphy",    lessons: 22, since: "Oct 2025", pack: [9, 10], last: 4 },
   { id: "p12", name: "Orla Fitzgerald",lessons: 11, since: "Apr 2026", last: 6 },
@@ -2174,7 +2161,7 @@ const DEFAULT_AVAIL = Object.fromEntries(
 const BUSY_AHEAD = (() => {
   const out = {};
   const names = ["Marcus Tran","Priya Ellis","Dan Okafor","Aoife Nolan","Tom Beckett","Hannah Doyle",
-                 "Eoin Breathnach","Sinead Walsh","Cian Murphy","Orla Fitzgerald","Declan Ryan",
+                 "Donal Hennessy","Sinead Walsh","Cian Murphy","Orla Fitzgerald","Declan Ryan",
                  "Maeve Kelleher","Rory Gallagher","Sofia Reyes"];
   const groups = ["Summer clinic","Junior squad","Ladies group","Sunday scramble","Winter league"];
   let n = 0;
@@ -2404,7 +2391,7 @@ const NOTIFS = {
 };
 const NOTIF_CATS = {
   coach:  [["Bookings", "New, cancelled and rescheduled"], ["Weekly calendar check", "Every Sunday, to confirm the week ahead"], ["Drills", "When they complete drills"],
-           ["Video engagement", "When they watch a review"], ["Your subscription", "Renewals and billing"],
+           ["Video engagement", "When they watch a review"],
            ["Who needs attention", "Inactivity and follow-ups"], ["Milestones", "Streaks and anniversaries"]],
   player: [["Lessons", "When your coach publishes"], ["Drills", "New drills and reminders"],
            ["Bookings", "Reminders and changes"], ["Messages", "Direct from your coach"],
@@ -9823,7 +9810,12 @@ function Toast({ msg }) {
           </span>
         )}
         <span className="min-w-0">
-          <span className="block truncate" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: "#fff" }}>{(m && m.text) || ""}</span>
+          {/* A LINE TOO LONG FOR THE STRIP WRAPS; IT IS NEVER CUT (5 December). The words were on one line with an
+              ellipsis, and the sentences that matter most are the long ones — "That message didn't send. Check
+              you're still with this coach." lost its second half at 390, the database's own refusals theirs. A
+              short line is as it was; a long one takes a second (three at the very most, then the ellipsis). */}
+          <span className="block" data-toast-line="" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: "#fff", display: "-webkit-box", WebkitBoxOrient: "vertical",
+                                                               WebkitLineClamp: 3, overflow: "hidden", overflowWrap: "anywhere" }}>{(m && m.text) || ""}</span>
           {m && m.sub && (
             <span className="block truncate" style={{ fontFamily: ui, fontSize: 12, color: "rgba(255,255,255,0.62)" }}>{m.sub}</span>
           )}
@@ -11208,8 +11200,8 @@ function CameraView({ angles, onCapture, onClose }) {
 }
 
 /* ==================================================================
-   SIGN-UP — a real intake, not a formality. Coaches land on a plan
-   sized to their roster; players say who is actually playing.
+   SIGN-UP — a real intake, not a formality. Coaches name their club
+   and get their code; players say who is actually playing.
 ================================================================== */
 /* Every sign-up screen goes through here, so the rail, the mark, the
    numbering and the spacing can only ever be right in one place. */
@@ -11784,75 +11776,7 @@ function CoachClub({ sport, onDone, onBack }) {
   );
 }
 
-/* Roster size drives the recommendation; the coach can still override. */
-function CoachPlan({ onDone, onBack }) {
-  const t = useT();
-  const [band, setBand] = useState(null);
-  const [plan, setPlan] = useState(null);
-  const pick = (b) => { haptic(8); setBand(b); setPlan(BAND_TO_PLAN[b]); };
-  return (
-    <Frame step={stepOf("coach", "plan")} steps={stepsIn("coach")} onBack={onBack}
-           footer={plan ? (<>
-             <Button tone="ink" onClick={() => onDone(PLANS.find((p) => p.id === plan))}>Start 30 days free</Button>
-             <p className="mt-3 text-center" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.5, color: t.faint }}>
-               Nothing is charged today. Cancel any time in the App Store.
-             </p>
-           </>) : null}>
-      <div className="pt-8">
-        <Headline>{tr("Your plan")}</Headline>
-        <Sub>{tr("Your players never pay. The plan only covers you.")}</Sub>
-        <div className="flex flex-wrap gap-2 mt-7">
-          {ROSTER_BANDS.map((b) => {
-            const on = band === b;
-            return (
-              <button key={b} onClick={() => pick(b)} className="rounded-full px-4 active:opacity-60"
-                      style={{ minHeight: 42, background: on ? t.ink : t.surface, border: `${EDGE_W}px solid ${on ? t.ink : EDGE(t)}`,
-                               fontFamily: ui, fontSize: 14, fontWeight: 600, color: on ? "#fff" : t.sub }}>{b}</button>
-            );
-          })}
-        </div>
-
-        {band && (
-          <div className="mt-8">
-            <div className="mb-3" style={{ ...TYPE.eyebrow, color: t.sub }}>
-              Recommended for you
-            </div>
-            <div className="flex flex-col gap-3">
-              {PLANS.map((p) => {
-                const on = plan === p.id;
-                const rec = BAND_TO_PLAN[band] === p.id;
-                return (
-                  <button key={p.id} onClick={() => { haptic(8); setPlan(p.id); }} className="w-full rounded-3xl p-5 text-left"
-                          style={{ background: on ? t.ink : t.surface, border: `${EDGE_W}px solid ${on ? t.ink : EDGE(t)}`, transition: "background 180ms" }}>
-                    <div className="flex items-baseline justify-between">
-                      <span className="flex items-center gap-2">
-                        <span style={{ fontFamily: display, fontSize: 23, color: on ? "#fff" : t.ink }}>{p.name}</span>
-                        {rec && <span className="rounded-full px-2.5 py-1" style={{ background: on ? STEADY : t.wash, fontFamily: ui, fontSize: 12, fontWeight: 600, color: on ? t.onAccent : t.ink }}>{tr("BEST FIT")}</span>}
-                      </span>
-                      <span style={{ fontFamily: display, fontSize: 22, color: on ? "#fff" : t.ink }}>€{p.price}<span style={{ fontFamily: ui, fontSize: 12, color: on ? "rgba(255,255,255,0.55)" : t.faint }}>/mo</span></span>
-                    </div>
-                    <div className="mt-1" style={{ fontFamily: ui, fontSize: 12.5, color: on ? "rgba(255,255,255,0.6)" : t.faint }}>{p.blurb}</div>
-                    <div className="mt-3.5 flex flex-col gap-1.5">
-                      {p.lines.map((l) => (
-                        <span key={l} className="flex items-center gap-2">
-                          <Check size={12} color={on ? t.accent : t.faint} strokeWidth={2.1} />
-                          <span style={{ fontFamily: ui, fontSize: 12.5, color: on ? "rgba(255,255,255,0.8)" : t.sub }}>{l}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        <div style={{ height: 26 }} />
-      </div>
-    </Frame>
-  );
-}
-
-function CoachCode({ sport, club, plan, onDone, onBack }) {
+function CoachCode({ sport, club, onDone, onBack }) {
   const t = useT(); const s = SPORTS[sport];
   useEffect(() => { chime(); }, []);
   return (
@@ -11865,11 +11789,7 @@ function CoachCode({ sport, club, plan, onDone, onBack }) {
           <div className="rounded-3xl mt-6 p-5" style={{ border: `1px solid ${t.hair}` }}><QrSvg accent={s.theme.accent} /></div>
           <button className="mt-7 flex items-center gap-2 active:opacity-50" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}><Share2 size={16} /> Share invite</button>
         </div>
-        <Card className="mt-8 mb-4">
-          {club && <Row label={tr("Club")} value={club} />}
-          {plan && <Row label={tr("Plan")} value={`${plan.name} · €${plan.price}/mo`} />}
-          <Row label={tr("Free until")} value="31 August" last />
-        </Card>
+        {club && <Card className="mt-8 mb-4"><Row label={tr("Club")} value={club} last /></Card>}
       </div>
     </Frame>
   );
@@ -14822,7 +14742,7 @@ function FamilyDashboard({ profiles, conns, practice, tips, bookings, activeProf
     const conn = mine[0];
     const sport = conn?.sport || null;
     const drills = sport ? (practice[`${p.id}:${sport}`] || []) : [];
-    const f = bFile(p.name);
+    const f = householdFile(p.name);
     const booking = bookings.filter((b) => mine.some((c) => c.id === b.connId))
       .sort((a, b) => a.m - b.m || a.d - b.d)[0];
     return { conn, mine, sport, todo: drills.filter((d) => !d.done).length, booking, f };
@@ -14833,13 +14753,13 @@ function FamilyDashboard({ profiles, conns, practice, tips, bookings, activeProf
   const all = [...adults, ...kids].map((p) => ({ p, ...forProfile(p) }));
 
   /* Anything asking for attention, in the order a parent would care. */
-  const flagged = all.filter((x) => x.p.name === "Fionn Breathnach" || x.todo > 0 || !x.conn);
+  const flagged = all.filter((x) => (x.f && x.f.rainedOff) || x.todo > 0 || !x.conn);
   const rest = all;
 
   const Person = ({ x, big }) => {
     const { p, conn, mine, todo, f } = x;
     const ev = f && f.event;
-    const rained = p.name === "Fionn Breathnach";
+    const rained = !!(f && f.rainedOff);
     return (
       <button data-tour="family-person" onClick={() => { haptic(8); soft(); onSwitch(p.id); }}
               className="w-full flex items-center gap-3.5 px-5 text-left active:opacity-70"
@@ -18456,65 +18376,6 @@ const DRILL_SECONDS = (text) => {
 
 
 /* ==================================================================
-   PAYMENTS / PRICING (unchanged in substance)
-================================================================== */
-/* Nosca never touches lesson fees — what a coach charges and how they
-   collect it stays their own business. The only money here is the app. */
-function Subscription({ pop, say, plan }) {
-  const t = useT();
-  const current = plan || PLANS[0];
-  return (
-    <SwipeBack onBack={pop}>
-      <Screen title={tr("Subscription")} onBack={pop} meta="">
-        <div className="px-6">
-          <div className="pb-6 mb-6" style={{ borderBottom: `1px solid ${t.hair}` }}>
-            <span className="block mb-3" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Current plan")}</span>
-            <div className="flex items-baseline justify-between">
-              <span style={{ fontFamily: display, fontSize: 29, letterSpacing: "-0.03em", color: t.ink }}>{BRAND} {current.name}</span>
-              <span style={{ fontFamily: display, fontSize: 22, color: t.ink }}>€{current.price}<span style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>/mo</span></span>
-            </div>
-            <div className="mt-2" style={{ ...TYPE.small, color: t.faint }}>{current.blurb} · renews 21 August</div>
-          </div>
-
-          <div className="mb-3" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Change plan")}</div>
-          <div style={{ borderTop: `1px solid ${t.hair}` }}>
-            {PLANS.map((pl) => {
-              const on = pl.id === current.id;
-              return (
-                <button key={pl.id} onClick={() => { haptic(8); say(on ? "That is your current plan" : `Switching to ${pl.name}`); }}
-                        className="w-full flex items-center gap-3 text-left active:opacity-50"
-                        style={{ minHeight: 66, borderBottom: `1px solid ${t.hair}` }}>
-                  <span className="flex-1">
-                    <span className="block" style={{ ...TYPE.body, color: t.ink }}>{pl.name}</span>
-                    <span className="block mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{pl.blurb}</span>
-                  </span>
-                  <span style={{ fontFamily: ui, fontSize: 13.5, color: on ? t.accent : t.sub }}>{on ? "Current" : `€${pl.price}`}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-8" style={{ borderTop: `1px solid ${t.hair}` }}>
-            <button onClick={() => say("Opens the App Store")} className="w-full flex items-center text-left active:opacity-50"
-                    style={{ minHeight: 60, borderBottom: `1px solid ${t.hair}` }}>
-              <span className="flex-1" style={{ ...TYPE.body, color: t.ink }}>{tr("Manage in the App Store")}</span><ExternalLink size={15} color={t.faint} />
-            </button>
-            <button onClick={() => say("Nothing to restore")} className="w-full flex items-center text-left active:opacity-50"
-                    style={{ minHeight: 60, borderBottom: `1px solid ${t.hair}` }}>
-              <span className="flex-1" style={{ ...TYPE.body, color: t.ink }}>{tr("Restore purchases")}</span><ChevronRight size={15} color={t.trace || t.faint} />
-            </button>
-          </div>
-
-          <p className="mt-6 pb-4" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.6, color: t.faint }}>
-            Lesson fees are between you and the people you coach.
-          </p>
-        </div>
-      </Screen>
-    </SwipeBack>
-  );
-}
-
-/* ==================================================================
    PLAYER · practice
 ================================================================== */
 /* the day a drill is for, as a line: By Fri 9 Oct · By today · and, gone
@@ -20533,7 +20394,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, demo, plan, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -20542,6 +20403,9 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
   /* the Account page (the `profile` route), where everything about the person's own account is */
   const toAccount = () => push("profile");
   return [
+    /* PILOT CODES (5 December): the founder's own, the first row of the page and its own screen — there for the
+       one account the database names (profiles.is_admin) and for nobody else (`pilotRow` is null) */
+    pilotRow && { id: "pilot", title: pilotRow.label, tour: "settings-pilot", opens: pilotRow.onTap, sections: [[pilotRow]] },
     /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
     coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
       /* the import (docs/import/SPEC.md), there only once it can be used — and then the first thing on the page, a
@@ -20637,8 +20501,6 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
        !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
        !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
        !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
-      [demo && coach && { label: tr("Subscription"), tour: "settings-subscription", sub: `${BRAND} ${plan?.name || "Coach"}`, onTap: () => push("subscription") },
-       !live && !coach && { label: tr("Subscription"), tour: "settings-subscription", sub: tr("Free — your coach's plan covers you") }],
       [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
     ] },
     /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
@@ -20674,7 +20536,7 @@ function settingsGroups({ importRow = null, role, conn, demo, plan, live, invite
     { id: "end", title: null, sections: [[
       { label: tr("Sign out"), tour: "settings-signout", onTap: restart, keys: ["log out", "logout"] },
     ]] },
-  ].map((g) => { const sections = g.sections.map((s) => s.filter(Boolean)).filter((s) => s.length); return { ...g, sections, rows: sections.flat() }; })
+  ].filter(Boolean).map((g) => { const sections = g.sections.map((s) => s.filter(Boolean)).filter((s) => s.length); return { ...g, sections, rows: sections.flat() }; })
    .filter((g) => g.rows.length);
 }
 /* FIND IT, WHATEVER THE ACCENTS. The one matcher Settings' own search and
@@ -20893,8 +20755,8 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
         ? { Name: me.name || "", Phone: me.phone || "", Club: me.club || "" }
         : { Name: me.name || "", Phone: me.phone || "" })
     : role === "coach"
-    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.ie", Phone: "+353 87 123 4567", Qualifications: "PGA Professional, Level 3", Bio: "Twelve years coaching, mostly short game." }
-    : { Name: "Marcus Tran", Email: "marcus.tran@gmail.com", Phone: "+353 86 998 2211" });
+    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.example", Phone: "+353 20 915 0167", Qualifications: "PGA Professional, Level 3", Bio: "Twelve years coaching, mostly short game." }
+    : { Name: "Marcus Tran", Email: "marcus.tran@example.com", Phone: "+353 20 915 0142" });
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (onSave) {
@@ -21558,7 +21420,7 @@ function Legal({ docKey, pop }) {
   );
 }
 function Support({ pop, say, live }) {
-  const t = useT(); const faqs = ["How do I connect to my coach?", "How do family profiles work?", "Where do my videos go?", "How do drills and tips work?", "How do I cancel my subscription?"];
+  const t = useT(); const faqs = ["How do I connect to my coach?", "How do family profiles work?", "Where do my videos go?", "How do drills and tips work?"];
   /* A real account gets the one thing that works: a mail to the support
      address, with a subject for a problem. The questions and the seeded
      address are the harness's. */
@@ -21569,9 +21431,216 @@ function Support({ pop, say, live }) {
         <div className="px-6 pb-2">
           {!live && (<><div className="-mx-6"><Eyebrow>{tr("Common questions")}</Eyebrow></div><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
           <div className="-mx-6"><Eyebrow>{tr("Get in touch")}</Eyebrow></div><Card>
-            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@nosca.app"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
+            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
             <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${BRAND}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
           </Card>
+        </div>
+      </Screen>
+    </SwipeBack>
+  );
+}
+/* PILOT CODES (5 December) — the founder's own screen, and nobody else's.
+
+   Nosca is in a closed pilot. The founder: "we are now accepting coaches
+   to test the pilot, and they will contact me for a code." A coach's
+   account is made only with an access code issued here (nosca.sql section
+   5b): one code, one coach, once. The screen is Settings' first row for
+   the one account the database names its own (profiles.is_admin, set in
+   the SQL editor and nowhere else) and is offered to nobody else; every
+   call behind it is refused to anybody else by the database, in words.
+
+   What it is for, in the fewest taps: the plus, a line saying whom the
+   code is for (optional — name, sport, club, as the coach wrote them),
+   Create — and the code stands large on its card with Copy link and
+   Share, the link opening sign-up as a coach with the code in its boxes.
+   Under it every code: who it was for, the code, and where it stands —
+   Unused, Used by whom and when, Revoked, Expired — the unused ones
+   first. A row that can still be used unfolds to Copy link · Share ·
+   Revoke; Revoke asks once, takes the code back, and never touches a
+   coach (a used code has no Revoke). At the foot, the switch: Coach
+   sign-up, By code or Open to all — February's — which asks once before
+   it opens. Everything is the app's own: Settings' boxes and rows, the
+   list's rows, the family screen's code card and its two keys. */
+const PILOT_LASTS = [{ id: "always", days: null, label: "For good" }, { id: "week", days: 7, label: "7 days" }, { id: "month", days: 30, label: "30 days" }];
+function PilotCodes({ data, pop, say }) {
+  const t = useT();
+  const [codes, setCodes] = useState(null);       // null while it is read
+  const [open, setOpen] = useState(false);        // coach sign-up open to all
+  const [err, setErr] = useState("");
+  const [adding, setAdding] = useKept("adding", false);
+  const [label, setLabel] = useState("");
+  const [lasts, setLasts] = useState("always");
+  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState(null);         // the code just made, on its card
+  const [unfolded, setUnfolded] = useState(null); // the row whose keys are out
+  const [revoking, setRevoking] = useState(null); // the code Revoke is asking about
+  const [opening, setOpening] = useState(false);  // the switch is asking before it opens
+  const [q, setQ] = useKept("q", "");
+  const [pick, setPick] = useState(null);
+
+  const read = async () => {
+    const r = await data.listAccessCodes();
+    if (r.error) { setErr(r.error.message); setCodes((c) => c || []); return; }
+    setErr(""); setCodes(r.codes); setOpen(!!r.open);
+  };
+  useEffect(() => { read(); }, []);
+
+  const day = (iso) => (iso ? fmtDayYear(new Date(iso)) : "");
+  const linkOf = (code) => accessLink(code);
+  const copy = async (code) => { haptic(8); const ok = await copyText(linkOf(code)); say(ok ? tr("Link copied") : tr("Couldn't copy")); };
+  const share = async (code) => {
+    haptic(8); soft();
+    const r = await shareOrCopy({ title: `${BRAND} · ${tr("access code")}`, text: `${tr("Welcome to the Nosca pilot. Your access code is")} ${code}.`, url: linkOf(code) });
+    if (r === "shared") say(tr("Shared"));
+    else if (r === "copied") say(tr("Link copied"));
+    else if (r === "failed") say(tr("Couldn't share. Copy the link instead."));
+  };
+  const create = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    const r = await data.issueAccessCode({ label, days: (PILOT_LASTS.find((x) => x.id === lasts) || {}).days });
+    setBusy(false);
+    if (r.error) { hapticWarn(); setErr(r.error.message); return; }
+    chime();
+    setMade(r); setLabel(""); setLasts("always"); setAdding(false);
+    await read();
+  };
+  const revoke = async (code) => {
+    setBusy(true);
+    const r = await data.revokeAccessCode(code);
+    setBusy(false); setRevoking(null);
+    if (r.error) { hapticWarn(); say(r.error.message); await read(); return; }
+    hapticWarn(); setUnfolded(null); if (made && made.code === code) setMade(null);
+    say(tr("Revoked"));
+    await read();
+  };
+  const throwSwitch = async (to) => {
+    setBusy(true);
+    const r = await data.setCoachSignup(to);
+    setBusy(false); setOpening(false);
+    if (r.error) { hapticWarn(); say(r.error.message); return; }
+    setOpen(r.open);
+    say(r.open ? tr("Open to all coaches") : tr("By code again"));
+  };
+
+  /* the unused first, then the used, then what was taken back or ran out; newest first inside each */
+  const order = { unused: 0, used: 1, revoked: 2, expired: 2 };
+  const all = (codes || []).slice().sort((a, b) => (order[a.state] - order[b.state]) || String(b.createdAt).localeCompare(String(a.createdAt)));
+  const needle = q.trim();
+  const shown = needle ? all.filter((c) => findsIn([c.label, c.code, c.usedName, c.usedSport && (SPORTS[c.usedSport] || {}).label, c.usedClub], needle)) : all;
+  const n = (state) => all.filter((c) => c.state === state).length;
+  const meta = codes && all.length ? [n("unused") ? `${n("unused")} ${tr("unused")}` : null, n("used") ? `${n("used")} ${tr("used")}` : null].filter(Boolean).join(" · ") : "";
+  /* where a code stands, as the facts of its grey line */
+  const standing = (c) => (c.state === "used"
+    ? [c.usedName ? `${tr("Used by")} ${c.usedName}` : tr("Used"), c.usedName ? ((SPORTS[c.usedSport] || {}).label || null) : tr("account deleted"), day(c.usedAt)]
+    : c.state === "revoked" ? [tr("Revoked"), day(c.revokedAt)]
+    : c.state === "expired" ? [tr("Expired"), day(c.expiresAt)]
+    : [tr("Unused"), c.expiresAt ? `${tr("until")} ${day(c.expiresAt)}` : null]).filter(Boolean);
+  const key = { minHeight: 44, borderRadius: R.control, ...TYPE.small, fontWeight: 600 };
+  const quietKey = { ...key, border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink };
+  /* the two keys that send a code: side by side at 320 on the card (220 of its 224), and centred there */
+  const keys = (code, centred) => (
+    <div className={`flex flex-wrap items-center gap-2.5 ${centred ? "justify-center" : ""}`}>
+      <button data-tour="pilot-copy" onClick={() => copy(code)} className="inline-flex items-center gap-2 px-4 n-key whitespace-nowrap" style={quietKey}><Copy size={14} strokeWidth={2} />{tr("Copy link")}</button>
+      <button data-tour="pilot-share" onClick={() => share(code)} className="inline-flex items-center gap-2 px-4 n-key whitespace-nowrap"
+              style={{ ...key, "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+    </div>
+  );
+
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Pilot codes")} onBack={pop} meta={meta}
+              right={<HeaderAdd tour="pilot-new" open={adding} label={adding ? tr("Cancel") : tr("New code")} onTap={() => { haptic(8); setAdding(!adding); setErr(""); }} />}>
+        <div className="px-6 pb-2" data-settings-page="pilot">
+          {adding && (
+            <Card className="p-5 mb-6" tour="pilot-form">
+              <div className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("For")}</div>
+              <VoiceInput value={label} onChange={(v) => setLabel(v.slice(0, 120))} ph={tr("Name · sport · club")} autoFocus />
+              <div className="mt-5 mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Lasts")}</div>
+              <Segmented tour="pilot-lasts" tall options={PILOT_LASTS.map((x) => tr(x.label))} value={tr((PILOT_LASTS.find((x) => x.id === lasts) || PILOT_LASTS[0]).label)}
+                         onChange={(v) => setLasts((PILOT_LASTS.find((x) => tr(x.label) === v) || PILOT_LASTS[0]).id)} />
+              <div className="mt-5"><Button tour="pilot-create" tone="ink" disabled={busy} onClick={create}>{busy ? "…" : tr("Create code")}</Button></div>
+            </Card>
+          )}
+          {err && <p role="alert" className="px-2 mb-4" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+
+          {/* the code just made: large on its card, as a family's code stands, with the two keys that send it */}
+          {made && (
+            <Card className="p-6 mb-8 text-center" tour="pilot-made">
+              <span data-pilot-code="" className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink, whiteSpace: "nowrap" }}>{made.code}</span>
+              {made.label && <span className="block mt-2" style={{ ...TYPE.small, color: t.sub, overflowWrap: "break-word" }}>{made.label}</span>}
+              <div className="mt-5">{keys(made.code, true)}</div>
+            </Card>
+          )}
+
+          {all.length > 8 && <div className="mb-5"><SearchField value={q} onChange={setQ} placeholder={tr("Search codes")} tour="pilot-search" /></div>}
+          {codes === null ? null : all.length === 0 ? (
+            <EmptyLine tour="pilot-empty">{tr("No codes yet")}</EmptyLine>
+          ) : shown.length === 0 ? (
+            <EmptyLine>{tr("Nothing called")} “{q}”</EmptyLine>
+          ) : (
+            <div className="nsc-list mb-8" data-tour="pilot-list">
+              {shown.map((c) => {
+                const live = c.state === "unused", out = unfolded === c.code;
+                const words = (
+                  <span className="flex-1 min-w-0">
+                    <span data-code-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: live ? t.ink : t.sub, ...upTo(3) }}>{c.label || c.code}</span>
+                    <Facts className="mt-0.5" style={{ ...TYPE.small, color: t.faint }} parts={[c.label ? c.code : null, ...standing(c)]} />
+                  </span>
+                );
+                return (
+                  <div key={c.code} data-code-row={c.code} data-state={c.state}>
+                    {live ? (
+                      <button onClick={() => { haptic(6); setUnfolded(out ? null : c.code); setRevoking(null); }} aria-expanded={out}
+                              className="w-full flex items-center gap-3 text-left active:opacity-50" style={{ minHeight: 64, paddingTop: 10, paddingBottom: 10 }}>
+                        {words}
+                        <ChevronRight size={15} color={t.trace || t.faint} style={{ transform: out ? "rotate(90deg)" : "none", transition: "transform 200ms" }} />
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-3" style={{ minHeight: 64, paddingTop: 10, paddingBottom: 10 }}>{words}</div>
+                    )}
+                    {live && out && (revoking === c.code ? (
+                      <div className="pb-4" data-tour="pilot-revoke-ask">
+                        <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{tr("Nobody has used it. Revoked, it lets nobody in")}</p>
+                        <div className="flex gap-2">
+                          <button onClick={() => { haptic(6); setRevoking(null); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Keep it")}</button>
+                          <button data-tour="pilot-revoke-go" disabled={busy} onClick={() => revoke(c.code)} className="flex-1 n-key"
+                                  style={{ ...key, "--key-lip": LIP(DANGER), background: DANGER, color: "#fff" }}>{busy ? "…" : tr("Revoke")}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Revoke stands at the right edge, on the keys' line where it fits and under them where it does not (320) */
+                      <div className="pb-4 flex flex-wrap items-center gap-2.5">
+                        {keys(c.code)}
+                        <span className="ml-auto"><TextBtn color={DANGER} tour="pilot-revoke" onClick={() => setRevoking(c.code)}><span className="inline-flex items-center" style={{ minHeight: 44 }}>{tr("Revoke")}</span></TextBtn></span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* THE SWITCH: by code while the pilot is by invitation; open to all coaches in February, with no release */}
+          {codes !== null && (
+            <div className="nsc-group mb-3" data-group="" data-tour="pilot-switch-box">
+              <SettingRow last open={pick} setOpen={setPick} tour="pilot-switch"
+                          r={{ label: tr("Coach sign-up"), pick: { id: "door", value: open ? "open" : "code",
+                               options: [{ id: "code", label: tr("By code") }, { id: "open", label: tr("Open to all") }],
+                               onPick: (v) => { if (v === "open" && !open) setOpening(true); else { setOpening(false); if (v === "code" && open) throwSwitch(false); } } } }} />
+            </div>
+          )}
+          {opening && (
+            <Card className="p-5 mb-6" tour="pilot-open-ask">
+              <p className="mb-4" style={{ ...TYPE.body, color: t.ink }}>{tr("Any coach can then create an account, with no code")}</p>
+              <div className="flex gap-2">
+                <button onClick={() => { haptic(6); setOpening(false); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Keep it by code")}</button>
+                <button data-tour="pilot-open-go" disabled={busy} onClick={() => throwSwitch(true)} className="flex-1 n-key"
+                        style={{ ...key, "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }}>{busy ? "…" : tr("Open sign-up")}</button>
+              </div>
+            </Card>
+          )}
+          <div style={{ height: 26 }} />
         </div>
       </Screen>
     </SwipeBack>
@@ -21651,7 +21720,7 @@ function DeleteBody({ onCancel, say }) {
   return (
     <>
       <h2 className="mb-3" style={{ ...TYPE.head, color: t.ink }}>{tr("Delete your account")}</h2>
-      <p className="mb-6" style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.6, color: t.sub }}>This removes your profile, any linked family profiles, your lessons, drills, tips, messages and every clip stored with them. It cannot be undone, and your subscription must be cancelled separately in the App Store.</p>
+      <p className="mb-6" style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.6, color: t.sub }}>This removes your profile, any linked family profiles, your lessons, drills, tips, messages and every clip stored with them. It cannot be undone.</p>
       <div className="mb-3"><Button tone="dangerQuiet" onClick={() => say("Account deletion requested")}>{tr("Delete permanently")}</Button></div>
       <Button tone="quiet" onClick={onCancel}>{tr("Keep my account")}</Button>
     </>
@@ -21825,7 +21894,7 @@ function SearchScreen({ role, cfg, library, tips, pop, go, push, lessons: given,
    Everything waiting on you, in one place. A coach sees requests,
    clips, drifting players and focus approvals; a parent sees their own
    coaching above a rule, then their children's beneath it — because
-   "my lesson moved" and "Róisín's lesson moved" need different
+   "my lesson moved" and "Ailbhe's lesson moved" need different
    reactions and shouldn't be shuffled together.
 
    Anything settled leaves the list. A bell that keeps showing done
@@ -23366,6 +23435,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const nowMins = clock.getHours() * 60 + clock.getMinutes();
   const [loggedKeys, setLoggedKeys] = useState(() => new Set());
   const [sheet, setSheet] = useState(sc ? (sc.sheet || null) : null);
+  /* which sheet is up now, for a write that comes back after its own sheet has shut */
+  const sheetNow = useRef(null); sheetNow.current = sheet;
   const [assignTo, setAssignTo] = useState(null);
   const [assignFocus, setAssignFocus] = useState(null);
   const [tipFor, setTipFor] = useState(null);
@@ -23680,10 +23751,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     done(tr("Booked"), `${r.who} · ${r.d} ${monthName(r.m)}`);
   };
 
-  /* Loads the Breathnach household. Everything it touches is state the
+  /* Loads the invented household. Everything it touches is state the
      app already owns, so the default seeds are untouched underneath. */
   const loadFamily = () => {
-    const { profiles: pf, conns: cn } = loadBreathnach();
+    const { profiles: pf, conns: cn } = loadHousehold();
     setFamLoaded(true);
     setJuvenile(false); setRole("player");
     setProfiles(pf); setConns(cn);
@@ -23893,7 +23964,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      quiet return picks it up. At most once a minute. */
   const quietRef = useRef(true);
   /* …and never while an import is sorting or writing: a reload loses the file it reads */
-  quietRef.current = stack.length <= 1 && !sheet && !importBusy();
+  /* …nor while a file is going up or a mark-up is being made (5 December): the reload ended both behind the
+     coach's back — Today is a top-level tab with no sheet, which is exactly where the uploads run. The outbox
+     would send the file again; a take still being made has no file yet and would simply be gone */
+  const uploadsMoving = () => !!(data && data.uploads && (data.uploads.items || []).some((it) => it.status === "uploading" || it.status === "making"));
+  quietRef.current = stack.length <= 1 && !sheet && !importBusy() && !uploadsMoving();
   /* what the server is serving against what this phone runs: "newer",
      "same", or null when it could not be asked */
   const serverBuild = async () => {
@@ -23929,6 +24004,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const syncBuild = async () => {
     /* an import running reads a file the reload would lose: it is finished or stopped first */
     if (importBusy()) { hapticWarn(); say(tr("Importing · wait or stop it first")); return; }
+    if (uploadsMoving()) { hapticWarn(); say(tr("Uploading · try again in a moment")); return; }
     if (!BUILT_AT) return;
     const r = await serverBuild();
     if (r === "newer") { say(tr("Updating…")); window.location.reload(); return; }
@@ -24060,7 +24136,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const suppressTap = useRef(false);
   const [calPrefs, setCalPrefs] = useState({ showFree: true, weekends: true, colourType: true, buffer: 0 });
   const [splashKey, setSplashKey] = useState(0);
-  const [plan, setPlan] = useState(PLANS[0]);
   const [freshAccount, setFreshAccount] = useState(!!account);
   const [requests, setRequests] = useState(account ? [] : SEED_REQUESTS);
   const [accepted, setAccepted] = useState([]);
@@ -24123,7 +24198,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     { time: "3:00 pm",  who: "Priya Ellis",    kind: "Private",   hoursUntil: 3.5 },
     { time: "4:00 pm",  who: "Junior squad",   kind: "Group · 6", hoursUntil: 4.5 },
     { time: "5:30 pm",  who: "Hannah Doyle",   kind: "Private",   hoursUntil: 6 },
-    { time: "6:30 pm",  who: "Eoin Breathnach", kind: "Private",  hoursUntil: 7 },
+    { time: "6:30 pm",  who: "Donal Hennessy", kind: "Private",  hoursUntil: 7 },
   ];
   /* What is genuinely still outstanding — the seed says what a fresh
      day looks like, this session's own log actions say what's actually
@@ -25449,8 +25524,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       if (bookFor) return bookKid(bookFor, b);
       hapticCommit();   /* felt now, not when the promise lands: iOS gives no haptic once the gesture is over */
       const res = await data.addBooking({ date: isoOf(b.m, b.d), time: b.time, duration, note: b.note });
-      if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return; }
-      hapticSuccess(); done(tr("Asked"), tr("Your coach will confirm.")); return;
+      if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return false; }
+      hapticSuccess(); done(tr("Asked"), tr("Your coach will confirm.")); return true;
     }
     setBookings((x) => [...x.filter((y) => !(y.m === b.m && y.d === b.d && y.connId === conn?.id)), { ...b, connId: conn?.id }]); haptic(18); say("Booked");
   };
@@ -25913,8 +25988,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const bookKid = async (kid, b) => {
     hapticCommit();   /* felt now, not when the promise lands: iOS gives no haptic once the gesture is over */
     const res = await data.addBooking({ playerId: kid.id, date: isoOf(b.m, b.d), time: b.time, duration, note: b.note });
-    if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return; }
+    if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return false; }
     hapticSuccess(); done(tr("Asked"), `${kid.name.split(" ")[0]} · ${tr("the coach will confirm")}`);
+    return true;
   };
   /* A notification names the person it is about first — "Cian Murphy
      asked for…", "Niamh Byrne logged your lesson" — so the face can be
@@ -26147,6 +26223,20 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
 
   const bleed = inApp && (screen === "log" || screen === "home") && homeViewNow === "feed" && role !== "coach";
   let body, bare = !inApp;
+  /* TO REVIEW IS FOR THE PEOPLE THE COACH HAS NOW (5 December). A clip
+     leaves it when the coach opens it — the lesson is marked seen, a write
+     the database takes only for one of the coach's own players (nosca.sql
+     section 12). A clip from somebody who has since left could never be
+     marked, and is no longer the coach's to answer: it stays in the
+     archive, off this list. (`coached` is on every person a fresh load
+     reads; a copy kept on the phone from before it says nothing either
+     way, and the list stands as it was.) */
+  const clipsToReview = () => {
+    const people = data.people || [];
+    const known = people.some((p) => "coached" in p);
+    const mine = new Set(people.filter((p) => p.coached).map((p) => p.id));
+    return taught(data.lessons).filter((l) => isSentClip(l) && l.unread && (!known || mine.has(l.playerId)));
+  };
   /* where each player stands, for the grey line under a name — the
      roster's and the group page's members alike (C6): the next confirmed
      lesson, else the last one taught (Drifting where the home's own rule
@@ -26188,7 +26278,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     downloadsSub: downloads.totals.count ? `${downloads.totals.count} ${downloads.totals.count === 1 ? tr("lesson") : tr("lessons")} · ${fmtBytes(downloads.totals.bytes)}` : null,
     binnedCount: binList.length,
     calendarSub: (() => { const n = data ? calendarEvents().length : 0; return n ? `${n} ${n === 1 ? tr("lesson") : tr("lessons")}` : null; })(),
-    onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, demo, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName, plan,
+    onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
     /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
@@ -26200,6 +26290,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     startOn, setStartOn, prefs: role === "coach" ? prefs : null, setPrefs,
     startOptions: [{ id: "auto", label: tr("Automatic") }, ...tabs.filter((tb) => tb.id !== "quick").map((tb) => ({ id: tb.id, label: tb.label }))],
     pop, push, go, sheet: setSheet, say, restart,
+    /* the founder's own screen, for the account the database names and nobody else (5 December) */
+    pilotRow: data && account && account.admin && data.listAccessCodes
+      ? { label: tr("Pilot codes"), tour: "settings-pilot", onTap: () => push("pilotCodes"), keys: ["access", "code", "codes", "invite", "coach", "coaches", "pilot", "founder", "sign-up", "signup"] } : null,
     /* IT SAYS WHAT IT IS (28 November, the founder: "Set up the WhatsApp thing properly I can't see how to access it
        as a coach"): the row read "Import", the last row of Coaching's last box, under Setup */
     importRow: importOn ? { label: tr("Import from WhatsApp"), tour: "settings-import", onTap: () => push("chatImport"), keys: ["whatsapp", "chat", "history", "export", "old lessons", "messages", "upload", "import", "players"],
@@ -26233,14 +26326,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       account: <CreateAccount role={signupRole} step={3} onBack={() => setFlow("role")}
                               onDone={(d) => { setSignupName(d.name); setFlow(signupRole === "coach" ? "club" : "connect"); }} />,
       club:    <CoachClub sport={signupSport} onBack={() => setFlow("account")}
-                          onDone={(c) => { setBrandName(c); setFlow("plan"); }} />,
-      plan:    <CoachPlan onBack={() => setFlow("club")} onDone={(p) => { setPlan(p); setFlow("code"); }} />,
+                          onDone={(c) => { setBrandName(c); setFlow("code"); }} />,
       setup:   <CoachSetup cfg={SPORTS[signupSport]} sport={signupSport} slots={slots}
                             onDone={(cfgOut) => { setSelectedStats((v) => ({ ...v, [`1:${signupSport}`]: cfgOut.stats }));
                               setLibrary((l) => ({ ...l, [signupSport]: cfgOut.drills.map((n) => ({ t: n, d: "", focus: SPORTS[signupSport].focus[0].id, uses: 0 })) }));
                               setAvail((a) => ({ ...a, [signupSport]: Object.fromEntries(DAY_NAMES.map((_, i) => [i, cfgOut.days.includes(i) ? cfgOut.times : []])) }));
                               setDuration(cfgOut.dur); setFlow("app"); setStack(["today"]); hapticSuccess(); chime(); }} />,
-      code:    <CoachCode sport={signupSport} club={brandName} plan={plan} onBack={() => setFlow("plan")} onDone={() => { setRole("coach"); setFlow("setup"); }} />,
+      code:    <CoachCode sport={signupSport} club={brandName} onBack={() => setFlow("club")} onDone={() => { setRole("coach"); setFlow("setup"); }} />,
       connect: <ConnectPlayer sport={signupSport} onBack={() => setFlow("account")}
                               onDone={(c) => { setSignupCoach(c);
                                 /* One profile, straight in. Children are added
@@ -26337,6 +26429,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const threadName = screen.slice("thread:".length);
     const isGroupThread = Object.values(groups).flat().some((g) => g.name === threadName);
     body = <Thread role={role} name={threadName} isGroup={isGroupThread} pop={pop} say={say} />;
+  } else if (screen === "pilotCodes") {
+    /* the founder's own screen: a real account the database names its own, and nobody else's */
+    body = data && account && account.admin && data.listAccessCodes
+      ? <PilotCodes data={data} pop={pop} say={say} />
+      : <SwipeBack onBack={pop}><Screen title={tr("Pilot codes")} onBack={pop}><EmptyLine className="px-6">{tr("Nothing here")}</EmptyLine></Screen></SwipeBack>;
   } else if (screen === "install") { body = <InstallScreen pop={pop} />;
   } else if ((screen === "chatImport" || screen.startsWith("chatImport:")) && data && account) {
     /* the Import screen: a real account's only, never the harness's or the walkthrough's */
@@ -26461,7 +26558,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       ...jobs.map((j) => ({ id: j.id, kind: j.kind, title: `${j.count} ${j.what}`, body: null, when: tr("Today"), readAt: null, go: j.go })),
       ...(freshAccount || role === "coach" ? [] : (NOTIFS[role] || []).map((n, i) => ({
         id: "m" + i, kind: n.kind || n.k, title: n.what || n.title || n.t, body: n.who || n.s || null, when: n.when, readAt: i > 1 ? true : null }))),
-      ...(!isParent || freshAccount ? [] : (BREATHNACH.alerts || []).map((n, i) => ({
+      ...(!isParent || freshAccount ? [] : (HOUSEHOLD.alerts || []).map((n, i) => ({
         id: "f" + i, kind: n.kind, title: n.what, body: n.who || null, when: n.when, readAt: true }))),
     ];
     body = <NotifCentre items={seedAlerts} pop={pop} onOpen={(n) => n.go && n.go()} />;
@@ -26795,7 +26892,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } else if (screen === "layout") {
     body = <LayoutEditor layout={layout} onSave={saveLayout} pop={pop} say={say} />;
   } else if (screen === "clips") {
-    body = <ClipsToReview lessons={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []} pop={pop} sport={coachSport}
+    body = <ClipsToReview lessons={data ? clipsToReview() : []} pop={pop} sport={coachSport}
                           liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                           onOpen={(l) => push(`clesson:${l.id}:${l.who || ""}`)} />;
   } else if (screen === "unlogged") {
@@ -26826,7 +26923,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const more = ((settingsGroups({ ...settingsProps(), L }).find((g) => g.id === "notifications") || {}).rows || []).filter((r) => r.tour !== "settings-notifications");
     body = <Notifications role={role} pop={pop} pushOn={pushOn} setPushOn={setPushOn} live={!!data} notify={prefs.notify} setNotify={(v) => setPrefs((p) => ({ ...p, notify: v }))} userId={account ? account.id : null} say={say} more={more} />;
   } else if (screen === "support") { body = <Support pop={pop} say={say} live={!!data} />;
-  } else if (screen === "subscription") { body = <Subscription pop={pop} say={say} plan={plan} />;
   } else if ((screen === "family" || screen.startsWith("familyKid")) && (data || sc)) {
     /* the walkthrough shows the real family screens with the seeded household */
     const fam = data ? data.family : showcaseFamily;
@@ -26912,7 +27008,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                   week={homeWeek} onOpenDay={(i) => { const d = homeWeek[i]; if (!d) return; landOnDay(d.at, null); go("calendar"); }}
                   toWriteUp={openUnlogged}
                   onWriteUp={() => push("unlogged")}
-                  toReview={data ? taught(data.lessons).filter((l) => isSentClip(l) && l.unread) : []}
+                  toReview={data ? clipsToReview() : []}
                   onReview={() => push("clips")}
                   onLogFor={(b) => { setPrefill({ m: todayMD.m, d: todayMD.d, ...b }); go("log"); }}
                   onNoShow={(b) => { setPeek(b); setSheet("cancelLesson"); }}
@@ -26990,7 +27086,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
         <div className="flex flex-col items-center mb-4">
           <Mark size={34} cast ground="dark" />
           <div className="mt-1.5" style={{ fontFamily: display, fontSize: 13, letterSpacing: "0.32em", color: "#E7EBE4" }}>{BRAND}</div>
-          <div className="mt-1" style={{ fontFamily: ui, fontSize: 12, letterSpacing: "0.12em", color: "#77857A" }}>{tr("PROVISIONAL NAME")}</div>
         </div>
         )}
 
@@ -27000,7 +27095,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
           <button onClick={() => { haptic(10); soft(); loadFamily(); }} className="rounded-full px-3.5 py-1.5"
                   style={{ fontFamily: ui, fontSize: 12, fontWeight: 700,
                            background: famLoaded ? "#FFFFFF" : "#19211A", color: famLoaded ? "#0B0F0C" : "#889684" }}>
-            Breathnach
+            Lavelle
           </button>
           <button onClick={() => { haptic(8); setOffline(!offline); }} className="rounded-full px-3.5 py-1.5"
                   style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: offline ? CAUTION : "#19211A", color: offline ? "#fff" : "#889684" }}>
@@ -27086,10 +27181,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Package running low", () => { setRole("player"); setStack(["home"]); }],
               ["Loading screen", () => { setLoader(true); }],
               ["Called off — rain", () => setAnnounce({ kind: "weather", title: tr("Tonight is off"),
-                 body: tr("The range is flooded. Shane has offered Thursday at the same time."),
+                 body: tr("The range is flooded. Niall has offered Thursday at the same time."),
                  actionLabel: tr("Take Thursday"), action: () => { setAnnounce(null); hapticSuccess(); chime(); } })],
               ["A lesson landed", () => setAnnounce({ kind: "logged", title: tr("Chipping"),
-                 body: tr("Shane has written up this morning. Three clips."),
+                 body: tr("Niall has written up this morning. Three clips."),
                  actionLabel: tr("Watch it"), action: () => { setAnnounce(null); setStack(["lesson"]); } })],
               ["Walkthrough — coach", () => { setRole("coach"); setTour(true); }],
               ["Walkthrough — player", () => { setRole("player"); setTour(true); }],
@@ -27408,7 +27503,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                    ph={(() => { const n = bookFor ? bookFor.coachName : (conn || {}).coach; return n ? `${tr("Note for")} ${String(n).split(" ")[0]}` : tr("Note for your coach"); })()} />
                       </div>
                     )}
-                    <Button onClick={() => { const note = askNote; setSheet(null); setAskNote(""); if (data) { book({ m: bookSlot.day.m, d: bookSlot.day.d, time: bookSlot.time, note }); return; } done(tr("Asked"), tr("Your coach will confirm.")); }}>
+                    {/* A REQUEST THAT DID NOT SEND KEEPS ITS TIME AND ITS WORDS (5 December). The sheet shut and the note
+                        was emptied before the write was tried, so a request that failed — no signal at the club — left
+                        a toast and nothing else: the time to pick again, the note to type again. It still shuts at once;
+                        a refusal brings it back as it was, the note in it (unless another sheet has opened since). */}
+                    <Button onClick={async () => { const note = askNote, slot = bookSlot; setSheet(null); setAskNote("");
+                                                    if (data) { const sent = await book({ m: slot.day.m, d: slot.day.d, time: slot.time, note }); if (sent === false && !sheetNow.current) { setBookSlot(slot); setAskNote(note); setSheet("bookSelf"); } return; }
+                                                    done(tr("Asked"), tr("Your coach will confirm.")); }}>
                       {bookFor ? `${tr("Request for")} ${bookFor.name.split(" ")[0]}` : tr("Request")}
                     </Button>
                   </>

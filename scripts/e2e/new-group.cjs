@@ -35,7 +35,7 @@ function freshDb() {
   person("coach", "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
   person("adult", "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04" });
   person("aoife", "aoife@t.ie", { role: "player", name: "Aoife Doyle", type: "adult", coachId: IDS.coach, dob: "1993-03-03" });
-  person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Breathnach", type: "adult", coachId: IDS.coach, dob: "1995-05-05" });
+  person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Bermingham", type: "adult", coachId: IDS.coach, dob: "1995-05-05" });
   person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
   person("junior", "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2013-09-09" });
   /* one group already, so the roster's Groups half — and its foot row — is there; the coach's
@@ -160,10 +160,10 @@ const brief = (sh) => sh ? `${sh.title} · "${sh.ph}" · ${sh.people.length} peo
       /* the count over the box is countOf's: it read "1 players" */
       const one = await page.evaluate(() => { const s = document.querySelector("[data-sheet]"); return s ? s.innerText : ""; });
       check("(g0) one person picked reads \"1 player\" over the box, never \"1 players\"", /(^|\n)1 player(\n|$)/.test(one) && !/\b1 players\b/.test(one), (one.match(/\d+ players?/) || ["no count"])[0]);
-      await page.locator('[data-sheet] button[aria-label="Eoin Breathnach"]').click(); await page.waitForTimeout(200);
+      await page.locator('[data-sheet] button[aria-label="Eoin Bermingham"]').click(); await page.waitForTimeout(200);
       const C4 = await shape(page);
-      check("(g) two people picked read as pressed rows and Create group wakes", !!C4 && C4.people.filter((p) => p.on).map((p) => p.name).sort().join("|") === "Eoin Breathnach|Saoirse Kelly" && C4.create[0] && !C4.create[0].disabled && /2 players/.test(C4.text), C4 ? `${C4.people.filter((p) => p.on).length} on · ${C4.create[0] && C4.create[0].disabled}` : "no sheet");
-      check("(g2) …their tick boxes are ticked and the other two stay empty", !!C4 && C4.people.filter((p) => p.tick && p.tick.state === "on").map((p) => p.name).sort().join("|") === "Eoin Breathnach|Saoirse Kelly" && C4.people.filter((p) => p.tick && p.tick.state === "off").length === 2,
+      check("(g) two people picked read as pressed rows and Create group wakes", !!C4 && C4.people.filter((p) => p.on).map((p) => p.name).sort().join("|") === "Eoin Bermingham|Saoirse Kelly" && C4.create[0] && !C4.create[0].disabled && /2 players/.test(C4.text), C4 ? `${C4.people.filter((p) => p.on).length} on · ${C4.create[0] && C4.create[0].disabled}` : "no sheet");
+      check("(g2) …their tick boxes are ticked and the other two stay empty", !!C4 && C4.people.filter((p) => p.tick && p.tick.state === "on").map((p) => p.name).sort().join("|") === "Eoin Bermingham|Saoirse Kelly" && C4.people.filter((p) => p.tick && p.tick.state === "off").length === 2,
         C4 ? JSON.stringify(C4.people.map((p) => [p.name, p.tick && p.tick.state])) : "no sheet");
       await shot("04-filled");
       await page.locator("[data-sheet] button", { hasText: /^Create group$/ }).last().click(); await page.waitForTimeout(1300);

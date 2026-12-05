@@ -5,8 +5,9 @@
  * through lessons_view, lesson_media, drills, tips, attendance,
  * bookings, competitions, recurring, preferences, messages, reviews,
  * push_subscriptions), the RPCs of sections 6, 8 and 9, the sign-up
- * trigger of section 5, the notification triggers of section 10, and
- * the media / avatars buckets.
+ * trigger of section 5 with the pilot's door of section 5b (a coach's
+ * access code, the founder's four functions, the switch), the
+ * notification triggers of section 10, and the media / avatars buckets.
  *
  * Every read is filtered the way the row-level security policies
  * filter it, from the caller's JWT — a player never receives a row the
@@ -60,6 +61,8 @@ const yearsOld = (dob, at = Date.now()) => {
   return a;
 };
 const juniorRow = (p, at) => !!p && p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth, at) != null && yearsOld(p.date_of_birth, at) < 18));
+/* the columns of their own profile row a signed-in person may update (nosca.sql section 12's grant) */
+const PROFILE_OWN = ["name", "sport", "date_of_birth", "phone", "club", "avatar_path", "bio"];
 
 /* ---------------------------------------------------------------- the database */
 function emptyDb() {
@@ -73,6 +76,7 @@ function emptyDb() {
     bookings: [], competitions: [], recurring: [], messages: [], reviews: [], pushSubs: [], absences: [],
     prefs: {},            // id -> preferences row
     files: { media: {}, avatars: {} },   // bucket -> path -> { size, type }
+    feedback: [],         // pilot_feedback: { id, body, created_at, who }
     posterFiles: {},      // <clip path>.jpg -> the JPEG's bytes, as uploaded
     posterUploads: [],    // { path, by, refused } — a poster sent up beside its clip
     posterPolicy: true,   // the storage policy reads a poster beside a clip you can see (nosca.sql since 28 November)
@@ -82,6 +86,8 @@ function emptyDb() {
     now: () => Date.now(),
     confirmEmail: false,
     failUpload: null,     // (path) => response spec | null — a way to refuse one upload
+    hangUpload: null,     // (path) => true — an upload that never answers and stores nothing (the app put away mid-upload)
+    failRest: null,       // (table, method) => "drop" (the request never arrives) | { status, body } (the database's own refusal)
     failFetch: null,      // (path) => true — a signed file that will not come down (a 500)
     slowFetch: 0,         // ms — every signed file takes this long to start coming down
     offline: false,       // true: every request to the mock fails as a lost connection
@@ -97,6 +103,12 @@ function emptyDb() {
     uploadLostResponse: null, // (path) => true: the upload is stored, and its answer lost on the way back
     zipReadFail: null,    // N: the page's zip reader throws NotReadableError reading entry N
     uploadCalls: 0,       // media uploads asked for, counted
+    /* THE PILOT'S DOOR (supabase/nosca.sql section 5b): a coach's account is made only with an access code the
+       founder issued, until the switch says open */
+    accessCodes: [],      // { code, label, created_by, created_at, expires_at, revoked_at, used_by, used_at }
+    accessMisses: [],     // { at, who } — a code that matched nothing, counted against a guesser
+    coachSignup: "code",  // app_settings.coach_signup: "code" (as a project starts) or "open" (no code asked for)
+    noAccess: false,      // a project whose SQL has not been re-run: no door — its functions are PGRST202, profiles carry no is_admin, any coach signs up
     /* where netlify/functions/import-sweep.mjs would have run */
     sweep() { return importSweep(this); },
   };
@@ -105,9 +117,10 @@ const nowIso = (db) => new Date(db.now()).toISOString();
 
 /* ---------------------------------------------------------------- fixtures */
 function addUser(db, { id, email, password = "secret12", meta = {} }) { const u = { id, email: email.toLowerCase(), password, meta }; db.users[u.email] = u; return u; }
-function addProfile(db, { id, role, name, sport = "golf", type = null, coachId = null, familyId = null, inviteCode = null, dob = null, phone = null, club = null, avatar = null, bio = null, createdAt = null, established = true }) {
+function addProfile(db, { id, role, name, sport = "golf", type = null, coachId = null, familyId = null, inviteCode = null, dob = null, phone = null, club = null, avatar = null, bio = null, createdAt = null, established = true, admin = false }) {
+  /* `admin`: the pilot's own account (profiles.is_admin), set in the SQL editor and nowhere else */
   const row = { id, role, name, sport, account_type: type || (role === "coach" ? "coach" : null), coach_id: coachId, family_id: familyId, invite_code: role === "coach" ? (inviteCode || code6()) : null,
-    date_of_birth: dob, phone, club, avatar_path: avatar, bio, created_at: createdAt || nowIso(db) };
+    date_of_birth: dob, phone, club, avatar_path: avatar, bio, is_admin: !!admin, created_at: createdAt || nowIso(db) };
   db.profiles[id] = row;
   /* A coach a fixture puts in the database is one who has been using
      Nosca — they have a roster and lessons behind them — so they are
@@ -116,6 +129,22 @@ function addProfile(db, { id, role, name, sport = "golf", type = null, coachId =
      as brand new. */
   if (role === "coach" && established) setPrefs(db, id, { setup_done: true });
   return row;
+}
+/* an access code as the founder issued it: `days` it lasts (null: for good), or the instants themselves */
+function addAccessCode(db, { code = code6(), label = null, createdBy = null, createdAt = null, days = null, expiresAt = null, revokedAt = null, usedBy = null, usedAt = null } = {}) {
+  const row = { code: String(code).toUpperCase(), label, created_by: createdBy, created_at: createdAt || nowIso(db),
+    expires_at: expiresAt || (days ? new Date(db.now() + days * 86400000).toISOString() : null), revoked_at: revokedAt, used_by: usedBy, used_at: usedAt || (usedBy ? nowIso(db) : null) };
+  db.accessCodes.push(row); return row;
+}
+/* code_of(): a code as it is kept, however it was typed — upper case, its letters and digits only */
+const codeOf = (v) => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+/* where a code stands: used · revoked · expired, else `fresh` (the check's "ok", the founder's list's "unused") */
+const accessState = (db, c, fresh) => (c.used_at ? "used" : c.revoked_at ? "revoked" : c.expires_at && new Date(c.expires_at).getTime() <= db.now() ? "expired" : fresh);
+/* claim_access_code(): taken only if still unused, unrevoked and unexpired at that instant */
+function claimAccessCode(db, raw, userId) {
+  const c = db.accessCodes.find((x) => x.code === codeOf(raw));
+  if (!c || !userId || accessState(db, c, "ok") !== "ok") return false;
+  c.used_by = userId; c.used_at = nowIso(db); return true;
 }
 function addFamily(db, { id = uuid("fa000000"), code = code6(), name = null, createdBy = null }) { const f = { id, code, name, created_by: createdBy, created_at: nowIso(db) }; db.families[id] = f; return f; }
 function addLesson(db, { id = uuid("1e000000"), coachId, playerId = null, groupName = null, date, focus, subs = [], notes = null, unread = true, ratingRequested = false, sentBy = null, createdAt = null, kind = null, importId = null, importKey = null }) {
@@ -592,6 +621,10 @@ function signupTrigger(db, u) {
   const ccode = String(m.coach_code || "").trim().toUpperCase(), fcode = String(m.family_code || "").trim().toUpperCase();
   const coach = role === "player" && ccode ? Object.values(db.profiles).find((p) => p.role === "coach" && String(p.invite_code || "").toUpperCase() === ccode) : null;
   let fam = fcode ? Object.values(db.families).find((f) => f.code === fcode) : null;
+  /* THE PILOT'S DOOR (section 5b): a coach's account stands only on an access code claimed with it — no code,
+     or one used, revoked or expired, and there is no account at all (null: the one refusal the trigger makes on
+     purpose). Open, or on a project without the door, no code is asked for and none is spent. */
+  if (role === "coach" && !db.noAccess && db.coachSignup !== "open" && !claimAccessCode(db, m.access_code, u.id)) return null;
   const row = addProfile(db, { id: u.id, role, name, sport, type, dob, phone: String(m.phone || "").trim() || null, familyId: fam ? fam.id : null, established: false });
   if (!fam && type === "parent") { fam = addFamily(db, { createdBy: u.id }); row.family_id = fam.id; }
   if (fam) onFamilyJoin(db, row);
@@ -600,6 +633,10 @@ function signupTrigger(db, u) {
 }
 
 /* ---------------------------------------------------------------- what the caller may see */
+/* the tables whose rows pair a coach with a player (the roster guard), and the columns of their own row a person may change */
+const PAIRED = ["lessons", "drills", "tips", "bookings", "recurring", "competitions"];
+const coachOfPlayer = (db, pid) => (db.profiles[pid] || {}).coach_id || null;
+
 function scopeFor(db, meId) {
   const mine = db.profiles[meId] || null;
   const all = Object.values(db.profiles);
@@ -623,11 +660,32 @@ function scopeFor(db, meId) {
      yours, even after you leave that coach */
   const attendedIds = db.attendees.filter((a) => a.player_id === meId || looked.includes(a.player_id)).map((a) => a.lesson_id);
   /* the restrictive policy: a lesson whose import is still filling is read by its importer alone */
+  /* "lessons: yours, your family's, and the group lessons you were at" (5 December): a coach's group lesson is no
+     longer every one of their players' to read — only the people marked at it, and a junior's adults */
   const lessonVisible = (l) => !importHeld(db, l, meId) && (l.coach_id === meId || playerScope(l.player_id)
-    || (l.kind === "group" && !!mine && l.coach_id === mine.coach_id)
     || attendedIds.includes(l.id));
   return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible };
 }
+
+/* THE VIEW'S OWN COLUMNS, READ FROM nosca.sql (5 December). The app reads
+   lessons through lessons_view and nothing else, and this used to hand it
+   the whole lesson row (`...l`): lesson_delete() and lesson_delete_ask()
+   wrote deleted_at and delete_asked_at, the real view never selected
+   either, and every suite passed while on the real database a lesson its
+   player deleted stayed in the coach's app and the coach's ask never
+   reached the player. So the columns the mock's view carries are the ones
+   section 11 selects off `l`, read from the file itself — a column the
+   app needs and the view lacks now fails here as it would in production.
+   NOSCA_SQL=<file> reads another copy of the file: an older one shows a
+   suite what a project whose SQL has not been re-run would hand the app. */
+const VIEW_LESSON_COLS = (() => {
+  try {
+    const sql = require("fs").readFileSync(process.env.NOSCA_SQL || path.join(ROOT, "supabase/nosca.sql"), "utf8");
+    const m = /create view public\.lessons_view[\s\S]*?\nselect\n([\s\S]*?)\nfrom public\.lessons l\b/.exec(sql);
+    const cols = m ? [...m[1].matchAll(/^\s*l\.([a-z_]+)\s*,?\s*(?:--.*)?$/gm)].map((x) => x[1]) : [];
+    return cols.length ? cols : null;
+  } catch (e) { return null; }
+})();
 
 /* lessons as the app reads them: the view of section 11 */
 function lessonsView(db) {
@@ -636,7 +694,8 @@ function lessonsView(db) {
     const n = (k) => files.filter((m) => m.kind === k).length;
     const [yy, mm, dd] = String(l.lesson_date).split("-").map(Number);
     const d = new Date(yy, mm - 1, dd);   // the day itself, as the app reads it — not UTC midnight
-    return { ...l, d: pad(d.getDate()), m: MON[d.getMonth()], videos: n("video"), photos: n("photo"), audio: n("audio"), media: files.length,
+    const own = VIEW_LESSON_COLS ? Object.fromEntries(VIEW_LESSON_COLS.map((k) => [k, l[k] === undefined ? null : l[k]])) : { ...l };
+    return { ...own, d: pad(d.getDate()), m: MON[d.getMonth()], videos: n("video"), photos: n("photo"), audio: n("audio"), media: files.length,
              who: l.group_name || (db.profiles[l.player_id] || {}).name || null, coach_name: (db.profiles[l.coach_id] || {}).name || null };
   });
 }
@@ -749,7 +808,9 @@ async function attach(page, db, opts = {}) {
         return json(422, { code: 422, error_code: "user_already_exists", msg: "User already registered" });
       }
       const u = addUser(db, { id: uuid("00000000"), email, password: body.password, meta: body.data || {} });
-      signupTrigger(db, u);
+      /* the trigger refused a coach with no good access code: the whole sign-up is undone, and the auth server
+         says what it says of any failed trigger */
+      if (!signupTrigger(db, u)) { delete db.users[email]; db.refusedSignups = (db.refusedSignups || 0) + 1; return json(500, { code: 500, error_code: "unexpected_failure", msg: db.refusalWords || "Database error saving new user" }); }
       if (confirmOn) return json(200, { ...session(u, db).user, email_confirmed_at: null });
       return json(200, session(u, db));
     }
@@ -758,7 +819,7 @@ async function attach(page, db, opts = {}) {
       if (grant === "password") { const u = db.users[String(body.email || "").toLowerCase()]; db.auth.push({ grant, email: body.email, password: body.password });
         if (!u || u.password !== body.password || !db.alive) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
         return json(200, session(u, db)); }
-      if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
+      if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); db.auth.push({ grant, ok: !!u }); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
     }
     if (p === "/auth/v1/recover" && method === "POST") { db.emails.push({ kind: "recovery", to: String(body.email || "").toLowerCase(), redirectTo: url.searchParams.get("redirect_to") }); return json(200, {}); }
     if (p === "/auth/v1/resend" && method === "POST") { db.emails.push({ kind: body.type || "signup", to: String(body.email || "").toLowerCase() }); return json(200, {}); }
@@ -807,6 +868,12 @@ async function attach(page, db, opts = {}) {
         /* an import folder is listed by its importer while the batch fills ("media: read your open import") */
         const hitL = IMPORT_FOLDER.exec(String((body && body.prefix) || "").replace(/\/?$/, "/"));
         if (hitL) { const b = db.imports.find((x) => x.id === hitL[1]); if (!b || b.imported_by !== me() || b.status !== "adding") rows = []; }
+        /* "avatars: see your own picture's file": the bucket is public, so a picture's own address serves it, but
+           nobody lists anybody else's folder — and with no sign-in nobody lists anything */
+        if (bucket === "avatars") { const own = me(); const pre = String((body && body.prefix) || "").replace(/^\/+/, "");
+          if (!own) rows = [];
+          else if (!pre) rows = rows.filter((r) => r.name === own);
+          else if (pre.split("/")[0] !== own) rows = []; }
         if (body && body.search) rows = rows.filter((r) => r.name.includes(body.search));
         rows = rows.slice(Number((body && body.offset) || 0), Number((body && body.offset) || 0) + Number((body && body.limit) || 100));
         return json(200, rows); }
@@ -814,7 +881,9 @@ async function attach(page, db, opts = {}) {
       if ((method === "DELETE" || (method === "POST" && body && Array.isArray(body.prefixes))) && !objPath) {
         const asked = (body && body.prefixes) || [];
         /* nothing under import/ is a client's to delete: the sweep owns it */
-        const gone = asked.filter((g) => !String(g).startsWith("import/"));
+        /* …and only what is under the caller's own folder goes ("media: delete from your own folder", and the avatars'
+           the same): a path in somebody else's is left where it is and said nothing of, as Storage does */
+        const gone = asked.filter((g) => !String(g).startsWith("import/") && String(g).split("/")[0] === me());
         if (asked.length && !gone.length) { db.deletes.push({ table: "storage:" + bucket, rows: [], by: me(), refused: asked }); return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }); }
         gone.forEach((g) => { if (db.files[bucket]) delete db.files[bucket][g]; if (bucket === "media") delete db.posterFiles[g]; }); db.deletes.push({ table: "storage:" + bucket, rows: gone, by: me() });
         return json(200, gone.map((n) => ({ name: n }))); }
@@ -828,6 +897,9 @@ async function attach(page, db, opts = {}) {
         return json(200, { Key: `${bucket}/${objPath}`, Id: uuid("f1000000") }); }
       if (method === "POST" && objPath) {
         if (bucket === "media") db.uploadCalls += 1;
+        /* db.hangUpload: the file never finishes going up — the request is left in the air, as on a phone that
+           put the app away mid-upload; nothing is stored, and a reload drops it */
+        if (db.hangUpload && db.hangUpload(objPath, bucket)) { db.uploads.push({ bucket, path: objPath, by: me(), refused: false, hung: true, size: Number(hdr["content-length"] || 0) }); return; }
         const spec = db.failUpload ? db.failUpload(objPath, bucket) : null;
         db.uploads.push({ bucket, path: objPath, by: me(), refused: !!spec, size: Number(hdr["content-length"] || 0) });
         if (spec) return json(spec.status || 413, spec.body || { statusCode: "413", error: "Payload too large", message: "The object exceeded the maximum allowed size" });
@@ -848,22 +920,38 @@ async function attach(page, db, opts = {}) {
         }
         /* an import's file keeps its own size (the file part of the form), as Storage lists it */
         db.files[bucket][objPath] = { size: hitU ? multipartFileSize(req.postDataBuffer(), hdr["content-type"]) : Number(hdr["content-length"] || 0), type: hdr["content-type"] || "" };
-        if (hitU && db.uploadLostResponse && db.uploadLostResponse(objPath)) { db.posts.push({ table: "upload", rows: [p], by: me(), lost: true }); return route.abort("connectionreset"); }
+        if (db.uploadLostResponse && db.uploadLostResponse(objPath)) { db.posts.push({ table: "upload", rows: [p], by: me(), lost: true }); return route.abort("connectionreset"); }
         db.posts.push({ table: "upload", rows: [p], by: me() });
         return json(200, { Key: `${bucket}/${objPath}`, Id: uuid("f1000000") }); }
       return json(404, { statusCode: "404", error: "not_found", message: "Object not found" });
     }
 
     /* ---- rest ---- */
+    /* db.failRest: (table or "rpc/<fn>", method) => "drop" — that one request never reaches the server, as on a
+       radio waking up — or a response spec { status, body } the database answers with instead */
+    if (db.failRest && p.startsWith("/rest/v1/")) { const how = db.failRest(p.slice("/rest/v1/".length), method);
+      if (how === "drop") return route.abort("internetdisconnected");
+      if (how && typeof how === "object") return json(how.status || 500, how.body || { code: "XX000", message: "the database is not answering" }); }
     /* db.slowRest: every read and write of the database answers late, as on a weak signal */
     if (db.slowRest && p.startsWith("/rest/v1/")) await new Promise((res) => setTimeout(res, db.slowRest));
     const wantObject = /vnd\.pgrst\.object\+json/.test(hdr["accept"] || "");
     const respond = (rows) => wantObject ? (rows.length === 1 ? json(200, rows[0]) : json(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `Results contain ${rows.length} rows` })) : json(200, rows, { "content-range": `0-${rows.length}/${rows.length}` });
     const created = (rows) => wantObject ? json(201, rows[0]) : json(201, rows);
     const forbidden = () => json(403, { code: "42501", message: "new row violates row-level security policy" });
+    /* what trg_roster_guard raises (errcode 42501, so PostgREST answers 403 with the sentence) */
+    const offRoster = () => json(403, { code: "42501", message: "That player isn't on your roster.", details: null, hint: null });
+    /* a column the role holds no update on: profiles and messages are granted by column (section 12) */
+    const noColumn = (t) => json(403, { code: "42501", message: `permission denied for table ${t}`, details: null, hint: null });
     const human = (msg) => json(400, { code: "P0001", message: msg, details: null, hint: null });
     const meId = me(); const S = scopeFor(db, meId); const mine = S.mine;
     const table = p.replace("/rest/v1/", "");
+    /* coach_of(), my_player() and booking_unchanged() of nosca.sql section 7: a coach writes for the players
+       whose coach_id names them now, and nobody else's; a row with no player on it (a group's) needs a coach */
+    const coachOf = (pid) => (db.profiles[pid] || {}).coach_id || null;
+    const myPlayer = (pid) => S.isCoach && !!pid && coachOf(pid) === meId;
+    const forPlayer = (pid) => (pid == null ? S.isCoach : myPlayer(pid));
+    const sameBooking = (a, b) => a.coach_id === b.coach_id && (a.player_id || null) === (b.player_id || null) && a.booking_date === b.booking_date
+      && a.start_time === b.start_time && a.duration === b.duration && a.kind === b.kind && (a.note || null) === (b.note || null);
 
     /* ---- sections 6, 8, 9: the functions ---- */
     if (p.startsWith("/rest/v1/rpc/")) {
@@ -873,7 +961,44 @@ async function attach(page, db, opts = {}) {
       const members = (fid) => Object.values(db.profiles).filter((x) => x.family_id === fid).length;
       if (fn === "find_coach_by_code") { const c = Object.values(db.profiles).find((x) => x.role === "coach" && String(x.invite_code || "").toUpperCase() === code); return json(200, c ? [{ id: c.id, sport: c.sport, name: c.name }] : []); }
       if (fn === "find_family_by_code") { const f = Object.values(db.families).find((x) => x.code === code); return json(200, f ? [{ id: f.id, name: famName(f), members: members(f.id) }] : []); }
+      /* SECTION 5b — THE PILOT'S DOOR. None of it on a project whose SQL has not been re-run. */
+      const DOOR = ["coach_signup_open", "find_access_code", "issue_access_code", "revoke_access_code", "list_access_codes", "set_coach_signup"];
+      if (DOOR.includes(fn) && db.noAccess) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
+      /* the switch, read before anybody is signed in */
+      if (fn === "coach_signup_open") return json(200, db.coachSignup === "open");
+      /* the check: one row saying where the code stands, no row for a code that is not one, and 'wait' once
+         wrong codes have been counted — eight from one address in ten minutes, two hundred from everywhere in
+         an hour (the address is the one the API passes on; a browser sets none, so here only the hour's count) */
+      if (fn === "find_access_code") {
+        const want = codeOf(args.p_code); if (!want) return json(200, []);
+        const who = String(hdr["cf-connecting-ip"] || hdr["x-forwarded-for"] || "").split(",")[0].trim() || null, at = db.now();
+        db.accessMisses = db.accessMisses.filter((x) => at - x.at < 3600000);
+        if (db.accessMisses.length >= 200 || (who && db.accessMisses.filter((x) => x.who === who && at - x.at < 600000).length >= 8)) return json(200, [{ state: "wait" }]);
+        const c = db.accessCodes.find((x) => x.code === want);
+        if (!c) { db.accessMisses.push({ at, who }); return json(200, []); }
+        return json(200, [{ state: accessState(db, c, "ok") }]);
+      }
       if (!mine) return json(401, { message: "You need to be signed in to do that." });
+      /* the founder's four: for the account with profiles.is_admin, refused in words to everybody else */
+      if (DOOR.includes(fn)) {
+        if (!mine.is_admin) return human("Only the pilot's own account can do that.");
+        if (fn === "issue_access_code") {
+          if (args.p_days != null && (args.p_days < 1 || args.p_days > 365)) return human("A code lasts between a day and a year.");
+          let fresh = code6(); while (db.accessCodes.some((x) => x.code === fresh)) fresh = code6();
+          const c = addAccessCode(db, { code: fresh, label: String(args.p_label || "").trim().slice(0, 120) || null, createdBy: meId, days: args.p_days || null });
+          return json(200, { code: c.code, label: c.label, expires_at: c.expires_at });
+        }
+        if (fn === "revoke_access_code") {
+          const c = db.accessCodes.find((x) => x.code === codeOf(args.p_code));
+          if (!c) return human("There is no code like that.");
+          if (c.used_at) return human("That code has already been used.");
+          c.revoked_at = c.revoked_at || nowIso(db); return json(204, undefined);
+        }
+        if (fn === "list_access_codes") return json(200, db.accessCodes.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.code < b.code ? -1 : 1)).map((c) => { const p = c.used_by ? db.profiles[c.used_by] : null;
+          return { code: c.code, label: c.label, state: accessState(db, c, "unused"), created_at: c.created_at, expires_at: c.expires_at, revoked_at: c.revoked_at, used_at: c.used_at, used_by: c.used_by,
+                   used_name: p ? p.name : null, used_sport: p ? p.sport : null, used_club: p ? p.club : null }; }));
+        if (fn === "set_coach_signup") { db.coachSignup = args.p_open ? "open" : "code"; return json(200, !!args.p_open); }
+      }
       if (fn === "join_coach") {
         if (!code) return human("Enter your coach's code.");
         const c = Object.values(db.profiles).find((x) => x.role === "coach" && String(x.invite_code || "").toUpperCase() === code);
@@ -1018,6 +1143,8 @@ async function attach(page, db, opts = {}) {
         const isCoach = meId === b.coach_id, theirs = meId === b.player_id || S.looked.includes(b.player_id);
         if (!isCoach && !theirs) return human("Only the coach, the player or their parent can move that.");
         if (!isCoach && meId === b.player_id && S.iAmJunior) return human("A parent moves a junior's lesson.");
+        /* a lesson with somebody who has since left that coach is called off, never moved, by either side */
+        if (coachOf(b.player_id) !== b.coach_id) return human(isCoach ? `${firstOf(db, b.player_id)} is not on your roster any more. Call the lesson off instead.` : "That lesson is with a former coach. Cancel it instead.");
         if (db.bookings.some((o) => o.coach_id === b.coach_id && o.id !== b.id && o.booking_date === args.p_date && String(o.start_time).trim() === nt && ["requested", "confirmed"].includes(o.status))) return human("That time is taken.");
         const old = { ...b };
         b.booking_date = args.p_date; b.start_time = nt; if (!isCoach) b.status = "requested";
@@ -1036,6 +1163,8 @@ async function attach(page, db, opts = {}) {
       if (fn === "delete_my_account") {
         Object.values(db.profiles).forEach((x) => { if (x.coach_id === meId) x.coach_id = null; });
         const fid = mine.family_id; mine.family_id = null; if (fid && !members(fid)) delete db.families[fid];
+        /* access_codes.used_by is on delete set null: the code stays spent, by nobody now */
+        db.accessCodes.forEach((c) => { if (c.used_by === meId) c.used_by = null; if (c.created_by === meId) c.created_by = null; });
         delete db.profiles[meId]; for (const k of Object.keys(db.users)) if (db.users[k].id === meId) delete db.users[k];
         db.alive = false; db.deletes.push({ table: "account", rows: [meId], by: meId }); return json(204, undefined);
       }
@@ -1056,7 +1185,11 @@ async function attach(page, db, opts = {}) {
       coach_requests: { rows: () => db.requests, see: (x) => x.player_id === meId || x.coach_id === meId },
       notifications: { rows: () => db.notifications, see: (x) => x.user_id === meId },
       push_subscriptions: { rows: () => db.pushSubs, see: (x) => x.user_id === meId },
-      lessons_view: { rows: () => lessonsView(db), see: (x) => S.lessonVisible(x) },
+      /* the view is security_invoker: its two names are joined off profiles under the reader's own policy, so the
+         name of somebody the reader is no longer linked to — a player who has left, the coach they left — comes
+         back null (it was handed over whatever the link, which no project does) */
+      lessons_view: { rows: () => lessonsView(db).map((v) => { const pl = db.profiles[v.player_id], co = db.profiles[v.coach_id];
+        return { ...v, who: v.kind === "group" ? (v.group_name || null) : (pl && S.profileVisible(pl) ? pl.name : null), coach_name: co && S.profileVisible(co) ? co.name : null }; }), see: (x) => S.lessonVisible(x) },
       lessons: { rows: () => db.lessons, see: (x) => S.lessonVisible(x) },
       lesson_media: { rows: () => db.media, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
       lesson_attendees: { rows: () => db.attendees, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
@@ -1075,6 +1208,24 @@ async function attach(page, db, opts = {}) {
       ...(db.noImport ? {} : { lesson_imports: { rows: () => db.imports, see: (x) => x.coach_id === meId || x.player_id === meId || S.looked.includes(x.player_id) } }),
     };
     const st = stores[table];
+    /* the door's own tables and the settings beside them: row-level security on, no policy, no grant */
+    if ((["access_codes", "access_code_misses"].includes(table) && !db.noAccess) || table === "app_settings") return json(403, { code: "42501", message: `permission denied for table ${table}` });
+    /* THE PILOT'S FEEDBACK BOX (nosca.sql section 13): the public website's, posted with no sign-in. Words only;
+       nobody reads it; a day takes five from one sender (the account, else the address the API passes on) and a
+       hundred from everybody, and the next is answered 429 */
+    if (table === "pilot_feedback") {
+      if (method !== "POST") return json(mine ? 403 : 401, { code: "42501", message: "permission denied for table pilot_feedback" });
+      const posts = Array.isArray(body) ? body : [body || {}];
+      if (posts.some((r) => Object.keys(r).some((k) => k !== "body"))) return json(mine ? 403 : 401, { code: "42501", message: "permission denied for table pilot_feedback" });
+      if (posts.some((r) => !String(r.body || "").trim() || String(r.body).trim().length > 2000)) return json(400, { code: "23514", message: 'new row for relation "pilot_feedback" violates check constraint "pilot_feedback_body_check"' });
+      const addr = String(hdr["cf-connecting-ip"] || hdr["x-forwarded-for"] || "").split(",")[0].trim();
+      const who = meId ? `u:${meId}` : addr ? `a:${addr}` : null;
+      const dayAgo = db.now() - 86400000;
+      const today = db.feedback.filter((f) => Date.parse(f.created_at) > dayAgo);
+      if (today.length + posts.length > 100 || (who && today.filter((f) => f.who === who).length + posts.length > 5)) return json(429, { code: "PT429", message: "That is plenty for one day. Thank you.", details: null, hint: null });
+      posts.forEach((r) => db.feedback.push({ id: uuid("fb000000"), body: r.body, created_at: nowIso(db), who }));
+      return json(201, undefined);
+    }
     if (!st) return json(404, { code: "42P01", message: `relation "public.${table}" does not exist` });
     /* group_absences is read only: written through set_group_absence(); lesson_imports through section 10c's functions */
     if (table === "group_absences" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table group_absences" });
@@ -1100,25 +1251,39 @@ async function attach(page, db, opts = {}) {
     const prefer = hdr["prefer"] || "";
 
     /* and a select * on such a project simply has no such key in its rows */
-    if (method === "GET") { const gone0 = (db.missingColumns && db.missingColumns[table]) || []; const rows0 = visible(); return respond(gone0.length ? rows0.map((r) => { const c = { ...r }; gone0.forEach((k) => delete c[k]); return c; }) : rows0); }
+    if (method === "GET") { const gone0 = [...((db.missingColumns && db.missingColumns[table]) || []), ...(db.noAccess && table === "profiles" ? ["is_admin"] : [])]; const rows0 = visible(); return respond(gone0.length ? rows0.map((r) => { const c = { ...r }; gone0.forEach((k) => delete c[k]); return c; }) : rows0); }
 
     if (method === "POST") {
       const rows = (Array.isArray(body) ? body : [body || {}]).map((r) => ({ ...r }));
       /* the guard (trg_import_guard): a client sets no import column, and a client's file row names only its own folder */
       if (table === "lessons" || table === "lesson_media") rows.forEach((r) => { delete r.import_id; delete r.import_key; delete r.import_hash; });
       if (table === "lesson_media" && rows.some((r) => String(r.storage_path || "").split("/")[0] !== meId)) { db.posts.push({ table, rows, by: meId, refused: true }); return human("A file outside your folder"); }
+      /* THE ROSTER GUARD (trg_roster_guard, 5 December): a coach's row that names a player is written only while that
+         coach coaches them — refused in the database's words — and a roll leaves out, quietly, a name that is not the
+         coach's (a player's and a parent's own rows are held by the policies below, as they were) */
+      if (PAIRED.includes(table) && rows.some((r) => r.player_id && r.coach_id === meId && coachOfPlayer(db, r.player_id) !== r.coach_id)) { db.posts.push({ table, rows, by: meId, refused: true }); return offRoster(); }
+      if (table === "lesson_attendees") for (let i = rows.length - 1; i >= 0; i--) { const l = db.lessons.find((x) => x.id === rows[i].lesson_id); if (!l || coachOfPlayer(db, rows[i].player_id) !== l.coach_id) rows.splice(i, 1); }
+      if (table === "attendance_marks") for (let i = rows.length - 1; i >= 0; i--) { const se = db.sessions.find((x) => x.id === rows[i].session_id); if (!se || coachOfPlayer(db, rows[i].player_id) !== se.coach_id) rows.splice(i, 1); }
       const ok = (r) => {
         /* the coach's own, or a clip a player sends their coach: sent_by themselves, for themselves or a junior they look after, to that player's coach */
-        if (table === "lessons") return (S.isCoach && r.coach_id === meId)
+        /* "…: the coach writes them" — a coach, for one of their own players as the roster stands now, or for no
+           player at all (a group's); and the player's own arms beside it */
+        if (table === "lessons") return (r.coach_id === meId && forPlayer(r.player_id))
           /* the policy itself does not ask whether the sender is a junior — the app's camera does; a junior's own practice is theirs */
-          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === ((db.profiles[r.player_id] || {}).coach_id || null));
-        if (table === "lesson_media") return (S.isCoach && db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId))
-          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId);
-        if (table === "lesson_attendees") return S.isCoach && db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId);
-        if (table === "drills" || table === "tips" || table === "recurring" || table === "attendance_sessions") return S.isCoach && r.coach_id === meId;
-        if (table === "attendance_marks") return db.sessions.some((s) => s.id === r.session_id && s.coach_id === meId);
-        if (table === "bookings") return S.isCoach ? r.coach_id === meId : (!S.iAmJunior && (r.status || "confirmed") === "requested" && (r.player_id === meId || S.looked.includes(r.player_id)) && r.coach_id === (db.profiles[r.player_id] || {}).coach_id);
-        if (table === "competitions") return S.isCoach ? r.coach_id === meId : r.player_id === meId;
+          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === coachOf(r.player_id));
+        if (table === "lesson_media") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId && forPlayer(l.player_id))
+          /* the sender's clip, while the lesson's coach is still that player's coach */
+          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId && (l.player_id === meId || S.looked.includes(l.player_id)) && l.coach_id === coachOf(l.player_id));
+        if (table === "lesson_attendees") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId) && myPlayer(r.player_id);
+        if (table === "drills" || table === "tips") return r.coach_id === meId && myPlayer(r.player_id);
+        if (table === "recurring") return r.coach_id === meId && forPlayer(r.player_id);
+        if (table === "attendance_sessions") return S.isCoach && r.coach_id === meId;
+        if (table === "attendance_marks") return db.sessions.some((s) => s.id === r.session_id && s.coach_id === meId) && myPlayer(r.player_id);
+        if (table === "bookings") return (r.coach_id === meId && forPlayer(r.player_id))
+          /* a player asks their own coach; an adult asks a junior's (a junior asks nobody) */
+          || ((r.status || "confirmed") === "requested" && ((r.player_id === meId && !S.iAmJunior) || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === coachOf(r.player_id));
+        if (table === "competitions") return (r.coach_id === meId && forPlayer(r.player_id))
+          || (r.player_id === meId && (r.coach_id == null || r.coach_id === coachOf(meId)));
         /* The three arms of "messages: send as yourself in your own
            thread", as nosca.sql actually writes them. This used to let a
            coach insert any row carrying their own coach_id, without
@@ -1128,7 +1293,6 @@ async function attach(page, db, opts = {}) {
            player could not message their own coach. */
         if (table === "messages") {
           if (r.sender_id !== meId || S.iAmJunior) return false;
-          const coachOf = (pid) => (db.profiles[pid] || {}).coach_id || null;
           if (S.isCoach && r.coach_id === meId && coachOf(r.player_id) === meId) return true;        // a coach, to one of theirs
           if (r.player_id === meId && r.coach_id && r.coach_id === coachOf(meId)) return true;       // a player, to their coach
           if (S.looked.includes(r.player_id) && r.coach_id === coachOf(r.player_id)) return true;    // an adult, for a child
@@ -1179,17 +1343,51 @@ async function attach(page, db, opts = {}) {
     if (method === "PATCH") {
       if (table === "lessons" || table === "lesson_media") { delete body.import_id; delete body.import_key; delete body.import_hash;
         if (table === "lesson_media" && body.storage_path !== undefined && String(body.storage_path).split("/")[0] !== meId) return human("A file outside your folder"); }
+      /* the grants of section 12 (5 December): a person's own details and nothing of what they are; a message's read mark and nothing of its words */
+      if (table === "messages" && Object.keys(body).some((k) => k !== "read_at")) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return noColumn(table); }
       let upd = visible();
-      if (table === "profiles") upd = upd.filter((r) => r.id === meId && (body.coach_id === undefined || body.coach_id === r.coach_id) && (body.family_id === undefined || body.family_id === r.family_id));
+      /* "profiles: change your own row", and the grant behind it: a person
+         writes their own details — the seven columns the Account page
+         writes — never what they are (role, account_type, invite_code) or
+         whom they are linked to, which is permission denied before any
+         policy is asked; and no edit moves them across eighteen */
+      if (table === "profiles") {
+        const badKey = Object.keys(body || {}).find((k) => !PROFILE_OWN.includes(k));
+        if (badKey) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: "permission denied for table profiles", details: null, hint: null }); }
+        upd = upd.filter((r) => r.id === meId);
+        if (upd.some((r) => juniorRow(r, db.now()) !== juniorRow({ ...r, ...body }, db.now()))) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: 'new row violates row-level security policy for table "profiles"', details: null, hint: null }); }
+      }
+      /* the roster guard: an old row moved to another player or coach is asked the same question a new one is */
+      if (PAIRED.includes(table) && (body.player_id !== undefined || body.coach_id !== undefined)
+          && upd.some((r) => { const pl = body.player_id !== undefined ? body.player_id : r.player_id, co = body.coach_id !== undefined ? body.coach_id : r.coach_id;
+                               return (pl !== r.player_id || co !== r.coach_id) && pl && co === meId && coachOfPlayer(db, pl) !== co; })) {
+        db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return offRoster();
+      }
       if (table === "notifications" || table === "preferences") upd = upd.filter((r) => (r.user_id || r.id) === meId);
-      if (table === "drills") upd = upd.filter((r) => r.coach_id === meId || (S.playerScope(r.player_id) && Object.keys(body).every((k) => k === "done")));
-      /* a player's own cancel: the status and the reason, nothing else (booking_unchanged() in the policy) */
-      if (table === "bookings") upd = upd.filter((r) => r.coach_id === meId || (S.playerScope(r.player_id) && body.status === "cancelled" && Object.keys(body).every((k) => k === "status" || k === "cancel_reason")));
-      if (table === "lessons") upd = upd.filter((r) => r.coach_id === meId);
+      /* THE COACH'S TABLES. `using` picks the rows — the coach's own, and for a drill or a booking the player's
+         side too — and the new row must pass the policy's with-check or the whole statement is refused (42501),
+         as Postgres refuses it: a coach writes for their own players as the roster stands now; a lesson left in
+         the diary with somebody who has gone may be called off and nothing else; a player's half of a drill is
+         its tick, and of a booking its cancellation (booking_unchanged() holds the rest) */
+      const after = (r) => ({ ...r, ...body });
+      let passes = null;
+      if (table === "drills") { upd = upd.filter((r) => r.coach_id === meId || r.player_id === meId);
+        passes = (r) => { const n = after(r); return (n.coach_id === meId && myPlayer(n.player_id))
+          || (n.player_id === meId && n.coach_id === r.coach_id && r.player_id === meId && n.title === r.title && (n.due || null) === (r.due || null)); }; }
+      if (table === "bookings") { upd = upd.filter((r) => r.coach_id === meId || S.playerScope(r.player_id));
+        passes = (r) => { const n = after(r); return (r.coach_id === meId && n.coach_id === meId && (n.player_id == null ? S.isCoach : (myPlayer(n.player_id) || (["cancelled", "weather"].includes(n.status) && S.isCoach && sameBooking(n, r)))))
+          || (S.playerScope(r.player_id) && n.status === "cancelled" && sameBooking(n, r)); }; }
+      if (table === "lessons" || table === "recurring" || table === "competitions") { upd = upd.filter((r) => r.coach_id === meId);
+        passes = (r) => { const n = after(r); return n.coach_id === meId && forPlayer(n.player_id); }; }
+      if (table === "tips") { upd = upd.filter((r) => r.coach_id === meId);
+        passes = (r) => { const n = after(r); return n.coach_id === meId && myPlayer(n.player_id); }; }
+      if (table === "attendance_sessions") { upd = upd.filter((r) => r.coach_id === meId); passes = (r) => S.isCoach && after(r).coach_id === meId; }
+      if (table === "attendance_marks") { upd = upd.filter((r) => db.sessions.some((x) => x.id === r.session_id && x.coach_id === meId));
+        passes = (r) => { const n = after(r); return db.sessions.some((x) => x.id === n.session_id && x.coach_id === meId) && myPlayer(n.player_id); }; }
+      if (table === "lesson_media" || table === "lesson_attendees") { upd = upd.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
+        passes = (r) => { const n = after(r); return db.lessons.some((l) => l.id === n.lesson_id && l.coach_id === meId && (table === "lesson_attendees" ? myPlayer(n.player_id) : forPlayer(l.player_id))); }; }
+      if (passes && !upd.every(passes)) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return forbidden(); }
       if (table === "messages") upd = upd.filter((r) => r.sender_id !== meId);
-      /* an arrangement is changed in place by the coach who owns it; a
-         player reads theirs and changes nothing (zero rows, no error) */
-      if (table === "recurring") upd = upd.filter((r) => r.coach_id === meId);
       /* a project whose SQL has not been re-run: a column the app knows and the table does not */
       { const goneP = (db.missingColumns && db.missingColumns[table]) || []; const badP = goneP.find((k) => k in body);
         if (badP) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(400, { code: "42703", message: `column "${badP}" of relation "${table}" does not exist`, details: null, hint: null }); } }
@@ -1207,12 +1405,23 @@ async function attach(page, db, opts = {}) {
       if (table === "drills" || table === "recurring" || table === "tips") gone = gone.filter((r) => r.coach_id === meId);
       if (table === "competitions") gone = gone.filter((r) => S.isCoach ? r.coach_id === meId : r.player_id === meId);
       if (table === "push_subscriptions") gone = gone.filter((r) => r.user_id === meId);
+      /* "lessons: the coach writes them": a lesson is its coach's to remove, and nobody else's (zero rows, no error) */
+      if (table === "lessons") gone = gone.filter((r) => r.coach_id === meId);
+      if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
       /* "attendance_sessions: the coach takes them": a coach's own registers only */
       if (table === "attendance_sessions") gone = gone.filter((r) => r.coach_id === meId);
-      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, reviews: db.reviews, attendance_sessions: db.sessions }[table];
+      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, reviews: db.reviews, attendance_sessions: db.sessions, lessons: db.lessons }[table];
       if (target) gone.forEach((r) => { const i = target.indexOf(r); if (i >= 0) target.splice(i, 1); });
       /* trg_import_media_gone: a file row of an import gone wakes the sweep for its batch */
       if (table === "lesson_media") gone.forEach((m) => { const hit = IMPORT_FOLDER.exec(String(m.storage_path)); const b = hit && db.imports.find((x) => x.id === hit[1]); if (b) b.touched_at = nowIso(db); });
+      /* A LESSON DELETED IS GONE (5 December): this answered the rows and removed none, so no suite could see a
+         coach's delete. What hangs off it goes as the foreign keys say — its files' rows, who was at it and a tip
+         tied to it cascade; a booking logged as it and a thread line that opened it keep their rows, unlinked */
+      if (table === "lessons") { const ids = new Set(gone.map((r) => r.id));
+        for (const list of [db.media, db.attendees]) for (let i = list.length - 1; i >= 0; i--) if (ids.has(list[i].lesson_id)) list.splice(i, 1);
+        db.tips = db.tips.filter((x) => !x.lesson_id || !ids.has(x.lesson_id));
+        db.bookings.forEach((b) => { if (b.logged_id && ids.has(b.logged_id)) b.logged_id = null; });
+        db.messages.forEach((m) => { if (m.lesson_id && ids.has(m.lesson_id)) m.lesson_id = null; }); }
       /* attendance_marks references attendance_sessions on delete cascade */
       if (table === "attendance_sessions") { const ids = new Set(gone.map((r) => r.id)); for (let i = db.marks.length - 1; i >= 0; i--) if (ids.has(db.marks[i].session_id)) db.marks.splice(i, 1); }
       /* bookings.recurring_id references recurring on delete set null:
@@ -1467,7 +1676,7 @@ const SEEDED = ["Ray Doyle", "ray@hollowbrook", "+353 87 123 4567", "Marcus Tran
 
 module.exports = {
   SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow,
-  emptyDb, addUser, addProfile, addFamily, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
+  emptyDb, addUser, addProfile, addAccessCode, addFamily, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,

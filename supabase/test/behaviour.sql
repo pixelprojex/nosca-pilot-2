@@ -11,10 +11,28 @@
 \set t1 '55555555-5555-4555-8555-555555555555'
 \set c2 '66666666-6666-4666-8666-666666666666'
 
+\echo === 0. the pilot s door, as a project starts: a coach needs an access code
+-- no code at all: no account, no profile, and the address is free to try again
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'c1', 'sinead@example.ie', '{"role":"coach","name":"Sinéad Walsh","sport":"tennis","account_type":"coach"}');
+\set ON_ERROR_STOP on
+select (not public.coach_signup_open()
+    and not exists (select 1 from auth.users where id = :'c1')
+    and not exists (select 1 from public.profiles where id = :'c1')) as ok \gset
+\if :ok \echo PASS coach sign-up starts by access code: a coach with none gets no account and no profile (the error above is the refusal) \else \echo FAIL a coach account was made with no access code \endif
+-- The codes this file's coaches sign up with, as the founder would have
+-- issued them. Everything from here to section 13 runs with the door as
+-- the pilot has it — shut — so every check below is also a check that a
+-- player, a parent and a junior never meet it.
+insert into public.access_codes (code, label) values
+ ('BHVC22', 'Sinéad Walsh · Tennis'), ('BHVC33', 'Other Coach'), ('BHVC44', null), ('BHVC55', null), ('BHVC66', null),
+ ('BHVC77', 'Wren Coach'), ('BHVC88', 'Former Coach');
+
 \echo === 1. sign-ups through the trigger
 insert into auth.users (id, email, raw_user_meta_data) values
- (:'c1', 'sinead@example.ie', '{"role":"coach","name":"Sinéad Walsh","sport":"tennis","account_type":"coach","phone":"+353 87 123 4567"}'),
- (:'c2', 'other.coach@example.ie', '{"role":"coach","name":"Other Coach","sport":"golf","account_type":"coach"}');
+ (:'c1', 'sinead@example.ie', '{"role":"coach","name":"Sinéad Walsh","sport":"tennis","account_type":"coach","phone":"+353 87 123 4567","access_code":"BHVC22"}'),
+ (:'c2', 'other.coach@example.ie', '{"role":"coach","name":"Other Coach","sport":"golf","account_type":"coach","access_code":"BHVC33"}');
 select invite_code as ccode from public.profiles where id = :'c1' \gset
 select (length(:'ccode') = 6 and :'ccode' !~ '[O0I1]') as ok \gset
 \if :ok \echo PASS coach gets a 6-char invite code without O/0/I/1 \else \echo FAIL coach invite code: :ccode \endif
@@ -52,6 +70,14 @@ insert into auth.users (id, email, raw_user_meta_data) values
 select (name = 'tom.beckett' and coach_id is null and family_id is null and date_of_birth is null) as ok from public.profiles where id = :'t1' \gset
 select (:'ok'::boolean and (select count(*) from public.coach_requests where player_id = :'t1') = 0) as ok \gset
 \if :ok \echo PASS defended sign-up: blank name → email prefix, bad date → null, unknown codes → nothing \else \echo FAIL defended sign-up \endif
+
+-- the door was shut for every sign-up above
+select (not public.coach_signup_open()
+    and (select count(*) from public.profiles where id in (:'p1', :'a1', :'j1', :'t1') and role = 'player') = 4
+    and (select used_by from public.access_codes where code = 'BHVC22') = :'c1'
+    and (select used_by from public.access_codes where code = 'BHVC33') = :'c2'
+    and (select count(*) from public.access_codes where used_at is not null) = 2) as ok \gset
+\if :ok \echo PASS with coach sign-up by code, a parent, an adult, a junior and a player with unknown codes signed up with no access code, and each coach s code is spent by that coach \else \echo FAIL the door touched somebody it should not have \endif
 
 \echo === 2. the coach answers the requests
 select (select count(*) from public.notifications where user_id = :'c1' and kind = 'request') as n \gset
@@ -775,6 +801,11 @@ select (select count(*) from public.lessons where id in (:'del_a', :'del_j') and
        (select count(*) from public.notifications where user_id = :'p1' and title like '% asked to delete %''s lesson' and data->>'id' = :'del_j') as in3 \gset
 select (:'i_e1' = '' and :ia = 2 and :in1 = 1 and :in2 = 1 and :in3 = 1) as ok \gset
 \if :ok \echo PASS the coach asks to delete a lesson: nothing is deleted; the player is told once, a junior and their adult too (8i) \else \echo FAIL ask e=:i_e1 asked=:ia player=:in1 junior=:in2 adult=:in3 (8i) \endif
+-- the app reads lessons through lessons_view, never the table: the ask has to be on the view for the player to answer it
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'a1'), true) \gset _
+select coalesce((select (to_jsonb(v) ->> 'delete_asked_at') is not null from public.lessons_view v where v.id = :'del_a'), false) as ok \gset
+commit;
+\if :ok \echo PASS the player reads the coach s ask on the view the app reads (8i) \else \echo FAIL lessons_view does not carry delete_asked_at: the player s app never shows the coach s ask (8i) \endif
 -- Aoife says no: the ask is over, its notice goes, the coach is told she kept it
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'a1'), true) \gset _
 select set_config('test.l', :'del_a', false) \gset _
@@ -799,6 +830,11 @@ select (select count(*) from public.lessons where id = :'del_j' and deleted_at i
        (select count(*) from public.notifications where user_id = :'c1' and kind = 'lesson' and title like '% deleted a lesson' and body like 'Backhand · %') as idel \gset
 select (:'i_e3' = '' and :ic = 1 and :igone2 = 0 and :idel = 1) as ok \gset
 \if :ok \echo PASS an adult deletes a junior s lesson: gone for both, the ask closed with its notices, the coach told once though it was said twice (8i) \else \echo FAIL delete e=:i_e3 row=:ic notice=:igone2 told=:idel (8i) \endif
+-- …and the deletion on it for the coach's app to take the lesson out
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true) \gset _
+select coalesce((select (to_jsonb(v) ->> 'deleted_at') is not null from public.lessons_view v where v.id = :'del_j'), false) as ok \gset
+commit;
+\if :ok \echo PASS the coach reads that the lesson is deleted on the view the app reads (8i) \else \echo FAIL lessons_view does not carry deleted_at: a lesson its player deleted stays in the coach s app (8i) \endif
 -- Restore brings it back; the coach may not delete for both, nor another coach ask
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'p1'), true) \gset _
 select set_config('test.l', :'del_j', false) \gset _
@@ -1341,6 +1377,155 @@ delete from auth.users where id in ('a6a6a6a6-a6a6-4a6a-8a6a-a6a6a6a6a6a6', 'a5a
 update public.preferences set player_imports = false where id in (:'c1', :'c2');
 delete from storage.objects where name like 'import/%';
 
+\echo === 8j. who reads a group lesson, who may write for whom, and what may not be rewritten
+-- Its own people, made and removed here: a coach and another coach, two adults and a junior of the first
+-- coach's (the junior in a parent's family), and a stranger with no coach. As 8i's import checks do, each part
+-- runs as the person who would do it; the lines go to t_8j and are printed at the end.
+create temp table t_8j (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_8j to authenticated;
+create or replace function pg_temp.say8j(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_8j (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (8j)' else 'FAIL ' || fail || ' (8j)' end); end $f$;
+-- the pilot's door (section 5b) is shut here, so the two coaches come in by a code each, removed with them
+insert into public.access_codes (code, label) values ('BHVJ11', 'Guard Coach'), ('BHVJ22', 'Other Guard');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1', 'guard.coach@example.ie',    '{"role":"coach","name":"Guard Coach","sport":"tennis","account_type":"coach","access_code":"BHVJ11"}'),
+ ('b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2', 'guard.other@example.ie',    '{"role":"coach","name":"Other Guard","sport":"tennis","account_type":"coach","access_code":"BHVJ22"}'),
+ ('b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3', 'guard.ada@example.ie',      '{"role":"player","name":"Ada Adult","sport":"tennis","account_type":"adult","date_of_birth":"1990-02-02"}'),
+ ('b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4', 'guard.ben@example.ie',      '{"role":"player","name":"Ben Second","sport":"tennis","account_type":"adult","date_of_birth":"1991-03-03"}'),
+ ('b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5', 'guard.pia@example.ie',      '{"role":"player","name":"Pia Parent","sport":"tennis","account_type":"parent","date_of_birth":"1980-04-04"}'),
+ ('b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b7b7', 'guard.stranger@example.ie', '{"role":"player","name":"Sam Stranger","sport":"tennis","account_type":"adult","date_of_birth":"1992-05-05"}');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('b6b6b6b6-b6b6-4b6b-8b6b-b6b6b6b6b6b6', 'guard.jo@example.ie', jsonb_build_object('role','player','name','Jo Junior','sport','tennis','account_type','junior','date_of_birth','2013-06-06',
+    'family_code', (select f.code from public.profiles p join public.families f on f.id = p.family_id where p.id = 'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5')));
+update public.profiles set coach_id = 'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'
+ where id in ('b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3', 'b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4', 'b6b6b6b6-b6b6-4b6b-8b6b-b6b6b6b6b6b6');
+do $t$
+declare
+  kc text := 'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'; ko text := 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2';
+  ka text := 'b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3'; kb text := 'b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4';
+  kp text := 'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5'; kj text := 'b6b6b6b6-b6b6-4b6b-8b6b-b6b6b6b6b6b6';
+  ks text := 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b7b7';
+  no constant text := 'That player isn''t on your roster.';
+  pl uuid; gl uuid; og uuid; os uuid; msg uuid; bk uuid; e text; e2 text; e3 text; e4 text; e5 text; e6 text; q record; n int;
+begin
+  -- the coach's own work: a private lesson for Ada, a group lesson with Jo alone at it and a clip on it, a line to Ada, a lesson booked for her
+  perform pg_temp.as_user(kc);
+  insert into public.lessons (coach_id, player_id, kind, focus, notes) values (kc::uuid, ka::uuid, 'private', 'Serve', 'for Ada') returning id into pl;
+  insert into public.lessons (coach_id, group_name, kind, focus, notes) values (kc::uuid, 'Guard squad', 'group', 'Volleys', 'Jo found this hard today') returning id into gl;
+  insert into public.lesson_attendees (lesson_id, player_id) values (gl, kj::uuid);
+  insert into public.lesson_media (lesson_id, kind, storage_path) values (gl, 'video', kc || '/' || gl || '/squad.mp4');
+  insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, ka::uuid, kc::uuid, 'See you Thursday at nine') returning id into msg;
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, ka::uuid, current_date + 5, '9:00 am', 'confirmed') returning id into bk;
+
+  -- ---- who reads a group lesson: the people who were at it, a junior's adults, and its coach ----
+  perform pg_temp.as_user(kb);
+  select (select count(*) from public.lessons where id = gl) as l, (select count(*) from public.lessons_view where id = gl) as v,
+         (select count(*) from public.lesson_media where lesson_id = gl) as m, (select count(*) from public.lesson_attendees where lesson_id = gl) as a into q;
+  perform pg_temp.say8j(q.l = 0 and q.v = 0 and q.m = 0 and q.a = 0,
+    'a player of the same coach who was not at a group lesson reads nothing of it: not the lesson, its note, its clip or who was there',
+    format('a player who was not at a group lesson reads it: lesson %s view %s clip %s attendees %s', q.l, q.v, q.m, q.a));
+  perform pg_temp.as_user(kj);
+  select (select count(*) from public.lessons where id = gl) as l, (select count(*) from public.lesson_media where lesson_id = gl) as m into q;
+  e := format('%s %s', q.l, q.m);
+  perform pg_temp.as_user(kp);
+  select (select count(*) from public.lessons where id = gl) as l, (select count(*) from public.lesson_media where lesson_id = gl) as m into q;
+  e := e || format(' · %s %s', q.l, q.m);
+  perform pg_temp.as_user(kc);
+  select (select count(*) from public.lessons where id = gl) as l, (select count(*) from public.lesson_attendees where lesson_id = gl) as a into q;
+  e := e || format(' · %s %s', q.l, q.a);
+  perform pg_temp.say8j(e = '1 1 · 1 1 · 1 1', 'the junior who was at it reads the group lesson and its clip, her parent too, and the coach reads it with who was there',
+    'the group lesson is not read by its own people (junior, parent, coach): ' || e);
+
+  -- ---- the roster guard: a row that names a player is written only for somebody that coach coaches now ----
+  perform pg_temp.as_user(ks);
+  e := null;  begin insert into public.lessons (coach_id, player_id, kind, focus, notes) values (ks::uuid, kj::uuid, 'private', 'Hello', 'a note from a stranger'); exception when others then e := sqlerrm; end;
+  e2 := null; begin insert into public.drills (coach_id, player_id, title) values (ks::uuid, kj::uuid, 'a drill from a stranger'); exception when others then e2 := sqlerrm; end;
+  e3 := null; begin insert into public.tips (coach_id, player_id, title) values (ks::uuid, kj::uuid, 'a tip from a stranger'); exception when others then e3 := sqlerrm; end;
+  e4 := null; begin insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (ks::uuid, kj::uuid, current_date + 3, '9:00 am', 'confirmed'); exception when others then e4 := sqlerrm; end;
+  e5 := null; begin insert into public.recurring (coach_id, player_id, weekday, start_time) values (ks::uuid, kj::uuid, 2, '9:00 am'); exception when others then e5 := sqlerrm; end;
+  e6 := null; begin insert into public.competitions (coach_id, player_id, name, event_date) values (ks::uuid, kj::uuid, 'a competition from a stranger', current_date + 3); exception when others then e6 := sqlerrm; end;
+  perform pg_temp.as_owner();
+  select (select count(*) from public.lessons where coach_id = ks::uuid) + (select count(*) from public.drills where coach_id = ks::uuid) + (select count(*) from public.tips where coach_id = ks::uuid)
+       + (select count(*) from public.bookings where coach_id = ks::uuid) + (select count(*) from public.recurring where coach_id = ks::uuid) + (select count(*) from public.competitions where coach_id = ks::uuid) as rows,
+         (select count(*) from public.notifications where user_id in (kj::uuid, kp::uuid) and (body like '%Sam Stranger%' or title like '%booked%' or title like '%drill%' or title like '%work on%')) as told into q;
+  perform pg_temp.say8j(e = no and e2 = no and e3 = no and e4 = no and e5 = no and e6 = no and q.rows = 0 and q.told = 0,
+    'somebody who does not coach a junior writes her no lesson, drill, tip, booking, standing slot or competition: each refused in words, nothing written, the junior and her parent told nothing',
+    format('a stranger wrote into a junior s account: lesson "%s" drill "%s" tip "%s" booking "%s" slot "%s" competition "%s" · %s rows · %s notices', e, e2, e3, e4, e5, e6, q.rows, q.told));
+  -- another coach cannot put her on a group lesson of their own, or in a register: the row is left out, nothing is read, nobody is told
+  perform pg_temp.as_user(ko);
+  insert into public.lessons (coach_id, group_name, kind, focus) values (ko::uuid, 'Not hers', 'group', 'Anything') returning id into og;
+  insert into public.lesson_attendees (lesson_id, player_id) values (og, kj::uuid);
+  insert into public.attendance_sessions (coach_id, label) values (ko::uuid, 'Not hers') returning id into os;
+  insert into public.attendance_marks (session_id, player_id, state) values (os, kj::uuid, 'out');
+  perform pg_temp.as_owner();
+  select (select count(*) from public.lesson_attendees where lesson_id = og) as a, (select count(*) from public.attendance_marks where session_id = os) as m,
+         (select count(*) from public.notifications where user_id in (kj::uuid, kp::uuid) and data->>'id' = og::text) as told into q;
+  perform pg_temp.as_user(kj);
+  select count(*) into n from public.lessons where id = og;
+  perform pg_temp.say8j(q.a = 0 and q.m = 0 and q.told = 0 and n = 0,
+    'another coach cannot mark her at a group lesson of theirs or in their register: the row is left out, she reads nothing of it and nobody is told',
+    format('another coach marked a junior at their own lesson: attendee rows %s marks %s notices %s, she reads %s', q.a, q.m, q.told, n));
+  -- the coach's own roll is untouched by the guard: both of theirs are marked in one write
+  perform pg_temp.as_user(kc);
+  insert into public.attendance_sessions (coach_id, label) values (kc::uuid, 'Guard squad') returning id into os;
+  insert into public.attendance_marks (session_id, player_id, state) values (os, kj::uuid, 'in'), (os, kb::uuid, 'out'), (os, ks::uuid, 'in');
+  select count(*) into n from public.attendance_marks where session_id = os;
+  perform pg_temp.say8j(n = 2, 'a coach s register keeps the marks of their own players and leaves out somebody who is not one', format('register marks %s, wanted 2', n));
+
+  -- a player who has left: the lesson the coach booked stays theirs to cancel, what is already written stays as it was, and
+  -- nothing new is written for them (the coach's policies ask my_player() of every write, the notes included)
+  perform pg_temp.as_owner();
+  update public.profiles set coach_id = null where id = ka::uuid;
+  delete from public.notifications where user_id = ka::uuid;
+  perform pg_temp.as_user(kc);
+  e5 := null; begin update public.lessons set notes = 'for Ada, rewritten' where id = pl; exception when others then e5 := sqlerrm; end;
+  update public.bookings set status = 'cancelled' where id = bk;
+  e := null;  begin insert into public.lessons (coach_id, player_id, kind, focus) values (kc::uuid, ka::uuid, 'private', 'After she left'); exception when others then e := sqlerrm; end;
+  e2 := null; begin insert into public.drills (coach_id, player_id, title) values (kc::uuid, ka::uuid, 'after she left'); exception when others then e2 := sqlerrm; end;
+  e3 := null; begin insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, ka::uuid, current_date + 6, '10:00 am', 'confirmed'); exception when others then e3 := sqlerrm; end;
+  -- a lesson moves between the coach's own players, never onto somebody who is not one
+  update public.lessons set player_id = kb::uuid where id = pl;
+  e4 := null; begin update public.lessons set player_id = ks::uuid where id = pl; exception when others then e4 := sqlerrm; end;
+  perform pg_temp.as_owner();
+  select (select notes from public.lessons where id = pl) as notes, (select player_id from public.lessons where id = pl) as who, (select status from public.bookings where id = bk) as st,
+         (select count(*) from public.lessons where coach_id = kc::uuid and player_id = ka::uuid) as l, (select count(*) from public.drills where player_id = ka::uuid) as d,
+         (select count(*) from public.bookings where player_id = ka::uuid and status = 'confirmed') as b,
+         (select count(*) from public.notifications where user_id = ka::uuid and title in ('Lesson logged', 'New drill', 'Lesson booked')) as told into q;
+  perform pg_temp.say8j(q.notes = 'for Ada' and e5 is not null and q.st = 'cancelled' and q.who = kb::uuid and e = no and e2 = no and e3 = no and e4 = no and q.l = 0 and q.d = 0 and q.b = 0 and q.told = 0,
+    'once a player has left, the coach cancels the lesson they booked, rewrites none of hers and writes her nothing new; a lesson moves between the coach s own players and onto nobody else',
+    format('after a player left: notes "%s" booking %s lesson now %s · new lesson "%s" drill "%s" booking "%s" move "%s" · rows %s %s %s · told %s', q.notes, q.st, q.who, e, e2, e3, e4, q.l, q.d, q.b, q.told));
+  update public.profiles set coach_id = kc::uuid where id = ka::uuid;
+
+  -- ---- a message is its sender's words: the other side marks it read and changes nothing else ----
+  perform pg_temp.as_user(ka);
+  e := null; begin update public.messages set body = 'You can have the lesson free' where id = msg; exception when insufficient_privilege then e := 'refused'; when others then e := sqlerrm; end;
+  update public.messages set read_at = now() where id = msg;
+  perform pg_temp.as_owner();
+  select body, read_at into q from public.messages where id = msg;
+  perform pg_temp.say8j(e = 'refused' and q.body = 'See you Thursday at nine' and q.read_at is not null,
+    'the person a message was sent to marks it read and cannot rewrite its words',
+    format('a recipient rewrote a message: "%s", the body now "%s", read %s', coalesce(e, 'no refusal'), q.body, q.read_at is not null));
+
+  -- ---- a person's own row: their details are theirs to change; what they are is not ----
+  perform pg_temp.as_user(kj);
+  e := null;  begin update public.profiles set account_type = 'adult' where id = kj::uuid; exception when insufficient_privilege then e := 'refused'; when others then e := sqlerrm; end;
+  e2 := null; begin update public.profiles set role = 'coach' where id = kj::uuid; exception when insufficient_privilege then e2 := 'refused'; when others then e2 := sqlerrm; end;
+  e3 := null; begin update public.profiles set invite_code = 'ZZZZZZ' where id = kj::uuid; exception when insufficient_privilege then e3 := 'refused'; when others then e3 := sqlerrm; end;
+  update public.profiles set name = 'Jo Junior-Byrne', date_of_birth = '1990-01-01', phone = '+353 1 000', sport = 'golf', bio = 'Left-handed', club = 'The club', avatar_path = kj || '/avatar-1.jpg' where id = kj::uuid;
+  select public.is_junior() as junior, (select count(*) from public.my_family_ids()) as looks_after into q;
+  perform pg_temp.as_owner();
+  select count(*) into n from public.profiles where id = kj::uuid and role = 'player' and account_type = 'junior' and invite_code is null and name = 'Jo Junior-Byrne' and phone = '+353 1 000' and sport = 'golf';
+  perform pg_temp.say8j(e = 'refused' and e2 = 'refused' and e3 = 'refused' and n = 1 and q.junior and q.looks_after = 0,
+    'a junior changes her own name, sport, date of birth, phone, club, line and picture, and cannot make herself an adult or a coach or take a code: she is still a junior and looks after nobody',
+    format('a junior changed what she is: account_type "%s" role "%s" code "%s" · row as wanted %s · still junior %s · looks after %s', coalesce(e, 'no refusal'), coalesce(e2, 'no refusal'), coalesce(e3, 'no refusal'), n, q.junior, q.looks_after));
+end $t$;
+select line from t_8j order by at;
+-- leave nobody behind for what follows
+delete from public.families where id in (select family_id from public.profiles where id = 'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5');
+delete from auth.users where id in ('b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1', 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2', 'b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3', 'b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4',
+                                    'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5', 'b6b6b6b6-b6b6-4b6b-8b6b-b6b6b6b6b6b6', 'b7b7b7b7-b7b7-4b7b-8b7b-b7b7b7b7b7b7');
+delete from public.access_codes where code in ('BHVJ11', 'BHVJ22');
+
 \echo === 9. delete_my_account cascades, and links held by others are released
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true);
 select public.delete_my_account();
@@ -1367,7 +1552,7 @@ select ((select count(*) from public.families where id = :'fam1') = 0) as ok \gs
 \if :ok \echo PASS the last member leaving by deletion removes the family \else \echo FAIL family left behind \endif
 
 \echo === 10. a player cancels their own booking, and only that
-insert into auth.users (id, email, raw_user_meta_data) values ('77777777-7777-4777-8777-777777777777', 'coach2@example.ie', '{"role":"coach","name":"Second Coach","sport":"golf","account_type":"coach"}');
+insert into auth.users (id, email, raw_user_meta_data) values ('77777777-7777-4777-8777-777777777777', 'coach2@example.ie', '{"role":"coach","name":"Second Coach","sport":"golf","account_type":"coach","access_code":"BHVC44"}');
 insert into auth.users (id, email, raw_user_meta_data) values ('88888888-8888-4888-8888-888888888888', 'player2@example.ie', jsonb_build_object('role','player','name','Player Two','sport','golf','account_type','adult','date_of_birth','1995-01-01','coach_code', (select invite_code from public.profiles where id = '77777777-7777-4777-8777-777777777777')));
 begin; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"77777777-7777-4777-8777-777777777777","role":"authenticated"}', true) \gset _
 select public.respond_to_request((select id from public.coach_requests where player_id = '88888888-8888-4888-8888-888888888888' and status = 'pending'), true);
@@ -1667,8 +1852,8 @@ select ((select count(*) from auth.users where id = '77777777-7777-4777-8777-777
 \set gm 'd4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4'
 \set gj 'f5f5f5f5-f5f5-4f5f-8f5f-f5f5f5f5f5f5'
 insert into auth.users (id, email, raw_user_meta_data) values
- (:'gx', 'x.coach@example.ie', '{"role":"coach","name":"Xavier Coach","sport":"golf","account_type":"coach"}'),
- (:'gy', 'y.coach@example.ie', '{"role":"coach","name":"Yvonne Coach","sport":"golf","account_type":"coach"}'),
+ (:'gx', 'x.coach@example.ie', '{"role":"coach","name":"Xavier Coach","sport":"golf","account_type":"coach","access_code":"BHVC55"}'),
+ (:'gy', 'y.coach@example.ie', '{"role":"coach","name":"Yvonne Coach","sport":"golf","account_type":"coach","access_code":"BHVC66"}'),
  (:'gm', 'mam@example.ie', '{"role":"player","name":"Bríd Daly","sport":"golf","account_type":"parent","date_of_birth":"1980-01-01"}');
 select invite_code as xcode from public.profiles where id = :'gx' \gset
 select invite_code as ycode from public.profiles where id = :'gy' \gset
@@ -1765,4 +1950,762 @@ select (:'err_again' = '' and (select coach_id from public.profiles where id = :
     and (select status from public.coach_requests where id = :'req_again') <> 'pending'
     and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1) as ok \gset
 \if :ok \echo PASS the coach who already has the player accepting again changes nothing and tells nobody (10d) \else \echo FAIL re-accepting: err=:err_again (10d) \endif
+\echo === 11. a person changes their own details, never what they are
+\set np 'e6e6e6e6-e6e6-4e6e-8e6e-e6e6e6e6e6e6'
+\set nj 'e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e7e7'
+\set na 'e8e8e8e8-e8e8-4e8e-8e8e-e8e8e8e8e8e8'
+\set nc 'e9e9e9e9-e9e9-4e9e-8e9e-e9e9e9e9e9e9'
+-- Nosy is a junior who said so at sign-up; Dara is under 18 by the date alone (an older account, no type);
+-- Ann is an adult; Carol a parent who was never asked a date
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'np', 'nosy@example.ie', jsonb_build_object('role','player','name','Nosy Player','sport','golf','account_type','junior','date_of_birth', (current_date - interval '14 years')::date::text)),
+ (:'nj', 'dara@example.ie', jsonb_build_object('role','player','name','Dara By Date','sport','golf','date_of_birth', (current_date - interval '15 years')::date::text)),
+ (:'na', 'ann@example.ie', '{"role":"player","name":"Ann Adult","sport":"golf","account_type":"adult","date_of_birth":"1990-04-04"}'),
+ (:'nc', 'carol@example.ie', '{"role":"player","name":"Carol Parent","sport":"golf","account_type":"parent"}');
+
+-- (a) what a person is, is not theirs to write
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+do $t$
+declare n int := 0; tried text;
+begin
+  foreach tried in array array['role = ''coach''', 'account_type = ''adult''', 'invite_code = ''HACK22''',
+                               'role = ''coach'', account_type = ''coach'', invite_code = ''HACK22''',
+                               'account_type = ''adult'', date_of_birth = ''1990-01-01''', 'created_at = now()'] loop
+    begin
+      execute 'update public.profiles set ' || tried || ' where id = auth.uid()';
+    exception when insufficient_privilege then n := n + 1;
+    end;
+  end loop;
+  perform set_config('test.n', n::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = '6'
+    and (select role = 'player' and account_type = 'junior' and invite_code is null from public.profiles where id = :'np')
+    and public.is_junior_of(:'np')
+    and not exists (select 1 from public.find_coach_by_code('HACK22'))) as ok \gset
+\if :ok \echo PASS a player cannot write role, account_type or an invite code onto their own row: nobody makes themselves a coach, and a junior does not make themselves an adult (11) \else \echo FAIL a person rewrote what they are: refused :n of 6 (11) \endif
+
+-- (b) …and every detail the Account page writes is still theirs
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+update public.profiles set name = 'Nosy P', sport = 'tennis', date_of_birth = (current_date - interval '13 years')::date, phone = '+353 1 000', club = 'The Club', avatar_path = 'x/avatar.jpg', bio = 'Hello' where id = :'np';
+commit;
+select (name = 'Nosy P' and sport = 'tennis' and date_of_birth = (current_date - interval '13 years')::date and phone = '+353 1 000' and club = 'The Club' and avatar_path = 'x/avatar.jpg' and bio = 'Hello') as ok
+from public.profiles where id = :'np' \gset
+\if :ok \echo PASS …and still changes every detail the Account page writes: name, sport, date of birth, phone, club, picture, bio (11) \else \echo FAIL own details not saved under the column grants (11) \endif
+
+-- (c) nobody edits themselves across eighteen, either way; inside their own side the date is theirs to correct
+select set_config('test.np', :'np', false) \gset _
+select set_config('test.nj', :'nj', false) \gset _
+select set_config('test.na', :'na', false) \gset _
+select set_config('test.nc', :'nc', false) \gset _
+create temp table t_dob (ord serial, who text, tried text, outcome text);
+do $t$
+declare r record; res text;
+begin
+  for r in select * from (values
+      (1, 'np', current_setting('test.np'), '1990-01-01'),                                      -- a junior by type: the date moves, they stay a junior
+      (2, 'nj', current_setting('test.nj'), '1990-01-01'),                                      -- a junior by the date alone: not to an adult's
+      (3, 'nj', current_setting('test.nj'), null),                                              -- …nor to no date at all
+      (4, 'nj', current_setting('test.nj'), (current_date - interval '16 years')::date::text),  -- …but to another under-18 date
+      (5, 'na', current_setting('test.na'), (current_date - interval '9 years')::date::text),   -- an adult: not to a child's
+      (6, 'na', current_setting('test.na'), '1989-03-03'),                                      -- …but to another adult's
+      (7, 'nc', current_setting('test.nc'), (current_date - interval '9 years')::date::text),   -- a parent never asked a date: not to a child's
+      (8, 'nc', current_setting('test.nc'), '1979-09-09')                                       -- …but to their own
+    ) as v (n, who, id, d) order by 1 loop
+    perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', r.id), true);
+    execute 'set local role authenticated';
+    begin
+      update public.profiles set date_of_birth = r.d::date where id = r.id::uuid;
+      res := 'saved';
+    exception when insufficient_privilege then res := 'refused';
+    end;
+    execute 'reset role';
+    insert into t_dob (who, tried, outcome) values (r.who, coalesce(r.d, 'null'), res);
+  end loop;
+end $t$;
+select string_agg(outcome, ',' order by ord) as dob_outcomes from t_dob \gset
+select (:'dob_outcomes' = 'saved,refused,refused,saved,refused,saved,refused,saved'
+    and public.is_junior_of(:'np') and (select date_of_birth from public.profiles where id = :'np') = '1990-01-01'
+    and public.is_junior_of(:'nj') and (select date_of_birth from public.profiles where id = :'nj') = (current_date - interval '16 years')::date
+    and not public.is_junior_of(:'na') and (select date_of_birth from public.profiles where id = :'na') = '1989-03-03'
+    and not public.is_junior_of(:'nc') and (select date_of_birth from public.profiles where id = :'nc') = '1979-09-09') as ok \gset
+\if :ok \echo PASS nobody edits themselves across eighteen: a junior s date cannot become an adult s (or nothing), an adult s or a parent s cannot become a child s, and each still corrects the date on their own side (11) \else \echo FAIL the date of birth moved an account across eighteen: :dob_outcomes (11) \endif
+drop table t_dob;
+\echo === 12. a coach writes for their own players, and nobody else s
+\set wc '1c1c1c1c-1c1c-41c1-81c1-1c1c1c1c1c1c'
+\set wf '1f1f1f1f-1f1f-41f1-81f1-1f1f1f1f1f1f'
+\set ws '15151515-1515-4151-8151-151515151515'
+\set wa '1a1a1a1a-1a1a-41a1-81a1-1a1a1a1a1a1a'
+\set wp '1b1b1b1b-1b1b-41b1-81b1-1b1b1b1b1b1b'
+\set wk '1d1d1d1d-1d1d-41d1-81d1-1d1d1d1d1d1d'
+-- Wren coaches Ava (an adult) and Kit (a junior, Pat s child). Ava used to be with Former Coach, whom
+-- Kit once asked; A Stranger is a player nobody is linked to.
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'wc', 'wren@example.ie', '{"role":"coach","name":"Wren Coach","sport":"golf","account_type":"coach","access_code":"BHVC77"}'),
+ (:'wf', 'former@example.ie', '{"role":"coach","name":"Former Coach","sport":"golf","account_type":"coach","access_code":"BHVC88"}'),
+ (:'ws', 'stranger@example.ie', '{"role":"player","name":"A Stranger","sport":"golf","account_type":"adult","date_of_birth":"1990-01-01"}'),
+ (:'wa', 'ava@example.ie', '{"role":"player","name":"Ava Adult","sport":"golf","account_type":"adult","date_of_birth":"1992-02-02"}'),
+ (:'wp', 'pat@example.ie', '{"role":"player","name":"Pat Parent","sport":"golf","account_type":"parent"}');
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'wk', 'kit@example.ie', jsonb_build_object('role','player','name','Kit Kid','sport','golf','account_type','junior','date_of_birth', (current_date - interval '12 years')::date::text,
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = :'wp')));
+select set_config('test.wc', :'wc', false) \gset _
+select set_config('test.wf', :'wf', false) \gset _
+select set_config('test.wa', :'wa', false) \gset _
+select set_config('test.wk', :'wk', false) \gset _
+-- while Ava was Former s: a lesson, a drill and a lesson still in the diary, written by him as her coach; and a clip she sent him
+update public.profiles set coach_id = :'wf' where id = :'wa';
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, notes, lesson_date) values (:'wf', :'wa', 'private', 'Driving', 'From before', current_date - 30) returning id as old_les \gset
+insert into public.drills (coach_id, player_id, title) values (:'wf', :'wa', 'Old drill') returning id as old_drill \gset
+insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (:'wf', :'wa', current_date + 5, '9:00 am', 45, 'private', 'confirmed') returning id as old_bk \gset
+insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (:'wf', :'wa', current_date + 12, '9:00 am', 45, 'private', 'confirmed') returning id as old_bk2 \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wf', :'wa', 'private', 'My swing', :'wa') returning id as old_sent \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'old_sent', 'video', :'wa' || '/' || :'old_sent' || '/1-swing.mp4');
+select public.leave_coach();
+commit;
+update public.profiles set coach_id = :'wc' where id in (:'wa', :'wk');
+insert into public.coach_requests (player_id, coach_id, status, decided_at) values (:'wk', :'wf', 'declined', now());
+select set_config('test.old_les', :'old_les', false) \gset _
+select set_config('test.old_drill', :'old_drill', false) \gset _
+select set_config('test.old_bk', :'old_bk', false) \gset _
+select set_config('test.old_sent', :'old_sent', false) \gset _
+select (select count(*) from public.notifications where user_id = :'wa') as n_ava,
+       (select count(*) from public.notifications where user_id = :'wk') as n_kit,
+       (select count(*) from public.notifications where user_id = :'wp') as n_pat \gset
+
+-- (a) somebody who is not a coach, and not linked to the child at all
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'ws'), true) \gset _
+do $t$
+declare n int := 0; ok int := 0; me uuid := auth.uid(); kid uuid := current_setting('test.wk')::uuid;
+begin
+  begin insert into public.lessons (coach_id, player_id, kind, focus, notes) values (me, kid, 'private', 'Hello', 'message me somewhere else'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.lessons (coach_id, group_name, kind, focus) values (me, 'A group of mine', 'group', 'Hello'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.drills (coach_id, player_id, title) values (me, kid, 'Do this'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.tips (coach_id, player_id, title, body) values (me, kid, 'A tip', 'from nobody'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (me, kid, current_date + 3, '10:00 am', 45, 'private', 'confirmed'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.bookings (coach_id, group_name, booking_date, start_time, duration, kind, status) values (me, 'A group of mine', current_date + 3, '11:00 am', 60, 'group', 'confirmed'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.competitions (coach_id, player_id, name, event_date) values (me, kid, 'Come to this', current_date + 9); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (me, kid, 2, '5:00 pm', 'weekly'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.attendance_sessions (coach_id, label, session_date) values (me, 'A clinic of mine', current_date); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  perform set_config('test.n', n::text, false); perform set_config('test.ok', ok::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n, current_setting('test.ok') as wrote \gset
+select (:'n' = '9' and :'wrote' = '0'
+    and (select count(*) from public.lessons where coach_id = :'ws') = 0
+    and (select count(*) from public.notifications where user_id = :'wk') = :n_kit
+    and (select count(*) from public.notifications where user_id = :'wp') = :n_pat) as ok \gset
+\if :ok \echo PASS an account that is no coach writes nothing as one: no lesson, group, drill, tip, booking, competition, recurring slot or register for a child it knows the id of, and nobody is told anything (12) \else \echo FAIL a stranger wrote rows for a child: refused :n of 9, wrote :wrote (12) \endif
+
+-- (b) a coach the player has left, and one the child once asked: nothing new in front of either
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+do $t$
+declare n int := 0; ok int := 0; me uuid := auth.uid(); ava uuid := current_setting('test.wa')::uuid; kid uuid := current_setting('test.wk')::uuid;
+        old_les uuid := current_setting('test.old_les')::uuid; old_drill uuid := current_setting('test.old_drill')::uuid; old_bk uuid := current_setting('test.old_bk')::uuid;
+        ses uuid; grp uuid;
+begin
+  -- new rows for a player who has left
+  begin insert into public.lessons (coach_id, player_id, kind, focus) values (me, ava, 'private', 'One more'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.drills (coach_id, player_id, title) values (me, ava, 'One more drill'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.tips (coach_id, player_id, title) values (me, ava, 'One more tip'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (me, ava, current_date + 6, '10:00 am', 45, 'private', 'confirmed'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.competitions (coach_id, player_id, name, event_date) values (me, ava, 'An outing', current_date + 9); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (me, ava, 2, '5:00 pm', 'weekly'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- his own register and his own group lesson are his; her name on either is not
+  insert into public.attendance_sessions (coach_id, label, session_date) values (me, 'His clinic', current_date) returning id into ses;
+  -- a roll leaves a name that is not the coach's player out quietly (trg_roster_guard), so no row is a refusal too
+  begin insert into public.attendance_marks (session_id, player_id, state) values (ses, ava, 'out'); if found then ok := ok + 1; else n := n + 1; end if; exception when insufficient_privilege then n := n + 1; end;
+  insert into public.lessons (coach_id, group_name, kind, focus) values (me, 'His clinic', 'group', 'Short game') returning id into grp;
+  begin insert into public.lesson_attendees (lesson_id, player_id) values (grp, ava); if found then ok := ok + 1; else n := n + 1; end if; exception when insufficient_privilege then n := n + 1; end;
+  -- the lesson from before: no new clip on it, no new words, no asking for a rating, and none of his lessons re-addressed to her
+  begin insert into public.lesson_media (lesson_id, kind, storage_path) values (old_les, 'video', me || '/' || old_les || '/9-new.mp4'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.lessons set notes = 'New words' where id = old_les; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.lessons set rating_requested = true where id = old_les; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.drills set title = 'New words' where id = old_drill; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.lessons set player_id = ava, group_name = null, kind = 'private' where id = grp; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- the lesson still in his diary with her: not moved, not confirmed again
+  begin update public.bookings set booking_date = current_date + 7 where id = old_bk; ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  -- and the child who only ever asked him
+  begin insert into public.lessons (coach_id, player_id, kind, focus) values (me, kid, 'private', 'Hello'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  begin insert into public.drills (coach_id, player_id, title) values (me, kid, 'Do this'); ok := ok + 1; exception when insufficient_privilege then n := n + 1; end;
+  perform set_config('test.n', n::text, false); perform set_config('test.ok', ok::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n, current_setting('test.ok') as wrote \gset
+select (:'n' = '16' and :'wrote' = '0'
+    and (select notes = 'From before' and not rating_requested from public.lessons where id = :'old_les')
+    and (select title from public.drills where id = :'old_drill') = 'Old drill'
+    and (select booking_date = current_date + 5 and status = 'confirmed' from public.bookings where id = :'old_bk')
+    and (select count(*) from public.lesson_media where lesson_id = :'old_les') = 0
+    and (select count(*) from public.notifications where user_id = :'wa') = :n_ava
+    and (select count(*) from public.notifications where user_id = :'wk') = :n_kit
+    and (select count(*) from public.notifications where user_id = :'wp') = :n_pat) as ok \gset
+\if :ok \echo PASS a coach whose player has left, or whom a child once asked, puts nothing new in front of them: no lesson, clip, drill, tip, booking, mark or change to an old lesson, and nobody is told (12) \else \echo FAIL a former coach wrote for a player who left: refused :n of 16, wrote :wrote (12) \endif
+
+-- …nor through the one function that moves a lesson, from either side
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.move_booking(current_setting('test.old_bk')::uuid, current_date + 8, '9:00 am');
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as mv_coach \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.move_booking(current_setting('test.old_bk')::uuid, current_date + 8, '9:00 am');
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as mv_player \gset
+select (:'mv_coach' = 'Ava is not on your roster any more. Call the lesson off instead.'
+    and :'mv_player' = 'That lesson is with a former coach. Cancel it instead.'
+    and (select booking_date = current_date + 5 and status = 'confirmed' from public.bookings where id = :'old_bk')) as ok \gset
+\if :ok \echo PASS move_booking keeps the same rule: a lesson with a player who has left is not moved by the coach, nor asked to be moved by the player, each told why (12) \else \echo FAIL moving a lesson with a player who left: coach=:mv_coach player=:mv_player (12) \endif
+
+-- (c) …but what is already his he still reads and removes, and the lesson still in his diary he may call off
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+select (select count(*) from public.lessons where id = :'old_les') as c_reads \gset
+update public.bookings set status = 'cancelled', cancel_reason = 'No longer coaching' where id = :'old_bk';
+-- a day called off for the weather takes her lesson with the rest of it, as the app writes it
+update public.bookings set status = 'weather' where coach_id = :'wf' and booking_date = current_date + 12 and status in ('confirmed', 'requested');
+delete from public.drills where id = :'old_drill';
+commit;
+select (:c_reads = 1
+    and (select status = 'cancelled' and cancel_reason = 'No longer coaching' from public.bookings where id = :'old_bk')
+    and (select status from public.bookings where id = :'old_bk2') = 'weather'
+    and not exists (select 1 from public.drills where id = :'old_drill')
+    and (select count(*) from public.notifications where user_id = :'wa' and kind = 'booking') >= 1) as ok \gset
+\if :ok \echo PASS …and still reads his own old lesson, removes his own old drill, and calls off the lessons left in his diary with her — one cancelled, one with its day for the weather — which she is told (12) \else \echo FAIL a former coach lost his own rows, or could not call a lesson off (12) \endif
+
+-- (d) the coach they are with writes everything, as ever
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wc'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus) values (:'wc', :'wa', 'private', 'Putting') returning id as d_les_a \gset
+insert into public.lessons (coach_id, player_id, kind, focus) values (:'wc', :'wk', 'private', 'Chipping') returning id as d_les_k \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'d_les_k', 'video', :'wc' || '/' || :'d_les_k' || '/1-chip.mp4');
+insert into public.lessons (coach_id, group_name, kind, focus) values (:'wc', 'Saturday clinic', 'group', 'Bunkers') returning id as d_grp \gset
+insert into public.lesson_attendees (lesson_id, player_id) values (:'d_grp', :'wa'), (:'d_grp', :'wk');
+insert into public.drills (coach_id, player_id, title) values (:'wc', :'wk', 'Ten chips');
+insert into public.drills (coach_id, player_id, title) values (:'wc', :'wa', 'Gate drill') returning id as d_drill \gset
+insert into public.tips (coach_id, player_id, title) values (:'wc', :'wa', 'Quiet hands');
+insert into public.attendance_sessions (coach_id, label, session_date) values (:'wc', 'Saturday clinic', current_date) returning id as d_ses \gset
+insert into public.attendance_marks (session_id, player_id, state) values (:'d_ses', :'wa', 'in'), (:'d_ses', :'wk', 'out');
+insert into public.bookings (coach_id, player_id, booking_date, start_time, duration, kind, status) values (:'wc', :'wk', current_date + 4, '4:00 pm', 45, 'private', 'confirmed') returning id as d_bk \gset
+insert into public.bookings (coach_id, group_name, booking_date, start_time, duration, kind, status) values (:'wc', 'Saturday clinic', current_date + 6, '10:00 am', 60, 'group', 'confirmed');
+insert into public.competitions (coach_id, player_id, name, event_date) values (:'wc', :'wa', 'Club medal', current_date + 20);
+insert into public.competitions (coach_id, name, event_date) values (:'wc', 'Open day', current_date + 25);
+insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (:'wc', :'wk', 4, '4:00 pm', 'weekly');
+update public.lessons set notes = 'Better already', rating_requested = true where id = :'d_les_a';
+update public.bookings set booking_date = current_date + 5 where id = :'d_bk';
+commit;
+select ((select count(*) from public.lessons where coach_id = :'wc') = 3
+    and (select count(*) from public.lesson_attendees where lesson_id = :'d_grp') = 2
+    and (select count(*) from public.drills where coach_id = :'wc') = 2
+    and (select count(*) from public.attendance_marks where session_id = :'d_ses') = 2
+    and (select notes from public.lessons where id = :'d_les_a') = 'Better already'
+    and (select booking_date from public.bookings where id = :'d_bk') = current_date + 5
+    and (select count(*) from public.notifications where user_id = :'wk') > :n_kit
+    and (select count(*) from public.notifications where user_id = :'wp') > :n_pat) as ok \gset
+\if :ok \echo PASS the coach they are with writes it all as before — lessons, a clip, a group and who was there, drills, a tip, the register, bookings, competitions, a recurring slot, and changes to them — and the player and the parent are told (12) \else \echo FAIL the player s own coach was refused something (12) \endif
+
+-- (e) a clip from the player s side: to the coach they have, never onto one they sent a coach they have left
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wc', :'wa', 'private', 'My putting', :'wa') returning id as e_sent \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'e_sent', 'video', :'wa' || '/' || :'e_sent' || '/1-putt.mp4');
+do $t$
+declare old_sent uuid := current_setting('test.old_sent')::uuid;
+begin
+  insert into public.lesson_media (lesson_id, kind, storage_path) values (old_sent, 'video', auth.uid() || '/' || old_sent || '/2-again.mp4');
+  perform set_config('test.n', 'written', false);
+exception when insufficient_privilege then perform set_config('test.n', 'refused', false);
+end $t$;
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wp'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wc', :'wk', 'private', 'Kit at the range', :'wp') returning id as e_kid \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'e_kid', 'video', :'wp' || '/' || :'e_kid' || '/1-range.mp4');
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = 'refused'
+    and (select count(*) from public.lesson_media where lesson_id = :'e_sent') = 1
+    and (select count(*) from public.lesson_media where lesson_id = :'e_kid') = 1
+    and (select count(*) from public.lesson_media where lesson_id = :'old_sent') = 1) as ok \gset
+\if :ok \echo PASS a player still sends their coach a clip, and a parent a child s; a new file on a clip once sent to a coach they have left is refused (12) \else \echo FAIL sent clips: a file onto the old one was :n (12) \endif
+
+-- (f) the player s half of a drill is the tick
+select set_config('test.d_drill', :'d_drill', false) \gset _
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
+do $t$
+declare n int := 0; d uuid := current_setting('test.d_drill')::uuid;
+begin
+  begin update public.drills set title = 'Rewritten by the player' where id = d; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.drills set coach_id = current_setting('test.wf')::uuid where id = d; exception when insufficient_privilege then n := n + 1; end;
+  update public.drills set done = true where id = d;
+  perform set_config('test.n', n::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = '2' and (select done and title = 'Gate drill' and coach_id = :'wc' from public.drills where id = :'d_drill')) as ok \gset
+\if :ok \echo PASS a player ticks their drill and changes nothing else of it: not its words, not the coach it names (12) \else \echo FAIL a player rewrote a drill: refused :n of 2 (12) \endif
+
+-- (g) a coach who is also somebody s player is written for like any player, sends a clip like one — and coaches only his own
+select invite_code as wren_code from public.profiles where id = :'wc' \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+select public.join_coach(:'wren_code') ->> 'status' as g_asked \gset
+select id as g_req from public.coach_requests where player_id = :'wf' and coach_id = :'wc' and status = 'pending' \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wc'), true) \gset _
+select public.respond_to_request(:'g_req', true);
+insert into public.lessons (coach_id, player_id, kind, focus) values (:'wc', :'wf', 'private', 'A coach learning') returning id as g_les \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wf'), true) \gset _
+insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wc', :'wf', 'private', 'My own swing', :'wf') returning id as g_sent \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'g_sent', 'video', :'wf' || '/' || :'g_sent' || '/1-own.mp4');
+do $t$
+begin
+  insert into public.lessons (coach_id, player_id, kind, focus) values (auth.uid(), current_setting('test.wa')::uuid, 'private', 'As her coach s player');
+  perform set_config('test.n', 'written', false);
+exception when insufficient_privilege then perform set_config('test.n', 'refused', false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'g_asked' = 'pending' and (select coach_id from public.profiles where id = :'wf') = :'wc'
+    and exists (select 1 from public.lessons where id = :'g_les')
+    and (select count(*) from public.lesson_media where lesson_id = :'g_sent') = 1
+    and :'n' = 'refused') as ok \gset
+\if :ok \echo PASS a coach who takes lessons is written for by his own coach and sends that coach a clip, like any player — and being a player of hers gives him none of her players (12) \else \echo FAIL a coach as a player: the lesson for her player was :n (12) \endif
+\echo === 13. the pilot s door: access codes for coaches, issued by the founder alone
+\set fo '0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f'
+\set k1 '91919191-9191-4919-8919-919191919191'
+\set k2 '92929292-9292-4929-8929-929292929292'
+\set k3 '93939393-9393-4939-8939-939393939393'
+\set k4 '94949494-9494-4949-8949-949494949494'
+\set k5 '95959595-9595-4959-8959-959595959595'
+\set k6 '96969696-9696-4969-8969-969696969696'
+\set k7 '97979797-9797-4979-8979-979797979797'
+\set k8 '98989898-9898-4989-8989-989898989898'
+\set k9 '9a9a9a9a-9a9a-49a9-8a9a-9a9a9a9a9a9a'
+\set alphabet '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'fo', 'founder@nosca.example', '{"role":"player","name":"Fionn Founder","sport":"golf","account_type":"adult","date_of_birth":"1985-06-01"}');
+
+-- (a) the flag that makes an account the pilot s own is nobody s to write: not on their own row (section 11 s grant), not on anybody s
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+do $t$
+declare n int := 0; tried text;
+begin
+  foreach tried in array array['is_admin = true', 'is_admin = true, name = ''Admin'''] loop
+    begin
+      execute 'update public.profiles set ' || tried || ' where id = auth.uid()';
+    exception when insufficient_privilege then n := n + 1;
+    end;
+  end loop;
+  perform set_config('test.n', n::text, false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+select (:'n' = '2' and (select count(*) from public.profiles where is_admin) = 0) as ok \gset
+\if :ok \echo PASS nobody writes is_admin onto their own row: the pilot s own account is named in the SQL editor and nowhere else (13) \else \echo FAIL is_admin was writable: refused :n of 2 (13) \endif
+
+-- (b) anybody who is not the founder: every door of the founder s is shut, in words or outright
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+do $t$
+declare said int := 0; shut int := 0;
+begin
+  begin perform public.issue_access_code('for me', null); exception when others then if sqlerrm = 'Only the pilot''s own account can do that.' then said := said + 1; end if; end;
+  begin perform 1 from public.list_access_codes();       exception when others then if sqlerrm = 'Only the pilot''s own account can do that.' then said := said + 1; end if; end;
+  begin perform public.revoke_access_code('BHVC44');     exception when others then if sqlerrm = 'Only the pilot''s own account can do that.' then said := said + 1; end if; end;
+  begin perform public.set_coach_signup(true);           exception when others then if sqlerrm = 'Only the pilot''s own account can do that.' then said := said + 1; end if; end;
+  begin perform 1 from public.access_codes;              exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform 1 from public.access_code_misses;        exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.access_codes (code) values ('HACK33'); exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform public.claim_access_code('BHVC44', auth.uid());   exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform public.is_admin();                       exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform 1 from public.app_settings;              exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.app_settings (key, value) values ('coach_signup', 'open'); exception when insufficient_privilege then shut := shut + 1; end;
+  perform set_config('test.said', said::text, false); perform set_config('test.shut', shut::text, false);
+end $t$;
+commit;
+begin; set local role anon;
+do $t$
+declare shut int := 0;
+begin
+  begin perform public.issue_access_code('for me', null); exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform 1 from public.list_access_codes();       exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform public.revoke_access_code('BHVC44');     exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform public.set_coach_signup(true);           exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform 1 from public.access_codes;              exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform public.claim_access_code('BHVC44', null); exception when insufficient_privilege then shut := shut + 1; end;
+  perform set_config('test.anon', shut::text, false);
+end $t$;
+commit;
+select current_setting('test.said') as said, current_setting('test.shut') as shut, current_setting('test.anon') as anon \gset
+select (:'said' = '4' and :'shut' = '7' and :'anon' = '6'
+    and not public.coach_signup_open()
+    and (select count(*) from public.access_codes where code in ('HACK33') or label = 'for me') = 0
+    and (select revoked_at is null from public.access_codes where code = 'BHVC44')) as ok \gset
+\if :ok \echo PASS nobody but the founder issues, lists or revokes a code or throws the switch — refused in words to a signed-in person, outright with no sign-in — and neither table, the claim nor the settings can be reached directly (13) \else \echo FAIL the founder s doors: said=:said shut=:shut anon=:anon (13) \endif
+
+-- (c) the founder names his own account with the one line, and issues
+update public.profiles set is_admin = true
+where id = (select id from auth.users where lower(email) = lower('Founder@Nosca.Example'))
+returning name as fo_name, is_admin as fo_is \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select public.issue_access_code('  Seán Murphy · Golf · Portmarnock  ', null) ->> 'code' as ac1 \gset
+select public.issue_access_code(null, 7) ->> 'code' as ac7 \gset
+select public.issue_access_code(repeat('x', 300), null) ->> 'code' as aclong \gset
+do $t$
+declare n int := 0;
+begin
+  begin perform public.issue_access_code('no', 0);   exception when others then if sqlerrm = 'A code lasts between a day and a year.' then n := n + 1; end if; end;
+  begin perform public.issue_access_code('no', 400); exception when others then if sqlerrm = 'A code lasts between a day and a year.' then n := n + 1; end if; end;
+  perform set_config('test.n', n::text, false);
+end $t$;
+select count(*) as listed, count(*) filter (where state = 'unused') as listed_unused, count(*) filter (where state = 'used') as listed_used from public.list_access_codes() \gset
+commit;
+select (:'fo_name' = 'Fionn Founder' and :'fo_is'::boolean
+    and :'ac1' ~ :'alphabet' and :'ac7' ~ :'alphabet' and :'ac1' <> :'ac7'
+    and (select label = 'Seán Murphy · Golf · Portmarnock' and created_by = :'fo' and expires_at is null from public.access_codes where code = :'ac1')
+    and (select label is null and expires_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour' from public.access_codes where code = :'ac7')
+    and (select char_length(label) = 120 from public.access_codes where code = :'aclong')
+    and current_setting('test.n') = '2'
+    and :listed = 10 and :listed_unused = 3 and :listed_used = 7) as ok \gset
+\if :ok \echo PASS the account named with the one line issues six-character codes in the codes  own alphabet, labelled (trimmed, 120 at most), lasting for good or a number of days, and lists every code with where it stands (13) \else \echo FAIL issuing: :ac1 :ac7 listed=:listed unused=:listed_unused used=:listed_used (13) \endif
+
+-- (d) the check, before any account exists: however it is typed, and nothing but where it stands
+begin; set local role anon;
+select coalesce((select state from public.find_access_code(:'ac1')), 'none') as s_ok \gset
+select coalesce((select state from public.find_access_code('  ' || lower(substr(:'ac1', 1, 3)) || ' - ' || lower(substr(:'ac1', 4, 3)) || ' ')), 'none') as s_typed \gset
+select coalesce((select state from public.find_access_code('ZZZZZZ')), 'none') as s_miss \gset
+select coalesce((select state from public.find_access_code('')), 'none') as s_blank \gset
+select pg_get_function_result('public.find_access_code(text)'::regprocedure) as s_cols \gset
+select public.coach_signup_open() as s_open \gset
+commit;
+select (:'s_ok' = 'ok' and :'s_typed' = 'ok' and :'s_miss' = 'none' and :'s_blank' = 'none' and :'s_cols' = 'TABLE(state text)' and not :'s_open'::boolean) as ok \gset
+\if :ok \echo PASS with no sign-in a code is checked as it is typed — lower case, spaced, dashed — and the answer is where it stands and nothing else: never the label, never whose (13) \else \echo FAIL the check: ok=:s_ok typed=:s_typed miss=:s_miss blank=:s_blank cols=:s_cols (13) \endif
+
+-- (e) the coach signs up with it, typed in lower case with spaces
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k1', 'sean@example.ie', jsonb_build_object('role','coach','name','Seán Murphy','sport','golf','account_type','coach',
+   'access_code', ' ' || lower(substr(:'ac1', 1, 3)) || ' ' || lower(substr(:'ac1', 4, 3)) || ' '));
+begin; set local role anon;
+select coalesce((select state from public.find_access_code(:'ac1')), 'none') as s_used \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select state as l_state, used_name as l_name, used_sport as l_sport, (used_by = :'k1') as l_by, (used_at is not null) as l_at from public.list_access_codes() where code = :'ac1' \gset
+commit;
+select ((select role = 'coach' and account_type = 'coach' and invite_code ~ :'alphabet' and invite_code <> :'ac1' and not is_admin from public.profiles where id = :'k1')
+    and :'s_used' = 'used' and :'l_state' = 'used' and :'l_name' = 'Seán Murphy' and :'l_sport' = 'golf' and :'l_by'::boolean and :'l_at'::boolean) as ok \gset
+\if :ok \echo PASS a coach with a good code gets their account and their own invite code; the code is spent, the check says used, and the founder s list says by whom and when (13) \else \echo FAIL a coach s sign-up with a code: check=:s_used list=:l_state :l_name (13) \endif
+
+-- (f) the same code a second time: no second account
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k2', 'copy@example.ie', jsonb_build_object('role','coach','name','Second Hand','sport','golf','account_type','coach','access_code', :'ac1'));
+\set ON_ERROR_STOP on
+select (not exists (select 1 from auth.users where id = :'k2') and not exists (select 1 from public.profiles where id = :'k2')
+    and (select used_by from public.access_codes where code = :'ac1') = :'k1') as ok \gset
+\if :ok \echo PASS a code works once: the second person to use it gets no account, and the first keeps theirs (the error above is the refusal) (13) \else \echo FAIL a code was used twice (13) \endif
+
+-- (g) a sign-up that fails after the code was claimed gives the code back
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select public.issue_access_code('Second Hand', null) ->> 'code' as ac2 \gset
+select public.issue_access_code('To revoke', null) ->> 'code' as ac3 \gset
+select public.issue_access_code('To expire', 1) ->> 'code' as ac4 \gset
+select public.issue_access_code('A player holds it', null) ->> 'code' as ac5 \gset
+commit;
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k2', 'copy@example.ie', jsonb_build_object('role','coach','name','Second Hand','sport','golf','account_type','coach','access_code', :'ac2'));
+select (used_by = :'k2') as g_inside from public.access_codes where code = :'ac2' \gset
+rollback;
+select (used_at is null and used_by is null) as g_back from public.access_codes where code = :'ac2' \gset
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k2', 'copy@example.ie', jsonb_build_object('role','coach','name','Second Hand','sport','golf','account_type','coach','access_code', :'ac2'));
+select (:'g_inside'::boolean and :'g_back'::boolean
+    and (select role from public.profiles where id = :'k2') = 'coach'
+    and (select used_by from public.access_codes where code = :'ac2') = :'k2') as ok \gset
+\if :ok \echo PASS the claim is the sign-up s own transaction: a sign-up undone after it leaves the code unspent, and the same person s next try makes the account (13) \else \echo FAIL a failed sign-up burnt the code: inside=:g_inside back=:g_back (13) \endif
+
+-- (h) revoked: taken back before anybody used it; a used one is not revoked, and its coach is never touched
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select public.revoke_access_code(' ' || lower(:'ac3') || ' ');
+select revoked_at as h_first from public.list_access_codes() where code = :'ac3' \gset
+select public.revoke_access_code(:'ac3');
+select set_config('test.used', :'ac1', false) \gset _
+do $t$
+declare n int := 0;
+begin
+  begin perform public.revoke_access_code(current_setting('test.used')); exception when others then if sqlerrm = 'That code has already been used.' then n := n + 1; end if; end;
+  begin perform public.revoke_access_code('ZZZZZZ'); exception when others then if sqlerrm = 'There is no code like that.' then n := n + 1; end if; end;
+  perform set_config('test.n', n::text, false);
+exception when others then perform set_config('test.n', sqlerrm, false);
+end $t$;
+commit;
+select current_setting('test.n') as n \gset
+begin; set local role anon;
+select coalesce((select state from public.find_access_code(:'ac3')), 'none') as s_rev \gset
+commit;
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k3', 'late@example.ie', jsonb_build_object('role','coach','name','Too Late','sport','golf','account_type','coach','access_code', :'ac3'));
+\set ON_ERROR_STOP on
+select (:'s_rev' = 'revoked' and :'n' = '2'
+    and (select revoked_at = :'h_first' from public.access_codes where code = :'ac3')
+    and not exists (select 1 from auth.users where id = :'k3')
+    and (select revoked_at is null and used_by = :'k1' from public.access_codes where code = :'ac1')
+    and (select role from public.profiles where id = :'k1') = 'coach') as ok \gset
+\if :ok \echo PASS a revoked code admits nobody and says so; revoking twice changes nothing; a used code is refused revoking in words, and the coach it made is untouched (13) \else \echo FAIL revoking: check=:s_rev said=:n (13) \endif
+
+-- (i) expired: a code past its day admits nobody; one inside its days works
+update public.access_codes set expires_at = now() - interval '1 minute' where code = :'ac4';
+begin; set local role anon;
+select coalesce((select state from public.find_access_code(:'ac4')), 'none') as s_exp \gset
+commit;
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k3', 'late@example.ie', jsonb_build_object('role','coach','name','Too Late','sport','golf','account_type','coach','access_code', :'ac4'));
+\set ON_ERROR_STOP on
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k4', 'intime@example.ie', jsonb_build_object('role','coach','name','In Time','sport','rowing','account_type','coach','access_code', :'ac7'));
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select state as l_exp from public.list_access_codes() where code = :'ac4' \gset
+commit;
+select (:'s_exp' = 'expired' and :'l_exp' = 'expired'
+    and not exists (select 1 from auth.users where id = :'k3')
+    and (select role from public.profiles where id = :'k4') = 'coach'
+    and (select used_by from public.access_codes where code = :'ac7') = :'k4') as ok \gset
+\if :ok \echo PASS an expired code admits nobody and says so, to the coach and on the founder s list; a code inside its days makes its account (13) \else \echo FAIL expiry: check=:s_exp list=:l_exp (13) \endif
+
+-- (j) a player s sign-up never spends a code, whatever it carries
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k5', 'holding@example.ie', jsonb_build_object('role','player','name','Holding A Code','sport','golf','account_type','adult','date_of_birth','1990-01-01','access_code', :'ac5'));
+select ((select role = 'player' and invite_code is null from public.profiles where id = :'k5')
+    and (select used_at is null from public.access_codes where code = :'ac5')) as ok \gset
+\if :ok \echo PASS a player who sends an access code is a player, and the code is still unspent (13) \else \echo FAIL a player spent a code, or became a coach (13) \endif
+
+-- (k) a coach deletes their account: the code stays spent, and is never handed on
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'k2'), true) \gset _
+select public.delete_my_account();
+commit;
+begin; set local role anon;
+select coalesce((select state from public.find_access_code(:'ac2')), 'none') as s_gone \gset
+commit;
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k3', 'late@example.ie', jsonb_build_object('role','coach','name','Too Late','sport','golf','account_type','coach','access_code', :'ac2'));
+\set ON_ERROR_STOP on
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select state as l_gone, (used_by is null and used_name is null and used_at is not null) as l_gone_blank from public.list_access_codes() where code = :'ac2' \gset
+commit;
+select (not exists (select 1 from auth.users where id = :'k2')
+    and :'s_gone' = 'used' and :'l_gone' = 'used' and :'l_gone_blank'::boolean
+    and not exists (select 1 from auth.users where id = :'k3')
+    and (select used_at is not null and used_by is null from public.access_codes where code = 'BHVC22')) as ok \gset
+\if :ok \echo PASS a coach who deletes their account takes nothing of the code back: it stays used (by nobody now), admits nobody else, and nothing of them is kept on it (13) \else \echo FAIL a deleted coach s code: check=:s_gone list=:l_gone (13) \endif
+
+-- (l) the switch: open to every coach, and shut again, from the app or with one line
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select public.set_coach_signup(true) as sw_on \gset
+commit;
+begin; set local role anon;
+select public.coach_signup_open() as open_anon \gset
+commit;
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k6', 'february@example.ie', '{"role":"coach","name":"February Coach","sport":"padel","account_type":"coach"}'),
+ (:'k7', 'february.code@example.ie', jsonb_build_object('role','coach','name','February With A Code','sport','squash','account_type','coach','access_code', :'ac5'));
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'fo'), true) \gset _
+select public.set_coach_signup(false) as sw_off \gset
+commit;
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k3', 'late@example.ie', '{"role":"coach","name":"Too Late","sport":"golf","account_type":"coach"}');
+\set ON_ERROR_STOP on
+select (:'sw_on'::boolean and :'open_anon'::boolean and not :'sw_off'::boolean and not public.coach_signup_open()
+    and (select count(*) from public.profiles where id in (:'k6', :'k7') and role = 'coach' and invite_code is not null) = 2
+    and (select used_at is null from public.access_codes where code = :'ac5')
+    and not exists (select 1 from auth.users where id = :'k3')) as ok \gset
+\if :ok \echo PASS the founder s switch opens coach sign-up to everybody — no code asked for, none spent — and shuts it again, and the sign-up screen can read it with no sign-in (13) \else \echo FAIL the switch: on=:sw_on anon=:open_anon off=:sw_off (13) \endif
+insert into public.app_settings (key, value) values ('coach_signup', 'open') on conflict (key) do update set value = excluded.value;
+select public.coach_signup_open() as sql_open \gset
+insert into public.app_settings (key, value) values ('coach_signup', 'code') on conflict (key) do update set value = excluded.value;
+select (:'sql_open'::boolean and not public.coach_signup_open()) as ok \gset
+\if :ok \echo PASS the same switch is one line in the SQL editor, either way (13) \else \echo FAIL the SQL line for the switch (13) \endif
+
+-- (m) a door that cannot be read is shut for a coach, and no business of a player s
+begin;
+alter table public.app_settings rename to app_settings_gone;
+savepoint door;
+\set ON_ERROR_STOP off
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k3', 'late@example.ie', jsonb_build_object('role','coach','name','Too Late','sport','golf','account_type','coach','access_code', :'ac5'));
+\set ON_ERROR_STOP on
+rollback to savepoint door;
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k8', 'anyway@example.ie', '{"role":"player","name":"Signed Up Anyway","sport":"golf","account_type":"adult","date_of_birth":"1991-01-01"}');
+select (not exists (select 1 from auth.users where id = :'k3')
+    and (select role from public.profiles where id = :'k8') = 'player'
+    and (select used_at is null from public.access_codes where code = :'ac5')) as m_ok \gset
+rollback;
+\if :m_ok \echo PASS with the switch unreadable a coach is refused even with a good code (which stays unspent) — never let in unchecked, never made a player — and a player signs up as ever (13) \else \echo FAIL an unreadable door let a coach through, or stopped a player (13) \endif
+
+-- (n) a guesser gets nowhere: wrong codes are counted, by address and altogether
+delete from public.access_code_misses;
+begin; set local role anon;
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.9, 10.0.0.1","user-agent":"x"}', true) \gset _
+select count(*) as t_early from generate_series(1, 8) g, lateral public.find_access_code('ZZZZZ' || chr(64 + g)) \gset
+select coalesce((select state from public.find_access_code(:'ac5')), 'none') as t_wait \gset
+select coalesce((select state from public.find_access_code('ZZZZZY')), 'none') as t_wait2 \gset
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.20"}', true) \gset _
+select coalesce((select state from public.find_access_code(:'ac5')), 'none') as t_other \gset
+select set_config('request.headers', '{"cf-connecting-ip":"192.0.2.77","x-forwarded-for":"203.0.113.9"}', true) \gset _
+select coalesce((select state from public.find_access_code('ZZZZZX')), 'none') as t_cf \gset
+commit;
+select (:t_early = 0 and :'t_wait' = 'wait' and :'t_wait2' = 'wait' and :'t_other' = 'ok' and :'t_cf' = 'none'
+    and (select count(*) from public.access_code_misses where who = '203.0.113.9') = 8
+    and (select count(*) from public.access_code_misses where who = '192.0.2.77') = 1
+    and (select count(*) from public.access_code_misses) = 9) as ok \gset
+\if :ok \echo PASS eight wrong codes from one address and that address is told to wait, even for a real code, with nothing more counted; another address is still answered; the address is the one the API passes on (13) \else \echo FAIL the limit by address: early=:t_early wait=:t_wait/:t_wait2 other=:t_other cf=:t_cf (13) \endif
+insert into public.access_code_misses (who) select 'far-' || g from generate_series(1, 200) g;
+begin; set local role anon;
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.21"}', true) \gset _
+select coalesce((select state from public.find_access_code(:'ac5')), 'none') as t_all \gset
+commit;
+-- the claim is never slowed: a real code still makes its account while everybody is told to wait
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'k9', 'during@example.ie', jsonb_build_object('role','coach','name','During The Wait','sport','equestrian','account_type','coach','access_code', :'ac5'));
+update public.access_code_misses set at = now() - interval '61 minutes';
+begin; set local role anon;
+select coalesce((select state from public.find_access_code(:'aclong')), 'none') as t_after \gset
+commit;
+select (:'t_all' = 'wait'
+    and (select role from public.profiles where id = :'k9') = 'coach'
+    and (select used_by from public.access_codes where code = :'ac5') = :'k9'
+    and :'t_after' = 'ok'
+    and (select count(*) from public.access_code_misses) = 0) as ok \gset
+\if :ok \echo PASS two hundred wrong codes in an hour and everybody is told to wait, while a real code still makes its account; an hour on the count is gone and its rows with it (13) \else \echo FAIL the limit for everyone: all=:t_all after=:t_after (13) \endif
+
+-- (o) the codes themselves
+with codes as (select public.new_code() as c from generate_series(1, 300))
+select ((select count(*) from codes) = 300 and (select count(distinct c) from codes) = 300
+    and (select bool_and(c ~ :'alphabet') from codes)
+    and (select count(distinct ch) from codes, regexp_split_to_table(c, '') ch) = 32) as ok \gset
+\if :ok \echo PASS three hundred codes: six characters each, no two alike, every one of the thirty-two letters used and none outside them (13) \else \echo FAIL new_code (13) \endif
+
+-- where it all stands at the end: shut, one account that issues, and nothing readable from outside
+select (not public.coach_signup_open() and (select count(*) from public.profiles where is_admin) = 1
+    and (select count(*) from public.access_codes where used_at is null and revoked_at is null and (expires_at is null or expires_at > now())) = 1) as ok \gset
+\if :ok \echo PASS the door ends shut, with one account that issues codes and one code still out (13) \else \echo FAIL the door s final state (13) \endif
+\echo === 14. the pilot s feedback box takes a few words, not a flood
+-- The public website posts here with no sign-in. A day takes five posts from
+-- one sender and a hundred from everybody; nobody reads the table. (The
+-- fingerprint is read through to_jsonb so that a project without the column
+-- gets a FAIL line here, not a stop.)
+delete from public.pilot_feedback;
+-- (a) five from one address, and the sixth is refused as "too many requests"
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.50, 10.0.0.1"}', true) \gset _
+insert into public.pilot_feedback (body) values ('one'), ('two'), ('three');
+insert into public.pilot_feedback (body) values ('four');
+insert into public.pilot_feedback (body) values ('five');
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) values ('six'); exception when others then st := sqlstate || ' ' || sqlerrm; end;
+  perform set_config('test.sixth', st, false);
+end $t$;
+commit;
+-- a post of several rows that would pass the limit is refused whole
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.51"}', true) \gset _
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) select 'row ' || g from generate_series(1, 7) g; exception when others then st := sqlstate; end;
+  perform set_config('test.many', st, false);
+end $t$;
+commit;
+select current_setting('test.sixth') as sixth, current_setting('test.many') as many \gset
+select (:'sixth' = 'PT429 That is plenty for one day. Thank you.' and :'many' = 'PT429'
+    and (select count(*) from public.pilot_feedback) = 5
+    and (select count(distinct to_jsonb(f) ->> 'who') from public.pilot_feedback f) = 1
+    and (select bool_and((to_jsonb(f) ->> 'who') ~ '^[0-9a-f]{32}$') from public.pilot_feedback f)) as ok \gset
+\if :ok \echo PASS the feedback box takes five posts a day from one address and refuses the sixth as too many requests; seven at once are refused whole; the address is kept only as a fingerprint (14) \else \echo FAIL the feedback box is not bounded by sender: sixth=:sixth many=:many (14) \endif
+
+-- (b) somebody else is not shut out by it; a signed-in person is counted by their account, whatever address they come from
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.60"}', true) \gset _
+insert into public.pilot_feedback (body) values ('from somewhere else');
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.50"}', true) \gset _
+insert into public.pilot_feedback (body) select 'signed in ' || g from generate_series(1, 5) g;
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.61"}', true) \gset _
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) values ('a sixth, from another address'); exception when others then st := sqlstate; end;
+  perform set_config('test.sixth', st, false);
+end $t$;
+commit;
+-- with no address passed on at all, only the count of everybody applies
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '', true) \gset _
+insert into public.pilot_feedback (body) select 'no address ' || g from generate_series(1, 7) g;
+commit;
+select current_setting('test.sixth') as sixth \gset
+select (:'sixth' = 'PT429' and (select count(*) from public.pilot_feedback) = 18
+    and (select count(*) from public.pilot_feedback f where to_jsonb(f) ->> 'who' is null) = 7
+    and (select count(distinct to_jsonb(f) ->> 'who') from public.pilot_feedback f) = 3) as ok \gset
+\if :ok \echo PASS another address still posts, an account is counted as itself whatever address it comes from, and with no address only the count of everybody applies (14) \else \echo FAIL the feedback box counts the wrong sender: sixth=:sixth (14) \endif
+
+-- (c) a hundred in a day from everywhere, and the next is refused whoever sends it; a day on it takes words again
+insert into public.pilot_feedback (body) select 'filler ' || g from generate_series(1, 82) g;
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"192.0.2.200"}', true) \gset _
+do $t$
+declare st text := 'accepted';
+begin
+  begin insert into public.pilot_feedback (body) values ('the hundred and first'); exception when others then st := sqlstate; end;
+  perform set_config('test.full', st, false);
+end $t$;
+commit;
+select count(*) as n_full from public.pilot_feedback \gset
+update public.pilot_feedback set created_at = now() - interval '25 hours';
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"203.0.113.50"}', true) \gset _
+insert into public.pilot_feedback (body) values ('the next day');
+commit;
+select current_setting('test.full') as full \gset
+select (:'full' = 'PT429' and :n_full = 100
+    and (select count(*) from public.pilot_feedback) = 101
+    and (select count(*) from public.pilot_feedback f where to_jsonb(f) ->> 'who' is not null) = 1
+    and (select count(*) from public.pilot_feedback f where to_jsonb(f) ->> 'who' is not null and f.created_at > now() - interval '1 minute') = 1) as ok \gset
+\if :ok \echo PASS a hundred posts in a day and the box is shut to everybody until the day has passed; yesterday s fingerprints are wiped, the words kept (14) \else \echo FAIL the feedback box has no daily limit: full=:full rows=:n_full (14) \endif
+
+-- (d) nobody reads it, a post carries nothing but its words, and the words are still a few
+begin; set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true) \gset _
+select set_config('request.headers', '{"x-forwarded-for":"192.0.2.201"}', true) \gset _
+do $t$
+declare shut int := 0; kept text := 'accepted';
+begin
+  begin perform 1 from public.pilot_feedback;                                                        exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.pilot_feedback (body, who) values ('mine', 'somebody else');             exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.pilot_feedback (body, created_at) values ('old', now() - interval '2 days'); exception when insufficient_privilege then shut := shut + 1; end;
+  begin update public.pilot_feedback set body = 'changed';                                           exception when insufficient_privilege then shut := shut + 1; end;
+  begin delete from public.pilot_feedback;                                                           exception when insufficient_privilege then shut := shut + 1; end;
+  begin insert into public.pilot_feedback (body) values (repeat('x', 2001)); exception when check_violation then kept := 'too long'; end;
+  perform set_config('test.shut', shut::text, false); perform set_config('test.kept', kept, false);
+end $t$;
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
+do $t$
+declare shut int := 0;
+begin
+  begin perform 1 from public.pilot_feedback; exception when insufficient_privilege then shut := shut + 1; end;
+  perform set_config('test.shut2', shut::text, false);
+end $t$;
+commit;
+select current_setting('test.shut') as shut, current_setting('test.shut2') as shut2, current_setting('test.kept') as kept \gset
+select (:'shut' = '5' and :'shut2' = '1' and :'kept' = 'too long' and (select count(*) from public.pilot_feedback) = 101) as ok \gset
+\if :ok \echo PASS nobody reads, changes or removes the feedback through the API, a post carries its words and nothing else, and 2,000 characters is still the most (14) \else \echo FAIL the feedback box is readable or writable past its words: shut=:shut of 5, signed-in=:shut2, long=:kept (14) \endif
+delete from public.pilot_feedback;
 \echo === done

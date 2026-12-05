@@ -193,6 +193,58 @@ const { check, results, summary } = M.checker("refresh");
       await ctx.close();
     }
 
+    /* ---------- (g) a return on which one read alone is dropped (5 December) ---------- */
+    {
+      const db = freshDb();
+      const { ctx, page, shot } = await boot("adult", db);
+      await tap(page, '[aria-label="Diary"]', 1000); await toList(page);
+      const m0 = await mine(page);
+      /* the radio is waking: the bookings read never arrives, every other request does (`db.failRest`) */
+      db.failRest = (table, method) => (method === "GET" && /^bookings$/.test(table) ? "drop" : null);
+      M.addBooking(db, { coachId: IDS.coach, playerId: IDS.adult, date: M.ymd(dayFrom(6)), time: "10:30 am" });
+      await away(page, GAP + 11000);
+      await page.waitForTimeout(8500);   // postgrest-js's own three tries
+      await shot("06-one-read-dropped");
+      const strip1 = await page.locator('[data-tour="offline-strip"]').count();
+      check("(g1) a return on which the bookings read alone was dropped keeps the Diary's lesson and says Offline — a dropped read is not an empty diary",
+            (await mine(page)) === m0 && m0 === 1 && strip1 === 1, `rows ${m0}→${await mine(page)} · strip ${strip1} · ${(await M.rootText(page)).slice(0, 140)}`);
+      db.failRest = null;
+      await page.waitForTimeout(7000);   // the hook's one retry
+      check("(g2) …and the one retry brings the whole answer: the strip goes and the lesson booked meanwhile is there",
+            (await page.locator('[data-tour="offline-strip"]').count()) === 0 && (await mine(page)) === m0 + 1, `strip ${await page.locator('[data-tour="offline-strip"]').count()} · rows ${m0}→${await mine(page)}`);
+      await ctx.close();
+    }
+
+    /* ---------- (h) a first load that loses one read, on a phone with no kept copy ---------- */
+    {
+      const db = freshDb();
+      M.addLesson(db, { coachId: IDS.coach, playerId: IDS.adult, date: TODAY, focus: "Short game", notes: "Keep it low." });
+      db.failRest = (table, method) => (method === "GET" && /^lessons_view$/.test(table) ? "drop" : null);
+      const { ctx, page, text, shot } = await boot("adult", db);
+      let t = ""; for (let i = 0; i < 50; i++) { t = await text(); if (/Couldn't load your data|Short game|No lessons/i.test(t)) break; await page.waitForTimeout(500); }
+      await shot("07-first-load-lost-lessons");
+      check("(h1) a first load that lost its lessons read says so with a way to try again — never an account with no lessons",
+            /Couldn't load your data/.test(t) && /No connection/.test(t) && /Try again/.test(t), t.slice(0, 200));
+      db.failRest = null;
+      await page.getByRole("button", { name: "Try again" }).click().catch(() => {});
+      let back = false; for (let i = 0; i < 50 && !back; i++) { await page.waitForTimeout(500); back = /Short game/.test(await text()); }
+      check("(h2) …and Try again, the read arriving, opens the app with the lesson", back, (await text()).slice(0, 200));
+      await ctx.close();
+    }
+
+    /* ---------- (i) a first load the database refuses ---------- */
+    {
+      const db = freshDb();
+      M.addLesson(db, { coachId: IDS.coach, playerId: IDS.adult, date: TODAY, focus: "Short game", notes: "Keep it low." });
+      db.failRest = (table, method) => (method === "GET" && /^lessons_view$/.test(table) ? { status: 500, body: { code: "XX000", message: "the database is not answering" } } : null);
+      const { ctx, page, text, shot } = await boot("adult", db);
+      let t = ""; for (let i = 0; i < 50; i++) { t = await text(); if (/Couldn't load your data|Short game|No lessons/i.test(t)) break; await page.waitForTimeout(500); }
+      await shot("08-first-load-refused");
+      check("(i) a first load the database refuses says what it said — never an account with no lessons",
+            /Couldn't load your data/.test(t) && /the database is not answering/.test(t) && /Try again/.test(t), t.slice(0, 200));
+      await ctx.close();
+    }
+
     check("(z) no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));
   } catch (e) {
     check("(x) the suite ran to the end", false, String(e && e.stack || e).slice(0, 400));

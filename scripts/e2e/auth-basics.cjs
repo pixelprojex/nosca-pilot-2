@@ -24,6 +24,8 @@ function freshDb() {
   M.addFamily(db, { id: FAM_ID, code: "FAM777", createdBy: GRAINNE_ID });
   M.addUser(db, { id: GRAINNE_ID, email: "grainne@example.ie", password: "secret123", meta: {} });
   M.addProfile(db, { id: GRAINNE_ID, role: "player", name: "Gráinne Tran", sport: "tennis", type: "parent", familyId: FAM_ID, createdAt: "2026-01-02T00:00:00Z" });
+  /* the access code a coach in these scenarios was sent (the pilot's door, 5 December) */
+  M.addAccessCode(db, { code: "PLT234", label: "Ray Doyle · Golf" });
   return db;
 }
 
@@ -67,7 +69,10 @@ async function fillDetails(page, { name, email, phone, pass, dob }) {
 }
 /* Join as and Main sport answer and go on with the tap (28 November): no Continue */
 const pickChoice = async (page, label) => { await btn(page, label).click(); await page.waitForTimeout(600); };
-const startCreate = async (page, who, sport) => { await page.goto(BASE, { waitUntil: "networkidle" }); await btn(page, "Create account").click(); await pickChoice(page, who); await pickChoice(page, sport); };
+/* a coach is asked for their access code straight after Join as, and goes on once it has checked out */
+const startCreate = async (page, who, sport) => { await page.goto(BASE, { waitUntil: "networkidle" }); await btn(page, "Create account").click(); await pickChoice(page, who);
+  if (who === "Coach") { await M.codeBoxes(page).first().fill("PLT234"); await page.waitForTimeout(900); await btn(page, "Continue").click(); await page.waitForTimeout(600); }
+  await pickChoice(page, sport); };
 const profileNamed = (db, n) => Object.values(db.profiles).find((p) => p.name === n);
 
 (async () => {
@@ -109,6 +114,7 @@ const profileNamed = (db, n) => Object.values(db.profiles).find((p) => p.name ==
       note("metadata sent: " + JSON.stringify(s.data));
       if (s.email !== "ray@example.ie") note("FAIL email not lower-cased");
       if (s.data.role !== "coach" || s.data.account_type !== "coach" || s.data.sport !== "golf" || s.data.date_of_birth !== null) note("FAIL metadata wrong");
+      if (s.data.access_code !== "PLT234" || !db.accessCodes[0].used_at) note("FAIL the access code did not travel with the sign-up, or the trigger did not claim it");
       if (await rootEmpty(page)) { note("FAIL blank page after account creation"); return; }
       const prof = profileNamed(db, "Ray Doyle");
       note("profile the trigger made: " + JSON.stringify(prof));

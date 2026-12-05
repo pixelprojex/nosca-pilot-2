@@ -13,6 +13,10 @@
 #      what each role can read, the join/leave functions, deletion
 #   4. runs the old schema.sql from git history first, then nosca.sql —
 #      the upgrade path an existing project takes
+#   5. the pilot's door under two real connections at once: two sign-ups
+#      racing for one access code, and one of them failing after its claim
+#   6. the avatars bucket on a project where this file may change the
+#      storage rules: who may list it, before and after
 # Every check prints PASS or FAIL. Anything but all-PASS is a bug in nosca.sql.
 # An upgrade path whose commit this clone does not have prints NOT RUN.
 set -euo pipefail
@@ -119,8 +123,9 @@ SQL
 # and it must actually send: one notification in, one request out, to the
 # URL that was typed in, carrying the secret and the row
 $PU -d handmade >/dev/null 2>&1 <<'SQL'
+insert into public.access_codes (code) values ('RVNSH2'), ('RVNSH3');
 insert into auth.users (id, email, raw_user_meta_data) values
- ('55555555-5555-4555-8555-555555555555', 'push@x.ie', '{"role":"coach","name":"Push","sport":"golf","account_type":"coach"}');
+ ('55555555-5555-4555-8555-555555555555', 'push@x.ie', '{"role":"coach","name":"Push","sport":"golf","account_type":"coach","access_code":"RVNSH2"}');
 insert into public.notifications (user_id, kind, title, body, data)
  values ('55555555-5555-4555-8555-555555555555', 'lesson', 'Lesson logged', 'Short game', '{"screen":"lessons"}');
 SQL
@@ -138,7 +143,7 @@ SQL
 # removal one per person told. The same stub as above counts them.
 $PU -d handmade >/dev/null 2>&1 <<'SQL'
 insert into auth.users (id, email, raw_user_meta_data) values
- ('61616161-6161-4161-8161-616161616161', 'imp.coach@x.ie', '{"role":"coach","name":"Imp Coach","sport":"golf","account_type":"coach"}'),
+ ('61616161-6161-4161-8161-616161616161', 'imp.coach@x.ie', '{"role":"coach","name":"Imp Coach","sport":"golf","account_type":"coach","access_code":"RVNSH3"}'),
  ('62626262-6262-4262-8262-626262626262', 'imp.adult@x.ie', '{"role":"player","name":"Imp Adult","sport":"golf","account_type":"adult","date_of_birth":"1990-01-01"}'),
  ('63636363-6363-4363-8363-636363636363', 'imp.parent@x.ie', '{"role":"player","name":"Imp Parent","sport":"golf","account_type":"parent","date_of_birth":"1980-01-01"}');
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -207,6 +212,29 @@ insert into public.lessons (id, coach_id, player_id, focus, lesson_date) values
 insert into public.lesson_media (lesson_id, kind, storage_path) values
  ('73737373-7373-4373-8373-737373737373', 'video', '71717171-7171-4171-8171-717171717171/73737373-7373-4373-8373-737373737373/1-a.mp4'),
  ('74747474-7474-4474-8474-747474747474', 'photo', '71717171-7171-4171-8171-717171717171/74747474-7474-4474-8474-747474747474/2-b.jpg');
+-- WHOSE ROW IT IS, BEFORE THIS FILE (5 December): on the older project a
+-- player writes role = 'coach' onto their own row, and an account that is
+-- nobody's coach logs a lesson for a player it knows the id of. Written
+-- down here as it happens, put back, and tried again after the upgrade.
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('75757575-7575-4575-8575-757575757575', 'up.stranger@x.ie', '{"role":"player","name":"Up Stranger","sport":"tennis","account_type":"adult","date_of_birth":"1990-01-01"}');
+create table public.t_whose (k text primary key, v text);
+do $t$
+begin
+  perform set_config('request.jwt.claims', '{"sub":"72727272-7272-4272-8272-727272727272","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  update public.profiles set role = 'coach' where id = '72727272-7272-4272-8272-727272727272';
+  execute 'reset role';
+  insert into public.t_whose values ('role before', (select role from public.profiles where id = '72727272-7272-4272-8272-727272727272'));
+  update public.profiles set role = 'player' where id = '72727272-7272-4272-8272-727272727272';
+  perform set_config('request.jwt.claims', '{"sub":"75757575-7575-4575-8575-757575757575","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  insert into public.lessons (coach_id, player_id, focus) values ('75757575-7575-4575-8575-757575757575', '72727272-7272-4272-8272-727272727272', 'From a stranger');
+  execute 'reset role';
+  insert into public.t_whose values ('lesson before', (select count(*)::text from public.lessons where coach_id = '75757575-7575-4575-8575-757575757575'));
+  delete from public.lessons where coach_id = '75757575-7575-4575-8575-757575757575';
+  delete from public.notifications where user_id = '72727272-7272-4272-8272-727272727272';
+end $t$;
 SQL
   $PU -d withdata --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null
   $PU -d withdata --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null
@@ -220,7 +248,188 @@ select (select string_agg(column_name, ',' order by ordinal_position desc) from 
    and exists (select 1 from pg_policies where tablename = 'lessons' and policyname = 'lessons: an import is held until it is done' and permissive = 'RESTRICTIVE')
    and public.import_lessons(null, null, null) is null;
 SQL
+  $PU -d withdata >/dev/null 2>&1 <<'SQL'
+do $t$
+declare res text;
+begin
+  perform set_config('request.jwt.claims', '{"sub":"72727272-7272-4272-8272-727272727272","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  begin
+    update public.profiles set role = 'coach' where id = '72727272-7272-4272-8272-727272727272';
+    res := 'written';
+  exception when insufficient_privilege then res := 'refused';
+  end;
+  update public.profiles set bio = 'Still mine to write' where id = '72727272-7272-4272-8272-727272727272';
+  execute 'reset role';
+  insert into public.t_whose values ('role after', res);
+  perform set_config('request.jwt.claims', '{"sub":"75757575-7575-4575-8575-757575757575","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  begin
+    insert into public.lessons (coach_id, player_id, focus) values ('75757575-7575-4575-8575-757575757575', '72727272-7272-4272-8272-727272727272', 'From a stranger');
+    res := 'written';
+  exception when insufficient_privilege then res := 'refused';
+  end;
+  execute 'reset role';
+  insert into public.t_whose values ('lesson after', res);
+  perform set_config('request.jwt.claims', '{"sub":"71717171-7171-4171-8171-717171717171","role":"authenticated"}', true);
+  execute 'set local role authenticated';
+  insert into public.lessons (coach_id, player_id, focus) values ('71717171-7171-4171-8171-717171717171', '72727272-7272-4272-8272-727272727272', 'From their coach');
+  execute 'reset role';
+end $t$;
+SQL
+  # the door on an older project: shut from the first run, the coach who was there before it untouched
+  $PU -d withdata >/dev/null 2>&1 <<'SQL' || true
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('76767676-7676-4676-8676-767676767676', 'up.new.coach@x.ie', '{"role":"coach","name":"Up New Coach","sport":"tennis","account_type":"coach"}');
+SQL
+  VDB=withdata verdict "on an older project the door is shut from the first run: the coach who was there is a coach still, with their code and their players, nobody is the pilot's own account yet, and a new coach with no access code gets no account" "the door on an upgraded project" <<'SQL'
+select not public.coach_signup_open()
+   and (select role = 'coach' and invite_code is not null and not is_admin from public.profiles where id = '71717171-7171-4171-8171-717171717171')
+   and (select coach_id from public.profiles where id = '72727272-7272-4272-8272-727272727272') = '71717171-7171-4171-8171-717171717171'
+   and (select count(*) from public.profiles where is_admin) = 0
+   and (select count(*) from public.access_codes) = 0
+   and not exists (select 1 from auth.users where id = '76767676-7676-4676-8676-767676767676');
+SQL
+  VDB=withdata verdict "on an older project a player wrote role = 'coach' onto their own row and a stranger logged them a lesson; after this file neither can, the player's own details are still theirs, and their coach still writes for them" "the upgrade left a row writable by somebody it is not for" <<'SQL'
+select (select v from public.t_whose where k = 'role before') = 'coach'
+   and (select v from public.t_whose where k = 'lesson before') = '1'
+   and (select v from public.t_whose where k = 'role after') = 'refused'
+   and (select v from public.t_whose where k = 'lesson after') = 'refused'
+   and (select role = 'player' and bio = 'Still mine to write' from public.profiles where id = '72727272-7272-4272-8272-727272727272')
+   and (select count(*) from public.lessons where focus = 'From their coach') = 1
+   and (select count(*) from public.lessons where focus = 'From a stranger') = 0;
+SQL
 else echo "NOT RUN the upgrade over lessons and files: 969a788 is not in this clone (git fetch --unshallow)"; fi
+
+echo "== the pilot's door: two sign-ups at once for one access code"
+createdb -h "$D" -p $PORT -U super -O supa door; $PS -d door -f "$D/fixture-db.sql"
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null 2>&1
+$PU -d door >/dev/null 2>&1 <<'SQL'
+insert into public.access_codes (code, label) values ('RACE22', 'one code, two people'), ('RACE33', 'given back');
+SQL
+# wait until the other connection is asleep inside its transaction, the code claimed and not yet committed
+asleep() { local n=0; until [ "$($PU -d door -tAc "select count(*) from pg_stat_activity where pid <> pg_backend_pid() and query like '%pg_sleep(3)%'")" = "1" ] || [ $n -gt 100 ]; do sleep 0.1; n=$((n+1)); done; }
+ms() { echo $(( $(date +%s%N) / 1000000 )); }
+# the first holds the code inside an open transaction for three seconds; the second arrives inside them
+$PU -d door >/dev/null 2>&1 <<'SQL' &
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a1000000-0000-4000-8000-000000000001', 'first@x.ie', '{"role":"coach","name":"First","sport":"golf","account_type":"coach","access_code":"RACE22"}');
+select pg_sleep(3);
+commit;
+SQL
+asleep; t0=$(ms)
+$PU -d door >/dev/null 2>&1 <<'SQL' || true
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a2000000-0000-4000-8000-000000000002', 'second@x.ie', '{"role":"coach","name":"Second","sport":"golf","account_type":"coach","access_code":"race22"}');
+SQL
+waited=$(( $(ms) - t0 )); wait
+VDB=door verdict "two sign-ups racing for one access code: the second waits on the first's claim, then gets no account — one code, one coach" "a code made two coaches, or neither, or the second never waited" <<SQL
+select (select count(*) from public.profiles where role = 'coach') = 1
+   and (select used_by from public.access_codes where code = 'RACE22') = 'a1000000-0000-4000-8000-000000000001'
+   and not exists (select 1 from auth.users where id = 'a2000000-0000-4000-8000-000000000002')
+   and $waited > 1500;
+SQL
+# the first claims the code and then its sign-up fails; the second, waiting on it, is given the code
+$PU -d door >/dev/null 2>&1 <<'SQL' &
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a3000000-0000-4000-8000-000000000003', 'failed@x.ie', '{"role":"coach","name":"Failed","sport":"golf","account_type":"coach","access_code":"RACE33"}');
+select pg_sleep(3);
+rollback;
+SQL
+asleep; t0=$(ms)
+$PU -d door >/dev/null 2>&1 <<'SQL' || true
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a4000000-0000-4000-8000-000000000004', 'next@x.ie', '{"role":"coach","name":"Next","sport":"golf","account_type":"coach","access_code":"RACE33"}');
+SQL
+waited=$(( $(ms) - t0 )); wait
+VDB=door verdict "a sign-up that fails after claiming its code gives it back: the next person, already waiting, gets the account" "a failed sign-up burnt its code" <<SQL
+select not exists (select 1 from auth.users where id = 'a3000000-0000-4000-8000-000000000003')
+   and (select role from public.profiles where id = 'a4000000-0000-4000-8000-000000000004') = 'coach'
+   and (select used_by from public.access_codes where code = 'RACE33') = 'a4000000-0000-4000-8000-000000000004'
+   and $waited > 1500;
+SQL
+# the founder's account, the switch and the codes are his, not the file's: running it again changes none of them
+$PU -d door >/dev/null 2>&1 <<'SQL'
+update public.profiles set is_admin = true where id = (select id from auth.users where lower(email) = lower('First@X.ie'));
+insert into public.app_settings (key, value) values ('coach_signup', 'open') on conflict (key) do update set value = excluded.value;
+SQL
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-again.txt" 2>/dev/null
+VDB=door verdict "running nosca.sql again leaves the door as the founder left it — open, his the account that issues, every code as it was — and its last row says so" "re-running the file moved the switch, the founder's account or a code" <<SQL
+select public.coach_signup_open()
+   and (select is_admin from public.profiles where id = 'a1000000-0000-4000-8000-000000000001')
+   and (select count(*) from public.profiles where is_admin) = 1
+   and (select count(*) from public.access_codes where used_at is not null) = 2
+   and $(grep -c "open to all coaches" "$D/door-again.txt") = 1;
+SQL
+$PU -d door >/dev/null 2>&1 <<'SQL'
+insert into public.app_settings (key, value) values ('coach_signup', 'code') on conflict (key) do update set value = excluded.value;
+SQL
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-shut.txt" 2>/dev/null
+VDB=door verdict "shut, the last row says how many codes are out and whose account issues them" "the last row does not say where the door stands" <<SQL
+select $(grep -c "by access code — 0 unused, 2 used; issued by First" "$D/door-shut.txt") = 1;
+SQL
+
+# PROFILE PICTURES ARE NOT LISTED. Every database above has its storage
+# tables owned by somebody else, as some projects do, so nosca.sql may
+# not touch their policies there and says "create in the dashboard". This
+# one is a project where it may — and one that ran the earlier file, so
+# the old rule ("avatars: anyone can see a picture") is there to be
+# taken away. Asked as nobody, as a signed-in stranger and as the owner.
+echo "== profile pictures: who may list the avatars bucket"
+createdb -h "$D" -p $PORT -U super -O supa storage; $PS -d storage -f "$D/fixture-db.sql"
+$PS -d storage -c "alter table storage.objects owner to supa; alter table storage.buckets owner to supa;"
+$PU -d storage >/dev/null <<'SQL'
+create policy "avatars: anyone can see a picture" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');
+insert into storage.objects (bucket_id, name) values
+  ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar-1764930000000.jpg'),
+  ('avatars', 'bbbbbbbb-0000-4000-8000-000000000002/avatar-1764930000001.jpg'),
+  ('media',   'aaaaaaaa-0000-4000-8000-000000000001/lesson/clip.mp4');
+-- one statement as somebody (null: not signed in): "ok <rows>" or the refusal's code
+create function public.t_as(p_uid uuid, p_sql text) returns text language plpgsql as $f$
+declare n int; said text;
+begin
+  perform set_config('request.jwt.claims', case when p_uid is null then '{"role":"anon"}' else format('{"sub":"%s","role":"authenticated"}', p_uid) end, true);
+  execute format('set local role %I', case when p_uid is null then 'anon' else 'authenticated' end);
+  begin execute p_sql; get diagnostics n = row_count; said := 'ok ' || n;
+  exception when others then said := sqlstate; end;
+  execute 'reset role';
+  return said;
+end $f$;
+SQL
+before=$($PU -d storage -tAc "select public.t_as(null, \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$)")
+$PU -d storage --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/storage-run.txt" 2>/dev/null
+VDB=storage verdict "the avatars bucket is listed by nobody: not signed in it showed every picture's name under the old rule and shows none now, a signed-in stranger sees none, and a person sees their own folder" "the avatars bucket can still be listed by somebody it does not belong to" <<SQL
+select '$before' = 'ok 2'
+   and public.t_as(null, \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 0'
+   and public.t_as(null, \$\$select 1 from storage.objects\$\$) = 'ok 0'
+   and public.t_as('cccccccc-0000-4000-8000-000000000003', \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 0'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 1'
+   and not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'avatars: anyone can see a picture')
+   and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'avatars:%') = 4
+   and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'avatars:%' and 'anon' = any (roles))
+   and $(grep -c "OK — 5 policies on media, 4 on avatars" "$D/storage-run.txt") = 1
+   and $(grep -c "AND DELETE" "$D/storage-run.txt") = 0;
+SQL
+VDB=storage verdict "a person still changes their own picture: a new file in their own folder, the old one replaced and removed; never in anybody else's folder, and never without signing in" "a person cannot change their own picture, or can change somebody else's" <<SQL
+select public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$insert into storage.objects (bucket_id, name) values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar-2.jpg')\$\$) = 'ok 1'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$insert into storage.objects (bucket_id, name) values ('avatars', 'bbbbbbbb-0000-4000-8000-000000000002/planted.jpg')\$\$) = '42501'
+   and public.t_as(null, \$\$insert into storage.objects (bucket_id, name) values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/anon.jpg')\$\$) = '42501'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$update storage.objects set owner = 'aaaaaaaa-0000-4000-8000-000000000001' where bucket_id = 'avatars'\$\$) = 'ok 2'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$delete from storage.objects where bucket_id = 'avatars' and name like '%avatar-1764930000000.jpg'\$\$) = 'ok 1'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$delete from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 1'
+   and (select count(*) from storage.objects where bucket_id = 'avatars' and name like 'bbbbbbbb%') = 1
+   and public.t_as('cccccccc-0000-4000-8000-000000000003', \$\$select 1 from storage.objects where bucket_id = 'media'\$\$) = 'ok 0'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$select 1 from storage.objects where bucket_id = 'media'\$\$) = 'ok 1';
+SQL
+# and where the file may NOT change the storage rules, the old one stays — so the last row says to delete it by hand
+$PS -d door -c "create policy \"avatars: anyone can see a picture\" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');"
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-storage.txt" 2>/dev/null
+VDB=door verdict "where nosca.sql may not change the storage rules, its last row says the old listing rule is still there and must be deleted by hand" "a project left with the old listing rule is told nothing" <<SQL
+select $(grep -c 'create in the dashboard.*AND DELETE the policy "avatars: anyone can see a picture"' "$D/door-storage.txt") = 1
+   and $(grep -c "AND DELETE" "$D/storage-run.txt") = 0;
+SQL
 
 # the fresh run's own FAILs, read from what it printed: running
 # behaviour.sql a second time on the same database stopped at its first

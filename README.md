@@ -5,9 +5,10 @@ lesson logging with real video/photo/voice-note upload, real
 attendance, real drills and tips, a diary, messaging, families for
 under-18s. No payments anywhere in the code.
 
-**I (Claude) cannot create accounts or deploy this for you — my
-environment has no internet access.** Everything below that needs an
-account is yours to click through; it's about 10 minutes total, once.
+**Setting it up takes three accounts of your own — Supabase for the
+database, GitHub for the code, Netlify for the site.** Everything below
+that needs an account is yours to click through; it's about 10 minutes
+total, once.
 
 ---
 
@@ -36,16 +37,15 @@ account is yours to click through; it's about 10 minutes total, once.
 
 ## Where the work stands
 
-The full designed application is now in place at `src/Nosca.jsx` and
-runs behind the real sign-in. It presently draws on its own seeded data
-rather than the database; connecting each screen to Supabase is the next
-stage, done one screen at a time so the app stays usable throughout.
+The whole application is `src/Nosca.jsx`, behind the real sign-in. A
+signed-in account reads and writes the database, every read and write
+through `src/lib/useNoscaData.js`, and its screens never show sample
+data.
 
-Adding `?demo` to the URL brings back the design harness — the preview
+Adding `?demo` to the URL opens the design harness — the preview
 toolbar, persona switcher and phone frame — without needing an account.
-
-The plain pilot screens built first are preserved in `src/pages` and
-`src/App.pilot.jsx.bak`; nothing has been discarded.
+The harness is sample data throughout, and so is the walkthrough a new
+account is offered.
 
 ---
 
@@ -69,6 +69,36 @@ The plain pilot screens built first are preserved in `src/pages` and
 You can run `nosca.sql` again at any time — after pulling a new
 version of this code, or if you're not sure it ran. It is safe: it
 never deletes an account, and running it twice changes nothing.
+
+### Part 1b — the pilot's door: say which account is yours (once)
+
+While the pilot is by invitation a coach's account is made only with an
+access code, and the codes are issued from the app by one account: yours.
+The database has to be told which that is. Sign up (or use the account
+you already have), then in the **SQL Editor** run this one line with your
+own sign-in email in place of `you@example.com`:
+
+```sql
+update public.profiles set is_admin = true
+where id = (select id from auth.users where lower(email) = lower('you@example.com'))
+returning name, is_admin;
+```
+
+It answers with your name and `true`. Close the app and open it again:
+**Settings › Pilot codes** is now the first row — New code, Copy link or
+Share, the list of who has used theirs, Revoke, and the switch that
+opens sign-up to every coach (Coach sign-up › Open to all). The
+`coach_signup` column of the row from Part 1 says how the door stands
+and whose account issues codes.
+
+A brand-new project has no coach yet, so nobody to issue the first
+code. Make the first one here, sign up with it as a coach, then run the
+line above:
+
+```sql
+insert into public.access_codes (code, label)
+values (public.new_code(), 'the first account') returning code;
+```
 
 ### Part 2 — the video/photo storage
 
@@ -115,6 +145,23 @@ Look at the `storage_policies` column of the row from Part 1:
      ```
      bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
      ```
+
+**Profile pictures are not listed.** The `avatars` bucket is public, so
+a picture's own address shows it to whoever has the address; what its
+policies decide is who may *list* the bucket, and nobody lists anybody
+else's. If the `storage_policies` column ends **"AND DELETE the policy
+"avatars: anyone can see a picture""**, the script was not allowed to
+change the storage rules and that old one is still there: Storage →
+**Policies** → under `avatars`, delete **avatars: anyone can see a
+picture**, then **New policy** → "For full customization":
+
+- Policy name: `avatars: see your own picture's file`
+- Allowed operation: `SELECT`
+- Target roles: `authenticated`
+- USING expression:
+  ```
+  bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+  ```
 
 ### Part 3 — three authentication settings
 
@@ -313,10 +360,11 @@ Worth knowing:
   - `{"sent":0,"failed":N,"errors":[…]}` — it reached the push service
     and was turned away; each error names the status, the service and
     its reason. `403 BadJwtToken` or `VapidPkHashMismatch` means the
-    keys disagree: `VAPID_PUBLIC_KEY` must be the same string as
-    `VITE_VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY` its own half of
-    that pair. Generating a new pair means every device has to
-    subscribe again.
+    keys disagree: `VAPID_PRIVATE_KEY` must be the private half of the
+    pair whose public half is `VITE_VAPID_PUBLIC_KEY` (the answer's
+    `signedWith` is the public key the relay worked out and signed
+    with). Generating a new pair means every device has to subscribe
+    again.
   - `{"sent":N}` — it left. Anything after that is the phone's.
 
 ### What a notification looks like

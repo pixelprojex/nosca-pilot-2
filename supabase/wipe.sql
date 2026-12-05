@@ -11,6 +11,13 @@
 --
 -- It cannot be undone. Paste the whole file into the SQL editor and
 -- run it; the last statement shows what is left (all zeros).
+--
+-- The pilot's door stays as it stands: the access codes, and whether
+-- coach sign-up is by code or open, are not accounts and are kept. A
+-- code a wiped account had used stays used, and nobody is the pilot's
+-- own account any more. To come back in as a coach, make a first code
+-- and name your account again — the two lines under section 5b of
+-- nosca.sql.
 
 delete from storage.objects where bucket_id in ('media', 'avatars');
 
