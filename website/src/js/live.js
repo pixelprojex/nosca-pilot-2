@@ -57,6 +57,37 @@
     D.addEventListener('visibilitychange', () => { vids.forEach(sync); });
   }
 
+  /* ───────── a pinned scene's beats: which film plays ─────────
+     A scene whose stage changes with the scroll (site.css 15c) shows each beat by itself: the browser brings the
+     beat's picture up as the page passes it, with no script. A film inside a beat plays only while its beat is the
+     one showing, from its own start; this is all that is done here. Each beat has a mark in the section (.beat__at)
+     that crosses the middle of the screen exactly while that beat shows. A mark has no box where the page is at rest
+     (no scene is pinned there), and then every film simply plays when it is near the screen. If a phone holds these
+     callbacks back through a flick, the film of the beat it stops on starts a moment late: its still stands until then. */
+  function beats() {
+    if (!glide || reduced || !('IntersectionObserver' in W)) return;
+    $$('[data-pin]').forEach((scene) => {
+      const marks = $$(':scope > .beat__at', scene); if (!marks.length) return;
+      const groups = $$('[data-beat]', scene).map((b) => $$('video[data-video]', b));
+      const all = (fn) => groups.forEach((vs, i) => vs.forEach((v) => fn(v, i)));
+      const set = (k) => {
+        if (scene._at === k) return; scene._at = k;
+        all((v, i) => { const on = i === k; if (on && v._beat === false) { try { v.currentTime = 0; } catch (e) { /* not loaded yet */ } } v._beat = on; if (Site.film) Site.film(v); });
+      };
+      let io = null;
+      const arm = () => {
+        const pinned = marks[0].offsetHeight > 0;
+        if (pinned && !io) {
+          scene._at = -1; all((v, i) => { v._beat = i === 0; });
+          io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) set(marks.indexOf(e.target)); }), { rootMargin: '-50% 0px -50% 0px' });
+          marks.forEach((m) => io.observe(m));
+        } else if (!pinned && io) { io.disconnect(); io = null; all((v) => { v._beat = undefined; if (Site.film) Site.film(v); }); }
+      };
+      arm();
+      let t = 0; W.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(arm, 200); }, { passive: true });
+    });
+  }
+
   /* ───────── the phones' clocks ─────────
      The iPhone's form: the hour and the minutes with no am or pm, in 12 or 24 hours as the visitor's own locale has
      it (Intl), the same in every phone on the page. One timer for the page, set for the turn of each minute. */
@@ -127,6 +158,8 @@
     const id = (hash || location.hash || '').replace(/^#/, ''); if (!id) return null;
     let el = null; try { el = D.getElementById(decodeURIComponent(id)); } catch (e) { el = null; }
     if (!el) return null;
+    /* a beat of a pinned scene has no box of its own there; its mark in the section stands where the page shows it */
+    if (!el.getClientRects().length) { const at = $('[data-for="' + el.id + '"]'); if (at && at.getClientRects().length) el = at; }
     const hdr = $('.hdr'); const y = Math.max(0, Math.round(el.getBoundingClientRect().top + W.pageYOffset - (hdr ? hdr.offsetHeight : 60)));
     W.scrollTo({ top: y, behavior: instant !== false || reduced ? 'auto' : 'smooth' });
     return el;
@@ -156,7 +189,7 @@
 
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');

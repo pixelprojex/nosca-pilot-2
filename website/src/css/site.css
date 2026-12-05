@@ -712,6 +712,58 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
   @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.2)}to{transform:translate3d(0,6%,0) scale(1.13)}}
 }
 
+/* ───────────── 15c. pinned scenes: the scroll plays a stage that stays put ─────────────
+   Since 5 December (the founder: "It's still so choppy. There's just not enough going on, not enough dynamics, not
+   exciting enough", with a page whose picture plays with the scroll as his reference) a part may be a PINNED SCENE:
+   a tall section ([data-pin], --len its length in screens) whose stage (.pin) stays on the screen while the scroll
+   plays it. It supersedes "nothing is pinned". What the lesson of 28 November asks still holds, and is why a scene is
+   made this way and no other:
+   - THE PIN IS THE BROWSER'S OWN (position: sticky), so the stage is held by the same thread that scrolls and can
+     never shake against it; nothing is fixed by a script, and the scroll itself is never touched.
+   - EVERYTHING ON A STAGE IS A FUNCTION OF WHERE THE PAGE IS, and the browser works it out (scroll-driven animation
+     on the section's own timeline, --pin; transform and opacity only). No script reads the scroll, so there is
+     nothing to hold back and let go: a flick that stops anywhere shows that place's picture, whole.
+   - A PIECE ON A STAGE (.sd) plays over its own part of the scene: --s0 and --s1, from 0 to 1 across the held stretch.
+     The section is (len + 2) screens tall: one for the stage, len for the scroll that plays it, one more in which the
+     next part slides over it (the next part's margin pulls it up a screen), so no stage is ever seen leaving.
+   - AT REST IT IS A FINISHED PART. All of this is inside @supports and html.glide: with no script, with Reduce Motion,
+     where the browser cannot tie an animation to the scroll, and on a screen too short to hold a stage (under 540
+     tall), the section is a plain part of the page with every piece in it.
+   A frame sequence on a stage is a FILMSTRIP: one picture of all its frames in a grid, behind a window one frame in
+   size, moved a whole frame at a time (build.mjs, "steps", writes the keyframes: each frame held, the move between two
+   frames a ten-thousandth of the range, so it is an ordinary keyframe animation and never a steps() easing). No canvas
+   and no script: a film scrubbed by its time stutters on an iPhone, and a canvas waits on the script that draws it. */
+.beat__at{display:none}
+.strip{position:relative;display:block;overflow:hidden;overflow:clip}
+.strip>img{position:absolute;left:0;top:0;width:calc(var(--cols)*100%);height:calc(var(--rows)*100%);max-width:none;display:block}
+@keyframes sd-in{from{opacity:0}to{opacity:1}}
+@keyframes sd-out{from{opacity:1}to{opacity:0}}
+@keyframes sd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sd-cap{0%{opacity:0;transform:translate3d(0,22px,0)}12%{opacity:1;transform:translate3d(0,0,0)}88%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:0;transform:translate3d(0,-14px,0)}}
+@keyframes sd-cap-first{0%{opacity:1;transform:translate3d(0,0,0)}88%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:0;transform:translate3d(0,-14px,0)}}
+@keyframes sd-cap-last{0%{opacity:0;transform:translate3d(0,22px,0)}12%{opacity:1;transform:translate3d(0,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes sd-recede{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(0,-3%,0) scale(.94)}}
+@supports (animation-timeline:view()){
+@media (min-height:540px){
+  html.glide [data-pin]{--pa:calc(100% / (var(--len) + 3));--pb:calc(100% * (var(--len) + 1) / (var(--len) + 3));
+    height:calc((var(--len) + 2) * 100vh);height:calc((var(--len) + 2) * 100lvh);view-timeline:--pin block}
+  html.glide [data-pin]>.pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;border-radius:inherit}
+  /* the part after a scene slides over its held stage (every part after a scene lies over it, in the page's order) */
+  html.glide [data-pin]+*{margin-top:-100vh;margin-top:-100lvh}
+  html.glide [data-pin]~*{position:relative;z-index:1}
+  /* and the stage draws back a little under it */
+  html.glide [data-pin]>.pin>.pin__in{transform-origin:50% 40%;animation:sd-recede both cubic-bezier(.3,0,.7,1);animation-timeline:--pin;animation-range:cover var(--pb) cover 100%}
+  html.glide [data-pin] .sd{animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;
+    animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0,0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1,1))}
+  /* where each beat of a scene holds the middle of the screen: live.js watches these to know which film to play
+     (it plays a film; it never shows, hides or moves one) */
+  html.glide [data-pin]>.beat__at{display:block;position:absolute;left:0;width:1px;pointer-events:none;visibility:hidden;
+    top:calc(50vh + var(--i) / var(--n) * var(--len) * 100vh);top:calc(50lvh + var(--i) / var(--n) * var(--len) * 100lvh);
+    height:calc(var(--len) * 100vh / var(--n));height:calc(var(--len) * 100lvh / var(--n))}
+  html.glide [data-pin]>.beat__at:first-of-type{top:0;height:calc(50vh + var(--len) * 100vh / var(--n));height:calc(50lvh + var(--len) * 100lvh / var(--n))}
+  html.glide [data-pin]>.beat__at:last-of-type{height:auto;bottom:0}
+}}
+
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}
 ::view-transition-old(root){animation:vt-out .3s cubic-bezier(.4,0,.2,1) both}

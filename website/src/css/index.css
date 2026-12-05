@@ -22,7 +22,7 @@
 /* a statement that lights word by word as it passes (data-light): set large in the ink, as Apple sets one, so the
    change from dim to full can be seen; its words are the ink's, never the quiet grey */
 p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.016em;color:var(--fg);text-wrap:pretty}
-.op,.prod,.pr,.fd,.sx,.nm,.why,.cl,.pi{scroll-margin-top:var(--hdr-h)}
+.op,.app,.sx,.nm,.why,.cl,.pi{scroll-margin-top:var(--hdr-h)}
 .hdr__nav a[aria-current="true"],.hdr__nav a[aria-current="page"]{color:inherit}
 .hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
 
@@ -79,34 +79,72 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 /* a caption under a picture */
 .fd__cap,.pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
 
-/* ───────── 3. what the coach does: on the deep green card's ground, under its band ───────── */
-.pr{position:relative;padding-block:var(--sec);overflow:hidden;overflow:clip;color:var(--on-green)}
-.pr .piece__p{color:var(--on-green-2)}
-.piece{position:relative;display:grid;row-gap:clamp(40px,5vw,72px);align-items:center}
-.piece__devs{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-bottom:6%;perspective:1800px}
-.piece__phone{--phone-w:min(62vw,300px);z-index:1}
-.piece__phone--back{z-index:0;margin-left:calc(var(--phone-w) * -.16);margin-top:calc(var(--phone-w) * .3)}
+/* ───────── 2. one platform: the app in the hand ─────────
+   AT REST (this block): four phones down the page, each with its words, the words in the first five columns and the
+   phone from the seventh on a desk, turn and turn about. PINNED (the block after it): one stage, one phone; the four
+   beats share its place and the scroll turns them. */
+.app{position:relative;color:var(--ink)}
+.app__in{position:relative;padding-block:var(--sec)}
+.app__bar{display:none}
+.app__beats{display:grid;row-gap:clamp(72px,10vw,128px)}
+.beat{display:grid;row-gap:clamp(30px,4.4vw,48px);align-items:center}
+.beat__h{font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0;font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;text-wrap:balance}
+.beat__h .bl{display:block}
+.beat__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(20px,2.2vw,28px);background:var(--gold-line)}
+.beat__p{margin-top:clamp(16px,1.6vw,24px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
+.beat__dev{display:grid;justify-items:center}
+.beat__phone{--phone-w:min(66vw,300px)}
 @media (min-width:900px){
-  .piece{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .piece__copy{grid-column:1 / span 5}
-  .piece__devs{grid-column:7 / -1}
-  .piece__phone{--phone-w:clamp(280px,23vw,350px)}
+  .beat{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
+  .beat__copy{grid-column:1 / span 5;grid-row:1}
+  .beat__dev{grid-column:7 / -1;grid-row:1}
+  .beat:nth-child(even) .beat__copy{grid-column:8 / span 5}
+  .beat:nth-child(even) .beat__dev{grid-column:1 / span 6}
+  .beat__phone{--phone-w:clamp(280px,23vw,340px)}
 }
-
-/* ───────── 4. what the player keeps: the feed, large, on light ───────── */
-.fd{position:relative}
-.fd__in{position:relative;display:grid;row-gap:clamp(36px,5vw,64px);align-items:center;padding-block:var(--sec)}
-.fd__dev{display:grid;justify-items:center;gap:18px;margin:0;perspective:1800px}
-.fd__phone{--phone-w:min(74vw,330px)}
-.fd__p.lit{margin-top:clamp(22px,2.4vw,32px)}
-.fd__cap{max-width:21em}
-/* the one red dot a player's eye knows means "this is playing" */
-@media (min-width:900px){
-  .fd__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .fd__copy{grid-column:1 / span 6}
-  .fd__dev{grid-column:7 / -1}
-  .fd__phone{--phone-w:clamp(300px,25vw,372px)}
-}
+@supports (animation-timeline:view()){
+@media (min-height:540px){
+  /* the stage: everything the reader needs inside the screen that always shows (100svh), under the header */
+  html.glide .app__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 16px;display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px}
+  /* the fine gold line that says which beat it is, and how far through: the numeral rolls, the line fills */
+  html.glide .app__bar{display:flex;align-items:center;gap:12px;margin:0;font:600 12px/1 var(--display);letter-spacing:.2em;color:var(--gold-text-on-white);font-variant-numeric:tabular-nums}
+  html.glide .app__count{display:block;height:1em;overflow:hidden;overflow:clip}
+  html.glide .app__roll{display:grid;animation-name:sd-roll4}
+  html.glide .app__roll>b{display:block;height:1em;font-weight:600}
+  html.glide .app__of{margin-left:-6px;color:var(--fg-3)}
+  html.glide .app__line{position:relative;flex:1;height:1px;background:var(--line);
+    background-image:linear-gradient(90deg,transparent calc(25% - 1px),var(--fg-3) calc(25% - 1px),var(--fg-3) 25%,transparent 25%,transparent calc(50% - 1px),var(--fg-3) calc(50% - 1px),var(--fg-3) 50%,transparent 50%,transparent calc(75% - 1px),var(--fg-3) calc(75% - 1px),var(--fg-3) 75%,transparent 75%)}
+  html.glide .app__line>i{position:absolute;inset:-.5px 0;background:var(--gold-line);transform-origin:0 50%;animation-name:sd-fill}
+  @keyframes sd-roll4{0%,22%{transform:translate3d(0,0,0)}28%,47%{transform:translate3d(0,-25%,0)}53%,72%{transform:translate3d(0,-50%,0)}78%,100%{transform:translate3d(0,-75%,0)}}
+  /* the four beats share one place: their words in one, their phones in the other */
+  html.glide .app__beats{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px;min-height:0}
+  html.glide .beat{display:contents}
+  html.glide .beat__copy{grid-area:1 / 1;--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sd-cap}
+  html.glide .beat:first-child .beat__copy{animation-name:sd-cap-first}
+  html.glide .beat:last-child .beat__copy{animation-name:sd-cap-last}
+  html.glide .beat__h{font-size:clamp(28px,9.2vw,44px)}
+  html.glide .beat__h .bl{display:inline}
+  html.glide .beat__h::before{display:none}
+  html.glide .beat__p{margin-top:10px;font-size:16px;line-height:1.42}
+  /* a beat's phone comes up over the one before it, in the same frame: only the first draws the phone itself */
+  html.glide .beat__dev{grid-area:2 / 1;container-type:size;isolation:isolate;place-items:start center}
+  html.glide .beat__dev.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
+  html.glide .beat__phone{--phone-w:min(100cqw,calc(100cqh * .462),400px)}
+  html.glide .beat:not(:first-child) .phone__body{background:none;box-shadow:none}
+  html.glide .beat:not(:first-child) .phone__body::before,html.glide .beat:not(:first-child) .phone__body::after,html.glide .beat:not(:first-child) .phone__floor{display:none}
+  html.glide .app .phone__lift{animation:none}
+  @media (min-width:900px){
+    html.glide .app__in{padding-block:calc(var(--hdr-h) + 28px) 30px;grid-template-rows:minmax(0,1fr) auto;row-gap:22px}
+    html.glide .app__bar{order:2}
+    html.glide .app__beats{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr);column-gap:var(--g);align-items:center}
+    html.glide .beat .beat__copy,html.glide .beat:nth-child(even) .beat__copy{grid-area:1 / 1 / 2 / span 5}
+    html.glide .beat .beat__dev,html.glide .beat:nth-child(even) .beat__dev{grid-area:1 / 7 / 2 / -1;height:100%;place-items:center}
+    html.glide .beat__h{font-size:var(--t-h2)}
+    html.glide .beat__h .bl{display:block}
+    html.glide .beat__h::before{display:block}
+    html.glide .beat__p{margin-top:clamp(16px,1.6vw,24px);font-size:var(--t-lede);line-height:1.5}
+  }
+}}
 
 /* ───────── 5. the six sports, from the air ───────── */
 .sx{position:relative;color:var(--on-green)}

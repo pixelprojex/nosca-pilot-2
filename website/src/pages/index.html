@@ -28,39 +28,53 @@ preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
   </div>
 </section>
 
-<!-- THE PRODUCT: what the coach does and what the player keeps. The header's old Product address (product.html)
-     lands on the first of the two. (The WhatsApp import is one feature among the others, on Features alone.) -->
-<div class="prod" id="product">
-
-<!-- 3. WHAT THE COACH DOES. On the deep green ground; the opening's film dissolves into it. -->
-<section class="g-green pr" id="coach" data-header="green" aria-labelledby="pr-coach">
-  <div class="wrap">
-    <article class="piece">
-      <div class="piece__copy">
-        <h2 class="piece__h" id="pr-coach" data-lines><span class="ln" style="--li:0"><span>Log a lesson</span></span> <span class="ln" style="--li:1"><span>in seconds.</span></span></h2>
-        <p class="piece__p">Pick the player, tap what you worked on and log it. A clip, a photo or a voice note goes with it.</p>
+<!-- 2. ONE PLATFORM: THE APP IN THE HAND. One phone stays put and the scroll turns four beats through it, the words
+     beside it changing with it: log a lesson, the player's feed, a clip marked up, the diary. The scroll chooses the
+     beat (the browser's own scroll-driven animation: site.css 15c); inside a beat the film of the app plays by itself
+     (website/tools/demos.cjs and feed-demo.cjs: the real app on a mock build, used at a person's pace). At rest
+     (no script, Reduce Motion, a browser that cannot tie an animation to the scroll) it is four phones down the page,
+     each with its words. product.html's old address lands here; #coach and #feed are its first two beats. -->
+<section class="g-rest app sheet" id="product" data-pin data-header="rest" style="--len:3.2;--n:4" aria-label="The app">
+  <div class="pin">
+    <div class="pin__in app__in wrap">
+      <p class="app__bar" aria-hidden="true">
+        <span class="app__count"><span class="app__roll sd"><b>01</b><b>02</b><b>03</b><b>04</b></span></span><span class="app__of">/ 04</span>
+        <i class="app__line"><i class="sd"></i></i>
+      </p>
+      <div class="app__beats">
+        <article class="beat" data-beat id="coach" style="--i:0">
+          <div class="beat__copy sd">
+            <h2 class="beat__h"><span class="bl">Log a lesson</span> <span class="bl">in seconds.</span></h2>
+            <p class="beat__p">Pick the player, tap what you worked on and log it. A clip, a photo or a voice note goes with it.</p>
+          </div>
+          <div class="beat__dev"><!-- @include phone film="demo-log" alt="A coach logging a lesson in Nosca: the plus, Log a lesson, Cian, Chipping and Putting, Log it, Logged" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
+        <article class="beat" data-beat id="feed" style="--i:1">
+          <div class="beat__copy sd">
+            <h2 class="beat__h"><span class="bl">Every lesson,</span> <span class="bl">kept.</span></h2>
+            <p class="beat__p">Every clip, photo and note lands in the player’s feed, to watch again at half speed and star the ones that matter.</p>
+          </div>
+          <div class="beat__dev sd"><!-- @include phone film="feed-demo" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
+        <article class="beat" data-beat id="markup" style="--i:2">
+          <div class="beat__copy sd">
+            <h2 class="beat__h">Mark it up.</h2>
+            <p class="beat__p">Draw on a clip and talk over it. The player gets the recording.</p>
+          </div>
+          <div class="beat__dev sd"><!-- @include phone film="demo-markup" alt="Marking up a swing in Nosca: the spine's angle, the shaft plane and a ring round the hands drawn on the clip" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
+        <article class="beat" data-beat id="diary" style="--i:3">
+          <div class="beat__copy sd">
+            <h2 class="beat__h">The diary.</h2>
+            <p class="beat__p">Your hours and your lessons in one place. A player asks for a free hour and you accept.</p>
+          </div>
+          <div class="beat__dev sd"><!-- @include phone film="demo-diary" alt="A coach's diary in Nosca: Monday opened on the month, Ciara's request accepted" class="beat__phone" attrs="data-arrive='none'" --></div>
+        </article>
       </div>
-      <div class="piece__devs">
-        <!-- @include phone screens="coach-log-golf" alts="Logging a lesson for Cian Murphy: golf's areas as tiles, Chipping and Putting chosen, Video, Photo and Voice, a note, and Log it" class="piece__phone" attrs="style='--turn:-14deg'" -->
-      </div>
-    </article>
-  </div>
-</section>
-
-<!-- 4. WHAT THE PLAYER KEEPS. The app's own feed, playing as a player uses it, large and on light, said in a line. -->
-<section class="g-rest fd" id="feed" data-header="rest" aria-labelledby="fd-title">
-  <div class="fd__in wrap">
-    <div class="fd__copy">
-      <h2 class="fd__h" id="fd-title" data-lines><span class="ln" style="--li:0"><span>Every lesson,</span></span> <span class="ln" style="--li:1"><span>kept.</span></span></h2>
-      <p class="fd__p lit" data-light>Every clip, photo and note lands in the player’s feed, to watch again at half speed and star the ones that matter.</p>
     </div>
-    <figure class="fd__dev">
-      <!-- @include phone film="feed-demo" screens="player-progress" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" alts="A player's progress in Nosca" class="fd__phone" attrs="style='--turn:12deg'" -->
-    </figure>
   </div>
+  <i class="beat__at" data-for="coach" style="--i:0"></i><i class="beat__at" data-for="feed" style="--i:1"></i><i class="beat__at" data-for="markup" style="--i:2"></i><i class="beat__at" data-for="diary" style="--i:3"></i>
 </section>
-
-</div>
 
 <!-- 5. THE SIX SPORTS. A parkland course from a drone, and over it the six names as large as the page allows, each
      lighting as it passes. -->
