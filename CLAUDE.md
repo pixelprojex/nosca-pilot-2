@@ -426,10 +426,13 @@ seeded data and no account.
   guards a file's path: a new row written as its coach, or an old one
   moved to another player, is refused — "That player isn't on your
   roster." (42501) — unless that coach is the player's coach; a row
-  with no player or no coach passes; a row left as it was passes, so a
-  coach still corrects and cancels what they wrote for somebody who has
-  since left; a player's and a parent's own rows are held by their
-  policies, as they were. On a roll
+  with no player or no coach passes; a row left as it was passes the
+  guard, but the coach's own policies ask `my_player()` of every write
+  (the bullet "A coach writes for their own players"), so of a lesson
+  with somebody who has since left the coach may call a booking off and
+  rewrites nothing — the two were written apart on 5 December and the
+  stricter stands (behaviour.sql 8j); a player's and a parent's own rows
+  are held by their policies, as they were. On a roll
   (`lesson_attendees`, `attendance_marks`) a name that is not the
   coach's player is left out quietly and the rest stands. Definer
   functions (the import, sign-up), the SQL editor and the service key
