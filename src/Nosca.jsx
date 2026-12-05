@@ -365,128 +365,129 @@ const LESSON_REQUESTS = [
 
 
 /* ==================================================================
-   THE BREATHNACH FAMILY
-   A real household rather than sample data: two parents, five children,
-   two coaches, two sports, and the ordinary mess that comes with it —
-   a rained-off lesson, a child with no coach yet, and one very
-   competitive fourteen-year-old.
+   THE LAVELLE FAMILY
+   An invented household, never a real one: every name, club, age and
+   date here is made up, and real people are never seeded (CLAUDE.md).
+   Two parents, five children, two coaches, two sports, and the
+   ordinary mess that comes with it — a rained-off lesson, a child with
+   no coach yet, and one very competitive fourteen-year-old.
 
    Kept entirely separate from the default seeds so the existing
    prototypes are untouched. Loaded from the toolbar.
 ================================================================== */
-const BREATHNACH = {
+const HOUSEHOLD = {
   coaches: {
-    tennis: { name: "Conor Twomey", club: "Bishopstown Lawn Tennis Club" },
-    golf:   { name: "Shane Irwin",  club: "Monkstown Golf Club" },
+    tennis: { name: "Lorcan Devlin", club: "Fernbank Lawn Tennis Club" },
+    golf:   { name: "Niall Furlong", club: "Heronsford Golf Club" },
   },
 
-  /* Gráinne manages the children's accounts, so she is profile 1. */
+  /* Mairéad manages the children's accounts, so she is profile 1. */
   people: [
-    { id: 1, name: "Gráinne O'Donnell", age: null, sport: "tennis", lessons: 50,
+    { id: 1, name: "Mairéad O'Hanlon", age: null, sport: "tennis", lessons: 50,
       role: "manager",
       tip: "Split-step before every return",
       note: "Manages the children's accounts",
-      event: { name: "Club Doubles", kind: "Competition", when: "Sat 12 Sep", where: "Bishopstown LTC", time: "10:00 am", days: 22 } },
+      event: { name: "Club Doubles", kind: "Competition", when: "Sat 12 Sep", where: "Fernbank LTC", time: "10:00 am", days: 22 } },
 
-    { id: 2, name: "Eoin Breathnach", age: null, sport: "golf", lessons: 20,
+    { id: 2, name: "Ruairí Lavelle", age: null, sport: "golf", lessons: 20,
       second: { sport: "tennis", lessons: 5 },
       tip: "Finish the turn through it",
       note: "Plays both. Golf is the serious one.",
-      event: { name: "Winter League", kind: "League", when: "Sun 6 Dec", where: "Monkstown Golf Club", time: "8:30 am", days: 138 } },
+      event: { name: "Winter League", kind: "League", when: "Sun 6 Dec", where: "Heronsford Golf Club", time: "8:30 am", days: 138 } },
 
-    { id: 3, name: "Fionn Breathnach", age: 15, turns18: "March 2029", sport: "golf", lessons: 1,
+    { id: 3, name: "Cathal Lavelle", age: 16, turns18: "May 2028", sport: "golf", lessons: 1,
       tip: "One swing thought, not four",
       note: "First proper block. Two hours, covered everything.",
       rainedOff: true },
 
-    { id: 4, name: "Róisín Breathnach", age: 14, turns18: "August 2030", sport: "tennis", lessons: 500,
+    { id: 4, name: "Ailbhe Lavelle", age: 14, turns18: "February 2030", sport: "tennis", lessons: 500,
       tip: "Recover to the middle after every ball",
       note: "Trains most days. Video after nearly every session.",
-      event: { name: "Leinster Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Bishopstown LTC", time: "9:00 am", days: 4 } },
+      event: { name: "Fernbank Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Fernbank LTC", time: "9:00 am", days: 4 } },
 
-    { id: 5, name: "Eimear Breathnach", age: 12, turns18: "June 2032", sport: "tennis", lessons: 60,
+    { id: 5, name: "Muireann Lavelle", age: 11, turns18: "October 2032", sport: "tennis", lessons: 60,
       tip: "Toss a little further in front",
-      event: { name: "Leinster Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Bishopstown LTC", time: "11:00 am", days: 4 } },
+      event: { name: "Fernbank Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Fernbank LTC", time: "11:00 am", days: 4 } },
 
-    { id: 6, name: "Síofra Breathnach", age: 10, turns18: "January 2034", sport: "tennis", lessons: 5,
+    { id: 6, name: "Fiadh Lavelle", age: 9, turns18: "April 2035", sport: "tennis", lessons: 5,
       tip: "Watch the ball onto the strings",
-      event: { name: "Leinster Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Bishopstown LTC", time: "2:00 pm", days: 4 } },
+      event: { name: "Fernbank Junior Open", kind: "Tournament", when: "Mon 28 Jul", where: "Fernbank LTC", time: "2:00 pm", days: 4 } },
 
-    { id: 7, name: "Órna Breathnach", age: 7, turns18: "November 2036", sport: null, lessons: 0 },
+    { id: 7, name: "Éabha Lavelle", age: 6, turns18: "September 2037", sport: null, lessons: 0 },
   ],
 
-  /* What Shane and Conor have actually been doing with them. */
+  /* What Niall and Lorcan have been doing with them. */
   history: {
-    "Eoin Breathnach": [
+    "Ruairí Lavelle": [
       { d: "18 Jul", focus: "Chipping", note: "Bump and run from a tight lie.", videos: 2 },
       { d: "04 Jul", focus: "Full swing",    note: "Held the finish. Cleanest strike in months.", videos: 1 },
       { d: "20 Jun", focus: "Full swing",  note: "Five iron from 180. Trap it.", videos: 2 },
       { d: "06 Jun", focus: "Putting",    note: "Pace on the long ones.", videos: 0 },
       { d: "23 May", focus: "On course",  note: "Played nine. Course management.", videos: 1 },
     ],
-    "Gráinne O'Donnell": [
+    "Mairéad O'Hanlon": [
       { d: "21 Jul", focus: "Serve",   note: "Second serve with more shape.", videos: 1 },
-      { d: "14 Jul", focus: "Net game", note: "Doubles positioning with Conor feeding.", videos: 2 },
+      { d: "14 Jul", focus: "Net game", note: "Doubles positioning with Lorcan feeding.", videos: 2 },
       { d: "07 Jul", focus: "Return",  note: "Split-step timing.", videos: 0 },
     ],
-    "Fionn Breathnach": [
+    "Cathal Lavelle": [
       { d: "17 Jul", focus: "Everything", note: "Two hours. Driver, irons, wedges, putter. Long way to go but he'll get there.", videos: 3 },
     ],
-    "Róisín Breathnach": [
+    "Ailbhe Lavelle": [
       { d: "22 Jul", focus: "Backhand",  note: "Down the line under pressure.", videos: 3 },
       { d: "21 Jul", focus: "Movement",  note: "Recovery step after the wide ball.", videos: 2 },
       { d: "19 Jul", focus: "Serve",     note: "Kick serve to the backhand.", videos: 4 },
       { d: "18 Jul", focus: "Match play", note: "Practice sets. Held her nerve at 4-4.", videos: 1 },
       { d: "16 Jul", focus: "Forehand",  note: "Heavier ball cross-court.", videos: 2 },
     ],
-    "Eimear Breathnach": [
+    "Muireann Lavelle": [
       { d: "20 Jul", focus: "Serve",    note: "Toss drifting behind her.", videos: 1 },
       { d: "13 Jul", focus: "Forehand", note: "Good depth. Watch the grip.", videos: 1 },
     ],
-    "Síofra Breathnach": [
+    "Fiadh Lavelle": [
       { d: "19 Jul", focus: "Rallying", note: "Ten in a row for the first time.", videos: 0 },
     ],
   },
 
   /* Everything currently happening to this family at once. */
   today: [
-    { time: "8:00 am",  who: "Eoin Breathnach",  kind: "Private",   sport: "golf",   done: true, hoursUntil: -3.2 },
-    { time: "10:00 am", who: "Róisín Breathnach", kind: "Private",  sport: "tennis", done: true, hoursUntil: -1.2 },
-    { time: "4:00 pm",  who: "Junior squad",     kind: "Group · 6", sport: "tennis", hoursUntil: 4.5 },
-    { time: "6:00 pm",  who: "Fionn Breathnach", kind: "Private",   sport: "golf",   hoursUntil: 6.5, calledOff: true },
+    { time: "8:00 am",  who: "Ruairí Lavelle", kind: "Private",   sport: "golf",   done: true, hoursUntil: -3.2 },
+    { time: "10:00 am", who: "Ailbhe Lavelle", kind: "Private",   sport: "tennis", done: true, hoursUntil: -1.2 },
+    { time: "4:00 pm",  who: "Junior squad",   kind: "Group · 6", sport: "tennis", hoursUntil: 4.5 },
+    { time: "6:00 pm",  who: "Cathal Lavelle", kind: "Private",   sport: "golf",   hoursUntil: 6.5, calledOff: true },
   ],
 
   alerts: [
-    { who: "Shane Irwin", what: "Called off Fionn's 6pm — range is flooded", when: "20 min ago", kind: "weather" },
-    { who: "Conor Twomey", what: "New tip for Róisín · recover to the middle", when: "1 hour ago", kind: "tip" },
-    { who: "Junior squad", what: "Conor: Bring a spare grip on Saturday", when: "2 hours ago", kind: "group" },
-    { who: "Conor Twomey", what: "Three of yours are drawn at Fitzwilliam on Monday", when: "Yesterday", kind: "comp" },
+    { who: "Niall Furlong", what: "Called off Cathal's 6pm — range is flooded", when: "20 min ago", kind: "weather" },
+    { who: "Lorcan Devlin", what: "New tip for Ailbhe · recover to the middle", when: "1 hour ago", kind: "tip" },
+    { who: "Junior squad", what: "Lorcan: Bring a spare grip on Saturday", when: "2 hours ago", kind: "group" },
+    { who: "Lorcan Devlin", what: "Three of yours are drawn at Fernbank on Monday", when: "Yesterday", kind: "comp" },
   ],
 };
 
 /* Reshapes the fixture into the state the app already understands. */
-const loadBreathnach = () => {
-  const profiles = BREATHNACH.people.map((p) => ({ id: p.id, name: p.name, age: p.age, turns18: p.turns18 }));
+const loadHousehold = () => {
+  const profiles = HOUSEHOLD.people.map((p) => ({ id: p.id, name: p.name, age: p.age, turns18: p.turns18 }));
   const conns = [];
   let cid = 1;
-  BREATHNACH.people.forEach((p) => {
+  HOUSEHOLD.people.forEach((p) => {
     if (p.sport) {
-      const c = BREATHNACH.coaches[p.sport];
+      const c = HOUSEHOLD.coaches[p.sport];
       conns.push({ id: cid++, profileId: p.id, sport: p.sport, coach: c.name, club: c.club, seeded: true });
     }
     if (p.second) {
-      const c = BREATHNACH.coaches[p.second.sport];
+      const c = HOUSEHOLD.coaches[p.second.sport];
       conns.push({ id: cid++, profileId: p.id, sport: p.second.sport, coach: c.name, club: c.club, seeded: true });
     }
   });
   return { profiles, conns };
 };
 
-const bFile = (name) => {
-  const p = BREATHNACH.people.find((x) => x.name === name);
-  const h = BREATHNACH.history[name] || [];
+const householdFile = (name) => {
+  const p = HOUSEHOLD.people.find((x) => x.name === name);
+  const h = HOUSEHOLD.history[name] || [];
   if (!p) return null;
-  return { done: p.lessons, tip: p.tip || null, note: p.note || "",
+  return { done: p.lessons, tip: p.tip || null, note: p.note || "", rainedOff: !!p.rainedOff,
            lastFocus: h[0] ? h[0].focus : null, lastOn: h[0] ? h[0].d : null, recent: h, event: p.event || null };
 };
 
@@ -2050,7 +2051,7 @@ const ROSTER = [
   { id: "p06", name: "Aoife Nolan",    lessons: 34, since: "Sep 2025", pack: [4, 10], last: 3 },
   { id: "p07", name: "Tom Beckett",    lessons: 19, since: "Nov 2025", pack: [6, 10], last: 2 },
   { id: "p08", name: "Hannah Doyle",   lessons: 27, since: "Aug 2025", pr: [2, 4], last: 5 },
-  { id: "p09", name: "Eoin Breathnach",lessons: 41, since: "Jan 2025", pack: [1, 10], last: 1 },
+  { id: "p09", name: "Donal Hennessy", lessons: 41, since: "Jan 2025", pack: [1, 10], last: 1 },
   { id: "p10", name: "Sinead Walsh",   lessons: 15, since: "Feb 2026", last: 8 },
   { id: "p11", name: "Cian Murphy",    lessons: 22, since: "Oct 2025", pack: [9, 10], last: 4 },
   { id: "p12", name: "Orla Fitzgerald",lessons: 11, since: "Apr 2026", last: 6 },
@@ -2174,7 +2175,7 @@ const DEFAULT_AVAIL = Object.fromEntries(
 const BUSY_AHEAD = (() => {
   const out = {};
   const names = ["Marcus Tran","Priya Ellis","Dan Okafor","Aoife Nolan","Tom Beckett","Hannah Doyle",
-                 "Eoin Breathnach","Sinead Walsh","Cian Murphy","Orla Fitzgerald","Declan Ryan",
+                 "Donal Hennessy","Sinead Walsh","Cian Murphy","Orla Fitzgerald","Declan Ryan",
                  "Maeve Kelleher","Rory Gallagher","Sofia Reyes"];
   const groups = ["Summer clinic","Junior squad","Ladies group","Sunday scramble","Winter league"];
   let n = 0;
@@ -14822,7 +14823,7 @@ function FamilyDashboard({ profiles, conns, practice, tips, bookings, activeProf
     const conn = mine[0];
     const sport = conn?.sport || null;
     const drills = sport ? (practice[`${p.id}:${sport}`] || []) : [];
-    const f = bFile(p.name);
+    const f = householdFile(p.name);
     const booking = bookings.filter((b) => mine.some((c) => c.id === b.connId))
       .sort((a, b) => a.m - b.m || a.d - b.d)[0];
     return { conn, mine, sport, todo: drills.filter((d) => !d.done).length, booking, f };
@@ -14833,13 +14834,13 @@ function FamilyDashboard({ profiles, conns, practice, tips, bookings, activeProf
   const all = [...adults, ...kids].map((p) => ({ p, ...forProfile(p) }));
 
   /* Anything asking for attention, in the order a parent would care. */
-  const flagged = all.filter((x) => x.p.name === "Fionn Breathnach" || x.todo > 0 || !x.conn);
+  const flagged = all.filter((x) => (x.f && x.f.rainedOff) || x.todo > 0 || !x.conn);
   const rest = all;
 
   const Person = ({ x, big }) => {
     const { p, conn, mine, todo, f } = x;
     const ev = f && f.event;
-    const rained = p.name === "Fionn Breathnach";
+    const rained = !!(f && f.rainedOff);
     return (
       <button data-tour="family-person" onClick={() => { haptic(8); soft(); onSwitch(p.id); }}
               className="w-full flex items-center gap-3.5 px-5 text-left active:opacity-70"
@@ -21825,7 +21826,7 @@ function SearchScreen({ role, cfg, library, tips, pop, go, push, lessons: given,
    Everything waiting on you, in one place. A coach sees requests,
    clips, drifting players and focus approvals; a parent sees their own
    coaching above a rule, then their children's beneath it — because
-   "my lesson moved" and "Róisín's lesson moved" need different
+   "my lesson moved" and "Ailbhe's lesson moved" need different
    reactions and shouldn't be shuffled together.
 
    Anything settled leaves the list. A bell that keeps showing done
@@ -23680,10 +23681,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     done(tr("Booked"), `${r.who} · ${r.d} ${monthName(r.m)}`);
   };
 
-  /* Loads the Breathnach household. Everything it touches is state the
+  /* Loads the invented household. Everything it touches is state the
      app already owns, so the default seeds are untouched underneath. */
   const loadFamily = () => {
-    const { profiles: pf, conns: cn } = loadBreathnach();
+    const { profiles: pf, conns: cn } = loadHousehold();
     setFamLoaded(true);
     setJuvenile(false); setRole("player");
     setProfiles(pf); setConns(cn);
@@ -24123,7 +24124,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     { time: "3:00 pm",  who: "Priya Ellis",    kind: "Private",   hoursUntil: 3.5 },
     { time: "4:00 pm",  who: "Junior squad",   kind: "Group · 6", hoursUntil: 4.5 },
     { time: "5:30 pm",  who: "Hannah Doyle",   kind: "Private",   hoursUntil: 6 },
-    { time: "6:30 pm",  who: "Eoin Breathnach", kind: "Private",  hoursUntil: 7 },
+    { time: "6:30 pm",  who: "Donal Hennessy", kind: "Private",  hoursUntil: 7 },
   ];
   /* What is genuinely still outstanding — the seed says what a fresh
      day looks like, this session's own log actions say what's actually
@@ -26461,7 +26462,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       ...jobs.map((j) => ({ id: j.id, kind: j.kind, title: `${j.count} ${j.what}`, body: null, when: tr("Today"), readAt: null, go: j.go })),
       ...(freshAccount || role === "coach" ? [] : (NOTIFS[role] || []).map((n, i) => ({
         id: "m" + i, kind: n.kind || n.k, title: n.what || n.title || n.t, body: n.who || n.s || null, when: n.when, readAt: i > 1 ? true : null }))),
-      ...(!isParent || freshAccount ? [] : (BREATHNACH.alerts || []).map((n, i) => ({
+      ...(!isParent || freshAccount ? [] : (HOUSEHOLD.alerts || []).map((n, i) => ({
         id: "f" + i, kind: n.kind, title: n.what, body: n.who || null, when: n.when, readAt: true }))),
     ];
     body = <NotifCentre items={seedAlerts} pop={pop} onOpen={(n) => n.go && n.go()} />;
@@ -27000,7 +27001,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
           <button onClick={() => { haptic(10); soft(); loadFamily(); }} className="rounded-full px-3.5 py-1.5"
                   style={{ fontFamily: ui, fontSize: 12, fontWeight: 700,
                            background: famLoaded ? "#FFFFFF" : "#19211A", color: famLoaded ? "#0B0F0C" : "#889684" }}>
-            Breathnach
+            Lavelle
           </button>
           <button onClick={() => { haptic(8); setOffline(!offline); }} className="rounded-full px-3.5 py-1.5"
                   style={{ fontFamily: ui, fontSize: 12, fontWeight: 600, background: offline ? CAUTION : "#19211A", color: offline ? "#fff" : "#889684" }}>
@@ -27086,10 +27087,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Package running low", () => { setRole("player"); setStack(["home"]); }],
               ["Loading screen", () => { setLoader(true); }],
               ["Called off — rain", () => setAnnounce({ kind: "weather", title: tr("Tonight is off"),
-                 body: tr("The range is flooded. Shane has offered Thursday at the same time."),
+                 body: tr("The range is flooded. Niall has offered Thursday at the same time."),
                  actionLabel: tr("Take Thursday"), action: () => { setAnnounce(null); hapticSuccess(); chime(); } })],
               ["A lesson landed", () => setAnnounce({ kind: "logged", title: tr("Chipping"),
-                 body: tr("Shane has written up this morning. Three clips."),
+                 body: tr("Niall has written up this morning. Three clips."),
                  actionLabel: tr("Watch it"), action: () => { setAnnounce(null); setStack(["lesson"]); } })],
               ["Walkthrough — coach", () => { setRole("coach"); setTour(true); }],
               ["Walkthrough — player", () => { setRole("player"); setTour(true); }],
