@@ -451,3 +451,9 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 
 /* the short paragraphs end on a full line, never one word */
 .beat__p,.cl__p{text-wrap:balance}
+
+/* 5 December, evening (the founder: the rings "clearly not working … choppy"; and of the six sports, "you literally
+   touch it and … you've skipped through all of the sports"). The opening is no longer a scene: one screen, the gold
+   mark and NOSCA rising in on their own clock as the page opens, the headline's lines after them, nothing tied to the
+   scroll. The six sports take a screen of scroll each, as Apple's pages give each step its own. */
+html.glide .op .op__sig{animation:rise 1.2s .2s var(--arrive) backwards}
