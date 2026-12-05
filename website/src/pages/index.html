@@ -6,25 +6,32 @@ header: green
 preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
 -->
 
-<!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), what the coach
-     does, what the player keeps, the six sports from the air, the name and the why, and how to start.
-     Light and dark grounds take turns; the card's language (the olive and the deep green, the gold pinstripes, the
-     band, the gold rule, the woven mark) carries the moments. Nothing is pinned, no script runs on the scroll and
-     nothing waits on a script to be seen: what moves with the scroll the browser moves itself (site.css 15b), the
-     three statements that matter light word by word as they pass (data-light), and the loops are already playing
-     when they are seen. -->
+<!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), the app in the hand, the six sports, who it is
+     for, the name and the why, whose the record is, and how to start. Light and dark grounds take turns, each part
+     sliding over the one before as a sheet with round shoulders; the card's language (the olive and the deep green,
+     the gold pinstripes, the gold rule, the cast mark) carries the moments.
+     Three parts are PINNED SCENES (site.css 15c): their stage stays on the screen while the scroll plays it. The pin is
+     position: sticky and every movement the browser's own scroll-driven animation of a transform or an opacity, so no
+     script runs on the scroll and nothing waits on a script to be seen; at rest (no script, Reduce Motion, a browser
+     that cannot tie an animation to the scroll) every part is a finished part of the page. -->
 
-<!-- 1. WHAT IT IS. One film, the founder's: horses in a misty pasture at dawn, at full quality; over it only the name,
-     the one line and, in the corner, the month Nosca opens to every coach. The whole entrance is CSS that starts with the first paint. -->
-<section class="g-green op" id="top" data-header="green" aria-labelledby="op-title">
-  <!-- @include loop name="loop-pasture-mist-1" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
-  <div class="op__in wrap">
-    <div class="op__copy">
-      <p class="op__sig" aria-hidden="true"><span class="seal"><!-- @include mark cast="1" --></span><span class="wordmark">Nosca</span></p>
-      <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>One platform.</span></span> <span class="ln" style="--li:1"><span>Every lesson.</span></span> <span class="ln" style="--li:2"><span>Better coaching.</span></span></h1>
-      <p class="op__p">For coach, player and parent.</p>
+<!-- 1. WHAT IT IS: THE RINGS LINK. The founder's film (horses in a misty pasture at dawn), and over it the mark being
+     made: two cast-gold rings, a coach's and a player's, turn as they come together and are poured into one piece,
+     which then settles above the line as the signature. Scrubbed with the scroll, frame for frame (tools/rings.py
+     renders the frames; build.mjs, "rings", lays them out). Under it the proposition, a sentence a line, and the
+     month Nosca opens to all coaches. At rest the mark stands made, above the line. -->
+<section class="g-green op" id="top" data-pin data-header="green" style="--len:1.9" aria-labelledby="op-title">
+  <div class="pin">
+    <!-- @include loop name="loop-pasture-mist-1" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
+    <div class="pin__in op__in wrap">
+      <!-- @include rings -->
+      <div class="op__copy">
+        <p class="op__sig" aria-hidden="true"><img class="op__mark sd" src="assets/rings/mark.webp" width="1440" height="1035" alt="" decoding="async"><span class="wordmark sd">Nosca</span></p>
+        <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>One platform.</span></span> <span class="ln" style="--li:1"><span>Every lesson.</span></span> <span class="ln" style="--li:2"><span>Better coaching.</span></span></h1>
+        <p class="op__p">For coach, player and parent.</p>
+      </div>
+      <p class="op__when"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
     </div>
-    <p class="op__when"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
   </div>
 </section>
 

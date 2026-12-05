@@ -88,6 +88,21 @@
     });
   }
 
+  /* ───────── a filmstrip is used once it is in ─────────
+     A frame sequence on a pinned stage is one picture of all its frames (site.css 15c). Until every strip of a piece is
+     loaded and decoded the piece plays without them (its first frame stands, index.css); .is-ready lets the strips take
+     over. A strip that was not decoded would be decoded as its first frame was shown: a blank frame in the middle. */
+  function strips() {
+    $$('.lk').forEach((el) => {
+      const imgs = $$('img[data-strip]', el); if (!imgs.length) return;
+      const got = (im) => new Promise((ok, no) => {
+        const dec = () => { if (im.decode) im.decode().then(ok, ok); else ok(); };
+        if (im.complete && im.naturalWidth) dec(); else { im.addEventListener('load', dec, { once: true }); im.addEventListener('error', no, { once: true }); }
+      });
+      Promise.all(imgs.map(got)).then(() => el.classList.add('is-ready'), () => {});
+    });
+  }
+
   /* ───────── the phones' clocks ─────────
      The iPhone's form: the hour and the minutes with no am or pm, in 12 or 24 hours as the visitor's own locale has
      it (Intl), the same in every phone on the page. One timer for the page, set for the turn of each minute. */
@@ -189,7 +204,7 @@
 
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); beats(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); strips(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');

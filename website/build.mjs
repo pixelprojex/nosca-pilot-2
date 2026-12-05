@@ -93,6 +93,21 @@ function photoOf(name, kind) {
   return list.find((e) => e && (e.name === name || e.id === name || e.slug === name || e.file === name || base(e.file || e.src) === name)) || null;
 }
 
+/* A FILMSTRIP'S KEYFRAMES (site.css 15c). Frame k of n stands from k/n of the range until just short of (k+1)/n, and
+   the move to the next frame takes a ten-thousandth of the range: an ordinary keyframe animation of a transform that
+   reads as a step, with no steps() easing anywhere (so it stays on whichever fast path a browser has). The picture is
+   a grid of cols by rows frames; the translate is in percentages of the picture itself. */
+function stepFrames(name, cols, rows, n) {
+  const f = (x) => +x.toFixed(4); let out = '';
+  for (let k = 0; k < n; k++) {
+    const x = -(k % cols) / cols * 100, y = -Math.floor(k / cols) / rows * 100;
+    out += `${f(k / n * 100)}%,${k === n - 1 ? 100 : f((k + 1) / n * 100 - 0.01)}%{transform:translate3d(${f(x)}%,${f(y)}%,0)}`;
+  }
+  return `@keyframes ${name}{${out}}`;
+}
+/* what the includes of a page ask to have written into its head (keyframes made from a manifest) */
+let HEAD_CSS = [];
+
 const GEN = {
   /* <!-- @include seq name="log" alt="…" poster="0|last|N" class="…" attrs="…" --> frames of the real app, scrubbed by the scroll (Site.sequence) */
   seq: (a) => {
@@ -150,6 +165,25 @@ const GEN = {
       /* .vid__in carries the loop's drift with the scroll: a transform on the <video> itself is painted on every frame */
       `<span class="vid__in">${still}<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'none'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}"${portrait ? '' : ` src="${dir}${e.file}"`}${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${portrait ? `<source media="(orientation: portrait)" src="${dir}${portrait}" type="video/mp4"><source src="${dir}${e.file}" type="video/mp4">` : ''}</video>${portraitPoster ? `<script>(function(v){if(v&&window.matchMedia&&matchMedia('(orientation: portrait)').matches)v.poster='${dir}${portraitPoster}'})(document.currentScript.previousElementSibling)</script>` : ''}</span></figure>`;
     return credit ? `<div class="photo-wrap">${fig}${credit}</div>` : fig;
+  },
+  /* <!-- @include rings --> THE RINGS THAT LINK (the opening): the two cast-gold rings, each a filmstrip of its turn
+     over its own first frame, the filmstrip of the two meeting and pouring into one, and the finished piece. Every
+     number is tools/rings.py's (assets/rings/manifest.json): the grids, the stage's box, where each ring stands in it.
+     The strips are lazy, so a page at rest (where .lk is not shown) never fetches them. */
+  rings: () => {
+    const m = JSON.parse(read(path.join(ROOT, 'assets', 'rings', 'manifest.json')));
+    const d = 'assets/rings/', [uw, uh] = m.units, t = m.half * 2;
+    const pc = (x) => +(x * 100).toFixed(3) + '%';
+    HEAD_CSS.push(stepFrames('lk-turn', m.cols, m.rows, m.frames), stepFrames('lk-pour', m.pair_cols, m.pair_rows, m.pair_frames));
+    const ring = (side, c) => `<span class="lk__ring lk__ring--${side} sd" style="left:${pc((c[0] - m.box[0] - m.half) / uw)};top:${pc((c[1] - m.box[1] - m.half) / uh)}"><b class="lk__who sd">${side === 'l' ? 'Coach' : 'Player'}</b><span class="lk__body sd">` +
+      `<img class="lk__first sd" src="${d}ring-${side}-0.webp" width="${m.first}" height="${m.first}" alt="" decoding="async" fetchpriority="high">` +
+      `<span class="strip lk__turn" style="--cols:${m.cols};--rows:${m.rows}"><picture><source media="(min-width:900px)" srcset="${d}ring-${side}.webp" width="${m.cols * m.tile}" height="${m.rows * m.tile}">` +
+      `<img class="sd" data-strip src="${d}ring-${side}-s.webp" width="${m.cols * m.tile_s}" height="${m.rows * m.tile_s}" alt="" decoding="async" loading="lazy"></picture></span></span></span>`;
+    return `<span class="lk sd" aria-hidden="true" style="--lk-ar:${uw}/${uh};--lk-ring:${pc(t / uw)};--lk-apart:${pc(m.apart / t)};--lk-one:${(1 / m.frames).toFixed(5)}"><span class="lk__in sd">` +
+      ring('l', m.left) + ring('r', m.right) +
+      `<span class="strip lk__pour sd" style="--cols:${m.pair_cols};--rows:${m.pair_rows}"><picture class="sd"><source media="(min-width:900px)" srcset="${d}pair.webp" width="${m.pair_cols * m.pair_tile[0]}" height="${m.pair_rows * m.pair_tile[1]}">` +
+      `<img class="sd" data-strip src="${d}pair-s.webp" width="${m.pair_cols * m.pair_tile_s[0]}" height="${m.pair_rows * m.pair_tile_s[1]}" alt="" decoding="async" loading="lazy"></picture></span>` +
+      `<img class="lk__mark sd" data-strip src="${d}mark.webp" width="${m.mark[0]}" height="${m.mark[1]}" alt="" decoding="async" loading="lazy"></span></span>`;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {
@@ -355,8 +389,10 @@ function build() {
         .map((n) => `<link rel="preload" href="fonts/${n}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')
     };
     vars.title = esc(vars.title); vars.description = esc(vars.description);
+    HEAD_CSS = [];
     let html = meta.raw ? render(body.trim() + '\n', vars) : render(shell, { ...vars, content: '%%CONTENT%%' });
     if (!meta.raw) html = html.replace('%%CONTENT%%', () => render(body, vars));
+    html = html.replace('<!--%%HEAD_CSS%%-->', () => (HEAD_CSS.length ? `<style>${[...new Set(HEAD_CSS)].join('')}</style>` : ''));
     html = html.replace(/\n[ \t]*\n[ \t]*\n+/g, '\n\n');
     html = lightWords(html);
     /* guard rails: nothing absolute, nothing third-party but the app's own links */

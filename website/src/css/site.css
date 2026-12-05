@@ -735,7 +735,7 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
    and no script: a film scrubbed by its time stutters on an iPhone, and a canvas waits on the script that draws it. */
 .beat__at{display:none}
 .strip{position:relative;display:block;overflow:hidden;overflow:clip}
-.strip>img{position:absolute;left:0;top:0;width:calc(var(--cols)*100%);height:calc(var(--rows)*100%);max-width:none;display:block}
+.strip img{position:absolute;left:0;top:0;width:calc(var(--cols)*100%);height:calc(var(--rows)*100%);max-width:none;display:block}
 @keyframes sd-in{from{opacity:0}to{opacity:1}}
 @keyframes sd-out{from{opacity:1}to{opacity:0}}
 @keyframes sd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
