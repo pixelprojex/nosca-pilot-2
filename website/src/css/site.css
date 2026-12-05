@@ -868,6 +868,11 @@ html.tap:not(.tap-free) .rl__fan:not(.go) .rl__ph{animation-play-state:paused}
 html.tap [data-pin] .tk{animation-timeline:auto!important;animation-range:normal!important;
   animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused}
 html.tap [data-pin]>.pin>.pin__in,html.tap .op__vid>.vid__in{animation:none!important}
+/* the opening is on its clock from the first paint, held at its first frame until live.js plays it: one screen
+   tall, its place in the page's scroll would otherwise show the finished piece for a moment before the rings come in */
+html.tap .op[data-pin]{--T:3600ms}
+html.tap .op[data-pin] .sd{animation-timeline:auto!important;animation-range:normal!important;
+  animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused}
 @supports (animation-timeline:view()){
 @media (min-height:540px){
   html.tap.glide .op[data-pin]{height:100vh;height:100lvh}
