@@ -40,6 +40,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 
+sys.dont_write_bytecode = True        # cast-mark is read as it stands; nothing is left beside it
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..")
 OUT = os.path.join(HERE, "..", "assets", "rings")

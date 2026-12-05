@@ -397,7 +397,9 @@ function build() {
     html = lightWords(html);
     /* guard rails: nothing absolute, nothing third-party but the app's own links */
     const bad = [...html.matchAll(/(?:src|href)="(\/[^"]*|https?:\/\/[^"]*)"/g)].map((m) => m[1])
-      .filter((u) => !(config.appUrl && u.startsWith(config.appUrl.replace(/\/$/, ''))));
+      .filter((u) => !(config.appUrl && u.startsWith(config.appUrl.replace(/\/$/, ''))))
+      /* the one way out the site names: the pilot's door, a message to Nosca on Instagram (a link; nothing is loaded from it) */
+      .filter((u) => u !== config.instagramUrl);
     if (bad.length) console.warn(`  ! ${f}: not relative: ${[...new Set(bad)].join(', ')}`);
     if (/\[[A-Z][^\]\n<>]{2,40}\]|lorem ipsum|coming soon/i.test(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' '))) console.warn(`  ! ${f}: looks like a placeholder is showing`);
     put(path.join(DIST, f), html);

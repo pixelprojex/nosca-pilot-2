@@ -1,9 +1,12 @@
-/* The one page. Headlines in the app's own title face (Nosca Serif), every other word Instrument Sans, labels in
-   small capitals tracked wide; gold only as a fine rule, the seal, the card's pinstripes and band, and a few small
-   capitals. Light and dark grounds take turns: ivory paper and a warmer ivory, the deep bottle green and the olive of
-   the two printed cards, and the foggy-morning and from-the-air loops under a graded veil.
-   ONE GRID: on a desk every part stands on the same twelve columns inside the same measure as the header. Every
-   arrival is CSS on the compositor (site.css, "alive"); nothing pins, and no script runs on the scroll. */
+/* The one page. Headlines in the sport face (Instrument Sans, narrow and bold, in capitals), every other word
+   Instrument Sans, labels in small capitals tracked wide; gold only as a fine rule, the cast mark, the card's
+   pinstripes and a few small capitals. Light and dark grounds take turns, each part a sheet with round shoulders over
+   the one before: ivory paper and a warmer ivory, the deep bottle green and the olive of the two printed cards, and
+   the film and the photographs under a graded veil.
+   ONE GRID: on a desk every part stands on the same twelve columns inside the same measure as the header.
+   Each part is written twice here: AT REST, a finished part of the page; and, for the three scenes, PINNED (inside
+   @supports and html.glide: site.css 15c), where the stage holds and the browser's own scroll-driven animation plays
+   it. No script runs on the scroll. */
 
 :root{
   /* one scale, and nothing between its steps (a phone's; the desk's below) */
@@ -29,9 +32,9 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .hdr__nav a[aria-current="true"]::after,.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
 
 /* the headlines: the title face, large, set close */
-.op__h,.piece__h,.fd__h,.sx__h,.nm__h,.pi__h,.cl__h{font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0}
-.piece__h,.fd__h,.sx__h,.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
-.piece__p,.fd__p,.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
+.op__h,.sx__h,.rl__h,.pi__h,.cl__h{font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0}
+.pi__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em}
+.pi__p{margin-top:clamp(18px,1.8vw,26px);max-width:25em;font:400 var(--t-lede)/1.5 var(--display);color:var(--fg-2);text-wrap:pretty}
 
 /* a loop behind a part: it fills the part a little taller than the part, so it can drift with the scroll, under a veil
    of the deep green that is deepest where the words stand */
@@ -143,7 +146,33 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 }}
 
 /* a caption under a picture */
-.fd__cap,.pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
+.pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
+
+/* ───────── the bar of a scene with beats: a numeral that rolls to the beat's own, and a fine gold line that fills ─────────
+   Shown only where the scene is pinned. --n is the scene's (4 or 6): the line is ticked at each beat, and the numerals
+   stand in a column that rolls up a place at each beat. On a desk a beat's short name stands under its stretch of the
+   line and lights for its beat. */
+.bar{display:none}
+@supports (animation-timeline:view()){
+@media (min-height:540px){
+  html.glide .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0;font:600 12px/1 var(--display);letter-spacing:.2em;color:var(--gold-text);font-variant-numeric:tabular-nums}
+  html.glide .bar__count{display:block;height:1em;overflow:hidden;overflow:clip}
+  html.glide [data-pin] .bar__roll{display:grid;--s0:0;--s1:1;animation-name:sd-roll4}
+  html.glide [data-pin] .bar[data-n="6"] .bar__roll{animation-name:sd-roll6}
+  html.glide .bar__roll>b{display:block;height:1em;font-weight:600}
+  html.glide .bar__of{margin-left:-6px;color:var(--fg-3)}
+  html.glide .bar__line{position:relative;flex:1;height:1px;background:var(--line) repeating-linear-gradient(90deg,transparent 0,transparent calc(100% / var(--n) - 1px),var(--fg-3) calc(100% / var(--n) - 1px),var(--fg-3) calc(100% / var(--n)))}
+  html.glide [data-pin] .bar__line>i{position:absolute;inset:-.5px 0;display:block;background:var(--rule);transform-origin:0 50%;--s0:0;--s1:1;animation-name:sd-fill}
+  html.glide .bar__names{display:none}
+  @keyframes sd-roll4{0%,22%{transform:translate3d(0,0,0)}28%,47%{transform:translate3d(0,-25%,0)}53%,72%{transform:translate3d(0,-50%,0)}78%,100%{transform:translate3d(0,-75%,0)}}
+  @keyframes sd-roll6{0%,14.6%{transform:translate3d(0,0,0)}18.7%,31.3%{transform:translate3d(0,-16.6667%,0)}35.4%,48%{transform:translate3d(0,-33.3333%,0)}52%,64.6%{transform:translate3d(0,-50%,0)}68.7%,81.3%{transform:translate3d(0,-66.6667%,0)}85.4%,100%{transform:translate3d(0,-83.3333%,0)}}
+  @keyframes sd-name{0%{opacity:.5}14%{opacity:1}86%{opacity:1}100%{opacity:.5}}
+  @media (min-width:900px){
+    html.glide .bar:has(.bar__names){margin-bottom:26px}
+    html.glide .bar__names{display:grid;position:absolute;left:0;right:0;top:11px;grid-template-columns:repeat(var(--n),minmax(0,1fr));font:600 12px/1.4 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--fg-2)}
+    html.glide [data-pin] .bar__names>b{font-weight:600;--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sd-name}
+  }
+}}
 
 /* ───────── 2. one platform: the app in the hand ─────────
    AT REST (this block): four phones down the page, each with its words, the words in the first five columns and the
@@ -151,7 +180,6 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
    beats share its place and the scroll turns them. */
 .app{position:relative;color:var(--ink)}
 .app__in{position:relative;padding-block:var(--sec)}
-.app__bar{display:none}
 .app__beats{display:grid;row-gap:clamp(72px,10vw,128px)}
 .beat{display:grid;row-gap:clamp(30px,4.4vw,48px);align-items:center}
 .beat__h{font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0;font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;text-wrap:balance}
@@ -172,16 +200,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 @media (min-height:540px){
   /* the stage: everything the reader needs inside the screen that always shows (100svh), under the header */
   html.glide .app__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 16px;display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px}
-  /* the fine gold line that says which beat it is, and how far through: the numeral rolls, the line fills */
-  html.glide .app__bar{display:flex;align-items:center;gap:12px;margin:0;font:600 12px/1 var(--display);letter-spacing:.2em;color:var(--gold-text-on-white);font-variant-numeric:tabular-nums}
-  html.glide .app__count{display:block;height:1em;overflow:hidden;overflow:clip}
-  html.glide .app__roll{display:grid;animation-name:sd-roll4}
-  html.glide .app__roll>b{display:block;height:1em;font-weight:600}
-  html.glide .app__of{margin-left:-6px;color:var(--fg-3)}
-  html.glide .app__line{position:relative;flex:1;height:1px;background:var(--line);
-    background-image:linear-gradient(90deg,transparent calc(25% - 1px),var(--fg-3) calc(25% - 1px),var(--fg-3) 25%,transparent 25%,transparent calc(50% - 1px),var(--fg-3) calc(50% - 1px),var(--fg-3) 50%,transparent 50%,transparent calc(75% - 1px),var(--fg-3) calc(75% - 1px),var(--fg-3) 75%,transparent 75%)}
-  html.glide .app__line>i{position:absolute;inset:-.5px 0;background:var(--gold-line);transform-origin:0 50%;animation-name:sd-fill}
-  @keyframes sd-roll4{0%,22%{transform:translate3d(0,0,0)}28%,47%{transform:translate3d(0,-25%,0)}53%,72%{transform:translate3d(0,-50%,0)}78%,100%{transform:translate3d(0,-75%,0)}}
+  /* (the fine gold line that says which beat it is: .bar, below) */
   /* the four beats share one place: their words in one, their phones in the other */
   html.glide .app__beats{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px;min-height:0}
   html.glide .beat{display:contents}
@@ -201,7 +220,7 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   html.glide .app .phone__lift{animation:none}
   @media (min-width:900px){
     html.glide .app__in{padding-block:calc(var(--hdr-h) + 28px) 30px;grid-template-rows:minmax(0,1fr) auto;row-gap:22px}
-    html.glide .app__bar{order:2}
+    html.glide .app .bar{order:2}
     html.glide .app__beats{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr);column-gap:var(--g);align-items:center}
     html.glide .beat .beat__copy,html.glide .beat:nth-child(even) .beat__copy{grid-area:1 / 1 / 2 / span 5}
     html.glide .beat .beat__dev,html.glide .beat:nth-child(even) .beat__dev{grid-area:1 / 7 / 2 / -1;height:100%;place-items:center}
@@ -212,54 +231,137 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   }
 }}
 
-/* ───────── 5. the six sports, from the air ───────── */
+/* ───────── 3. the six sports ─────────
+   AT REST: the six names as large as the page allows over the course from the air (the first of the six grounds; the
+   other five are not shown, and being lazy are not fetched), and the app in golf in two phones. */
 .sx{position:relative;color:var(--on-green)}
-.sx__band{position:relative;overflow:hidden;overflow:clip}
-.sx__bg{--veil-dir:180deg;--veil-a:.5;--veil-b:.6;--veil-c:.8}
-.sx__head{position:relative;padding-block:clamp(110px,18vw,240px) var(--sec)}
+.sx>.pin{position:relative;overflow:hidden;overflow:clip;border-radius:inherit}
+.sx__bgs,.sx__bg{position:absolute;inset:0}
+.sx__bg~.sx__bg{display:none}
+.sx__bg>.vid,.sx__bg>.photo{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto}
+/* one veil over whichever ground shows: deepest where the words stand */
+.sx__bgs::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,37,29,.84) 0%,rgba(10,37,29,.7) 46%,rgba(10,37,29,.62) 100%)}
+.sx__in{position:relative;display:grid;row-gap:clamp(40px,6vw,72px);padding-block:clamp(88px,14vw,150px) calc(var(--sec) + var(--after,0px))}
 .sx__h{max-width:9em;font-size:var(--t-h3);line-height:.95;letter-spacing:0}
-.sx__big{margin:clamp(26px,3.6vw,52px) 0 0;font:600 clamp(46px,19vw,196px)/.88 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
-.sx__big .w{display:block}
-/* on a desk the six stand in two columns of three, so the band is about one screen tall and the course behind them is
-   enlarged half as much */
+.sx__names{margin:clamp(22px,3.2vw,44px) 0 0;display:grid;font:var(--title-wt) clamp(46px,17vw,150px)/.9 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.004em;font-synthesis:none;color:var(--on-green)}
+.sx__n{display:flex;align-items:flex-end;gap:.07em}
+/* the sport's own colour, as the one dot beside its name, set as the name's full stop: on this dark ground, the colour's
+   lighter cloth (palette.css) */
+.sx .sport-dot{width:.15em;height:.15em;min-width:8px;min-height:8px;margin-bottom:.115em;background:var(--club-fairway-mid-lip)}
+.sx .sport-dot[data-sport="tennis"]{background:var(--club-court-mid-lip)}.sx .sport-dot[data-sport="rowing"]{background:var(--club-river-mid-lip)}
+.sx .sport-dot[data-sport="squash"]{background:var(--club-sienna-mid-lip)}.sx .sport-dot[data-sport="padel"]{background:var(--club-aubergine-mid-lip)}
+.sx .sport-dot[data-sport="equestrian"]{background:var(--club-claret-mid-lip)}
+.sx__devs{position:relative;display:flex;justify-content:center;align-items:flex-start;padding-bottom:5%}
+.sx__phone{--phone-w:min(46vw,250px)}
+.sx__phone--back{margin:8% -9% 0 0;transform:rotate(-6deg)}
+.sx__phone--front{position:relative;z-index:1}
 @media (min-width:900px){
-  .sx__big{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:clamp(40px,6vw,120px);font-size:clamp(64px,8.6vw,132px)}
-  .sx__head{padding-block:clamp(96px,11vw,160px) clamp(64px,7vw,110px)}
+  .sx__bgs::after{background:linear-gradient(90deg,rgba(10,37,29,.88) 0%,rgba(10,37,29,.72) 46%,rgba(10,37,29,.5) 100%)}
+  .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);align-items:center;padding-block:clamp(96px,11vw,150px) calc(var(--sec) + var(--after,0px))}
+  .sx__copy{grid-column:1 / span 6}
+  .sx__devs{grid-column:7 / -1}
+  .sx__names{font-size:clamp(60px,7.4vw,112px)}
+  .sx__phone{--phone-w:clamp(220px,20vw,300px)}
 }
-@media (max-width:639px){.sx__w{display:none}.sx__l>span{white-space:normal}.sx__l{letter-spacing:.08em}}
+/* PINNED: six beats. The grounds come up over one another, the names take turns in one place (on a desk all six stand
+   and the one whose beat it is lights), and each phone turns through its six screens. */
+@supports (animation-timeline:view()){
+@media (min-height:540px){
+  html.glide .sx>.pin{overflow:clip}
+  html.glide .sx__bg~.sx__bg{display:block}
+  html.glide [data-pin] .sx__bg.sd{--s0:calc((var(--i) - .14) / var(--n));--s1:calc((var(--i) + .14) / var(--n));animation-name:sd-in}
+  /* a ground behind a stage does not drift: the stage stands still */
+  html.glide .sx__bg .vid__in,html.glide .sx__bg figure.photo:not(.plx)>picture>img,html.glide .sx__bg figure.photo:not(.plx)>img{animation:none}
+  html.glide .sx__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 14px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);row-gap:12px;align-items:start}
+  html.glide .sx__h{font-size:clamp(26px,7.6vw,40px)}
+  html.glide .sx__names{margin-top:10px;font-size:clamp(50px,17.5vw,96px);line-height:.92}
+  html.glide .sx__n{grid-area:1 / 1}
+  html.glide [data-pin] .sx__n{--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sd-cap}
+  html.glide [data-pin] .sx__n:first-child{animation-name:sd-cap-first}
+  html.glide [data-pin] .sx__n:last-child{animation-name:sd-cap-last}
+  html.glide .sx__devs{height:100%;min-height:0;padding:0;container-type:size;align-items:center}
+  html.glide .sx__phone{--phone-w:min(54cqw,calc(100cqh * .44))}
+  html.glide .sx__phone--back{--phone-w:min(46cqw,calc(100cqh * .38));margin:0 -11cqw 4cqh 0}
+  html.glide .sx .phone__lift{animation:none}
+  html.glide .sx .phone__screen>.screen{visibility:visible}
+  html.glide [data-pin] .sx__phone .screen:nth-child(n+2){--s0:calc((var(--i) - .14) / var(--n));--s1:calc((var(--i) + .14) / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-in;
+    animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1))}
+  html.glide .sx__phone .screen:nth-child(2){--i:1}html.glide .sx__phone .screen:nth-child(3){--i:2}html.glide .sx__phone .screen:nth-child(4){--i:3}
+  html.glide .sx__phone .screen:nth-child(5){--i:4}html.glide .sx__phone .screen:nth-child(6){--i:5}
+  @media (min-width:900px){
+    html.glide .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;padding-block:calc(var(--hdr-h) + 28px) 30px;row-gap:22px;align-items:center}
+    html.glide .sx .bar{grid-column:1 / -1;grid-row:2}
+    html.glide .sx__copy{grid-column:1 / span 6}
+    html.glide .sx__devs{grid-column:7 / -1}
+    html.glide .sx__h{font-size:var(--t-h3)}
+    /* on a desk the six stand together and the one whose beat it is lights */
+    html.glide .sx__names{margin-top:clamp(18px,2.4vw,34px);font-size:clamp(48px,min(6.6vw,11.4svh),104px)}
+    html.glide .sx__n{grid-area:auto}
+    html.glide [data-pin] .sx__n,html.glide [data-pin] .sx__n:first-child,html.glide [data-pin] .sx__n:last-child{animation-name:sx-lit}
+    html.glide [data-pin] .sx__n:first-child{animation-name:sx-lit-first}
+    html.glide [data-pin] .sx__n:last-child{animation-name:sx-lit-last}
+    @keyframes sx-lit{0%{opacity:.36}14%{opacity:1}86%{opacity:1}100%{opacity:.36}}
+    @keyframes sx-lit-first{0%{opacity:1}86%{opacity:1}100%{opacity:.36}}
+    @keyframes sx-lit-last{0%{opacity:.36}14%{opacity:1}100%{opacity:1}}
+    html.glide .sx__phone{--phone-w:min(52cqw,calc(100cqh * .45),340px)}
+    html.glide .sx__phone--back{--phone-w:min(43cqw,calc(100cqh * .38),286px);margin:0 -8cqw 6cqh 0}
+  }
+}}
+
+/* ───────── 4. who it is for: three phones, fanned ─────────
+   The fan stands open at rest. Where the browser can tie it to the scroll the three start as one stack and open as
+   the part arrives (their own timeline, transform only), and are open before the part is whole on the screen. */
+.rl{position:relative;color:var(--ink)}
+.rl__in{display:grid;row-gap:clamp(44px,6vw,72px);padding-block:var(--sec) calc(var(--sec) + var(--after,0px))}
+.rl__h{font-size:var(--t-h3);line-height:.98;letter-spacing:0;max-width:11em}
+.rl__h .ln{white-space:nowrap}
+.rl__roles{display:grid;gap:clamp(16px,2vw,22px);margin:clamp(28px,3.4vw,44px) 0 0;max-width:26em}
+.rl__role{display:grid;grid-template-columns:5.6em minmax(0,1fr);column-gap:14px;align-items:baseline}
+.rl__role dt{font:600 12px/1.5 var(--display);letter-spacing:.26em;text-transform:uppercase;color:var(--gold-text-on-white)}
+.rl__role dd{margin:0;font:400 var(--t-lede)/1.45 var(--display);color:var(--fg-2);text-wrap:pretty}
+.rl__fan{--fw:min(40vw,190px);position:relative;display:grid;justify-items:center;align-items:center;padding-block:4% 8%}
+.rl__ph{grid-area:1 / 1}
+.rl__phone{--phone-w:var(--fw)}
+.rl__ph--l .rl__phone,.rl__ph--r .rl__phone{--phone-w:calc(var(--fw) * .88)}
+.rl__ph--l{transform:translate3d(-66%,3%,0) rotate(-8deg)}
+.rl__ph--r{transform:translate3d(66%,3%,0) rotate(8deg)}
+.rl__ph--c{position:relative;z-index:1}
 @media (min-width:900px){
-  .sx__head{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
-  .sx__head>*{grid-column:1 / -1}
-    }
+  .rl__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);align-items:center}
+  .rl__copy{grid-column:1 / span 5}
+  .rl__fan{grid-column:7 / -1;--fw:clamp(200px,19vw,270px)}
+}
+@supports (animation-timeline:view()){
+  html.glide .rl__fan{view-timeline:--fan block}
+  html.glide .rl__ph--l{animation:rl-l both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide .rl__ph--r{animation:rl-r both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide .rl__ph--c{animation:rl-c both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  @keyframes rl-l{from{transform:translate3d(-6%,10%,0) rotate(-1deg)}to{transform:translate3d(-66%,3%,0) rotate(-8deg)}}
+  @keyframes rl-r{from{transform:translate3d(6%,10%,0) rotate(1deg)}to{transform:translate3d(66%,3%,0) rotate(8deg)}}
+  @keyframes rl-c{from{transform:translate3d(0,7%,0) scale(.94)}to{transform:translate3d(0,0,0) scale(1)}}
+}
 
 /* ───────── 6. the name, set as the card's back ───────── */
-.nm{padding-block:var(--sec)}
+.nm{padding-block:var(--sec) calc(var(--sec) + var(--after,0px))}
 .nm__in{display:grid;justify-items:center;text-align:center}
 .nm__seal{--seal:clamp(96px,10vw,128px);--seal-c:var(--gold-line)}
 .nm__seal>.weave path{stroke-width:2.2}
 .nm__word{margin-top:18px;font-size:14px;letter-spacing:.42em;margin-right:-.42em;color:var(--gold-text-on-white)}
 .nm__rule{width:min(240px,50%);margin:clamp(22px,2.6vw,30px) auto 0}
-.nm__h{max-width:8.4em;margin-top:clamp(28px,3.2vw,40px);font-size:var(--t-h2);line-height:1;letter-spacing:-.003em;color:var(--ink);text-wrap:balance}
-.nm__h i[lang="ga"]{font-size:1.02em;color:var(--gold-text-on-white)}
 .nm__long{margin-top:clamp(26px,3vw,38px);max-width:22em;font:400 var(--t-lede)/1.55 var(--display);color:var(--fg-2);text-wrap:balance}
 .nm__long.lit{font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.016em;color:var(--fg)}
 .nm__long.lit i[lang="ga"]{font:italic 400 1.06em/1 var(--serif);font-synthesis:none;color:var(--fg)}
-.nm__made{display:flex;align-items:center;gap:16px;margin-top:clamp(26px,3vw,36px);font:600 12px/1 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-white)}
-.nm__made::before,.nm__made::after{content:"";flex:none;width:44px;height:1.5px;background:var(--gold-line);clip-path:polygon(0 50%,10px 0,100% 0,100% 100%,10px 100%)}
-.nm__made::after{margin-left:-.32em;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%)}
 
-/* ───────── 7. why, on the olive card's front, its two wedges of pinstripes ───────── */
-.why{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + 40px)}
+/* ───────── 5. why, on the olive card's front, its two wedges of pinstripes ───────── */
+.why{position:relative;overflow:hidden;overflow:clip;padding-block:calc(var(--sec) + 40px) calc(var(--sec) + 40px + var(--after,0px))}
 .why__pins{--pins-w:clamp(170px,40vw,520px);--pin-sw:.2}
 .why__in{position:relative;display:grid;justify-items:center;text-align:center}
 .why__q{max-width:15em;font:var(--title-wt) clamp(36px,5.2vw,84px)/.94 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;letter-spacing:-.003em;font-synthesis:none;color:var(--on-green);text-wrap:balance}
-.why__qs{margin-top:18px;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
-.why__pcs{margin-top:clamp(44px,5vw,68px);font:600 12.5px/1.6 var(--display);letter-spacing:.32em;text-transform:uppercase;color:var(--gold-text-on-green);text-wrap:balance}
 
-/* ───────── 8. climate ───────── */
+/* ───────── 7. the record is the player's own, over a lone sculler ───────── */
 .cl{position:relative;overflow:hidden;overflow:clip;color:var(--on-green)}
 .cl__pic{aspect-ratio:3/2;--veil:.18;overflow:hidden;overflow:clip}
-.cl__in{padding-block:clamp(32px,4vw,44px) var(--sec)}
+.cl__in{padding-block:clamp(32px,4vw,44px) calc(var(--sec) + var(--after,0px))}
 .cl__h{font-size:var(--t-h3);line-height:1;letter-spacing:0}
 .cl__p{margin-top:16px;max-width:30em;font:400 var(--t-lede)/1.55 var(--display);color:var(--on-green-2)}
 @media (min-width:900px){
@@ -269,12 +371,14 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   .cl__p{color:var(--on-green)}
 }
 
-/* ───────── 10. how to start: the two cards on the ivory paper ───────── */
+/* ───────── 8. the door: the two cards on the ivory paper ───────── */
 .pi{position:relative;overflow:hidden;overflow:clip;padding-block:var(--sec);color:var(--ink)}
 .pi__in{position:relative;display:grid;row-gap:clamp(52px,6vw,80px);align-items:center}
-.pi__p{color:var(--fg-2)}
-.pi__keys{margin-top:clamp(30px,3.2vw,44px);align-items:center;column-gap:clamp(22px,2.4vw,32px)}
-.pi__add{font-weight:500;color:var(--fg-2)}
+.pi__p{max-width:27em}
+.pi__keys{margin-top:clamp(28px,3.2vw,40px);align-items:center;gap:12px 14px}
+.pi__have{margin-top:clamp(16px,1.8vw,22px);max-width:27em;font:400 16px/1.5 var(--display);color:var(--fg-2)}
+.pi__have .link{display:inline-flex;margin-left:.3em;font:500 16px/1.2 var(--display);color:var(--ink)}
+.pi__add{font-weight:500}
 .pi__contact{margin-top:22px;font-size:17px;color:var(--on-green-2)}
 .pi__cards{display:grid;justify-items:center;gap:22px;margin:0}
 .pi__stack{--cw:min(68vw,380px);position:relative;width:calc(var(--cw)*1.3);height:calc(var(--cw)*1.02)}
@@ -298,17 +402,20 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .bcard__rings path{fill:none;stroke:var(--gold-pin);stroke-width:2.75;stroke-linecap:round}
 .bcard__nosca{fill:var(--gold-pin);font-family:var(--display);font-size:3.53px;font-weight:500;letter-spacing:1.4826px}
 
-/* ───────── on a desk: a tile's picture leans in and its words rise; a plan rises toward the pointer ───────── */
+/* ───────── on a desk: what answers the pointer (nothing depends on it) ─────────
+   a phone of the fan rises a little, a printed card lifts off the paper, and the key beside the door's key takes its ring */
 @media (hover:hover) and (pointer:fine){
+  .rl__phone{transition:transform .6s var(--ease)}
+  .rl__ph:hover .rl__phone{transform:translate3d(0,-10px,0)}
+  .pi__stack .bcard{transition:transform .7s var(--ease)}
+  .pi__olive:hover{transform:rotate(-6.5deg) translate3d(-4px,-8px,0)}
+  .pi__green:hover{transform:rotate(1.5deg) translate3d(4px,-8px,0)}
+  .key--paper:hover:not(.is-down):not(:active){--key-ring:0 0 0 1.5px var(--gold-line)}
 }
 
-/* the six names, set once under the headline, as a programme lists its players */
-/* a dot before every name, centred in its own space; the dot that would lead a line stands outside the clip, so a line
-   never starts or ends on one */
-
 /* a short gold hairline over each part's headline, the opening's own accent carried down the page */
-.piece__h::before,.fd__h::before,.sx__h::before,.cl__h::before,.pi__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-pin)}
-.fd__h::before,.pi__h::before{background:var(--gold-line)}
+.sx__h::before,.rl__h::before,.cl__h::before,.pi__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-pin)}
+.rl__h::before,.pi__h::before{background:var(--gold-line)}
 
 /* the pilot's feedback: one quiet line that opens, in place, one box and Send, which posts it to the app's database */
 .pi__fb{margin-top:clamp(22px,2.6vw,30px);max-width:30em}
@@ -327,4 +434,4 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .pi__fbmsg:empty{display:none}
 
 /* the short paragraphs end on a full line, never one word */
-.piece__p,.cl__p{text-wrap:balance}
+.beat__p,.cl__p{text-wrap:balance}

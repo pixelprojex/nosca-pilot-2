@@ -270,8 +270,10 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
    by its rule. It never floats see-through over content. data-header on a section says which ground it takes
    (paper | rest | green; "light" and no attribute read the section's own ground; "dark" and "world" mean green)
    or "none", which slides it away while a full-bleed film plays. */
-.hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--ink);background:var(--ground-paper);box-shadow:0 1px 0 var(--hdr-rule,rgba(194,162,76,.46));
-  transition:background-color .35s var(--ease),color .35s var(--ease),box-shadow .35s var(--ease),transform .55s var(--ease);view-transition-name:site-hdr}
+.hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--ink);--hdr-bg:var(--ground-paper);
+  transition:color .35s var(--ease),transform .55s var(--ease);view-transition-name:site-hdr}
+/* its ground is a layer of its own (so it can draw up a little once the page has left the top: 15d), closed by the hairline */
+.hdr::before{content:"";position:absolute;inset:0;z-index:0;background:var(--hdr-bg);box-shadow:0 1px 0 var(--hdr-rule,rgba(194,162,76,.46));transform-origin:50% 0;transition:background-color .35s var(--ease),box-shadow .35s var(--ease)}
 .hdr__in{height:100%;display:flex;align-items:center;gap:8px}
 .hdr__home{position:relative;display:grid;place-items:center;width:52px;height:44px;margin-left:-8px;flex:none;-webkit-tap-highlight-color:transparent}
 .hdr__mark{--mark-w:38px;color:var(--gold-line);transition:color .35s var(--ease);view-transition-name:site-mark}
@@ -288,11 +290,11 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .hdr__menu i:first-child{transform:translateY(-4px)} .hdr__menu i:last-child{transform:translateY(4px)}
 .hdr__menu[aria-expanded="true"] i:first-child{transform:rotate(45deg)} .hdr__menu[aria-expanded="true"] i:last-child{transform:rotate(-45deg)}
 /* what it stands on */
-.hdr[data-theme="rest"]{background:var(--ground-rest)}
-.hdr[data-theme="olive"]{color:var(--on-green);background:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr[data-theme="rest"]{--hdr-bg:var(--ground-rest)}
+.hdr[data-theme="olive"]{color:var(--on-green);--hdr-bg:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="olive"] .hdr__mark{color:var(--gold-pin)}
 .hdr[data-theme="olive"] .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#3E4820}
-.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);background:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__mark,.hdr[data-theme="dark"] .hdr__mark,.hdr[data-theme="world"] .hdr__mark,.hdr.is-menu .hdr__mark{color:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__key,.hdr[data-theme="dark"] .hdr__key,.hdr[data-theme="world"] .hdr__key,.hdr.is-menu .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 .hdr[data-theme="none"]:not(.is-menu),.hdr.is-away:not(.is-menu){transform:translate3d(0,-104%,0)}
@@ -320,7 +322,7 @@ html:has(.hdr__more[open]){overflow:hidden}
 .hdr__in{position:relative;z-index:2}
 .hdr__home,.hdr__key,.hdr__menu{position:relative;z-index:2}
 /* the header takes the deep green while the menu is open */
-.hdr:has(.hdr__more[open]){color:var(--on-green);background:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr:has(.hdr__more[open]){color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr:has(.hdr__more[open]) .hdr__mark{color:var(--gold-pin)}
 .hdr:has(.hdr__more[open]) .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 
@@ -763,6 +765,31 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
   html.glide [data-pin]>.beat__at:first-of-type{top:0;height:calc(50vh + var(--len) * 100vh / var(--n));height:calc(50lvh + var(--len) * 100lvh / var(--n))}
   html.glide [data-pin]>.beat__at:last-of-type{height:auto;bottom:0}
 }}
+
+/* ───────────── 15d. small things that finish it (5 December) ─────────────
+   - THE HEADER DRAWS UP once the page has left the top: its ground a sixth shorter, the mark, the words and the key a
+     few points higher and the mark a touch smaller. It is tied to the first 160px of the scroll by the browser
+     (scroll(root)); each piece moves by its own translate and scale, never the row, because the menu is fixed inside it.
+   - A PART'S SHORT GOLD HAIRLINE DRAWS from its left end as its headline comes up the screen ([data-hair] is the
+     headline; the hairline is its ::before).
+   - A SHEET'S SHOULDER carries one fine line of the ground's gold.
+   - THE PAPER HAS A TOOTH: the ivory grounds carry a very fine grain (assets/grain.webp, 6 KB, dark and light specks
+     at two or three in 255), laid once under everything on them. It is still; nothing about it moves. */
+.sheet{box-shadow:inset 0 1px 0 rgba(194,162,76,.42)}
+.sheet.g-green,.sheet.g-olive{box-shadow:inset 0 1px 0 rgba(205,176,101,.34)}
+.g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:96px 96px}
+@supports (animation-timeline:scroll()){
+  html.glide .hdr::before{animation:hdr-ground both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
+  html.glide .hdr__home,html.glide .hdr__nav,html.glide .hdr__key,html.glide .hdr__menu{animation:hdr-up both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
+  html.glide .hdr__mark{animation:hdr-mark both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
+  @keyframes hdr-ground{from{transform:scaleY(1)}to{transform:scaleY(.84)}}
+  @keyframes hdr-up{from{translate:0 0}to{translate:0 -4.5px}}
+  @keyframes hdr-mark{from{scale:1}to{scale:.9}}
+}
+@supports (animation-timeline:view()){
+  html.glide [data-hair]{view-timeline:--hair block}
+  html.glide [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}
+}
 
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}
