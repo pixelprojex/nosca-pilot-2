@@ -28,9 +28,19 @@
    15b); the opening has its own entrance as the page loads; live.js only plays the loops, glides a link to its part
    and keeps the phones' clocks. Every device keeps its own scroll, untouched: nothing is pinned and no script runs on
    the scroll. Under Reduce Motion the page is still. */
+/* A PHONE OR A TABLET (html.tap: the main pointer is a finger) is never pinned and nothing on it moves with the scroll
+   (site.css 15e): a piece arrives once, on its own clock, when live.js sees it come up the screen, and holds its first
+   frame until then. Should live.js not run, html.tap-safe lets every piece stand: as soon as the page has been read
+   without it, or three seconds in. A desk (a mouse or a trackpad) never takes html.tap. */
 (function (d, w) {
   var c = d.documentElement.classList; c.replace('no-js', 'js');
   if (w.matchMedia && !w.matchMedia('(prefers-reduced-motion: reduce)').matches) c.add('glide');
+  if (w.matchMedia && w.matchMedia('(hover: none), (pointer: coarse)').matches) {
+    c.add('tap');
+    var safe = function () { if (!w.__tapOn) c.add('tap-safe'); };
+    d.addEventListener('DOMContentLoaded', safe);
+    setTimeout(safe, 3000);
+  }
   w.__siteOff = function () { /* nothing waits on the script, so a script that fails changes nothing on the page */ };
 })(document, window);
 </script>

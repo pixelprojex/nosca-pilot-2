@@ -30,7 +30,7 @@ main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
 @media (max-width:419px){.fx-idx a{padding:0 5px;font-size:12px;letter-spacing:.04em}.fx-idx a:first-child{margin-left:-5px}.fx-idx a::after{left:5px;right:calc(5px + .04em)}}
 @media (max-width:359px){.fx-idx a>span{display:inline-block;max-width:6.2em}.fx-idx a{letter-spacing:.06em;padding:0 6px}}
 @supports (animation-timeline:view()){
-  html.glide .fx-idx a::after{animation:fx-here both linear;animation-timeline:var(--ch);animation-range:exit-crossing 0% exit-crossing 100%}
+  html.glide:where(:not(.tap)) .fx-idx a::after{animation:fx-here both linear;animation-timeline:var(--ch);animation-range:exit-crossing 0% exit-crossing 100%}
   @keyframes fx-here{0%{transform:scaleX(0)}1.5%{transform:scaleX(1)}98.5%{transform:scaleX(1)}100%{transform:scaleX(0)}}
 }
 
@@ -74,17 +74,32 @@ main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
    square as it crosses the foot of the screen (site.css 15b); the second of a row a little after the first, the third
    after that, so a row is dealt, never dropped. (Two across on a phone, three or four on a desk.) */
 @supports (animation-timeline:view()){
-  html.glide .fx-grid>.fx-card:nth-child(2n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 16% entry 116%}
+  html.glide:where(:not(.tap)) .fx-grid>.fx-card:nth-child(2n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 16% entry 116%}
   @media (min-width:900px){
-    html.glide .fx-grid--3>.fx-card:nth-child(n) .phone:not([data-arrive="none"]) .phone__body,html.glide .fx-demos>.fx-demo:nth-child(n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
-    html.glide .fx-grid--3>.fx-card:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body,html.glide .fx-demos>.fx-demo:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 14% entry 114%}
-    html.glide .fx-grid--3>.fx-card:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body,html.glide .fx-demos>.fx-demo:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 28% entry 128%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n+1) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 10% entry 110%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n+3) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 20% entry 120%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 30% entry 130%}
+    html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(n) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
+    html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 14% entry 114%}
+    html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 28% entry 128%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+1) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 10% entry 110%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+3) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 20% entry 120%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 30% entry 130%}
   }
 }
+/* ON A PHONE OR A TABLET (html.tap: site.css 15e) the same, on its own clock: each phone stands up once as it comes up
+   the screen, and a row's second a little after its first (--tap-d); and the index marks the chapter the page is in
+   with the same gold line, set by live.js (.is-here, as the chapter crosses the line under the index) and drawn by
+   the line's own transition, never by the scroll. */
+html.tap .fx-grid>.fx-card:nth-child(2n){--tap-d:.12s}
+@media (min-width:900px){
+  html.tap .fx-grid>.fx-card:nth-child(n),html.tap .fx-demos>.fx-demo:nth-child(n){--tap-d:0s}
+  html.tap .fx-grid--2>.fx-card:nth-child(2n){--tap-d:.12s}
+  html.tap .fx-grid--3>.fx-card:nth-child(3n+2),html.tap .fx-demos>.fx-demo:nth-child(3n+2){--tap-d:.12s}
+  html.tap .fx-grid--3>.fx-card:nth-child(3n),html.tap .fx-demos>.fx-demo:nth-child(3n){--tap-d:.24s}
+  html.tap .fx-grid--4>.fx-card:nth-child(4n+2){--tap-d:.1s}
+  html.tap .fx-grid--4>.fx-card:nth-child(4n+3){--tap-d:.2s}
+  html.tap .fx-grid--4>.fx-card:nth-child(4n){--tap-d:.3s}
+}
+html.tap .fx-idx a.is-here::after{transform:scaleX(1)}
 /* on a desk, the screen leans up toward the pointer */
 @media (hover:hover) and (pointer:fine){
   .fx-card .phone,.fx-demo .phone{transition:transform .7s var(--ease)}

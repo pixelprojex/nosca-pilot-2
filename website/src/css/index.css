@@ -126,21 +126,21 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .bar{display:none}
 @supports (animation-timeline:view()){
 @media (min-height:540px){
-  html.glide .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0;font:600 12px/1 var(--display);letter-spacing:.2em;color:var(--gold-text);font-variant-numeric:tabular-nums}
-  html.glide .bar__count{display:block;height:1em;overflow:hidden;overflow:clip}
-  html.glide [data-pin] .bar__roll{display:grid;--s0:0;--s1:1;animation-name:sd-roll4}
-  html.glide [data-pin] .bar[data-n="6"] .bar__roll{animation-name:sd-roll6}
-  html.glide .bar__roll>b{display:block;height:1em;font-weight:600}
-  html.glide .bar__of{margin-left:-6px;color:var(--fg-3)}
-  html.glide .bar__line{position:relative;flex:1;height:1px;background:var(--line) repeating-linear-gradient(90deg,transparent 0,transparent calc(100% / var(--n) - 1px),var(--fg-3) calc(100% / var(--n) - 1px),var(--fg-3) calc(100% / var(--n)))}
-  html.glide [data-pin] .bar__line>i{position:absolute;inset:-.5px 0;display:block;background:var(--rule);transform-origin:0 50%;--s0:0;--s1:1;animation-name:sd-fill}
-  html.glide .bar__names{display:none}
+  html.glide:where(:not(.tap)) .bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0;font:600 12px/1 var(--display);letter-spacing:.2em;color:var(--gold-text);font-variant-numeric:tabular-nums}
+  html.glide:where(:not(.tap)) .bar__count{display:block;height:1em;overflow:hidden;overflow:clip}
+  html.glide:where(:not(.tap)) [data-pin] .bar__roll{display:grid;--s0:0;--s1:1;animation-name:sd-roll4}
+  html.glide:where(:not(.tap)) [data-pin] .bar[data-n="6"] .bar__roll{animation-name:sd-roll6}
+  html.glide:where(:not(.tap)) .bar__roll>b{display:block;height:1em;font-weight:600}
+  html.glide:where(:not(.tap)) .bar__of{margin-left:-6px;color:var(--fg-3)}
+  html.glide:where(:not(.tap)) .bar__line{position:relative;flex:1;height:1px;background:var(--line) repeating-linear-gradient(90deg,transparent 0,transparent calc(100% / var(--n) - 1px),var(--fg-3) calc(100% / var(--n) - 1px),var(--fg-3) calc(100% / var(--n)))}
+  html.glide:where(:not(.tap)) [data-pin] .bar__line>i{position:absolute;inset:-.5px 0;display:block;background:var(--rule);transform-origin:0 50%;--s0:0;--s1:1;animation-name:sd-fill}
+  html.glide:where(:not(.tap)) .bar__names{display:none}
   @keyframes sd-roll4{0%,22%{transform:translate3d(0,0,0)}28%,47%{transform:translate3d(0,-25%,0)}53%,72%{transform:translate3d(0,-50%,0)}78%,100%{transform:translate3d(0,-75%,0)}}
   @keyframes sd-roll6{0%,14.6%{transform:translate3d(0,0,0)}18.7%,31.3%{transform:translate3d(0,-16.6667%,0)}35.4%,48%{transform:translate3d(0,-33.3333%,0)}52%,64.6%{transform:translate3d(0,-50%,0)}68.7%,81.3%{transform:translate3d(0,-66.6667%,0)}85.4%,100%{transform:translate3d(0,-83.3333%,0)}}
   @media (min-width:900px){
-    html.glide .bar:has(.bar__names){margin-bottom:26px}
-    html.glide .bar__names{display:grid;position:absolute;left:0;right:0;top:11px;grid-template-columns:repeat(var(--n),minmax(0,1fr));font:600 12px/1.4 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--fg-2)}
-    html.glide .bar__names>b{font-weight:600}
+    html.glide:where(:not(.tap)) .bar:has(.bar__names){margin-bottom:26px}
+    html.glide:where(:not(.tap)) .bar__names{display:grid;position:absolute;left:0;right:0;top:11px;grid-template-columns:repeat(var(--n),minmax(0,1fr));font:600 12px/1.4 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--fg-2)}
+    html.glide:where(:not(.tap)) .bar__names>b{font-weight:600}
   }
 }}
 
@@ -169,40 +169,40 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 @supports (animation-timeline:view()){
 @media (min-height:540px){
   /* the stage: everything the reader needs inside the screen that always shows (100svh), under the header */
-  html.glide .app__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 16px;display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px}
+  html.glide:where(:not(.tap)) .app__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 16px;display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px}
   /* (the fine gold line that says which beat it is: .bar, below) */
   /* the four beats share one place: their words in one, their phones in the other */
-  html.glide .app__beats{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px;min-height:0}
-  html.glide .beat{display:contents}
-  html.glide .beat__copy{grid-area:1 / 1;overflow:clip;padding:0 2px 4px;margin:0 -2px -4px}
-  html.glide [data-pin] .beat__words{min-height:100%;--s0:calc((var(--i) - .1) / var(--n));--s1:calc((var(--i) + 1.1) / var(--n));animation-name:sd-cap}
-  html.glide [data-pin] .beat:first-child .beat__words{animation-name:sd-cap-first}
-  html.glide [data-pin] .beat:last-child .beat__words{animation-name:sd-cap-last}
-  html.glide .beat__h{font-size:clamp(28px,9.2vw,44px)}
-  html.glide .beat__h .bl{display:inline}
-  html.glide .beat__h::before{display:none}
-  html.glide .beat__p{margin-top:10px;font-size:16px;line-height:1.42}
+  html.glide:where(:not(.tap)) .app__beats{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:14px;min-height:0}
+  html.glide:where(:not(.tap)) .beat{display:contents}
+  html.glide:where(:not(.tap)) .beat__copy{grid-area:1 / 1;overflow:clip;padding:0 2px 4px;margin:0 -2px -4px}
+  html.glide:where(:not(.tap)) [data-pin] .beat__words{min-height:100%;--s0:calc((var(--i) - .1) / var(--n));--s1:calc((var(--i) + 1.1) / var(--n));animation-name:sd-cap}
+  html.glide:where(:not(.tap)) [data-pin] .beat:first-child .beat__words{animation-name:sd-cap-first}
+  html.glide:where(:not(.tap)) [data-pin] .beat:last-child .beat__words{animation-name:sd-cap-last}
+  html.glide:where(:not(.tap)) .beat__h{font-size:clamp(28px,9.2vw,44px)}
+  html.glide:where(:not(.tap)) .beat__h .bl{display:inline}
+  html.glide:where(:not(.tap)) .beat__h::before{display:none}
+  html.glide:where(:not(.tap)) .beat__p{margin-top:10px;font-size:16px;line-height:1.42}
   /* a beat's phone comes up over the one before it, in the same frame: only the first draws the phone itself */
-  html.glide .beat__dev{grid-area:2 / 1;container-type:size;isolation:isolate;place-items:start center;pointer-events:none}
-  html.glide [data-pin] .beat__dev.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + 1.14) / var(--n));animation-name:sd-over}
-  html.glide [data-pin] .beat:last-child .beat__dev.sd{--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
+  html.glide:where(:not(.tap)) .beat__dev{grid-area:2 / 1;container-type:size;isolation:isolate;place-items:start center;pointer-events:none}
+  html.glide:where(:not(.tap)) [data-pin] .beat__dev.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + 1.14) / var(--n));animation-name:sd-over}
+  html.glide:where(:not(.tap)) [data-pin] .beat:last-child .beat__dev.sd{--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
   /* (the first phone is the phone itself and stays; only its screen is put away once the second covers it) */
-  html.glide [data-pin] .beat:first-child .phone__screen{--s0:calc(1.13 / var(--n));--s1:calc(1.14 / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-out;
+  html.glide:where(:not(.tap)) [data-pin] .beat:first-child .phone__screen{--s0:calc(1.13 / var(--n));--s1:calc(1.14 / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-out;
     animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1))}
-  html.glide .beat__phone{--phone-w:min(100cqw,calc(100cqh * .462),400px)}
-  html.glide .beat:not(:first-child) .phone__body{background:none;box-shadow:none}
-  html.glide .beat:not(:first-child) .phone__body::before,html.glide .beat:not(:first-child) .phone__body::after,html.glide .beat:not(:first-child) .phone__floor{display:none}
-  html.glide .app .phone__lift{animation:none}
+  html.glide:where(:not(.tap)) .beat__phone{--phone-w:min(100cqw,calc(100cqh * .462),400px)}
+  html.glide:where(:not(.tap)) .beat:not(:first-child) .phone__body{background:none;box-shadow:none}
+  html.glide:where(:not(.tap)) .beat:not(:first-child) .phone__body::before,html.glide:where(:not(.tap)) .beat:not(:first-child) .phone__body::after,html.glide:where(:not(.tap)) .beat:not(:first-child) .phone__floor{display:none}
+  html.glide:where(:not(.tap)) .app .phone__lift{animation:none}
   @media (min-width:900px){
-    html.glide .app__in{padding-block:calc(var(--hdr-h) + 28px) 30px;grid-template-rows:minmax(0,1fr) auto;row-gap:22px}
-    html.glide .app .bar{order:2}
-    html.glide .app__beats{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr);column-gap:var(--g);align-items:center}
-    html.glide .beat .beat__copy,html.glide .beat:nth-child(even) .beat__copy{grid-area:1 / 1 / 2 / span 5}
-    html.glide .beat .beat__dev,html.glide .beat:nth-child(even) .beat__dev{grid-area:1 / 7 / 2 / -1;height:100%;place-items:center}
-    html.glide .beat__h{font-size:var(--t-h2)}
-    html.glide .beat__h .bl{display:block}
-    html.glide .beat__h::before{display:block}
-    html.glide .beat__p{margin-top:clamp(16px,1.6vw,24px);font-size:var(--t-lede);line-height:1.5}
+    html.glide:where(:not(.tap)) .app__in{padding-block:calc(var(--hdr-h) + 28px) 30px;grid-template-rows:minmax(0,1fr) auto;row-gap:22px}
+    html.glide:where(:not(.tap)) .app .bar{order:2}
+    html.glide:where(:not(.tap)) .app__beats{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr);column-gap:var(--g);align-items:center}
+    html.glide:where(:not(.tap)) .beat .beat__copy,html.glide:where(:not(.tap)) .beat:nth-child(even) .beat__copy{grid-area:1 / 1 / 2 / span 5}
+    html.glide:where(:not(.tap)) .beat .beat__dev,html.glide:where(:not(.tap)) .beat:nth-child(even) .beat__dev{grid-area:1 / 7 / 2 / -1;height:100%;place-items:center}
+    html.glide:where(:not(.tap)) .beat__h{font-size:var(--t-h2)}
+    html.glide:where(:not(.tap)) .beat__h .bl{display:block}
+    html.glide:where(:not(.tap)) .beat__h::before{display:block}
+    html.glide:where(:not(.tap)) .beat__p{margin-top:clamp(16px,1.6vw,24px);font-size:var(--t-lede);line-height:1.5}
   }
 }}
 
@@ -243,48 +243,48 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
    and the one whose beat it is lights), and each phone turns through its six screens. */
 @supports (animation-timeline:view()){
 @media (min-height:540px){
-  html.glide .sx>.pin{overflow:clip}
-  html.glide .sx__bg~.sx__bg{display:block}
-  html.glide [data-pin] .sx__bg.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + 1.14) / var(--n));animation-name:sd-over}
-  html.glide [data-pin] .sx__bg.sd:last-child{--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
-  html.glide [data-pin] .sx__bg:first-child{--s0:calc(1.13 / var(--n));--s1:calc(1.14 / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-out;
+  html.glide:where(:not(.tap)) .sx>.pin{overflow:clip}
+  html.glide:where(:not(.tap)) .sx__bg~.sx__bg{display:block}
+  html.glide:where(:not(.tap)) [data-pin] .sx__bg.sd{--s0:calc((var(--i) - .13) / var(--n));--s1:calc((var(--i) + 1.14) / var(--n));animation-name:sd-over}
+  html.glide:where(:not(.tap)) [data-pin] .sx__bg.sd:last-child{--s1:calc((var(--i) + .13) / var(--n));animation-name:sd-in}
+  html.glide:where(:not(.tap)) [data-pin] .sx__bg:first-child{--s0:calc(1.13 / var(--n));--s1:calc(1.14 / var(--n));animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-out;
     animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1))}
   /* a ground behind a stage does not drift: the stage stands still */
-  html.glide .sx__bg .vid__in,html.glide .sx__bg figure.photo:not(.plx)>picture>img,html.glide .sx__bg figure.photo:not(.plx)>img{animation:none}
-  html.glide .sx__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 14px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);row-gap:12px;align-items:start}
-  html.glide .sx__h{font-size:clamp(26px,7.6vw,40px)}
-  html.glide .sx__names{margin-top:10px;font-size:clamp(50px,17.5vw,96px);line-height:.92}
-  html.glide .sx__n{grid-area:1 / 1;overflow:clip;padding:.06em .04em .04em;margin:-.06em -.04em -.04em}
-  html.glide [data-pin] .sx__nn{--s0:calc((var(--i) - .1) / var(--n));--s1:calc((var(--i) + 1.1) / var(--n));animation-name:sd-cap}
-  html.glide [data-pin] .sx__n:first-child .sx__nn{animation-name:sd-cap-first}
-  html.glide [data-pin] .sx__n:last-child .sx__nn{animation-name:sd-cap-last}
-  html.glide .sx__devs{height:100%;min-height:0;padding:0;container-type:size;align-items:center}
-  html.glide .sx__phone{--phone-w:min(54cqw,calc(100cqh * .44))}
-  html.glide .sx__phone--back{--phone-w:min(46cqw,calc(100cqh * .38));margin:0 -11cqw 4cqh 0}
-  html.glide .sx .phone__lift{animation:none}
+  html.glide:where(:not(.tap)) .sx__bg .vid__in,html.glide:where(:not(.tap)) .sx__bg figure.photo:not(.plx)>picture>img,html.glide:where(:not(.tap)) .sx__bg figure.photo:not(.plx)>img{animation:none}
+  html.glide:where(:not(.tap)) .sx__in{height:100vh;height:100svh;padding-block:calc(var(--hdr-h) + 16px) 14px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);row-gap:12px;align-items:start}
+  html.glide:where(:not(.tap)) .sx__h{font-size:clamp(26px,7.6vw,40px)}
+  html.glide:where(:not(.tap)) .sx__names{margin-top:10px;font-size:clamp(50px,17.5vw,96px);line-height:.92}
+  html.glide:where(:not(.tap)) .sx__n{grid-area:1 / 1;overflow:clip;padding:.06em .04em .04em;margin:-.06em -.04em -.04em}
+  html.glide:where(:not(.tap)) [data-pin] .sx__nn{--s0:calc((var(--i) - .1) / var(--n));--s1:calc((var(--i) + 1.1) / var(--n));animation-name:sd-cap}
+  html.glide:where(:not(.tap)) [data-pin] .sx__n:first-child .sx__nn{animation-name:sd-cap-first}
+  html.glide:where(:not(.tap)) [data-pin] .sx__n:last-child .sx__nn{animation-name:sd-cap-last}
+  html.glide:where(:not(.tap)) .sx__devs{height:100%;min-height:0;padding:0;container-type:size;align-items:center}
+  html.glide:where(:not(.tap)) .sx__phone{--phone-w:min(54cqw,calc(100cqh * .44))}
+  html.glide:where(:not(.tap)) .sx__phone--back{--phone-w:min(46cqw,calc(100cqh * .38));margin:0 -11cqw 4cqh 0}
+  html.glide:where(:not(.tap)) .sx .phone__lift{animation:none}
   /* each phone's six screens stand in one column, and the column rolls up a screen at each beat (one layer a phone) */
-  html.glide .sx .phone__roll{inset:0 0 auto;height:calc(var(--screens) * 100%)}
-  html.glide .sx .phone__roll>.screen{position:static;display:block;height:calc(100% / var(--screens));opacity:1;visibility:visible}
-  html.glide [data-pin].sx .phone__roll{--s0:0;--s1:1;animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-roll6;
+  html.glide:where(:not(.tap)) .sx .phone__roll{inset:0 0 auto;height:calc(var(--screens) * 100%)}
+  html.glide:where(:not(.tap)) .sx .phone__roll>.screen{position:static;display:block;height:calc(100% / var(--screens));opacity:1;visibility:visible}
+  html.glide:where(:not(.tap)) [data-pin].sx .phone__roll{--s0:0;--s1:1;animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;animation-name:sd-roll6;
     animation-range:cover var(--pa) cover var(--pb)}
   @media (min-width:900px){
-    html.glide .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;padding-block:calc(var(--hdr-h) + 28px) 30px;row-gap:22px;align-items:center}
-    html.glide .sx .bar{grid-column:1 / -1;grid-row:2}
-    html.glide .sx__copy{grid-column:1 / span 6}
-    html.glide .sx__devs{grid-column:7 / -1}
-    html.glide .sx__h{font-size:var(--t-h3)}
+    html.glide:where(:not(.tap)) .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;padding-block:calc(var(--hdr-h) + 28px) 30px;row-gap:22px;align-items:center}
+    html.glide:where(:not(.tap)) .sx .bar{grid-column:1 / -1;grid-row:2}
+    html.glide:where(:not(.tap)) .sx__copy{grid-column:1 / span 6}
+    html.glide:where(:not(.tap)) .sx__devs{grid-column:7 / -1}
+    html.glide:where(:not(.tap)) .sx__h{font-size:var(--t-h3)}
     /* on a desk the six stand together and the one whose beat it is lights */
-    html.glide .sx__names{margin-top:clamp(18px,2.4vw,34px);font-size:clamp(48px,min(6.6vw,11.4svh),104px)}
-    html.glide .sx__n{grid-area:auto;overflow:visible}
-    html.glide [data-pin] .sx__nn,html.glide [data-pin] .sx__n:first-child .sx__nn,html.glide [data-pin] .sx__n:last-child .sx__nn{--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sx-lit}
-    html.glide [data-pin] .sx__n:first-child .sx__nn{animation-name:sx-lit-first}
-    html.glide [data-pin] .sx__n:last-child .sx__nn{animation-name:sx-lit-last}
+    html.glide:where(:not(.tap)) .sx__names{margin-top:clamp(18px,2.4vw,34px);font-size:clamp(48px,min(6.6vw,11.4svh),104px)}
+    html.glide:where(:not(.tap)) .sx__n{grid-area:auto;overflow:visible}
+    html.glide:where(:not(.tap)) [data-pin] .sx__nn,html.glide:where(:not(.tap)) [data-pin] .sx__n:first-child .sx__nn,html.glide:where(:not(.tap)) [data-pin] .sx__n:last-child .sx__nn{--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sx-lit}
+    html.glide:where(:not(.tap)) [data-pin] .sx__n:first-child .sx__nn{animation-name:sx-lit-first}
+    html.glide:where(:not(.tap)) [data-pin] .sx__n:last-child .sx__nn{animation-name:sx-lit-last}
     /* a name that waits is dim, never faint: 3:1 or more on the lightest of the six grounds (.36 fell to 2.5:1 on squash's) */
     @keyframes sx-lit{0%{opacity:.46}14%{opacity:1}86%{opacity:1}100%{opacity:.46}}
     @keyframes sx-lit-first{0%{opacity:1}86%{opacity:1}100%{opacity:.46}}
     @keyframes sx-lit-last{0%{opacity:.46}14%{opacity:1}100%{opacity:1}}
-    html.glide .sx__phone{--phone-w:min(52cqw,calc(100cqh * .45),340px)}
-    html.glide .sx__phone--back{--phone-w:min(43cqw,calc(100cqh * .38),286px);margin:0 -8cqw 6cqh 0}
+    html.glide:where(:not(.tap)) .sx__phone{--phone-w:min(52cqw,calc(100cqh * .45),340px)}
+    html.glide:where(:not(.tap)) .sx__phone--back{--phone-w:min(43cqw,calc(100cqh * .38),286px);margin:0 -8cqw 6cqh 0}
   }
 }}
 
@@ -316,11 +316,11 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   .rl__fan{grid-column:7 / -1;--fw:clamp(190px,17.4vw,250px)}
 }
 @supports (animation-timeline:view()){
-  html.glide .rl__fan{view-timeline:--fan block}
-  html.glide .rl .phone__lift{animation:none}
-  html.glide .rl__ph--l{animation:rl-l both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
-  html.glide .rl__ph--r{animation:rl-r both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
-  html.glide .rl__ph--c{animation:rl-c both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide:where(:not(.tap)) .rl__fan{view-timeline:--fan block}
+  html.glide:where(:not(.tap)) .rl .phone__lift{animation:none}
+  html.glide:where(:not(.tap)) .rl__ph--l{animation:rl-l both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide:where(:not(.tap)) .rl__ph--r{animation:rl-r both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide:where(:not(.tap)) .rl__ph--c{animation:rl-c both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
   @keyframes rl-l{from{transform:translate3d(-10%,9%,0) rotate(-1deg)}to{transform:translate3d(-95%,3%,0) rotate(-4deg)}}
   @keyframes rl-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
   @keyframes rl-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}
@@ -435,3 +435,38 @@ html.glide .op .op__sig{animation:rise 1.2s .2s var(--arrive) backwards}
 /* and the opening fills the first screen with the next part's rounded shoulder below the fold, not as a cream band
    along its foot */
 html.glide .op:not([data-pin]) .op__in{min-height:calc(100vh + var(--after,0px));min-height:calc(100svh + var(--after,0px))}
+
+/* ───────── on a phone or a tablet (html.tap: site.css 15e) ─────────
+   No scene is pinned: the app is its four beats down the page, each its words and its phone; the six sports are the six
+   names over the course from the air and the app in golf; the fan stands open. Each arrives once, on its own clock, as
+   it comes up the screen (live.js marks it .is-in): a beat's words rise and its hairline draws, then its phone stands
+   up; the six names rise one after another out of their own lines, the course settles behind them and the two phones
+   stand up; the three phones of the fan open out of one stack. Nothing is tied to the scroll. */
+@keyframes tap-fan-l{from{transform:translate3d(-10%,9%,0) rotate(-1deg)}to{transform:translate3d(-95%,3%,0) rotate(-4deg)}}
+@keyframes tap-fan-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
+@keyframes tap-fan-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}
+/* the app: a beat's words rise, its hairline draws */
+html.tap.glide:not(.tap-safe) .beat__copy:not(.is-in) .beat__words{opacity:0;transform:translate3d(0,28px,0)}
+html.tap.glide:not(.tap-safe) .beat__copy.is-in .beat__words{animation:tap-rise 1s var(--arrive) backwards}
+html.tap.glide:not(.tap-safe) .beat__h::before{transform-origin:0 50%}
+html.tap.glide:not(.tap-safe) .beat__copy:not(.is-in) .beat__h::before{transform:scaleX(0)}
+html.tap.glide:not(.tap-safe) .beat__copy.is-in .beat__h::before{animation:tap-hair 1.1s .15s var(--arrive) backwards}
+/* the six sports: the title and its hairline, then the names out of their own lines; the course settles behind them */
+html.tap.glide:not(.tap-safe) .sx__n{overflow:clip;padding:.06em .04em .04em;margin:-.06em -.04em -.04em}
+html.tap.glide:not(.tap-safe) .sx__copy:not(.is-in) .sx__h{opacity:0;transform:translate3d(0,28px,0)}
+html.tap.glide:not(.tap-safe) .sx__copy.is-in .sx__h{animation:tap-rise 1s var(--arrive) backwards}
+html.tap.glide:not(.tap-safe) .sx__h::before{transform-origin:0 50%}
+html.tap.glide:not(.tap-safe) .sx__copy:not(.is-in) .sx__h::before{transform:scaleX(0)}
+html.tap.glide:not(.tap-safe) .sx__copy.is-in .sx__h::before{animation:tap-hair 1.1s .15s var(--arrive) backwards}
+html.tap.glide:not(.tap-safe) .sx__copy:not(.is-in) .sx__nn{transform:translate3d(0,105%,0)}
+html.tap.glide:not(.tap-safe) .sx__copy.is-in .sx__nn{animation:tap-line 1s calc(.15s + var(--i,0) * .08s) var(--arrive) backwards}
+html.tap.glide:not(.tap-safe) .sx__bg>.bgv:not(.is-in)>.vid__in{transform:scale(1.1)}
+html.tap.glide:not(.tap-safe) .sx__bg>.bgv.is-in>.vid__in{animation:tap-settle 1.5s var(--arrive) backwards}
+html.tap .sx__phone--front{--tap-d:.12s}
+/* the fan opens out of one stack, the player's phone in front first */
+html.tap.glide:not(.tap-safe) .rl__fan:not(.is-in) .rl__ph--l{transform:translate3d(-10%,9%,0) rotate(-1deg)}
+html.tap.glide:not(.tap-safe) .rl__fan:not(.is-in) .rl__ph--r{transform:translate3d(10%,9%,0) rotate(1deg)}
+html.tap.glide:not(.tap-safe) .rl__fan:not(.is-in) .rl__ph--c{transform:translate3d(0,6%,0) scale(.95)}
+html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--l{animation:tap-fan-l 1.3s .08s var(--arrive) backwards}
+html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--r{animation:tap-fan-r 1.3s .08s var(--arrive) backwards}
+html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--c{animation:tap-fan-c 1.1s var(--arrive) backwards}
