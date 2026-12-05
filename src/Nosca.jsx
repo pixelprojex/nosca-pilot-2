@@ -20894,8 +20894,8 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
         ? { Name: me.name || "", Phone: me.phone || "", Club: me.club || "" }
         : { Name: me.name || "", Phone: me.phone || "" })
     : role === "coach"
-    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.ie", Phone: "+353 87 123 4567", Qualifications: "PGA Professional, Level 3", Bio: "Twelve years coaching, mostly short game." }
-    : { Name: "Marcus Tran", Email: "marcus.tran@gmail.com", Phone: "+353 86 998 2211" });
+    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.example", Phone: "+353 20 915 0167", Qualifications: "PGA Professional, Level 3", Bio: "Twelve years coaching, mostly short game." }
+    : { Name: "Marcus Tran", Email: "marcus.tran@example.com", Phone: "+353 20 915 0142" });
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (onSave) {
@@ -21570,7 +21570,7 @@ function Support({ pop, say, live }) {
         <div className="px-6 pb-2">
           {!live && (<><div className="-mx-6"><Eyebrow>{tr("Common questions")}</Eyebrow></div><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
           <div className="-mx-6"><Eyebrow>{tr("Get in touch")}</Eyebrow></div><Card>
-            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@nosca.app"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
+            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
             <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${BRAND}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
           </Card>
         </div>
