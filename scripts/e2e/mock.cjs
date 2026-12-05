@@ -631,6 +631,10 @@ function signupTrigger(db, u) {
 }
 
 /* ---------------------------------------------------------------- what the caller may see */
+/* the tables whose rows pair a coach with a player (the roster guard), and the columns of their own row a person may change */
+const PAIRED = ["lessons", "drills", "tips", "bookings", "recurring", "competitions"];
+const coachOfPlayer = (db, pid) => (db.profiles[pid] || {}).coach_id || null;
+
 function scopeFor(db, meId) {
   const mine = db.profiles[meId] || null;
   const all = Object.values(db.profiles);
@@ -654,8 +658,9 @@ function scopeFor(db, meId) {
      yours, even after you leave that coach */
   const attendedIds = db.attendees.filter((a) => a.player_id === meId || looked.includes(a.player_id)).map((a) => a.lesson_id);
   /* the restrictive policy: a lesson whose import is still filling is read by its importer alone */
+  /* "lessons: yours, your family's, and the group lessons you were at" (5 December): a coach's group lesson is no
+     longer every one of their players' to read — only the people marked at it, and a junior's adults */
   const lessonVisible = (l) => !importHeld(db, l, meId) && (l.coach_id === meId || playerScope(l.player_id)
-    || (l.kind === "group" && !!mine && l.coach_id === mine.coach_id)
     || attendedIds.includes(l.id));
   return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible };
 }
@@ -921,6 +926,10 @@ async function attach(page, db, opts = {}) {
     const respond = (rows) => wantObject ? (rows.length === 1 ? json(200, rows[0]) : json(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `Results contain ${rows.length} rows` })) : json(200, rows, { "content-range": `0-${rows.length}/${rows.length}` });
     const created = (rows) => wantObject ? json(201, rows[0]) : json(201, rows);
     const forbidden = () => json(403, { code: "42501", message: "new row violates row-level security policy" });
+    /* what trg_roster_guard raises (errcode 42501, so PostgREST answers 403 with the sentence) */
+    const offRoster = () => json(403, { code: "42501", message: "That player isn't on your roster.", details: null, hint: null });
+    /* a column the role holds no update on: profiles and messages are granted by column (section 12) */
+    const noColumn = (t) => json(403, { code: "42501", message: `permission denied for table ${t}`, details: null, hint: null });
     const human = (msg) => json(400, { code: "P0001", message: msg, details: null, hint: null });
     const meId = me(); const S = scopeFor(db, meId); const mine = S.mine;
     const table = p.replace("/rest/v1/", "");
@@ -1233,6 +1242,12 @@ async function attach(page, db, opts = {}) {
       /* the guard (trg_import_guard): a client sets no import column, and a client's file row names only its own folder */
       if (table === "lessons" || table === "lesson_media") rows.forEach((r) => { delete r.import_id; delete r.import_key; delete r.import_hash; });
       if (table === "lesson_media" && rows.some((r) => String(r.storage_path || "").split("/")[0] !== meId)) { db.posts.push({ table, rows, by: meId, refused: true }); return human("A file outside your folder"); }
+      /* THE ROSTER GUARD (trg_roster_guard, 5 December): a coach's row that names a player is written only while that
+         coach coaches them — refused in the database's words — and a roll leaves out, quietly, a name that is not the
+         coach's (a player's and a parent's own rows are held by the policies below, as they were) */
+      if (PAIRED.includes(table) && rows.some((r) => r.player_id && r.coach_id === meId && coachOfPlayer(db, r.player_id) !== r.coach_id)) { db.posts.push({ table, rows, by: meId, refused: true }); return offRoster(); }
+      if (table === "lesson_attendees") for (let i = rows.length - 1; i >= 0; i--) { const l = db.lessons.find((x) => x.id === rows[i].lesson_id); if (!l || coachOfPlayer(db, rows[i].player_id) !== l.coach_id) rows.splice(i, 1); }
+      if (table === "attendance_marks") for (let i = rows.length - 1; i >= 0; i--) { const se = db.sessions.find((x) => x.id === rows[i].session_id); if (!se || coachOfPlayer(db, rows[i].player_id) !== se.coach_id) rows.splice(i, 1); }
       const ok = (r) => {
         /* the coach's own, or a clip a player sends their coach: sent_by themselves, for themselves or a junior they look after, to that player's coach */
         /* "…: the coach writes them" — a coach, for one of their own players as the roster stands now, or for no
@@ -1312,6 +1327,8 @@ async function attach(page, db, opts = {}) {
     if (method === "PATCH") {
       if (table === "lessons" || table === "lesson_media") { delete body.import_id; delete body.import_key; delete body.import_hash;
         if (table === "lesson_media" && body.storage_path !== undefined && String(body.storage_path).split("/")[0] !== meId) return human("A file outside your folder"); }
+      /* the grants of section 12 (5 December): a person's own details and nothing of what they are; a message's read mark and nothing of its words */
+      if (table === "messages" && Object.keys(body).some((k) => k !== "read_at")) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return noColumn(table); }
       let upd = visible();
       /* "profiles: change your own row", and the grant behind it: a person
          writes their own details — the seven columns the Account page
@@ -1323,6 +1340,12 @@ async function attach(page, db, opts = {}) {
         if (badKey) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: "permission denied for table profiles", details: null, hint: null }); }
         upd = upd.filter((r) => r.id === meId);
         if (upd.some((r) => juniorRow(r, db.now()) !== juniorRow({ ...r, ...body }, db.now()))) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: 'new row violates row-level security policy for table "profiles"', details: null, hint: null }); }
+      }
+      /* the roster guard: an old row moved to another player or coach is asked the same question a new one is */
+      if (PAIRED.includes(table) && (body.player_id !== undefined || body.coach_id !== undefined)
+          && upd.some((r) => { const pl = body.player_id !== undefined ? body.player_id : r.player_id, co = body.coach_id !== undefined ? body.coach_id : r.coach_id;
+                               return (pl !== r.player_id || co !== r.coach_id) && pl && co === meId && coachOfPlayer(db, pl) !== co; })) {
+        db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return offRoster();
       }
       if (table === "notifications" || table === "preferences") upd = upd.filter((r) => (r.user_id || r.id) === meId);
       /* THE COACH'S TABLES. `using` picks the rows — the coach's own, and for a drill or a booking the player's

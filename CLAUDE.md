@@ -256,6 +256,65 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **A policy says which rows; only a grant says which columns
+  (5 December).** Two tables were granted `update` whole behind a row
+  policy. `messages`: "a recipient marks it read" let the other side
+  rewrite the words too — a player could change what the coach had
+  written to them and the thread showed it as sent. `profiles`: "change
+  your own row" pins `coach_id` and `family_id` and nothing else, so a
+  junior could set their own `account_type` to adult — `is_junior()`
+  then says no: they message the coach themselves and read a brother's
+  or sister's lessons as an adult of the family — or make themselves a
+  coach with a code of their choosing. Now `update (read_at)` on
+  messages and `update (name, sport, date_of_birth, phone, club,
+  avatar_path, bio)` on profiles, which is everything the app writes
+  (`updateProfile`, the picture, `markRead`). A new column the app
+  must write on either table needs its grant. The mock answers a patch
+  outside those columns 403 (`PROFILE_OWN`, `noColumn`);
+  `behaviour.sql` (8j). Not changed, and the founder's to decide: a
+  junior stays a junior after their eighteenth birthday —
+  `account_type = 'junior'` holds whatever the date of birth says.
+- **A row that names a player is written only while that coach coaches
+  them — the roster guard (5 December).** The write policies asked "is
+  `coach_id` you?" and nothing about the player, so anybody signed in
+  could write a lesson with its note and clips, a drill, a tip, a
+  booking, a standing slot or a competition into any account whose id
+  they held — a coach a junior had left, or had only ever asked, among
+  them — and the triggers then told the junior and her parents "Lesson
+  logged". (An id is not a secret: a former coach holds it for good,
+  and `find_coach_by_code` hands a coach's to anybody with their card.)
+  Messages always asked `coach_of(player_id)`; `trg_roster_guard` asks
+  it of everything else a coach writes, the way `trg_import_guard`
+  guards a file's path: a new row written as its coach, or an old one
+  moved to another player, is refused — "That player isn't on your
+  roster." (42501) — unless that coach is the player's coach; a row
+  with no player or no coach passes; a row left as it was passes, so a
+  coach still corrects and cancels what they wrote for somebody who has
+  since left; a player's and a parent's own rows are held by their
+  policies, as they were. On a roll
+  (`lesson_attendees`, `attendance_marks`) a name that is not the
+  coach's player is left out quietly and the rest stands. Definer
+  functions (the import, sign-up), the SQL editor and the service key
+  pass. The mock refuses and leaves out the same (`PAIRED`,
+  `offRoster`); `behaviour.sql` (8j). Still open, and the founder's to
+  decide: a coach has no way to take a player off their roster — only
+  the player can leave.
+- **A group lesson is read by the people who were at it (5 December).**
+  The lessons policy handed every group lesson of a coach to every
+  player of that coach — and through `lesson_media` and the storage
+  policy its note and its clips, other people's children among them —
+  whether they were at it or not. No screen has shown that since
+  `lesson_attendees` (`mineOnly`), so it was a reach only somebody
+  reading the API with their own sign-in had. The policy is now "yours,
+  your family's, and the group lessons you were at": the coach, the
+  people marked at it and a junior's adults (`my_lesson_ids()`). A
+  group lesson logged before attendees were kept names nobody and is
+  its coach's alone, as it already was on every screen. The mock's
+  `lessonVisible` says the same; `behaviour.sql` (8j) reads it as a
+  player of the same coach who was not there (nothing: not the lesson,
+  the view, the clip or the roll), as the junior who was, as her parent
+  and as the coach. Group *bookings* are still every player's to read:
+  a name, a day and a time, and the diary draws taken hours from them.
 - **The app reads a lesson off `lessons_view`, so a column it reads goes
   on the view in the same commit (5 December).** "A lesson its player
   deletes is deleted for the coach; a coach asks first" (29 November)

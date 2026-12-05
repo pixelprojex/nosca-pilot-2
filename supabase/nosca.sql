@@ -3912,6 +3912,15 @@ grant select, insert, update, delete on
   public.messages, public.reviews
   to authenticated;
 
+-- A MESSAGE IS ITS SENDER'S WORDS (5 December). "messages: a recipient
+-- marks it read" says which rows the other side may touch, and a policy
+-- cannot say which columns: with the table's update granted whole, a
+-- player could rewrite what the coach had written to them (and a coach a
+-- parent's words) and the thread would show it as sent. Read is the one
+-- thing that changes on a message, so it is the one column granted.
+revoke update on public.messages from authenticated;
+grant update (read_at) on public.messages to authenticated;
+
 grant select on public.lessons_view to authenticated;
 
 -- ---------- profiles ----------
@@ -3976,14 +3985,22 @@ create policy "push_subscriptions: your own devices" on public.push_subscription
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ---------- lessons ----------
-create policy "lessons: yours, your family's, and your coach's group lessons" on public.lessons
+-- A GROUP LESSON IS READ BY THE PEOPLE WHO WERE AT IT (5 December). This
+-- policy used to hand every group lesson of a coach to every player of
+-- that coach — and so, through lesson_media and the storage policy, its
+-- note and its clips of other people's children — whether they were at
+-- it or not. The app has only ever shown a player the lessons they were
+-- marked at (lesson_attendees), so the reach was something no screen
+-- used and anybody with their own sign-in could read. Now: the coach
+-- who logged it, the people marked at it and a junior's adults
+-- (my_lesson_ids), whoever coaches them today. A group lesson logged
+-- before lesson_attendees existed names nobody and is its coach's alone,
+-- as it already was on every screen.
+create policy "lessons: yours, your family's, and the group lessons you were at" on public.lessons
   for select to authenticated using (
     coach_id = auth.uid()
     or player_id = auth.uid()
     or player_id in (select public.my_family_ids())
-    or (kind = 'group'
-        and (coach_id = public.my_coach_id()
-             or coach_id in (select public.my_family_coach_ids())))
     -- a group lesson you were actually marked at stays yours even after
     -- you leave that coach
     or id in (select public.my_lesson_ids())
@@ -4301,6 +4318,70 @@ create policy "reviews: a player changes their own review" on public.reviews
   for update to authenticated
   using      (player_id = auth.uid())
   with check (player_id = auth.uid() and coach_id = public.my_coach_id());
+
+-- ---------- the roster guard ----------
+-- A ROW THAT NAMES A PLAYER IS WRITTEN ONLY WHILE THAT COACH COACHES THEM
+-- (5 December). The policies above ask "is coach_id you?" and nothing
+-- about the player, so anybody signed in could write a lesson with its
+-- note and clips, a drill, a tip, a booking, a standing slot or a
+-- competition into any account whose id they held — a coach a junior had
+-- left, or had only ever asked, among them — and the triggers of section
+-- 10 then told the junior and her parents "Lesson logged". Messages have
+-- always asked coach_of(player_id); this asks it of everything else a
+-- coach writes (a player's and a parent's own rows are held to that
+-- player's coach by their policies above, and answered in their words):
+--   · lessons, drills, tips, bookings, recurring, competitions — a new
+--     row written as its coach, or an old one moved to another player,
+--     is refused in words unless that coach is the player's coach. A row
+--     with no player (a group's lesson, a coach's own competition) or no
+--     coach (a player's own competition) passes. A row left as it was
+--     passes too: once a player has gone, the coach still corrects the
+--     lesson they wrote and cancels the lesson they booked.
+--   · lesson_attendees, attendance_marks — a roll is written in one go,
+--     so a name on it that is not the coach's player is left out quietly
+--     and the rest stands (a member who left this morning must not void
+--     the register).
+-- Like trg_import_guard it is not security definer and looks only at a
+-- client's write: definer functions (the import, the sign-up trigger),
+-- the SQL editor and the service key pass straight through.
+create or replace function public.trg_roster_guard() returns trigger language plpgsql set search_path = '' as $fn$
+declare v_coach uuid;
+begin
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_table_name = 'lesson_attendees' then
+    select l.coach_id into v_coach from public.lessons l where l.id = new.lesson_id;
+    if public.coach_of(new.player_id) is distinct from v_coach then return null; end if;
+    return new;
+  end if;
+  if tg_table_name = 'attendance_marks' then
+    select s.coach_id into v_coach from public.attendance_sessions s where s.id = new.session_id;
+    if public.coach_of(new.player_id) is distinct from v_coach then return null; end if;
+    return new;
+  end if;
+  if new.player_id is null or new.coach_id is null then return new; end if;
+  -- only a coach's own write is asked: a player's and a parent's rows are
+  -- already held to that player's coach by their own policies, which
+  -- answer them in their own words
+  if new.coach_id is distinct from auth.uid() then return new; end if;
+  if tg_op = 'UPDATE' and new.player_id is not distinct from old.player_id and new.coach_id is not distinct from old.coach_id then return new; end if;
+  if public.coach_of(new.player_id) is distinct from new.coach_id then
+    raise exception 'That player isn''t on your roster.' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+do $guard$
+declare tbl text;
+begin
+  foreach tbl in array array['lessons', 'drills', 'tips', 'bookings', 'recurring', 'competitions'] loop
+    execute format('drop trigger if exists %I on public.%I', tbl || '_roster_guard', tbl);
+    execute format('create trigger %I before insert or update of player_id, coach_id on public.%I for each row execute function public.trg_roster_guard()', tbl || '_roster_guard', tbl);
+  end loop;
+  foreach tbl in array array['lesson_attendees', 'attendance_marks'] loop
+    execute format('drop trigger if exists %I on public.%I', tbl || '_roster_guard', tbl);
+    execute format('create trigger %I before insert on public.%I for each row execute function public.trg_roster_guard()', tbl || '_roster_guard', tbl);
+  end loop;
+end
+$guard$;
 
 
 -- ============================================================
