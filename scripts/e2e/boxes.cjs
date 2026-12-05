@@ -49,14 +49,14 @@ function freshDb() {
   person("coach", "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
   person("adult", "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04" });
   person("aoife", "aoife@t.ie", { role: "player", name: "Aoife Doyle", type: "adult", coachId: IDS.coach, dob: "1993-03-03" });
-  person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Breathnach", type: "adult", coachId: IDS.coach, dob: "1995-05-05" });
+  person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Bermingham", type: "adult", coachId: IDS.coach, dob: "1995-05-05" });
   person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
   person("junior", "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2013-09-09" });
   person("rider", "rider@t.ie", { role: "coach", name: "Róisín Daly", sport: "equestrian", inviteCode: "RD4K9P" });
   person("tadhg", "tadhg@t.ie", { role: "player", name: "Tadhg Ryan", type: "adult", sport: "equestrian", coachId: IDS.rider, dob: "1988-08-08" });
   M.setPrefs(db, IDS.coach, { availability: M.weekOf(["9:00 am", "10:30 am", "4:00 pm"], [0, 1, 2, 3, 4, 5, 6]),
     /* the clinic's three — Eoin among them, so its register reads his whole name (b2); Aoife is not one of it */
-    groups: [{ id: "g1", name: "Saturday clinic", members: ["Cian Murphy", "Saoirse Kelly", "Eoin Breathnach"], memberIds: [IDS.adult, IDS.junior, IDS.eoin], day: 5, time: "9:00 am", weeks: 8, sport: "golf" }] });
+    groups: [{ id: "g1", name: "Saturday clinic", members: ["Cian Murphy", "Saoirse Kelly", "Eoin Bermingham"], memberIds: [IDS.adult, IDS.junior, IDS.eoin], day: 5, time: "9:00 am", weeks: 8, sport: "golf" }] });
   M.addBooking(db, { coachId: IDS.coach, playerId: IDS.adult, date: TODAY, time: "9:00 am" });
   M.addBooking(db, { coachId: IDS.coach, playerId: IDS.junior, date: TODAY, time: "10:30 am" });
   /* a group lesson today: its register holds its three members (24 November — it held the whole roster) */
@@ -282,7 +282,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       });
       await shot("02-register-375");
       check("(b) the group's register is one box on golf's edge with its members as rows inside it — the clinic's three, not the roster's four — a 1px hairline between and none under the last", !!reg && reg.day && reg.n === 3 && !reg.names.includes("Aoife Doyle") && reg.white && reg.radius === "20px" && reg.inner.length === reg.n - 1 && reg.inner.every((x) => x === `1px ${ROW_RULE}`) && reg.last === "none", JSON.stringify(reg));
-      check("(b2) at 375 every name is whole — Eoin Breathnach and Saoirse Kelly are not cut", !!reg && reg.names.includes("Eoin Breathnach") && reg.names.includes("Saoirse Kelly") && reg.cut.length === 0, JSON.stringify(reg && { names: reg.names, cut: reg.cut }));
+      check("(b2) at 375 every name is whole — Eoin Bermingham and Saoirse Kelly are not cut", !!reg && reg.names.includes("Eoin Bermingham") && reg.names.includes("Saoirse Kelly") && reg.cut.length === 0, JSON.stringify(reg && { names: reg.names, cut: reg.cut }));
       await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
       /* the day's lessons, then the walk-ins */
       await page.locator('[data-sheet] [data-tour="register-back"]').first().click(); await page.waitForTimeout(900);
@@ -351,7 +351,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       check("(g2) the tip's label and its words sit on one centre line, in the middle of the box", !!tip && Math.abs(tip.label - tip.value) <= 2 && Math.abs(tip.label - tip.box) <= 2, JSON.stringify(tip));
       await M.back(page);
       /* a player with no lessons: the empty line is a line, not a box */
-      await page.locator("button", { hasText: "Eoin Breathnach" }).first().click(); await page.waitForTimeout(1000);
+      await page.locator("button", { hasText: "Eoin Bermingham" }).first().click(); await page.waitForTimeout(1000);
       const empty = await page.evaluate(() => { const p = [...document.querySelectorAll('[data-scroll="screen"] p')].find((x) => x.textContent.trim() === "No lessons yet"); return p ? { boxed: !!p.closest(".nsc-list") } : null; });
       check("(g3) a player with no lessons reads No lessons yet as a line, not a box", !!empty && !empty.boxed, JSON.stringify(empty));
       /* Recurring lessons, from the foot of the Diary: the same add control */

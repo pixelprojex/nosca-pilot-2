@@ -46,7 +46,7 @@ function freshDb() {
   person("coach", "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
   person("adult", "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04" });
   person("aoife", "aoife@t.ie", { role: "player", name: "Aoife Doyle", type: "adult", coachId: IDS.coach, dob: "1993-03-03" });
-  person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Breathnach", type: "adult", coachId: IDS.coach, dob: "1995-05-05" });
+  person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Bermingham", type: "adult", coachId: IDS.coach, dob: "1995-05-05" });
   person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
   person("junior", "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2013-09-09" });
   M.setPrefs(db, IDS.coach, { availability: { ...M.weekOf(["9:00 am", "10:30 am", "4:00 pm"], [0, 1, 2, 3, 4, 5, 6]), slots: ["9:00 am", "10:30 am", "12:00 pm", "2:00 pm", "4:00 pm", "5:00 pm"] }, extra_sports: ["tennis"],
@@ -300,7 +300,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
                  white: !!cs && cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
                  rules: g ? [...g.children].slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`) : [],
                  last: g && g.lastElementChild ? getComputedStyle(g.lastElementChild).borderBottomWidth : null, ticks: rows.filter((b) => b.querySelector("[data-tick-box]")).length };
-      }, ["Cian Murphy", "Aoife Doyle", "Eoin Breathnach", "Saoirse Kelly"]);
+      }, ["Cian Murphy", "Aoife Doyle", "Eoin Bermingham", "Saoirse Kelly"]);
       await shot("t-new-group-people");
       check("(t) New group's people (PersonPicker) are the rows of one grouped box on the card's edge — the group's rule between them, none under the last, a tick box on each — never a box a person",
         !!pg && pg.n === 4 && pg.groups === 1 && !pg.inList && pg.white && pg.rules.length === 3 && pg.rules.every((r) => r === `1px ${ROW_RULE}`) && parseFloat(pg.last) === 0 && pg.ticks === 4, JSON.stringify(pg));
