@@ -118,6 +118,26 @@ seeded data and no account.
   `€` is in the import's list of payment words to take out of a chat
   (the `job` chunk), and its only "Subscription" is the browser's own
   push names (`getSubscription`, the worker's `oldSubscription`).
+- **Profile pictures are listed by nobody (5 December, the systems
+  audit).** The `avatars` bucket is public, so a picture's own address
+  (`<account id>/avatar-<time>.jpg`, given out only by a profile row the
+  reader may see) serves it with no policy asked. A SELECT policy on a
+  public bucket decides something else — who may **list** it — and
+  "avatars: anyone can see a picture" (`for select to anon,
+  authenticated using (bucket_id = 'avatars')`) let anybody, signed in or
+  not, list every account's id and every picture's name, children's
+  included, while the comment on the bucket said they were listed
+  nowhere. It is dropped; "avatars: see your own picture's file" is the
+  person's own folder, which is all that replacing a picture (an upsert
+  reads the old row), removing one and deleting an account (which lists
+  the folder first) need. **Never give a public bucket a select policy
+  for everybody.** Where nosca.sql may not change storage rules the old
+  one stays, and the last row's `storage_policies` then ends "AND DELETE
+  the policy …" (README, Part 2). run.sh's `storage` database asks as
+  nobody, a stranger and the owner; the mock's listing says the same,
+  `own-rows.cjs` (n). **Only the live project can show** the Storage
+  API's list answering nothing and an upload still landing: the local
+  database has the table and its rules, not the Storage server.
 - **A coach's account needs an access code — the pilot's door (5
   December).** The founder: "we are now accepting coaches to test the
   pilot, and they will contact me for a code." So a COACH account is made

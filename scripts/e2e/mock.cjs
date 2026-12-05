@@ -839,6 +839,12 @@ async function attach(page, db, opts = {}) {
         /* an import folder is listed by its importer while the batch fills ("media: read your open import") */
         const hitL = IMPORT_FOLDER.exec(String((body && body.prefix) || "").replace(/\/?$/, "/"));
         if (hitL) { const b = db.imports.find((x) => x.id === hitL[1]); if (!b || b.imported_by !== me() || b.status !== "adding") rows = []; }
+        /* "avatars: see your own picture's file": the bucket is public, so a picture's own address serves it, but
+           nobody lists anybody else's folder — and with no sign-in nobody lists anything */
+        if (bucket === "avatars") { const own = me(); const pre = String((body && body.prefix) || "").replace(/^\/+/, "");
+          if (!own) rows = [];
+          else if (!pre) rows = rows.filter((r) => r.name === own);
+          else if (pre.split("/")[0] !== own) rows = []; }
         if (body && body.search) rows = rows.filter((r) => r.name.includes(body.search));
         rows = rows.slice(Number((body && body.offset) || 0), Number((body && body.offset) || 0) + Number((body && body.limit) || 100));
         return json(200, rows); }

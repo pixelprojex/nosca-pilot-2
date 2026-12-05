@@ -9,6 +9,8 @@
         that is no coach writes nothing as one, and a coach whose player
         has left puts nothing new in front of them — the lesson still in
         the diary may be called off, and that is all.
+   And one of section 13's, asked the same way: profile pictures are
+   listed by nobody they do not belong to.
    Usage: node own-rows.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -217,6 +219,27 @@ const { check, summary } = M.checker("own-rows");
       const { ctx, api } = await boot("gone");
       const again = await api("POST", "lesson_media", { lesson_id: "1e000000-0000-4000-8000-00000000c11b", kind: "video", storage_path: `${IDS.gone}/1e000000-0000-4000-8000-00000000c11b/2-again.mp4` });
       check("(m) a new file on a clip once sent to a coach they have left is refused", refused(again), JSON.stringify(again.status));
+      await ctx.close();
+    }
+    /* ---------- 3 · what is public, and what is not (nosca.sql section 13) ---------- */
+    {
+      const coachPic = `${IDS.coach}/avatar-1764930000000.jpg`, adultPic = `${IDS.adult}/avatar-1764930000001.jpg`;
+      db.files.avatars[coachPic] = { size: 2048, type: "image/jpeg" }; db.files.avatars[adultPic] = { size: 2048, type: "image/jpeg" };
+      const { ctx, page } = await boot("stranger");
+      const tokenOf = (email) => M.session(db.users[email], db).access_token;
+      /* the Storage API's own listing, as the app's client asks it */
+      const list = (token, prefix) => page.evaluate(async ([sb, token, prefix]) => {
+        const r = await fetch(`${sb}/storage/v1/object/list/avatars`, { method: "POST", headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), apikey: "mock", "content-type": "application/json" }, body: JSON.stringify({ prefix, limit: 100, offset: 0 }) });
+        let j = []; try { j = await r.json(); } catch (e) { /* no body */ }
+        return (Array.isArray(j) ? j : []).map((x) => x.name);
+      }, [M.SB, token, prefix]);
+      const anon = [await list(null, ""), await list(null, IDS.coach)];
+      const other = [await list(tokenOf("stranger@t.ie"), ""), await list(tokenOf("stranger@t.ie"), IDS.coach), await list(tokenOf("adult@t.ie"), IDS.coach)];
+      const own = [await list(tokenOf("coach@t.ie"), ""), await list(tokenOf("coach@t.ie"), IDS.coach)];
+      const served = await page.evaluate(async ([sb, p]) => (await fetch(`${sb}/storage/v1/object/public/avatars/${p}`)).status, [M.SB, coachPic]);
+      check("(n) profile pictures are listed by nobody they do not belong to — not signed in, a stranger, another of the coach's players — while a person lists their own folder and a picture's own address still shows it",
+        anon.every((x) => x.length === 0) && other.every((x) => x.length === 0) && own[0].join() === IDS.coach && own[1].join() === "avatar-1764930000000.jpg" && served === 200,
+        JSON.stringify({ anon, other, own, served }));
       await ctx.close();
     }
     check("(z) no page errors", errors.length === 0, errors.slice(0, 3).join(" | "));

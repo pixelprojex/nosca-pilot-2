@@ -4318,8 +4318,11 @@ begin
   on conflict (id) do nothing;
   -- profile pictures: public, because a picture is shown to everyone
   -- the person is linked to and a signed link per avatar would be
-  -- churn for nothing; the path is the account's own id, so it is
-  -- not guessable and not listed anywhere
+  -- churn for nothing. A public bucket serves a file to whoever has its
+  -- whole address (<account id>/avatar-<time>.jpg, which only a profile
+  -- row the reader may see gives out) with no policy asked; LISTING the
+  -- bucket is what a policy decides, and nobody lists anybody else's
+  -- (the avatars policies below)
   insert into storage.buckets (id, name, public)
   values ('avatars', 'avatars', true)
   on conflict (id) do nothing;
@@ -4346,6 +4349,7 @@ begin
     'media: upload into your open import',
     'media: read your open import',
     'avatars: anyone can see a picture',
+    'avatars: see your own picture''s file',
     'avatars: put your own picture in your own folder',
     'avatars: replace your own picture',
     'avatars: remove your own picture'
@@ -4406,9 +4410,22 @@ begin
       )
   $p$;
 
+  -- PROFILE PICTURES ARE NOT LISTED (5 December). The bucket is public,
+  -- so a picture's own address serves it to anybody who has that
+  -- address, with no policy asked. A select policy on the bucket decides
+  -- something else: who may LIST it. "avatars: anyone can see a picture"
+  -- (for select to anon, authenticated using (bucket_id = 'avatars')) let
+  -- anybody, signed in or not, list every account's id and the name of
+  -- every picture, children's included, although the comment on the
+  -- bucket said they were listed nowhere. It is dropped above, and a
+  -- person sees the files of their own folder only: what replacing a
+  -- picture (an upsert reads the old row), removing one and deleting an
+  -- account (which lists the folder first) need, and nothing more.
   execute $p$
-    create policy "avatars: anyone can see a picture" on storage.objects
-      for select to anon, authenticated using (bucket_id = 'avatars')
+    create policy "avatars: see your own picture's file" on storage.objects
+      for select to authenticated using (
+        bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+      )
   $p$;
   execute $p$
     create policy "avatars: put your own picture in your own folder" on storage.objects
@@ -4435,6 +4452,23 @@ exception when others then
     ('storage_policies', format('create in the dashboard — see README, "Storage" (%s, %s)', sqlerrm, sqlstate));
 end
 $storage$;
+
+-- Where this file may not change the storage policies the block above
+-- changed nothing, the old listing rule included. The row then says so
+-- in words nobody can read past: it has to be deleted by hand.
+do $listing$
+begin
+  if exists (select 1 from pg_policies
+             where schemaname = 'storage' and tablename = 'objects'
+               and policyname = 'avatars: anyone can see a picture') then
+    update nosca_check
+       set result = result || ' — AND DELETE the policy "avatars: anyone can see a picture" there (Storage › Policies): it lets anybody list every profile picture'
+     where item = 'storage_policies';
+  end if;
+exception when others then
+  null;
+end
+$listing$;
 
 
 -- PILOT FEEDBACK (28 November, the evening). The About page's pilot section

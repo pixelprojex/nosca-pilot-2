@@ -146,6 +146,23 @@ Look at the `storage_policies` column of the row from Part 1:
      bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
      ```
 
+**Profile pictures are not listed.** The `avatars` bucket is public, so
+a picture's own address shows it to whoever has the address; what its
+policies decide is who may *list* the bucket, and nobody lists anybody
+else's. If the `storage_policies` column ends **"AND DELETE the policy
+"avatars: anyone can see a picture""**, the script was not allowed to
+change the storage rules and that old one is still there: Storage →
+**Policies** → under `avatars`, delete **avatars: anyone can see a
+picture**, then **New policy** → "For full customization":
+
+- Policy name: `avatars: see your own picture's file`
+- Allowed operation: `SELECT`
+- Target roles: `authenticated`
+- USING expression:
+  ```
+  bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+  ```
+
 ### Part 3 — three authentication settings
 
 1. Left sidebar → **Authentication** → **Sign In / Providers** → **Email**.

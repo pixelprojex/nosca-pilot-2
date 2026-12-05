@@ -15,6 +15,8 @@
 #      the upgrade path an existing project takes
 #   5. the pilot's door under two real connections at once: two sign-ups
 #      racing for one access code, and one of them failing after its claim
+#   6. the avatars bucket on a project where this file may change the
+#      storage rules: who may list it, before and after
 # Every check prints PASS or FAIL. Anything but all-PASS is a bug in nosca.sql.
 # An upgrade path whose commit this clone does not have prints NOT RUN.
 set -euo pipefail
@@ -367,6 +369,66 @@ SQL
 $PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-shut.txt" 2>/dev/null
 VDB=door verdict "shut, the last row says how many codes are out and whose account issues them" "the last row does not say where the door stands" <<SQL
 select $(grep -c "by access code — 0 unused, 2 used; issued by First" "$D/door-shut.txt") = 1;
+SQL
+
+# PROFILE PICTURES ARE NOT LISTED. Every database above has its storage
+# tables owned by somebody else, as some projects do, so nosca.sql may
+# not touch their policies there and says "create in the dashboard". This
+# one is a project where it may — and one that ran the earlier file, so
+# the old rule ("avatars: anyone can see a picture") is there to be
+# taken away. Asked as nobody, as a signed-in stranger and as the owner.
+echo "== profile pictures: who may list the avatars bucket"
+createdb -h "$D" -p $PORT -U super -O supa storage; $PS -d storage -f "$D/fixture-db.sql"
+$PS -d storage -c "alter table storage.objects owner to supa; alter table storage.buckets owner to supa;"
+$PU -d storage >/dev/null <<'SQL'
+create policy "avatars: anyone can see a picture" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');
+insert into storage.objects (bucket_id, name) values
+  ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar-1764930000000.jpg'),
+  ('avatars', 'bbbbbbbb-0000-4000-8000-000000000002/avatar-1764930000001.jpg'),
+  ('media',   'aaaaaaaa-0000-4000-8000-000000000001/lesson/clip.mp4');
+-- one statement as somebody (null: not signed in): "ok <rows>" or the refusal's code
+create function public.t_as(p_uid uuid, p_sql text) returns text language plpgsql as $f$
+declare n int; said text;
+begin
+  perform set_config('request.jwt.claims', case when p_uid is null then '{"role":"anon"}' else format('{"sub":"%s","role":"authenticated"}', p_uid) end, true);
+  execute format('set local role %I', case when p_uid is null then 'anon' else 'authenticated' end);
+  begin execute p_sql; get diagnostics n = row_count; said := 'ok ' || n;
+  exception when others then said := sqlstate; end;
+  execute 'reset role';
+  return said;
+end $f$;
+SQL
+before=$($PU -d storage -tAc "select public.t_as(null, \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$)")
+$PU -d storage --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/storage-run.txt" 2>/dev/null
+VDB=storage verdict "the avatars bucket is listed by nobody: not signed in it showed every picture's name under the old rule and shows none now, a signed-in stranger sees none, and a person sees their own folder" "the avatars bucket can still be listed by somebody it does not belong to" <<SQL
+select '$before' = 'ok 2'
+   and public.t_as(null, \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 0'
+   and public.t_as(null, \$\$select 1 from storage.objects\$\$) = 'ok 0'
+   and public.t_as('cccccccc-0000-4000-8000-000000000003', \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 0'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$select 1 from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 1'
+   and not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'avatars: anyone can see a picture')
+   and (select count(*) from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'avatars:%') = 4
+   and not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname like 'avatars:%' and 'anon' = any (roles))
+   and $(grep -c "OK — 5 policies on media, 4 on avatars" "$D/storage-run.txt") = 1
+   and $(grep -c "AND DELETE" "$D/storage-run.txt") = 0;
+SQL
+VDB=storage verdict "a person still changes their own picture: a new file in their own folder, the old one replaced and removed; never in anybody else's folder, and never without signing in" "a person cannot change their own picture, or can change somebody else's" <<SQL
+select public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$insert into storage.objects (bucket_id, name) values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/avatar-2.jpg')\$\$) = 'ok 1'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$insert into storage.objects (bucket_id, name) values ('avatars', 'bbbbbbbb-0000-4000-8000-000000000002/planted.jpg')\$\$) = '42501'
+   and public.t_as(null, \$\$insert into storage.objects (bucket_id, name) values ('avatars', 'aaaaaaaa-0000-4000-8000-000000000001/anon.jpg')\$\$) = '42501'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$update storage.objects set owner = 'aaaaaaaa-0000-4000-8000-000000000001' where bucket_id = 'avatars'\$\$) = 'ok 2'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$delete from storage.objects where bucket_id = 'avatars' and name like '%avatar-1764930000000.jpg'\$\$) = 'ok 1'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$delete from storage.objects where bucket_id = 'avatars'\$\$) = 'ok 1'
+   and (select count(*) from storage.objects where bucket_id = 'avatars' and name like 'bbbbbbbb%') = 1
+   and public.t_as('cccccccc-0000-4000-8000-000000000003', \$\$select 1 from storage.objects where bucket_id = 'media'\$\$) = 'ok 0'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$select 1 from storage.objects where bucket_id = 'media'\$\$) = 'ok 1';
+SQL
+# and where the file may NOT change the storage rules, the old one stays — so the last row says to delete it by hand
+$PS -d door -c "create policy \"avatars: anyone can see a picture\" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');"
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-storage.txt" 2>/dev/null
+VDB=door verdict "where nosca.sql may not change the storage rules, its last row says the old listing rule is still there and must be deleted by hand" "a project left with the old listing rule is told nothing" <<SQL
+select $(grep -c 'create in the dashboard.*AND DELETE the policy "avatars: anyone can see a picture"' "$D/door-storage.txt") = 1
+   and $(grep -c "AND DELETE" "$D/storage-run.txt") = 0;
 SQL
 
 # the fresh run's own FAILs, read from what it printed: running
