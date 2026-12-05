@@ -7,7 +7,7 @@
 
 :root{
   /* one scale, and nothing between its steps (a phone's; the desk's below) */
-  --t-display:clamp(60px,19.2vw,132px);
+  --t-display:clamp(36px,12.4vw,88px);
   --t-h2:clamp(46px,14.4vw,76px);
   --t-h3:clamp(34px,9.6vw,52px);
   --t-name:clamp(28px,8vw,40px);
@@ -17,7 +17,7 @@
   --g:clamp(16px,2vw,28px);
 }
 @media (min-width:900px){
-  :root{--t-display:clamp(96px,12vw,160px);--t-h2:clamp(56px,6.4vw,90px);--t-h3:clamp(40px,4.4vw,64px);--t-name:clamp(30px,2.6vw,40px);--t-lit:clamp(30px,2.7vw,42px)}
+  :root{--t-display:clamp(64px,6.9vw,102px);--t-h2:clamp(56px,6.4vw,90px);--t-h3:clamp(40px,4.4vw,64px);--t-name:clamp(30px,2.6vw,40px);--t-lit:clamp(30px,2.7vw,42px)}
 }
 /* a statement that lights word by word as it passes (data-light): set large in the ink, as Apple sets one, so the
    change from dim to full can be seen; its words are the ink's, never the quiet grey */
@@ -51,7 +51,10 @@ p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.
 .op__sig{display:inline-flex;align-items:center;gap:14px;margin:0;color:var(--gold-text-on-green)}
 .op__sig .seal{--seal:50px;--seal-c:var(--gold-pin)}
 .op__sig .wordmark{font-size:12px;letter-spacing:.42em;margin-right:-.42em}
-.op__h{margin-top:clamp(22px,3vh,36px);font-size:var(--t-display);line-height:.92;letter-spacing:-.004em;color:var(--on-green)}
+/* the proposition, a sentence a line: "Better coaching." is 6.98 of its size across, so 12.4 of the width keeps it
+   whole inside the gutters from 320 up */
+.op__h{margin-top:clamp(22px,3vh,36px);font-size:var(--t-display);line-height:.95;letter-spacing:-.004em;color:var(--on-green)}
+.op__h .ln{white-space:nowrap}
 .op__p{margin-top:clamp(16px,1.8vw,24px);max-width:20em;font:400 clamp(18px,1.5vw,22px)/1.4 var(--display);color:var(--on-green-2)}
 /* the month Nosca opens to every coach, engraved small in the corner of the picture */
 .op__when{display:grid;justify-items:start;gap:10px;margin:clamp(26px,3.6vh,40px) 0 0}

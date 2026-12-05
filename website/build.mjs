@@ -140,9 +140,15 @@ const GEN = {
     const portrait = exists(path.join(ROOT, dir, e.file.replace(/\.mp4$/, '-portrait.mp4'))) ? e.file.replace(/\.mp4$/, '-portrait.mp4') : '';
     /* and its own first frame as the poster on a portrait screen, set before the first paint, so nothing shifts when it starts */
     const portraitPoster = portrait && exists(path.join(ROOT, dir, portrait.replace(/\.mp4$/, '-poster.webp'))) ? portrait.replace(/\.mp4$/, '-poster.webp') : '';
+    /* THE STILL UNDER A FILM is a picture of its own (<picture>, the portrait cut's first frame on a portrait screen):
+       it stands from the first paint, the browser's own preloader finds it, and its address is read against the page.
+       It was a url() handed to site.css in a custom property, which the browser read against css/ and never found, so
+       until a film started only its blurred placeholder stood there (5 December). */
+    const still = `<picture class="vid__still">${portraitPoster ? `<source media="(orientation: portrait)" srcset="${dir}${portraitPoster}">` : ''}` +
+      `<img src="${dir}${e.poster.file}" width="${w}" height="${h}" alt="" decoding="async"${a.first ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
     const fig = `<figure class="vid${a.class ? ' ' + a.class : ''}" style="--ar:${w}/${h};${focus ? `--focus:${esc(focus)};` : ''}${tone ? `--tone:${tone};` : ''}${lqip ? `--lqip:url(${lqip});` : ''}"${a.attrs ? ' ' + a.attrs : ''}>` +
       /* .vid__in carries the loop's drift with the scroll: a transform on the <video> itself is painted on every frame */
-      `<span class="vid__in" style="--poster:url(${dir}${e.poster.file})${portraitPoster ? `;--poster-p:url(${dir}${portraitPoster})` : ''}"><video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'metadata'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}"${portrait ? '' : ` src="${dir}${e.file}"`}${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${portrait ? `<source media="(orientation: portrait)" src="${dir}${portrait}" type="video/mp4"><source src="${dir}${e.file}" type="video/mp4">` : ''}</video>${portraitPoster ? `<script>(function(v){if(v&&window.matchMedia&&matchMedia('(orientation: portrait)').matches)v.poster='${dir}${portraitPoster}'})(document.currentScript.previousElementSibling)</script>` : ''}</span></figure>`;
+      `<span class="vid__in">${still}<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'none'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}"${portrait ? '' : ` src="${dir}${e.file}"`}${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${portrait ? `<source media="(orientation: portrait)" src="${dir}${portrait}" type="video/mp4"><source src="${dir}${e.file}" type="video/mp4">` : ''}</video>${portraitPoster ? `<script>(function(v){if(v&&window.matchMedia&&matchMedia('(orientation: portrait)').matches)v.poster='${dir}${portraitPoster}'})(document.currentScript.previousElementSibling)</script>` : ''}</span></figure>`;
     return credit ? `<div class="photo-wrap">${fig}${credit}</div>` : fig;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
@@ -320,8 +326,8 @@ function build() {
     const world = meta.world === 'green' ? 'green' : 'olive';
     const vars = {
       ...config,
-      title: 'Nosca · Coaching, linked.',
-      description: 'One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland.',
+      title: 'Nosca · One platform. Every lesson. Better coaching.',
+      description: 'One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; open to all coaches from February 2027.',
       header: 'paper',
       ...meta,
       page, world,
@@ -337,7 +343,13 @@ function build() {
         ? ['vendor/gsap.min.js', 'vendor/SplitText.min.js', 'js/site.js'].map((u) => `<script defer src="${u}"></script>`).join('\n')
         : '<script defer src="js/live.js"></script>',
       pageJs: exists(path.join(SRC, 'js', page + '.js')) ? `<script defer src="js/${page}.js"></script>` : '',
-      preloadImage: meta.preloadImage && exists(path.join(ROOT, meta.preloadImage)) ? `<link rel="preload" as="image" href="${esc(meta.preloadImage)}" fetchpriority="high">` : '',
+      /* the opening's still, asked for before anything else: the portrait cut's own on a portrait screen (<name>-portrait-poster.webp) */
+      preloadImage: (() => {
+        const f = meta.preloadImage; if (!f || !exists(path.join(ROOT, f))) return '';
+        const pf = f.replace(/-poster\.webp$/, '-portrait-poster.webp');
+        if (pf !== f && exists(path.join(ROOT, pf))) return `<link rel="preload" as="image" href="${esc(pf)}" media="(orientation: portrait)" fetchpriority="high">\n<link rel="preload" as="image" href="${esc(f)}" media="(orientation: landscape)" fetchpriority="high">`;
+        return `<link rel="preload" as="image" href="${esc(f)}" fetchpriority="high">`;
+      })(),
       /* preload: InstrumentSerif-Italic, … — a font the page's first screen sets large, fetched with the two the shell always preloads */
       preload: (meta.preload || '').split(',').map((n) => n.trim()).filter((n) => /^[\w-]+$/.test(n) && exists(path.join(ROOT, 'fonts', n + '.woff2')))
         .map((n) => `<link rel="preload" href="fonts/${n}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')

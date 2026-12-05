@@ -431,13 +431,15 @@ html.motion .rail__track>*{flex:none}
 /* a video scrubbed by the scroll, or played while in view. Always muted and inline; never plays off screen. */
 .vid{position:relative;display:block;margin:0;overflow:hidden;overflow:clip;background:var(--lqip,none) var(--focus,50% 50%)/cover no-repeat,var(--tone,var(--ground-rest));aspect-ratio:var(--ar,16/9)}
 .vid>video,.vid>img,.vid__in>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus,50% 50%);display:block}
-.vid__in{position:absolute;inset:0;display:block;background:var(--poster,none) var(--focus,50% 50%)/cover no-repeat}
-@media (orientation:portrait){.vid__in{background-image:var(--poster-p,var(--poster,none))}}
+.vid__in{position:absolute;inset:0;display:block}
+/* the still under a film: a picture of its own (build.mjs, loop), the portrait cut's first frame on a portrait screen */
+.vid__still,.vid__still>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vid__still>img{object-fit:cover;object-position:var(--focus,50% 50%)}
 /* A FILM IS PAINTED ONLY ONCE IT IS PLAYING (28 November, late). An iPhone in Low Power Mode will not start a film by
    itself, and draws its own play button over one that is waiting; the founder opened the page to that button on the
    opening film: "absolutely disgraceful. I do not want to see this again." So a film that plays by itself is not
    painted at all until its first frame has run (.is-playing, set in live.js): until then its still stands in its
-   place (the figure's own background above, the phone's screen for a phone's film), and the first touch anywhere
+   place (the picture under it, .vid__still; the phone's screen for a phone's film), and the first touch anywhere
    starts it. The phone's own start button is switched off as well. A film given controls (Reduce Motion) is shown. */
 video[data-video]:not([controls]):not(.is-playing){opacity:0!important}
 video[data-video].is-playing{transition:opacity .3s ease}

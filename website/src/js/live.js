@@ -1,15 +1,15 @@
 /* Nosca's website: the one small script the pages run (no library, no scroll handler, and nothing it does ever shows,
    hides or moves a piece of the page). Every piece stands in its place from the first paint; what moves with the
-   scroll, the browser moves itself (scroll-driven animation, site.css 15b), and the opening has its own entrance as
-   the page loads. This file only:
-   - plays the loops: each is set playing while it is still well off the screen, so it is moving before it is seen,
-     and only one far away rests, to spare the phone's decoder (a loop is its own first frame until it plays, so a
-     loop that starts late is there all along, never blank);
+   scroll, the browser moves itself (scroll-driven animation: site.css 15b, and the pinned scenes of 15c), and the
+   opening has its own entrance as the page loads. This file only:
+   - plays the films: each is set playing as it comes near the screen and rests when it has left (a film is its own
+     first frame until it plays, so one that starts late is there all along, never blank); in a pinned scene only the
+     film of the beat that is showing plays;
    - keeps the phones' clocks: the visitor's own time in each phone's status bar, in the iPhone's form, from one timer
      for the whole page that wakes once a minute (without a script the bars read 9:41);
    - glides a link to a part of the page and lands it under the header, and closes the menu once a link is chosen;
    - sinks a key under the finger.
-   Under Reduce Motion (no html.glide) a loop is its first frame. */
+   Under Reduce Motion (no html.glide) a film is its first frame. */
 (function () {
   'use strict';
   const W = window, D = document, H = D.documentElement;
@@ -23,10 +23,14 @@
     ready(fn) { if (started) { try { fn(Site); } catch (e) { console.error(e); } } else queue.push(fn); }
   };
 
-  /* ───────── loops: moving before they are seen ─────────
-     Set playing two screens before they reach the screen and left playing anywhere near; only one more than three
-     screens away rests. Its poster is its own first frame, so a loop is never a blank box, playing or not. */
-  function loops() {
+  /* ───────── films: moving as they are seen, and only the ones that can be seen ─────────
+     A film is asked for while it is still a screen and a half away and set playing as it comes within two thirds of a
+     screen, so it is moving when it is seen; it rests again the moment it is further off than that. Until 5 December
+     every film within two screens played, which on a page this short was all of them at once: three decoders running
+     through the whole scroll (one of them 900 x 1948 at sixty a second) for one film on the screen. The still under a
+     film is its own first frame, so a film that starts late is a still, never a blank box.
+     A film that belongs to a beat of a pinned scene (beats(), below) plays only while its beat is the one showing. */
+  function films() {
     const vids = $$('video[data-video]');
     vids.forEach((v) => {
       v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
@@ -37,15 +41,20 @@
     });
     if (!glide || reduced || !('IntersectionObserver' in W)) return;
     /* a phone that refuses to play without a touch (an iPhone in Low Power Mode) is asked again at the first touch,
-       click or key anywhere, for every film near the screen */
+       click or key anywhere, for every film that should be playing */
     let armed = false;
-    const wake = () => { armed = false; vids.forEach((v) => { if (v._near && v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }); };
+    const wanted = (v) => v._near && v._beat !== false;
+    const wake = () => { armed = false; vids.forEach((v) => { if (wanted(v) && v.paused) { const q = v.play(); if (q && q.catch) q.catch(() => {}); } }); };
     const arm = () => { if (armed) return; armed = true; ['touchend', 'click', 'keydown'].forEach((t) => D.addEventListener(t, wake, { once: true, passive: true })); };
-    const play = (v) => { if (D.hidden) return; if (v.preload !== 'auto') v.preload = 'auto'; const p = v.play(); if (p && p.catch) p.catch(arm); };
-    const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; if (e.isIntersecting) play(e.target); }), { rootMargin: '200% 0px 200% 0px' });
-    const far = new IntersectionObserver((ents) => ents.forEach((e) => { if (!e.isIntersecting && !e.target._near) e.target.pause(); }), { rootMargin: '300% 0px 300% 0px' });
-    vids.forEach((v) => { near.observe(v); far.observe(v); });
-    D.addEventListener('visibilitychange', () => { vids.forEach((v) => { if (D.hidden) v.pause(); else if (v._near) play(v); }); });
+    const sync = Site.film = (v) => {
+      if (D.hidden || !wanted(v)) { if (!v.paused) v.pause(); return; }
+      if (v.preload !== 'auto') v.preload = 'auto';
+      if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(arm); }
+    };
+    const warm = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting && e.target.preload !== 'auto') e.target.preload = 'auto'; }), { rootMargin: '150% 0px 150% 0px' });
+    const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; sync(e.target); }), { rootMargin: '66% 0px 66% 0px' });
+    vids.forEach((v) => { warm.observe(v); near.observe(v); });
+    D.addEventListener('visibilitychange', () => { vids.forEach(sync); });
   }
 
   /* ───────── the phones' clocks ─────────
@@ -147,7 +156,7 @@
 
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); loops(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); films(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');
