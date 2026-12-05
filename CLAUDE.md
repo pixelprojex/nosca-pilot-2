@@ -4839,7 +4839,10 @@ seeded data and no account.
   stops on the seam between two beats of a scene glides on to the beat
   it was heading for (live.js `settle()`); anywhere else a scene rests
   where it was left. A CSS snap was tried and pulled every short scroll
-  back to its beat.
+  back to its beat. The founder asked the same evening for the opening's rings
+  to go ("choppy") and the six sports to stop being skipped by one flick:
+  the opening is one screen whose mark rises in on its own clock (no
+  `data-pin`), and the six sports take a screen each (`--len:6`).
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
