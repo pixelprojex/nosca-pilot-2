@@ -63,7 +63,7 @@ def main():
     new = {}
     for f in sorted(glob.glob(os.path.join(ASSETS, '*.webp'))):
         n = os.path.basename(f)
-        if n.startswith(NOT_SCREENS):
+        if n.startswith(NOT_SCREENS) or n.endswith('-480.webp'):   # a small phone's copy stands on its 780's placeholder
             continue
         new[n] = old[n] if (n in old and not FORCE) else lqip(f)
     with open(sp, 'w') as fh:

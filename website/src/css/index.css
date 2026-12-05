@@ -53,8 +53,6 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 @media (min-width:900px){.op__vid{--veil-dir:0deg;--veil-a:.76;--veil-b:.34;--veil-c:.08}}
 /* (a part that is followed by a sheet keeps the sheet's shoulder clear: --after, set below for every such part) */
 .op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding-block:calc(var(--hdr-h) + 32px) calc(var(--pad-b) + var(--after,0px))}
-.lk{display:none}
-.lk__who{display:none}
 /* the signature: the finished piece in its place (its picture carries a margin for its shadow: the gold itself runs
    from .169 to .886 of the picture's width, and stands .4125 of that width tall) and NOSCA beside it */
 .op__sig{position:relative;height:calc(var(--mw) * .4125);margin:0}
@@ -108,33 +106,6 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   /* the film draws back a little all the way through */
   html.glide .op__vid>.vid__in{animation:op-push both linear;animation-timeline:--pin;animation-range:cover var(--pa) cover 100%}
   @keyframes op-push{from{transform:scale(1.12)}to{transform:scale(1.02)}}
-  /* the piece being made */
-  html.glide [data-pin] .lk{display:block;position:absolute;z-index:2;left:calc(var(--cx) - var(--w0) / 2);top:calc(var(--cy) - var(--w0) * .3335);width:var(--w0);aspect-ratio:var(--lk-ar);pointer-events:none;
-    --tx:calc(var(--sx) - var(--cx));--ty:calc(var(--sy) - var(--cy) - var(--w0) * .0259 * (1 - var(--k)));
-    --s0:.78;--s1:.965;animation-name:lk-settle;animation-timing-function:cubic-bezier(.45,0,.25,1)}
-  @keyframes lk-settle{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(var(--tx),var(--ty),0) scale(var(--k))}}
-  html.glide [data-pin] .lk__in{position:absolute;inset:0;display:block;--s0:.95;--s1:.985;animation-name:sd-out}
-  /* each ring comes in from its side, a little higher or lower and a little further off, to stand just short of its place */
-  html.glide [data-pin] .lk__ring{position:absolute;display:block;width:var(--lk-ring);aspect-ratio:1;--s0:0;--s1:.5;animation-name:lk-l}
-  html.glide [data-pin] .lk__ring--r{animation-name:lk-r}
-  @keyframes lk-l{from{transform:translate3d(calc(var(--d0) * -1),calc(var(--y0) * -1),0) scale(.92)}to{transform:translate3d(calc(var(--lk-apart) * -1),0,0) scale(1)}}
-  @keyframes lk-r{from{transform:translate3d(var(--d0),var(--y0),0) scale(.92)}to{transform:translate3d(var(--lk-apart),0,0) scale(1)}}
-  html.glide [data-pin] .lk__body{position:absolute;inset:0;display:block;--s0:.4995;--s1:.5;animation-name:sd-out}
-  html.glide .lk__first,html.glide .lk__turn{position:absolute;inset:0;width:100%;height:100%}
-  /* whose ring each is, said small under it while the two are still apart */
-  html.glide [data-pin] .lk__who{position:absolute;left:0;right:0;top:calc(100% + 2px);display:block;text-align:center;font:600 12px/1 var(--display);letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;color:var(--gold-text-on-green);--s0:.05;--s1:.22;animation-name:sd-out}
-  html.glide [data-pin] .lk__turn img{--s0:0;--s1:.5;animation-name:lk-turn}
-  /* the two as one picture, pouring into the piece; then the piece itself, sharp */
-  html.glide [data-pin] .lk__pour{position:absolute;inset:0;--s0:.4995;--s1:.5;animation-name:sd-in}
-  html.glide [data-pin] .lk__pour>picture{position:absolute;inset:0;display:block;--s0:.7205;--s1:.7255;animation-name:sd-out}
-  html.glide [data-pin] .lk__pour img{--s0:.5;--s1:.72;animation-name:lk-pour}
-  html.glide [data-pin] .lk__mark{position:absolute;inset:0;width:100%;height:100%;--s0:.714;--s1:.72;animation-name:sd-in}
-  /* A RING'S FIRST FRAME STANDS UNTIL ITS FILMSTRIP IS IN (live.js marks .lk once the strips are decoded: .is-ready).
-     Until then the rings come together as they stand and give way to the finished piece, so a visitor who scrolls
-     before a megabyte has arrived still sees the mark made, and nothing is ever blank. */
-  html.glide [data-pin] .lk.is-ready .lk__first{--s0:calc(.5 * var(--lk-one) - .0005);--s1:calc(.5 * var(--lk-one));animation-name:sd-out}
-  html.glide .lk:not(.is-ready) .lk__turn,html.glide .lk:not(.is-ready) .lk__pour{visibility:hidden}
-  html.glide [data-pin] .lk:not(.is-ready) .lk__body,html.glide [data-pin] .lk:not(.is-ready) .lk__mark{--s0:.44;--s1:.5}
   @media (min-width:900px){
     html.glide .op{--w0:min(48cqw,64svh);--k:.23;--top:0px;--d0:128%;--y0:7%;
       --copy-h:calc(var(--pad-b) + 1.4 * var(--p-fs) + var(--p-mt) + 3.05 * var(--t-display) + var(--h-mt) + var(--mw) * .4125);

@@ -58,8 +58,38 @@
       if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(arm); }
     };
     /* asked for while still a screen and a half away; but of a scene's films only the showing beat's and the next
-       (beats(), below), or a stage would fetch every film on it at once for the one that plays */
-    const warm = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting && e.target._beat !== false && e.target.preload !== 'auto') e.target.preload = 'auto'; }), { rootMargin: '150% 0px 150% 0px' });
+       (beats(), below), or a stage would fetch every film on it at once for the one that plays.
+       ONE AT A TIME, AND AFTER THE PICTURES (5 December, the founder: the site "slow and glitchy" on his iPhone). A film
+       is most of a megabyte, the feed's seven; fetched all at once, with each other and with the pictures, on a phone's
+       line they kept the film on the screen and every phone's picture waiting. So a film that is only a screen and a
+       half off waits until the page's pictures are in (warm(), below, opens the gate), or the visitor starts to
+       scroll, or six seconds after the load, whichever comes first; then the films that wait are asked for one at a
+       time, the nearest first, each once the one before can play through (or has had eight seconds). A film that comes
+       within two thirds of a screen plays at once whatever is waiting (sync, above: play() asks for it), and one the
+       page has passed before its turn is not asked for at all. */
+    const line = []; let gate = false, cur = null, curT = 0, tick = 0;
+    const pump = () => {
+      clearTimeout(tick);
+      if (!gate) return;
+      if (cur && cur.readyState < 4 && !cur.error && performance.now() - curT < 8000) { tick = setTimeout(pump, 8000 - (performance.now() - curT)); return; }
+      cur = null;
+      for (let i = line.length - 1; i >= 0; i--) if (line[i].preload === 'auto' || line[i]._beat === false) line.splice(i, 1);
+      if (!line.length) return;
+      const off = (v) => Math.abs(v.getBoundingClientRect().top);
+      line.sort((a, b) => off(a) - off(b));
+      cur = line.shift(); curT = performance.now(); cur.preload = 'auto';
+      const v = cur, go = () => { if (cur === v) pump(); };
+      ['canplaythrough', 'error'].forEach((t) => v.addEventListener(t, go, { once: true }));
+      tick = setTimeout(pump, 8000);
+    };
+    Site.filmsMay = () => { if (gate) return; gate = true; pump(); };
+    const opened = () => setTimeout(Site.filmsMay, 6000);
+    W.addEventListener('scroll', Site.filmsMay, { once: true, passive: true });
+    if (D.readyState === 'complete') opened(); else W.addEventListener('load', opened, { once: true });
+    const warm = new IntersectionObserver((ents) => ents.forEach((e) => {
+      const v = e.target, at = line.indexOf(v);
+      if (e.isIntersecting && v._beat !== false && v.preload !== 'auto') { if (at < 0) line.push(v); pump(); } else if (!e.isIntersecting && at > -1) line.splice(at, 1);
+    }), { rootMargin: '150% 0px 150% 0px' });
     const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; sync(e.target); }), { rootMargin: '66% 0px 66% 0px' });
     vids.forEach((v) => { warm.observe(v); near.observe(v); });
     D.addEventListener('visibilitychange', () => { vids.forEach(sync); });
@@ -107,21 +137,6 @@
     });
   }
 
-  /* ───────── a filmstrip is used once it is in ─────────
-     A frame sequence on a pinned stage is one picture of all its frames (site.css 15c). Until every strip of a piece is
-     loaded and decoded the piece plays without them (its first frame stands, index.css); .is-ready lets the strips take
-     over. A strip that was not decoded would be decoded as its first frame was shown: a blank frame in the middle. */
-  function strips() {
-    $$('.lk').forEach((el) => {
-      const imgs = $$('img[data-strip]', el); if (!imgs.length) return;
-      const got = (im) => new Promise((ok, no) => {
-        const dec = () => { if (im.decode) im.decode().then(ok, ok); else ok(); };
-        if (im.complete && im.naturalWidth) dec(); else { im.addEventListener('load', dec, { once: true }); im.addEventListener('error', no, { once: true }); }
-      });
-      Promise.all(imgs.map(got)).then(() => el.classList.add('is-ready'), () => {});
-    });
-  }
-
   /* ───────── pictures are in before they are reached ─────────
      Every picture below the first screen is lazy, so the opening is not kept waiting for them. Left at that, a
      picture is only asked for as the page nears it, and a flick (or a tap on a link to a part) arrives first. So:
@@ -146,6 +161,11 @@
     }
     const go = () => {
       const all = lazy(D), imgs = all.filter((im) => im.closest('.phone')).concat(all.filter((im) => !im.closest('.phone')));
+      /* once every one of them is in (or has failed), the films that only wait may be asked for (films(), above) */
+      let left = imgs.length;
+      const one = () => { if (--left === 0 && Site.filmsMay) Site.filmsMay(); };
+      imgs.forEach((im) => { if (im.complete) one(); else { im.addEventListener('load', one, { once: true }); im.addEventListener('error', one, { once: true }); } });
+      if (!imgs.length && Site.filmsMay) Site.filmsMay();
       let i = 0;
       const step = () => { for (let k = 0; k < 4 && i < imgs.length; k++, i++) imgs[i].loading = 'eager'; if (i < imgs.length) setTimeout(step, 140); };
       step();
@@ -306,7 +326,7 @@
 
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); beats(); settle(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); settle(); warm(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');
