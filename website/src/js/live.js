@@ -273,7 +273,7 @@
      length (D_BEAT a beat), each piece over its own --s0 to --s1 of it. The scene rests at the middle of a beat; when
      the next beat's mark crosses the middle of the screen (beats(), below) it skips the still stretch to just before
      the change and plays the change, at the screen's own rate, to the next beat's middle. The opening plays through once. */
-  const D_BEAT = 900, SKIP = .35, OPEN_MS = 3600;
+  const D_BEAT = 1000, SKIP = .35, OPEN_MS = 3600;
   function drive(scene) {
     const tied = (a) => a.timeline && a.timeline !== D.timeline && a.effect && a.effect.target && !a.effect.pseudoElement;
     const open = scene.classList.contains('op');

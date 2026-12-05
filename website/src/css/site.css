@@ -866,7 +866,9 @@ html.tap:not(.tap-free) .rl__fan:not(.go) .rl__ph{animation-play-state:paused}
    next beat's middle as the next beat's mark crosses the middle of the screen. The opening plays once through as the
    page opens, and is one screen tall. Nothing here draws differently; only what decides how far it has played. */
 html.tap [data-pin] .tk{animation-timeline:auto!important;animation-range:normal!important;
-  animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused}
+  animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused;
+  /* on the clock each move eases out and settles, where the scroll's own pace had been the easing: linear, it read mechanical */
+  animation-timing-function:cubic-bezier(.25,.8,.25,1)}
 html.tap [data-pin]>.pin>.pin__in,html.tap .op__vid>.vid__in{animation:none!important}
 /* the opening is on its clock from the first paint, held at its first frame until live.js plays it: one screen
    tall, its place in the page's scroll would otherwise show the finished piece for a moment before the rings come in */
@@ -894,3 +896,13 @@ html.tap .op[data-pin] .sd{animation-timeline:auto!important;animation-range:nor
 }
 html:not(.motion):not(.glide) .sheen{display:none}
 @media print{.hdr,.menu,.skip{display:none!important}}
+
+/* ───────────── 18. the house serif for every headline (5 December, the founder: "luxury and exclusive and premium") ─────────────
+   The headlines were the sport face, condensed bold capitals, which read as a sports shop's. They are the house serif
+   now, as the business card, the films and the Instagram posts set their lines: Nosca Serif, in sentence case, set
+   close. One switch (--title), so every headline on every page follows it. */
+:root{--title:"Nosca Serif","Nosca Serif Fallback","Iowan Old Style",Georgia,serif;--title-wd:100%;--title-wt:700}
+html :is(.op__h,.sx__h,.rl__h,.pi__h,.cl__h,.op__wd,.beat__h,.sx__names,.why__q,.menu__link,.fx-h,.fx-open__h,.fx-card h3,.fx-demo h3,.fx-end__h){text-transform:none;letter-spacing:-.016em}
+
+/* the header's key is a gold-edged key in the header's own ink, never a white slab on the green (5 December) */
+html .hdr[data-theme] .hdr__key,html .hdr.is-menu .hdr__key{--key-bg:transparent;--key-fg:currentColor;--key-lip:transparent;--key-ring:0 0 0 1px rgba(194,162,76,.85);--lip:0px;font-weight:500;letter-spacing:.02em}
