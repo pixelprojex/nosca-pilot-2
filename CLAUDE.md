@@ -84,6 +84,41 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **Real people are never seeded (5 December).** The design harness is
+  public — `?demo`, `#demo` and `/demo` open it with no account, and
+  this repository is public too — and until today it carried the
+  founder's own family as "a real household rather than sample data":
+  the parents and the children by name, their ages and the month each
+  turns 18, their clubs and their coaches; one parent's name was a row
+  of the default roster and a person in three suites. The harness
+  carries an invented household now (`HOUSEHOLD`, `loadHousehold`, the
+  toolbar's Lavelle key) with the same shape and nothing true in it: two
+  parents, five children across two sports, two coaches, a rained-off
+  lesson, a child with no coach yet, one very competitive
+  fourteen-year-old. So nothing in the seed, a suite, a fixture, a doc
+  or a screenshot may be a real person's name or a real person's club,
+  and what the harness shows as an address or a number must be one
+  nobody can own: a seeded address ends `example.com` or `.example`, a
+  seeded phone number is one of ComReg's drama numbers (020 91X XXXX,
+  written `+353 20 91…`). Grep the tree for a name before it goes into
+  the seed, and a real one found there comes out the same day. The
+  founder's own name stays where he put it, on his business card
+  (`scripts/business-card.py`, the website's card).
+- **The harness names no price and sells nothing (5 December).**
+  `docs/launch/DECISIONS.md`, 28 November: "no price appears on the
+  website or in the app" — and the harness is the app, public at
+  `?demo`. Taken out of it: the sign-up sketch's plan picker (three
+  plans, their euro prices, "Start 30 days free"), the Subscription
+  screen and the two Settings rows that led to it, the Help question
+  about cancelling one, the coach's "Your subscription" notification
+  category, "Plan" and "Free until" on the code screen, the
+  subscription clause of the harness's Delete sheet, and "PROVISIONAL
+  NAME" under the harness's mark. The sketch now runs club, code,
+  setup. What a grep of the built app still finds is neither: its one
+  `€` is in the import's list of payment words to take out of a chat
+  (the `job` chunk), and its only "Subscription" is the browser's own
+  push names (`getSubscription`, the worker's `oldSubscription`).
+
 - **An imported lesson brings its files and a short note (29 November,
   the first real import).** The founder's coach imported a group chat:
   55 lessons, not one file, and notes that were WhatsApp messages word
@@ -2476,7 +2511,7 @@ seeded data and no account.
   (About Nosca, Walkthrough, Contact us · Version, Sync · Terms,
   Privacy, Licences). The harness's own rows (Paperwork, Requests,
   Roster & groups, Branding under Coaching; Photo, Personal details,
-  Connections, Subscription under Account & Privacy) are filed the same
+  Connections under Account & Privacy) are filed the same
   way. A category with nothing in it for this person is not drawn.
   `settingsGroups` builds them ({ id, title, tour, sections, opens };
   `rows` is the sections flat) of rows ({ label, sub, value, onTap,
@@ -3858,7 +3893,7 @@ seeded data and no account.
   ticked to end or call off, the sporting record's rows and the
   main-sport rows (chosen in ink or the accent, the edge at rest) —
   and the harness's Close, transcribe, capture cards, annotate tools,
-  check-ins, plans and family filter chips, for the one rule. The first pass took the
+  check-ins and family filter chips, for the one rule. The first pass took the
   twenty-four on `t.hair` and the three on the ink at 14% and 18%; the
   review found eleven more drawn at 0.5px, as a surface fill on the
   hairline, or as `on ? t.ink : t.hair`, which no grep for `t.hair` on
@@ -5403,8 +5438,9 @@ seeded data and no account.
   library takes the app down. A tapped notification reaches Nosca through
   `onNativeOpen` with the worker's own keys. Nothing that sells or points
   to a purchase, ever (Apple 3.1.3(f), Google's payments policy): the
-  harness's mock plan picker is behind `?demo`, which the shell cannot
-  open. The web is unchanged — `install.cjs`, `refresh.cjs`,
+  harness's mock plan picker, its Subscription screen and its prices are
+  gone from the bundle (5 December, above), so there is nothing to keep
+  behind `?demo`. The web is unchanged — `install.cjs`, `refresh.cjs`,
   `notifications.cjs` and `capture.cjs` on a mock build; the shell itself
   is checked on a phone (the README's last section).
 
