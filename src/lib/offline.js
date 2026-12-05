@@ -21,12 +21,17 @@
  *              the choices, the sorted verdicts, the batches, what is up
  *              and what is written, so a reload or a closed app picks up
  *              where it stopped once the same file is chosen again
+ *   outbox     "<lesson>:<token>" → { key, owner, lessonId, path, name, type, size,
+ *              blob, at } — a file on its way up to a lesson, kept until it
+ *              has landed, so a reload, a dead battery or a phone that put
+ *              the app away mid-upload loses no clip (useNoscaData,
+ *              uploadFiles): the next open sends it again by itself
  *
  * Rows carry the account they belong to, and are listed per account:
  * a phone two people sign into never shows one the other's downloads.
  */
 const DB_NAME = "nosca-offline";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 let opening = null;
 
 export const offlineSupported = () => typeof indexedDB !== "undefined" && indexedDB !== null;
@@ -44,6 +49,7 @@ function open() {
       if (!db.objectStoreNames.contains("snapshots")) db.createObjectStore("snapshots", { keyPath: "owner" });
       if (!db.objectStoreNames.contains("imports")) db.createObjectStore("imports", { keyPath: "key" }).createIndex("owner", "owner");
       if (!db.objectStoreNames.contains("posters")) db.createObjectStore("posters", { keyPath: "key" });
+      if (!db.objectStoreNames.contains("outbox")) db.createObjectStore("outbox", { keyPath: "key" }).createIndex("owner", "owner");
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -115,6 +121,12 @@ export const removeImport = (key) => run("imports", "readwrite", (s) => s.delete
 export const listImports = (owner) => run("imports", "readonly", (s) => s.getAll()).then((rows) => (rows || []).filter((r) => !owner || r.owner === owner));
 export const clearImports = async (owner) => { for (const r of await listImports(owner)) await removeImport(r.key); };
 
+/* ---------- files on their way up ---------- */
+export const putOutbox = (rec) => run("outbox", "readwrite", (s) => s.put(rec));
+export const listOutbox = (owner) => run("outbox", "readonly", (s) => s.index("owner").getAll(owner)).then((r) => r || []);
+export const removeOutbox = (key) => run("outbox", "readwrite", (s) => s.delete(key));
+export const clearOutbox = async (owner) => { const rows = await listOutbox(owner); if (rows.length) await run("outbox", "readwrite", (s) => { rows.forEach((r) => s.delete(r.key)); }); };
+
 /* everything of one account's, for a deleted account */
 export const clearOwner = async (owner) => {
   const rows = await listSaved(owner);
@@ -122,6 +134,7 @@ export const clearOwner = async (owner) => {
   try { await clearSnapshot(owner); } catch (e) { /* fine */ }
   try { await clearImports(owner); } catch (e) { /* fine */ }
   try { await clearPosters(owner); } catch (e) { /* fine */ }
+  try { await clearOutbox(owner); } catch (e) { /* fine */ }
 };
 
 /* Ask the browser to keep this origin's storage rather than evict it

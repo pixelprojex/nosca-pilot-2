@@ -897,6 +897,9 @@ async function attach(page, db, opts = {}) {
         return json(200, { Key: `${bucket}/${objPath}`, Id: uuid("f1000000") }); }
       if (method === "POST" && objPath) {
         if (bucket === "media") db.uploadCalls += 1;
+        /* db.hangUpload: the file never finishes going up — the request is left in the air, as on a phone that
+           put the app away mid-upload; nothing is stored, and a reload drops it */
+        if (db.hangUpload && db.hangUpload(objPath, bucket)) { db.uploads.push({ bucket, path: objPath, by: me(), refused: false, hung: true, size: Number(hdr["content-length"] || 0) }); return; }
         const spec = db.failUpload ? db.failUpload(objPath, bucket) : null;
         db.uploads.push({ bucket, path: objPath, by: me(), refused: !!spec, size: Number(hdr["content-length"] || 0) });
         if (spec) return json(spec.status || 413, spec.body || { statusCode: "413", error: "Payload too large", message: "The object exceeded the maximum allowed size" });
@@ -917,7 +920,7 @@ async function attach(page, db, opts = {}) {
         }
         /* an import's file keeps its own size (the file part of the form), as Storage lists it */
         db.files[bucket][objPath] = { size: hitU ? multipartFileSize(req.postDataBuffer(), hdr["content-type"]) : Number(hdr["content-length"] || 0), type: hdr["content-type"] || "" };
-        if (hitU && db.uploadLostResponse && db.uploadLostResponse(objPath)) { db.posts.push({ table: "upload", rows: [p], by: me(), lost: true }); return route.abort("connectionreset"); }
+        if (db.uploadLostResponse && db.uploadLostResponse(objPath)) { db.posts.push({ table: "upload", rows: [p], by: me(), lost: true }); return route.abort("connectionreset"); }
         db.posts.push({ table: "upload", rows: [p], by: me() });
         return json(200, { Key: `${bucket}/${objPath}`, Id: uuid("f1000000") }); }
       return json(404, { statusCode: "404", error: "not_found", message: "Object not found" });

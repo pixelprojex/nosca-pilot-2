@@ -256,6 +256,27 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **A file on its way up is kept on the phone until it has landed — the
+  outbox (5 December).** The files of a lesson lived only in the tab's
+  memory while they uploaded behind the coach's back. A reload, a dead
+  battery or a phone that put the app away mid-upload left the lesson
+  logged with no clip and nothing said, and a clip filmed in the app
+  was gone for good. `uploadFiles` now puts each file in the offline
+  store's `outbox` (IndexedDB: the lesson, the path, the file) and
+  takes it out when it lands; the first good load of the next open
+  sends whatever is still there, under the same strip and the same
+  Retry. A file has one path for every try (`__noscaPath`): a later try
+  asks first whether its row is already there, and a path the bucket
+  already holds is that same file landed with only its row to write —
+  a retry after a lost answer used to send a second copy beside the
+  first. A file whose lesson has gone is let go; Dismiss on a failed
+  file takes it off the phone; another account on the same phone is
+  sent nothing of it; a second tab leaves alone what the first is
+  sending (Web Locks, where the browser has them). A phone that cannot
+  keep it (no IndexedDB, no room) uploads as before. `upload-outbox.cjs`
+  (a)–(g); the mock's levers are `db.hangUpload` (never answers, stores
+  nothing) and `db.uploadLostResponse` (stored, the answer lost — any
+  upload now, not an import's alone).
 - **A load is whole or it is not a load (5 December).** `load()` asked
   only its two anchors (profiles, lessons) whether the network had
   gone, and read every other dropped request as "nothing there"

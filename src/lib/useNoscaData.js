@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase";
-import { putSnapshot, getSnapshot, clearOwner } from "./offline";
+import { putSnapshot, getSnapshot, putOutbox, listOutbox, removeOutbox, clearOwner } from "./offline";
 import { makePoster, keepPoster, sharePoster, noteLead, posterPathOf, openPosters, setPosterUploader } from "./posters";
 
 /* THE DATA LAYER
@@ -61,6 +61,12 @@ export const yearsOld = (dob) => {
   return a;
 };
 const juniorRow = (p) => p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth) != null && yearsOld(p.date_of_birth) < 18));
+
+/* run `fn` holding a named lock where the browser has them (Web Locks), plainly where it has not */
+const withLock = (name, fn) => {
+  try { if (typeof navigator !== "undefined" && navigator.locks && navigator.locks.request) return navigator.locks.request(name, () => fn()); } catch (e) { /* no locks here */ }
+  return fn();
+};
 
 /* Files bigger than this are refused before an upload is even tried,
    with a message that says so. Supabase's default per-file limit is
@@ -992,9 +998,20 @@ export function useNoscaData(profile) {
        clip reached the lesson. That is the "only one video uploaded"
        everyone kept seeing. A per-file token removes the collision
        whatever the files are called. */
-    const path = `${profile.id}/${lessonId}/${Date.now()}-${token()}-${name}`;
+    /* ONE PATH A FILE, FOR EVERY TRY (5 December). A retry used to take a
+       new path, so a file that had gone up and lost only its answer — or
+       its row — went up a second time beside itself. The path is the
+       file's own now, kept with it in the outbox; a later try first asks
+       whether its row is already there, and a path the bucket already
+       holds is that same file, landed, with only the row left to write. */
+    const path = f.__noscaPath || (f.__noscaPath = `${profile.id}/${lessonId}/${Date.now()}-${token()}-${name}`);
     if (f.size > MAX_UPLOAD_MB * 1048576) {
       return { error: `${mb(f.size)} — the limit is ${MAX_UPLOAD_MB} MB. Trim the clip and try again.` };
+    }
+    const again = !!f.__noscaTried; f.__noscaTried = true;
+    if (again) {
+      const { data: there } = await supabase.from("lesson_media").select("id").eq("storage_path", path).limit(1);
+      if (there && there.length) return {};
     }
     /* THE POSTER, MADE WHILE THE CLIP GOES UP (posters.js): a frame near
        the start that is not black, 480 on the long side, onto this phone
@@ -1007,7 +1024,8 @@ export function useNoscaData(profile) {
     const { error: upErr } = await supabase.storage.from("media").upload(path, f, {
       contentType: f.type || undefined, cacheControl: "3600", upsert: false,
     });
-    if (upErr) {
+    const landedBefore = again && upErr && /already exists|duplicate|409/i.test(String(upErr.message || upErr.error || ""));
+    if (upErr && !landedBefore) {
       const m = String(upErr.message || upErr.error || "");
       const why = /already exists|duplicate|409/i.test(m) ? "A file with that name is already on this lesson."
         : /exceeded|too large|413|maximum/i.test(m) ? `Too big for the storage limit (${MAX_UPLOAD_MB} MB).`
@@ -1045,11 +1063,26 @@ export function useNoscaData(profile) {
        key and both report whatever the first one did. */
     const keys = list.map((f) => f.__noscaKey || (f.__noscaKey = `${lessonId}:${token()}`));
     list.forEach((f, i) => pendingFiles.current.set(keys[i], f));
+    /* THE OUTBOX (5 December): each file is kept on the phone until it has
+       landed — the lesson, its path and the file itself (offline.js). The
+       files lived only in this tab's memory, so a reload, a dead battery
+       or a phone that put the app away mid-upload left the lesson logged
+       with no clip and nothing said; a clip filmed in the app was gone for
+       good. The next open sends what is still here (the effect below). A
+       phone that cannot keep it uploads as before. */
+    list.forEach((f, i) => {
+      if (f.__noscaKept || f.size > MAX_UPLOAD_MB * 1048576) return;
+      f.__noscaKept = true;
+      const path = f.__noscaPath || (f.__noscaPath = `${profile.id}/${lessonId}/${Date.now()}-${token()}-${safeName(f.name)}`);
+      putOutbox({ key: keys[i], owner: profile.id, lessonId, path, name: f.name, type: f.type || "", size: f.size, blob: f, at: Date.now() }).catch(() => { f.__noscaKept = false; });
+    });
     /* a retry re-lists only the files it retries; what already landed stays counted */
     const fresh = list.map((f, i) => ({ key: keys[i], lessonId, name: f.name, size: f.size, kind: (f.type || "").split("/")[0], status: "uploading", error: null }));
     setUploads((u) => ({ items: [...(((u && u.items) || []).filter((it) => !keys.includes(it.key))), ...fresh] }));
-    const results = await Promise.all(list.map((f) => uploadOne(lessonId, f).catch((e) => ({ error: (e && e.message) || "The upload failed." }))));
-    list.forEach((f, i) => { if (!results[i].error) pendingFiles.current.delete(keys[i]); });
+    /* one lock a file while it goes (where the browser has locks): a second tab opened meanwhile reads the same
+       outbox, and sends only what nobody is sending */
+    const results = await Promise.all(list.map((f, i) => withLock(`nosca-up-${keys[i]}`, () => uploadOne(lessonId, f)).catch((e) => ({ error: (e && e.message) || "The upload failed." }))));
+    list.forEach((f, i) => { if (!results[i].error) { pendingFiles.current.delete(keys[i]); removeOutbox(keys[i]).catch(() => {}); } });
     setUploads((u) => {
       if (!u) return u;
       return { items: u.items.map((it) => {
@@ -1102,7 +1135,11 @@ export function useNoscaData(profile) {
     return { items: next };
   });
   const onUploadRetry = (key, fn) => { if (fn) externalRetry.current.set(key, fn); else externalRetry.current.delete(key); };
-  const dismissUploads = () => { setUploads(null); pendingFiles.current.clear(); externalRetry.current.clear(); };
+  const dismissUploads = () => {
+    /* given up on by hand: off the phone too, or the next open would send it after all */
+    ((uploads && uploads.items) || []).forEach((it) => { if (it.status !== "uploading") removeOutbox(it.key).catch(() => {}); });
+    setUploads(null); pendingFiles.current.clear(); externalRetry.current.clear();
+  };
 
   const logLesson = async ({ who, playerId, groupName, focus, subs, note, files, date, ratingRequested, attendeeIds }) => {
     const row = {
@@ -1236,6 +1273,35 @@ export function useNoscaData(profile) {
   /* More files onto a lesson already logged — the same upload path the
      write-up uses, with the same per-file status and Retry. */
   const addLessonMedia = async (lessonId, files) => uploadFiles(lessonId, files);
+
+  /* WHAT WAS STILL ON ITS WAY UP WHEN THE APP WAS LAST CLOSED GOES UP NOW,
+     once, after the first load has landed: every file the outbox still
+     holds for this account, onto the lesson it was for, under the same
+     strip and the same Retry as any upload. A file whose lesson has gone
+     is let go; one this sitting is already sending, or another tab holds,
+     is left to it. */
+  const outboxAsked = useRef(false);
+  useEffect(() => {
+    if (!goodAt || outboxAsked.current || !profile) return;
+    outboxAsked.current = true;
+    (async () => {
+      const rows = await listOutbox(profile.id);
+      if (!rows.length) return;
+      let held = new Set();
+      try { if (navigator.locks && navigator.locks.query) held = new Set(((await navigator.locks.query()).held || []).map((l) => l.name)); } catch (e) { held = new Set(); }
+      const by = new Map();
+      rows.forEach((r) => {
+        if (pendingFiles.current.has(r.key) || held.has(`nosca-up-${r.key}`)) return;
+        if (!r.blob || !lessons.some((l) => l.id === r.lessonId)) { removeOutbox(r.key).catch(() => {}); return; }
+        let f = r.blob;
+        try { if (typeof File !== "undefined" && !(f instanceof File)) f = new File([r.blob], r.name || "file", { type: r.type || "" }); } catch (e) { return; }
+        f.__noscaKey = r.key; f.__noscaPath = r.path; f.__noscaTried = true; f.__noscaKept = true;
+        if (!by.has(r.lessonId)) by.set(r.lessonId, []);
+        by.get(r.lessonId).push(f);
+      });
+      by.forEach((files, id) => { uploadFiles(id, files).catch(() => {}); });
+    })().catch(() => {});
+  }, [goodAt]);
 
   const setDrill = async (playerId, title) => {
     const { error } = await supabase.from("drills")
