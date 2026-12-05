@@ -12,7 +12,8 @@ const PORT = Number(portArg || 4190), BASE = `http://localhost:${PORT}`;
 fs.mkdirSync(outDir, { recursive: true });
 
 /* people in the mock; every name here is allowed to appear for the role that owns it */
-const IDS = { coach: "00000000-0000-4000-8000-00000000c0ac", adult: "00000000-0000-4000-8000-0000000adu17", parent: "00000000-0000-4000-8000-000000pa4e07", junior: "00000000-0000-4000-8000-00000000c41d", eoin: "00000000-0000-4000-8000-000000e01e01" };
+const IDS = { coach: "00000000-0000-4000-8000-00000000c0ac", adult: "00000000-0000-4000-8000-0000000adu17", parent: "00000000-0000-4000-8000-000000pa4e07", junior: "00000000-0000-4000-8000-00000000c41d", eoin: "00000000-0000-4000-8000-000000e01e01",
+              fresh: "00000000-0000-4000-8000-0000000f4e51", alone: "00000000-0000-4000-8000-0000000a10e0" };
 const FAM = "fa000000-0000-4000-8000-00000000fa01";
 const SUPPORT = "help@nosca.ie";   // the configured support address, shown on Help
 function freshDb() {
@@ -24,13 +25,21 @@ function freshDb() {
   person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
   person("junior", "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2013-09-09" });
   person("eoin", "eoin@t.ie", { role: "player", name: "Eoin Walsh", type: "adult", dob: "1994-06-06" });
+  /* WHERE THE SWEEP WAS BLIND (5 December): every role it walked was somebody settled in — a coach with a roster,
+     players with a coach. Two more people, crawled the same way with nothing to reach on purpose: a coach who
+     signed up a minute ago (no preferences row, so "set yourself up" and every first-run empty screen), and a
+     player whose coach has gone (the no-coach screens, with a lesson and a notice still behind them). */
+  person("fresh", "fresh@t.ie", { role: "coach", name: "Dara Quinn", inviteCode: "FR3SH2", established: false });
+  person("alone", "alone@t.ie", { role: "player", name: "Fiadh Brennan", type: "adult", dob: "1996-03-03" });
+  const old = M.addLesson(db, { coachId: IDS.coach, playerId: IDS.alone, date: "2026-07-14", focus: "Chipping", notes: "From before she left." });
+  M.addNotification(db, { userId: IDS.alone, kind: "lesson", title: "Lesson logged", body: "Chipping · Niamh Byrne", data: { screen: "lesson", id: old.id } });
   M.addRequest(db, { playerId: IDS.eoin, coachId: IDS.coach, notify: true });
   M.addLesson(db, { coachId: IDS.coach, playerId: IDS.junior, date: "2026-08-28", focus: "Putting", notes: "Left hand a touch stronger." });
   /* a live group, so the roster's Groups half and the group's page are swept */
   M.setPrefs(db, IDS.coach, { groups: [{ id: "g1", name: "Saturday clinic", members: ["Cian Murphy", "Saoirse Kelly"], memberIds: [IDS.adult, IDS.junior], day: 5, time: "10:00 am", weeks: 6, sport: "golf" }] });
   return db;
 }
-const allowedFor = { coach: ["Niamh Byrne", "Cian Murphy", "Saoirse Kelly", "Orla Kelly", "Eoin Walsh", "QW7X2M"], adult: ["Cian Murphy", "Niamh Byrne"], parent: ["Orla Kelly", "Saoirse Kelly", "Niamh Byrne"], junior: ["Saoirse Kelly", "Orla Kelly", "Niamh Byrne"] };
+const allowedFor = { coach: ["Niamh Byrne", "Cian Murphy", "Saoirse Kelly", "Orla Kelly", "Eoin Walsh", "QW7X2M"], adult: ["Cian Murphy", "Niamh Byrne"], parent: ["Orla Kelly", "Saoirse Kelly", "Niamh Byrne"], junior: ["Saoirse Kelly", "Orla Kelly", "Niamh Byrne"], fresh: ["Dara Quinn", "FR3SH2"], alone: ["Fiadh Brennan", "Niamh Byrne"] };
 /* The coach's home names today. Two of the seeded strings are the
    harness's own fixed date — "Friday 24" and "24 Jul" — so on the 24th
    of July, and on any Friday the 24th, a real account legitimately
@@ -61,7 +70,7 @@ const TARGETS = {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const report = {};
   try {
-    for (const role of ["coach", "adult", "parent", "junior"]) {
+    for (const role of ["coach", "adult", "parent", "junior", "fresh", "alone"]) {
       const db = freshDb(); const u = Object.values(db.users).find((x) => x.id === IDS[role]);
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
       const page = await ctx.newPage(); await M.attach(page, db);
@@ -69,6 +78,11 @@ const TARGETS = {
       /* a warning in the console is a defect on a phone nobody can open
          the console on: a missing key, a bad prop, a deprecated API */
       page.on("console", (m) => { if (["warning", "error"].includes(m.type()) && !/vibrate|React DevTools/.test(m.text())) errors.push(`console.${m.type()}: ${m.text().slice(0, 160)}`); });
+      /* …and so is a request the database refuses or that never arrives: the console says "Failed to load resource"
+         and nothing of which one, so each is named here with its method, its path and its status */
+      page.on("response", (r) => { const u = r.url(); if (u.startsWith(M.SB) && r.status() >= 400) errors.push(`refused: ${r.request().method()} ${u.slice(M.SB.length).split("?")[0]} → ${r.status()}`); });
+      /* (a request cut short by the crawl's own return to the home is the crawl's doing, not the app's) */
+      page.on("requestfailed", (r) => { const u = r.url(), why = (r.failure() || {}).errorText || "failed"; if (u.startsWith(M.SB) && !/realtime/.test(u) && !/ERR_ABORTED/.test(why)) errors.push(`never arrived: ${r.method()} ${u.slice(M.SB.length).split("?")[0]} (${why})`); });
       await M.injectSession(page, M.session(u, db));
       const home = async () => { await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page); };
       await home();
@@ -87,7 +101,7 @@ const TARGETS = {
         await home(); }
       /* then the newer screens, on purpose */
       const reached = {};
-      for (const [name, steps, sig] of (TARGETS[role === "coach" ? "coach" : "player"])) {
+      for (const [name, steps, sig] of (role === "fresh" || role === "alone" ? [] : TARGETS[role === "coach" ? "coach" : "player"])) {
         await home();
         let ok = true;
         for (const sel of steps) { const el = page.locator(sel).first(); if (!(await el.count())) { ok = false; break; } await el.dispatchEvent("click"); await page.waitForTimeout(900); }
