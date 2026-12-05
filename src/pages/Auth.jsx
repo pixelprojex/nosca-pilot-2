@@ -899,10 +899,13 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
            server's own "Database error saving new user" and nothing more, so the code is asked about once
            more and the reason said on its step: somebody else used it a moment ago, or it was taken back.
            No account was made, and the code (if it was good) is unspent. A code that still checks out was
-           not the reason, and the server's words stand. */
-        if (role === "coach" && gated && /database error/i.test(error.message || "")) {
+           not the reason, and the server's words stand. The code is asked about whatever the server's
+           words were — they are the auth server's to change — and a code that will no longer do sends the
+           coach back to it; the server's own "database error" does so too where the code cannot be vouched for. */
+        if (role === "coach" && gated) {
+          const refused = /database error/i.test(error.message || "");
           const state = await askAccess(access);
-          if (state !== "ok") {
+          if (accessIssue(state) || (refused && state !== "ok")) {
             /* said once: the step looks the code up again and says why under its boxes; the foot speaks only
                where the step cannot (the database is not looking at codes just now, or could not be asked) */
             setStage("access");

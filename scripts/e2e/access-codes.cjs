@@ -229,6 +229,30 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
       check("(c5) …and with a new code the same details make the account: the name is still in its field, the address was never taken", kept === "Too Late" && !!late && late.role === "coach" && codeRow(db, "NEXT22").used_by === late.id, JSON.stringify({ kept, late: !!late }));
       await ctx.close();
     }
+    /* the auth server's words are its own to change: the coach is brought back to the code whatever it says */
+    if (part("c")) {
+      const db = freshDb(); db.refusalWords = "Unexpected failure, please check server logs for more information";
+      const { ctx, page, text } = await visit("c6", db);
+      await toAccess(page);
+      await boxes(page).first().fill("GOOD22"); await page.waitForTimeout(950); await btn(page, "Continue").click(); await page.waitForTimeout(650);
+      await pickChoice(page, "Golf"); await fillDetails(page, { name: "Other Words", email: "otherwords@example.ie" });
+      Object.assign(codeRow(db, "GOOD22"), { revoked_at: new Date().toISOString() });
+      await btn(page, "Create account").click(); await page.waitForTimeout(1700);
+      const t6 = await text();
+      check("(c6) a refusal in words the app has never seen still brings the coach back to the code with the reason, because the code is asked about again whatever the server said",
+        /^Access code/.test(t6.trim()) && t6.split("That code is no longer valid").length === 2 && !named(db, "Other Words") && db.refusedSignups === 1, t6.slice(0, 220));
+      /* and a failure that has nothing to do with the code leaves the coach where they were, with the server's words */
+      const db2 = freshDb();
+      const v2 = await visit("c7", db2);
+      await toAccess(v2.page);
+      await boxes(v2.page).first().fill("GOOD22"); await v2.page.waitForTimeout(950); await btn(v2.page, "Continue").click(); await v2.page.waitForTimeout(650);
+      await pickChoice(v2.page, "Golf"); await fillDetails(v2.page, { name: "Second Niamh", email: "coach@t.ie" });
+      await btn(v2.page, "Create account").click(); await v2.page.waitForTimeout(1700);
+      const t7 = await v2.text();
+      check("(c7) …and an address already taken says so on the details, the code good and unspent, the coach not sent back to it",
+        !/^Access code/.test(t7.trim()) && /Create account/.test(t7) && !codeRow(db2, "GOOD22").used_at && !named(db2, "Second Niamh"), t7.slice(0, 260));
+      await ctx.close(); await v2.ctx.close();
+    }
 
     /* the database is counting wrong guesses and looks at no code just now: the coach is not shut out */
     if (part("d")) {

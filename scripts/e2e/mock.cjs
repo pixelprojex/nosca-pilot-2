@@ -782,7 +782,7 @@ async function attach(page, db, opts = {}) {
       const u = addUser(db, { id: uuid("00000000"), email, password: body.password, meta: body.data || {} });
       /* the trigger refused a coach with no good access code: the whole sign-up is undone, and the auth server
          says what it says of any failed trigger */
-      if (!signupTrigger(db, u)) { delete db.users[email]; db.refusedSignups = (db.refusedSignups || 0) + 1; return json(500, { code: 500, error_code: "unexpected_failure", msg: "Database error saving new user" }); }
+      if (!signupTrigger(db, u)) { delete db.users[email]; db.refusedSignups = (db.refusedSignups || 0) + 1; return json(500, { code: 500, error_code: "unexpected_failure", msg: db.refusalWords || "Database error saving new user" }); }
       if (confirmOn) return json(200, { ...session(u, db).user, email_confirmed_at: null });
       return json(200, session(u, db));
     }
