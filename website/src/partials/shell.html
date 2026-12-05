@@ -31,6 +31,15 @@
 (function (d, w) {
   var c = d.documentElement.classList; c.replace('no-js', 'js');
   if (w.matchMedia && !w.matchMedia('(prefers-reduced-motion: reduce)').matches) c.add('glide');
+  /* a phone or a tablet (5 December, the founder: "so glitchy … shaking and stuttering"): an iPhone draws an animation
+     tied to the scroll at 60 frames a second on its main thread while the page itself scrolls at 120 on the compositor,
+     so a piece that moves while the page moves trembles against it. There every piece in the page's flow plays on its
+     own clock as it arrives (html.tap, site.css 15e), which the compositor runs at the screen's own rate; the pinned
+     scenes keep the scroll, their stage standing still while it plays. live.js says when a piece arrives; if it never
+     runs, every piece plays out after three seconds and rests in its place. */
+  if (c.contains('glide') && w.matchMedia && (w.matchMedia('(hover: none), (pointer: coarse)').matches || !(w.CSS && CSS.supports && CSS.supports('animation-timeline', 'view()')))) {
+    c.add('tap'); setTimeout(function () { if (!w.__arrive) c.add('tap-free'); }, 3000);
+  }
   w.__siteOff = function () { /* nothing waits on the script, so a script that fails changes nothing on the page */ };
 })(document, window);
 </script>
