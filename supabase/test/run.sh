@@ -13,6 +13,8 @@
 #      what each role can read, the join/leave functions, deletion
 #   4. runs the old schema.sql from git history first, then nosca.sql —
 #      the upgrade path an existing project takes
+#   5. the pilot's door under two real connections at once: two sign-ups
+#      racing for one access code, and one of them failing after its claim
 # Every check prints PASS or FAIL. Anything but all-PASS is a bug in nosca.sql.
 # An upgrade path whose commit this clone does not have prints NOT RUN.
 set -euo pipefail
@@ -119,8 +121,9 @@ SQL
 # and it must actually send: one notification in, one request out, to the
 # URL that was typed in, carrying the secret and the row
 $PU -d handmade >/dev/null 2>&1 <<'SQL'
+insert into public.access_codes (code) values ('RVNSH2'), ('RVNSH3');
 insert into auth.users (id, email, raw_user_meta_data) values
- ('55555555-5555-4555-8555-555555555555', 'push@x.ie', '{"role":"coach","name":"Push","sport":"golf","account_type":"coach"}');
+ ('55555555-5555-4555-8555-555555555555', 'push@x.ie', '{"role":"coach","name":"Push","sport":"golf","account_type":"coach","access_code":"RVNSH2"}');
 insert into public.notifications (user_id, kind, title, body, data)
  values ('55555555-5555-4555-8555-555555555555', 'lesson', 'Lesson logged', 'Short game', '{"screen":"lessons"}');
 SQL
@@ -138,7 +141,7 @@ SQL
 # removal one per person told. The same stub as above counts them.
 $PU -d handmade >/dev/null 2>&1 <<'SQL'
 insert into auth.users (id, email, raw_user_meta_data) values
- ('61616161-6161-4161-8161-616161616161', 'imp.coach@x.ie', '{"role":"coach","name":"Imp Coach","sport":"golf","account_type":"coach"}'),
+ ('61616161-6161-4161-8161-616161616161', 'imp.coach@x.ie', '{"role":"coach","name":"Imp Coach","sport":"golf","account_type":"coach","access_code":"RVNSH3"}'),
  ('62626262-6262-4262-8262-626262626262', 'imp.adult@x.ie', '{"role":"player","name":"Imp Adult","sport":"golf","account_type":"adult","date_of_birth":"1990-01-01"}'),
  ('63636363-6363-4363-8363-636363636363', 'imp.parent@x.ie', '{"role":"player","name":"Imp Parent","sport":"golf","account_type":"parent","date_of_birth":"1980-01-01"}');
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -272,6 +275,19 @@ begin
   execute 'reset role';
 end $t$;
 SQL
+  # the door on an older project: shut from the first run, the coach who was there before it untouched
+  $PU -d withdata >/dev/null 2>&1 <<'SQL' || true
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('76767676-7676-4676-8676-767676767676', 'up.new.coach@x.ie', '{"role":"coach","name":"Up New Coach","sport":"tennis","account_type":"coach"}');
+SQL
+  VDB=withdata verdict "on an older project the door is shut from the first run: the coach who was there is a coach still, with their code and their players, nobody is the pilot's own account yet, and a new coach with no access code gets no account" "the door on an upgraded project" <<'SQL'
+select not public.coach_signup_open()
+   and (select role = 'coach' and invite_code is not null and not is_admin from public.profiles where id = '71717171-7171-4171-8171-717171717171')
+   and (select coach_id from public.profiles where id = '72727272-7272-4272-8272-727272727272') = '71717171-7171-4171-8171-717171717171'
+   and (select count(*) from public.profiles where is_admin) = 0
+   and (select count(*) from public.access_codes) = 0
+   and not exists (select 1 from auth.users where id = '76767676-7676-4676-8676-767676767676');
+SQL
   VDB=withdata verdict "on an older project a player wrote role = 'coach' onto their own row and a stranger logged them a lesson; after this file neither can, the player's own details are still theirs, and their coach still writes for them" "the upgrade left a row writable by somebody it is not for" <<'SQL'
 select (select v from public.t_whose where k = 'role before') = 'coach'
    and (select v from public.t_whose where k = 'lesson before') = '1'
@@ -282,6 +298,76 @@ select (select v from public.t_whose where k = 'role before') = 'coach'
    and (select count(*) from public.lessons where focus = 'From a stranger') = 0;
 SQL
 else echo "NOT RUN the upgrade over lessons and files: 969a788 is not in this clone (git fetch --unshallow)"; fi
+
+echo "== the pilot's door: two sign-ups at once for one access code"
+createdb -h "$D" -p $PORT -U super -O supa door; $PS -d door -f "$D/fixture-db.sql"
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null 2>&1
+$PU -d door >/dev/null 2>&1 <<'SQL'
+insert into public.access_codes (code, label) values ('RACE22', 'one code, two people'), ('RACE33', 'given back');
+SQL
+# wait until the other connection is asleep inside its transaction, the code claimed and not yet committed
+asleep() { local n=0; until [ "$($PU -d door -tAc "select count(*) from pg_stat_activity where pid <> pg_backend_pid() and query like '%pg_sleep(3)%'")" = "1" ] || [ $n -gt 100 ]; do sleep 0.1; n=$((n+1)); done; }
+ms() { echo $(( $(date +%s%N) / 1000000 )); }
+# the first holds the code inside an open transaction for three seconds; the second arrives inside them
+$PU -d door >/dev/null 2>&1 <<'SQL' &
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a1000000-0000-4000-8000-000000000001', 'first@x.ie', '{"role":"coach","name":"First","sport":"golf","account_type":"coach","access_code":"RACE22"}');
+select pg_sleep(3);
+commit;
+SQL
+asleep; t0=$(ms)
+$PU -d door >/dev/null 2>&1 <<'SQL' || true
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a2000000-0000-4000-8000-000000000002', 'second@x.ie', '{"role":"coach","name":"Second","sport":"golf","account_type":"coach","access_code":"race22"}');
+SQL
+waited=$(( $(ms) - t0 )); wait
+VDB=door verdict "two sign-ups racing for one access code: the second waits on the first's claim, then gets no account — one code, one coach" "a code made two coaches, or neither, or the second never waited" <<SQL
+select (select count(*) from public.profiles where role = 'coach') = 1
+   and (select used_by from public.access_codes where code = 'RACE22') = 'a1000000-0000-4000-8000-000000000001'
+   and not exists (select 1 from auth.users where id = 'a2000000-0000-4000-8000-000000000002')
+   and $waited > 1500;
+SQL
+# the first claims the code and then its sign-up fails; the second, waiting on it, is given the code
+$PU -d door >/dev/null 2>&1 <<'SQL' &
+begin;
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a3000000-0000-4000-8000-000000000003', 'failed@x.ie', '{"role":"coach","name":"Failed","sport":"golf","account_type":"coach","access_code":"RACE33"}');
+select pg_sleep(3);
+rollback;
+SQL
+asleep; t0=$(ms)
+$PU -d door >/dev/null 2>&1 <<'SQL' || true
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a4000000-0000-4000-8000-000000000004', 'next@x.ie', '{"role":"coach","name":"Next","sport":"golf","account_type":"coach","access_code":"RACE33"}');
+SQL
+waited=$(( $(ms) - t0 )); wait
+VDB=door verdict "a sign-up that fails after claiming its code gives it back: the next person, already waiting, gets the account" "a failed sign-up burnt its code" <<SQL
+select not exists (select 1 from auth.users where id = 'a3000000-0000-4000-8000-000000000003')
+   and (select role from public.profiles where id = 'a4000000-0000-4000-8000-000000000004') = 'coach'
+   and (select used_by from public.access_codes where code = 'RACE33') = 'a4000000-0000-4000-8000-000000000004'
+   and $waited > 1500;
+SQL
+# the founder's account, the switch and the codes are his, not the file's: running it again changes none of them
+$PU -d door >/dev/null 2>&1 <<'SQL'
+update public.profiles set is_admin = true where id = (select id from auth.users where lower(email) = lower('First@X.ie'));
+insert into public.app_settings (key, value) values ('coach_signup', 'open') on conflict (key) do update set value = excluded.value;
+SQL
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-again.txt" 2>/dev/null
+VDB=door verdict "running nosca.sql again leaves the door as the founder left it — open, his the account that issues, every code as it was — and its last row says so" "re-running the file moved the switch, the founder's account or a code" <<SQL
+select public.coach_signup_open()
+   and (select is_admin from public.profiles where id = 'a1000000-0000-4000-8000-000000000001')
+   and (select count(*) from public.profiles where is_admin) = 1
+   and (select count(*) from public.access_codes where used_at is not null) = 2
+   and $(grep -c "open to all coaches" "$D/door-again.txt") = 1;
+SQL
+$PU -d door >/dev/null 2>&1 <<'SQL'
+insert into public.app_settings (key, value) values ('coach_signup', 'code') on conflict (key) do update set value = excluded.value;
+SQL
+$PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-shut.txt" 2>/dev/null
+VDB=door verdict "shut, the last row says how many codes are out and whose account issues them" "the last row does not say where the door stands" <<SQL
+select $(grep -c "by access code — 0 unused, 2 used; issued by First" "$D/door-shut.txt") = 1;
+SQL
 
 # the fresh run's own FAILs, read from what it printed: running
 # behaviour.sql a second time on the same database stopped at its first

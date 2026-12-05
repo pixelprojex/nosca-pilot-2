@@ -58,6 +58,7 @@ create table if not exists public.profiles (
   club          text,
   avatar_path   text,                                  -- <id>/avatar.jpg in the avatars bucket
   bio           text,                                  -- a line about them, shown on their profile
+  is_admin      boolean not null default false,        -- the pilot's own account — see below
   created_at    timestamptz not null default now()
 );
 alter table public.profiles add column if not exists account_type  text;
@@ -68,6 +69,15 @@ alter table public.profiles add column if not exists phone         text;
 alter table public.profiles add column if not exists club          text;
 alter table public.profiles add column if not exists avatar_path   text;
 alter table public.profiles add column if not exists bio           text;
+-- THE PILOT'S OWN ACCOUNT (5 December). The one account that may issue
+-- and revoke coaches' access codes and open coach sign-up to everybody
+-- (section 5b); the app shows it Settings › Pilot codes. It is set here,
+-- in the SQL editor, and nowhere else — section 12 gives nobody the right
+-- to change it, their own row included:
+--   update public.profiles set is_admin = true
+--   where id = (select id from auth.users where lower(email) = lower('you@example.com'))
+--   returning name, is_admin;
+alter table public.profiles add column if not exists is_admin      boolean not null default false;
 
 -- ---------- families ----------
 -- Created on purpose, by whoever wants one, from You → Family. The
@@ -96,6 +106,38 @@ create table if not exists public.coach_requests (
              check (status in ('pending', 'accepted', 'declined', 'cancelled')),
   created_at timestamptz not null default now(),
   decided_at timestamptz
+);
+
+-- ---------- access codes: the pilot's door ----------
+-- While Nosca is in its closed pilot a COACH account is made only with
+-- one of these (section 5b). The founder issues each one from the app,
+-- to one coach who asked, and it works once.
+--   label       whom it was issued to, in the founder's own words
+--               (name · sport · club) — never shown to whoever enters it
+--   expires_at  null: it never expires
+--   revoked_at  set: it admits nobody any more
+--   used_at     set: it is spent. It stays spent when the account it made
+--               is deleted (used_by goes null with the account), so a code
+--               is never handed on to a second person.
+-- Nobody reads or writes this table through the API: row-level security
+-- is on with no policy and no grant (section 12), and everything goes
+-- through the functions of section 5b.
+create table if not exists public.access_codes (
+  code       text primary key,
+  label      text,
+  created_by uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  used_by    uuid references public.profiles (id) on delete set null,
+  used_at    timestamptz
+);
+-- A code that matched nothing, and who asked (the caller's address as the
+-- API passes it on). find_access_code() counts these to stop a guesser;
+-- rows older than an hour are removed as it goes, so it never grows.
+create table if not exists public.access_code_misses (
+  at  timestamptz not null default now(),
+  who text
 );
 
 -- ---------- lessons ----------
@@ -631,6 +673,8 @@ begin
       ('families',            'created_by',  'public.profiles',            'n'),
       ('coach_requests',      'player_id',   'public.profiles',            'c'),
       ('coach_requests',      'coach_id',    'public.profiles',            'c'),
+      ('access_codes',        'created_by',  'public.profiles',            'n'),
+      ('access_codes',        'used_by',     'public.profiles',            'n'),
       ('notifications',       'user_id',     'public.profiles',            'c'),
       ('push_subscriptions',  'user_id',     'public.profiles',            'c'),
       ('lessons',             'coach_id',    'public.profiles',            'c'),
@@ -752,6 +796,9 @@ create index if not exists notifications_user_idx
 -- the sender looks a person's devices up by user_id and nothing else
 create index if not exists push_subscriptions_user_idx
   on public.push_subscriptions (user_id);
+-- the wrong guesses of the last hour are counted on every lookup
+create index if not exists access_code_misses_at_idx
+  on public.access_code_misses (at);
 
 -- The app upserts a review on (coach_id, player_id) and a register
 -- mark on (session_id, player_id); both need a unique key to land on.
@@ -794,8 +841,17 @@ drop function if exists public.coach_availability() cascade;   -- now takes a pl
 -- 4 · A SIX-CHARACTER CODE
 --
 -- No O or 0, no I or 1: these are read aloud and typed by hand. One
--- alphabet for invite codes and family codes, so a code is never
+-- alphabet for invite codes, family codes and the pilot's access codes
+-- (section 5b), and no code is ever two of them, so a code is never
 -- ambiguous about which kind it is.
+--
+-- An access code is a key, so a code must not be guessable from the
+-- codes somebody has already been given: each character is five bits of
+-- one of the first six bytes of gen_random_uuid(), which are the
+-- server's strong random source through and through (a UUID's fixed
+-- version and variant bits sit in its seventh and ninth bytes). Thirty-
+-- two letters are exactly five bits, so every code is as likely as any
+-- other. It was random(), which is built for statistics, not secrets.
 -- ============================================================
 create or replace function public.new_code()
 returns text
@@ -806,17 +862,20 @@ as $fn$
 declare
   alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   candidate text;
+  raw bytea;
   i int;
 begin
   loop
+    raw := uuid_send(gen_random_uuid());
     candidate := '';
-    for i in 1..6 loop
-      candidate := candidate || substr(alphabet, 1 + floor(random() * length(alphabet))::int, 1);
+    for i in 0..5 loop
+      candidate := candidate || substr(alphabet, 1 + (get_byte(raw, i) & 31), 1);
     end loop;
     -- a collision is vanishingly unlikely, but it would fail a sign-up,
     -- so check rather than hope
     exit when not exists (select 1 from public.profiles where invite_code = candidate)
-         and not exists (select 1 from public.families where code = candidate);
+         and not exists (select 1 from public.families where code = candidate)
+         and not exists (select 1 from public.access_codes where code = candidate);
   end loop;
   return candidate;
 end;
@@ -870,13 +929,23 @@ alter table public.profiles drop column if exists family_code cascade;
 -- auth user, so the two can never disagree and there is no second
 -- step to fail.
 --
--- It must never raise. An exception here surfaces as "Database error
--- saving new user" and the person cannot sign up at all — so every
--- value is defended, and the last resort is a bare profile the person
--- can finish in the app.
+-- It must never raise by accident. An exception here surfaces as
+-- "Database error saving new user" and the person cannot sign up at all
+-- — so every value is defended, and the last resort is a bare profile
+-- the person can finish in the app.
+--
+-- ONE REFUSAL IS MADE ON PURPOSE (5 December). While coach sign-up is by
+-- access code (section 5b), a coach's account with no good code is not
+-- made at all: the whole sign-up is undone in the one transaction, a
+-- code that was typed is left exactly as it was, and the address is free
+-- to try again. The app checks the code before it asks, so only two
+-- people racing for one code, or somebody calling the API by hand, ever
+-- meet it. It cannot touch a player, a parent or a junior — only role
+-- 'coach' reaches it — and the last resort below still makes a player,
+-- never a coach.
 --
 -- Metadata keys read: role, name, sport, account_type, date_of_birth,
--- phone, coach_code, family_code.
+-- phone, coach_code, family_code, access_code.
 --
 -- A coach code becomes a request the coach sees and accepts; a family
 -- code joins the family at once (it is shared within a household). A
@@ -901,6 +970,7 @@ declare
   v_dob    date;
   v_coach  uuid;
   v_fam    uuid;
+  v_door   boolean := false;
 begin
   -- role has a check constraint; anything unexpected is a player
   if v_role not in ('coach', 'player') then
@@ -960,6 +1030,28 @@ begin
   )
   on conflict (id) do nothing;
 
+  -- THE PILOT'S DOOR (section 5b). A coach's account stands only on an
+  -- access code claimed here, in the same transaction as the account:
+  -- two people racing for one code cannot both have it, and a sign-up
+  -- that fails for any other reason leaves the code unspent. Once coach
+  -- sign-up is open no code is asked for and none is spent. A door that
+  -- cannot be read counts as shut — a coach is refused, never let in
+  -- unchecked and never quietly made a player.
+  if v_role = 'coach' then
+    begin
+      if public.coach_signup_open() then
+        v_door := true;
+      else
+        v_door := public.claim_access_code(meta->>'access_code', new.id);
+      end if;
+    exception when others then
+      v_door := false;
+    end;
+    if not v_door then
+      raise exception using errcode = 'NSC01', message = 'A coach account needs an access code.';
+    end if;
+  end if;
+
   -- a parent with nowhere to join starts a family of their own
   if v_fam is null and v_type = 'parent' then
     insert into public.families (code, created_by) values (public.new_code(), new.id) returning id into v_fam;
@@ -974,17 +1066,22 @@ begin
 
   return new;
 
-exception when others then
-  -- Last resort: a plain profile rather than no account. Whatever went
-  -- wrong above can be fixed in the app; a failed sign-up cannot.
-  begin
-    insert into public.profiles (id, role, name, sport)
-    values (new.id, 'player', split_part(coalesce(new.email, 'Player'), '@', 1), 'golf')
-    on conflict (id) do nothing;
-  exception when others then
-    null;
-  end;
-  return new;
+exception
+  when sqlstate 'NSC01' then
+    -- the one refusal made on purpose: no account, and everything above
+    -- (the profile, the claim) is undone with it
+    raise;
+  when others then
+    -- Last resort: a plain profile rather than no account. Whatever went
+    -- wrong above can be fixed in the app; a failed sign-up cannot.
+    begin
+      insert into public.profiles (id, role, name, sport)
+      values (new.id, 'player', split_part(coalesce(new.email, 'Player'), '@', 1), 'golf')
+      on conflict (id) do nothing;
+    exception when others then
+      null;
+    end;
+    return new;
 end;
 $fn$;
 
@@ -992,6 +1089,318 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+
+-- ============================================================
+-- 5b · THE PILOT'S DOOR — A COACH'S ACCESS CODE
+--
+-- Nosca is in a closed pilot (5 December). The founder: "we are now
+-- accepting coaches to test the pilot, and they will contact me for a
+-- code." So a COACH account is made only with an access code the
+-- founder issued — one code, one coach, once. Players, parents and
+-- juniors join as they always have, through a coach's code or a
+-- family's; nothing here touches them, or any account that already
+-- exists.
+--
+-- The pieces, all in this section:
+--   the switch     coach_signup_open() — one row of app_settings opens
+--                  coach sign-up to everybody (February 2027), and no
+--                  code is asked for again. The sign-up screen and the
+--                  trigger both read it, so nothing has to be released.
+--   the check      find_access_code() — what the sign-up screen asks
+--                  while a code is typed, before any account exists
+--   the claim      claim_access_code() — the trigger's, inside the
+--                  account's own transaction (section 5)
+--   the founder's  issue_access_code(), revoke_access_code(),
+--                  list_access_codes() and set_coach_signup() — for the
+--                  account with profiles.is_admin, refused to all others
+--
+-- WHAT THE FOUNDER DOES ONCE, after running this file — name his own
+-- account (the last row's "coach_signup" says whose it is once it has
+-- worked), then close the app and open it again:
+--   update public.profiles set is_admin = true
+--   where id = (select id from auth.users where lower(email) = lower('you@example.com'))
+--   returning name, is_admin;
+--
+-- A project with no account at all (a new one, or one wiped) has nobody
+-- to issue the first code. The first comes from here instead:
+--   insert into public.access_codes (code, label)
+--   values (public.new_code(), 'the first account') returning code;
+-- ============================================================
+
+-- A code as it is kept, however it was typed or pasted: upper case, and
+-- nothing but its letters and digits — " k7m 2xq ", "K7M-2XQ" and
+-- "K7M2XQ" are one code.
+create or replace function public.code_of(p text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $fn$
+  select upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g'));
+$fn$;
+
+-- THE SWITCH. Coach sign-up is by access code until this row says open:
+--   insert into public.app_settings (key, value) values ('coach_signup', 'open')
+--   on conflict (key) do update set value = excluded.value;
+-- ('code', or no row at all, shuts it again.) The founder flips it from
+-- Settings › Pilot codes (set_coach_signup, below), and running this file
+-- again never changes it. app_settings is section 10b's table, which no
+-- browser may read: this answers one word of it and nothing else.
+create or replace function public.coach_signup_open()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  return exists (select 1 from public.app_settings s
+                 where s.key = 'coach_signup' and lower(btrim(s.value)) = 'open');
+end;
+$fn$;
+
+-- THE CHECK, callable before sign-in like the two lookups of section 6.
+-- It says what a person holding the code must know and nothing more —
+-- one row whose state is 'ok', 'used', 'revoked' or 'expired', or no row
+-- at all for a code that is not one — never whose it is, and never the
+-- founder's label.
+--
+-- A GUESSER GETS NOWHERE. Six characters of thirty-two are a billion
+-- codes, and a wrong one is counted: after eight from one address in
+-- ten minutes that address is answered 'wait', after two hundred from
+-- everywhere in an hour everybody is, and no code is looked at until
+-- the count falls. (The address is the one the API passes on, as
+-- Supabase's own example of a limit reads it; without it only the count
+-- of everyone applies.) The claim in the trigger is never slowed, so a
+-- real code still makes its account while a guesser is told to wait.
+create or replace function public.find_access_code(p_code text)
+returns table (state text)
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code text := public.code_of(p_code);
+  v_hdr  jsonb;
+  v_who  text;
+  n_all  int;
+  n_mine int;
+  c      record;
+begin
+  if v_code = '' then
+    return;
+  end if;
+
+  begin
+    v_hdr := nullif(current_setting('request.headers', true), '')::jsonb;
+    v_who := nullif(left(btrim(split_part(coalesce(v_hdr ->> 'cf-connecting-ip', v_hdr ->> 'x-forwarded-for', ''), ',', 1)), 64), '');
+  exception when others then
+    v_who := null;
+  end;
+
+  delete from public.access_code_misses m where m.at < now() - interval '1 hour';
+  select count(*),
+         count(*) filter (where v_who is not null and m.who = v_who and m.at > now() - interval '10 minutes')
+    into n_all, n_mine
+    from public.access_code_misses m;
+  if n_all >= 200 or n_mine >= 8 then
+    state := 'wait';
+    return next;
+    return;
+  end if;
+
+  select a.used_at, a.revoked_at, a.expires_at into c
+  from public.access_codes a where a.code = v_code;
+  if not found then
+    insert into public.access_code_misses (who) values (v_who);
+    return;
+  end if;
+
+  state := case when c.used_at is not null then 'used'
+                when c.revoked_at is not null then 'revoked'
+                when c.expires_at is not null and c.expires_at <= now() then 'expired'
+                else 'ok' end;
+  return next;
+end;
+$fn$;
+
+-- THE CLAIM. One statement, so it cannot be half done: the row is taken
+-- only if it is still unused, unrevoked and unexpired at that instant.
+-- Two sign-ups racing for one code queue on the row, and the second
+-- finds it spent. It runs inside the sign-up's own transaction, so a
+-- sign-up that fails afterwards gives the code back. Only the trigger
+-- calls it.
+create or replace function public.claim_access_code(p_code text, p_user uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code text := public.code_of(p_code);
+  n      int;
+begin
+  if v_code = '' or p_user is null then
+    return false;
+  end if;
+  update public.access_codes a
+     set used_by = p_user, used_at = now()
+   where a.code = v_code
+     and a.used_at is null
+     and a.revoked_at is null
+     and (a.expires_at is null or a.expires_at > now());
+  get diagnostics n = row_count;
+  return n = 1;
+end;
+$fn$;
+
+-- Is the caller the pilot's own account? Read from their row by the
+-- functions below, which run as the owner; nobody calls it directly.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce((select p.is_admin from public.profiles p where p.id = auth.uid()), false);
+$fn$;
+
+-- A new code, for one coach. `p_label` is whom it is for, in the
+-- founder's own words; `p_days` how long it lasts (null: for good).
+-- Returns {code, label, expires_at}.
+create or replace function public.issue_access_code(p_label text default null, p_days int default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me      uuid := auth.uid();
+  v_label text := nullif(left(btrim(coalesce(p_label, '')), 120), '');
+  v_until timestamptz;
+  v_code  text;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if not public.is_admin() then
+    raise exception 'Only the pilot''s own account can do that.';
+  end if;
+  if p_days is not null then
+    if p_days < 1 or p_days > 365 then
+      raise exception 'A code lasts between a day and a year.';
+    end if;
+    v_until := now() + make_interval(days => p_days);
+  end if;
+  v_code := public.new_code();
+  insert into public.access_codes (code, label, created_by, expires_at)
+  values (v_code, v_label, me, v_until);
+  return jsonb_build_object('code', v_code, 'label', v_label, 'expires_at', v_until);
+end;
+$fn$;
+
+-- A code taken back before anybody used it. A code that has been used
+-- is spent already: revoking it would change nothing, and it never
+-- touches the coach whose account it made — that account is removed, if
+-- it must be, the way any account is (CLAUDE.md, "Banning an account").
+create or replace function public.revoke_access_code(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code text := public.code_of(p_code);
+  c      record;
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if not public.is_admin() then
+    raise exception 'Only the pilot''s own account can do that.';
+  end if;
+  -- the row is held, so a sign-up claiming it at this moment goes first
+  -- or finds it revoked — never both
+  select a.used_at into c from public.access_codes a where a.code = v_code for update;
+  if not found then
+    raise exception 'There is no code like that.';
+  end if;
+  if c.used_at is not null then
+    raise exception 'That code has already been used.';
+  end if;
+  update public.access_codes set revoked_at = coalesce(revoked_at, now()) where code = v_code;
+end;
+$fn$;
+
+-- Every code, newest first, with who used it (their name, sport and club
+-- as they stand now; nothing once that account has been deleted) and
+-- where it stands: 'unused', 'used', 'revoked' or 'expired'.
+create or replace function public.list_access_codes()
+returns table (code text, label text, state text, created_at timestamptz, expires_at timestamptz,
+               revoked_at timestamptz, used_at timestamptz, used_by uuid,
+               used_name text, used_sport text, used_club text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if not public.is_admin() then
+    raise exception 'Only the pilot''s own account can do that.';
+  end if;
+  return query
+    select a.code, a.label,
+           case when a.used_at is not null then 'used'
+                when a.revoked_at is not null then 'revoked'
+                when a.expires_at is not null and a.expires_at <= now() then 'expired'
+                else 'unused' end,
+           a.created_at, a.expires_at, a.revoked_at, a.used_at, a.used_by,
+           p.name, p.sport, p.club
+    from public.access_codes a
+    left join public.profiles p on p.id = a.used_by
+    order by a.created_at desc, a.code;
+end;
+$fn$;
+
+-- The switch, thrown from the app: true opens coach sign-up to
+-- everybody, false puts it back behind a code. Returns what it now is.
+create or replace function public.set_coach_signup(p_open boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if not public.is_admin() then
+    raise exception 'Only the pilot''s own account can do that.';
+  end if;
+  insert into public.app_settings (key, value, updated_at)
+  values ('coach_signup', case when coalesce(p_open, false) then 'open' else 'code' end, now())
+  on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at;
+  return coalesce(p_open, false);
+end;
+$fn$;
+
+-- Who may call what. The switch and the check are the sign-up screen's,
+-- before anybody is signed in; the founder's four are for a signed-in
+-- person and refuse everyone but the pilot's own account; the claim and
+-- the helpers are the database's own.
+revoke all on function public.coach_signup_open(), public.find_access_code(text) from public;
+grant execute on function public.coach_signup_open(), public.find_access_code(text) to anon, authenticated;
+revoke all on function public.issue_access_code(text, int), public.revoke_access_code(text),
+                       public.list_access_codes(), public.set_coach_signup(boolean) from public, anon;
+grant execute on function public.issue_access_code(text, int), public.revoke_access_code(text),
+                          public.list_access_codes(), public.set_coach_signup(boolean) to authenticated;
+revoke all on function public.claim_access_code(text, uuid), public.is_admin(), public.code_of(text)
+  from public, anon, authenticated;
 
 
 -- ============================================================
@@ -2801,6 +3210,10 @@ alter table public.app_settings enable row level security;
 -- No policy is granted to authenticated or anon on purpose. RLS with no
 -- policy denies everyone except the service role, which is what we want.
 drop policy if exists "app_settings: nobody" on public.app_settings;
+-- …and no privilege either (5 December). The switch that opens coach
+-- sign-up lives here now (section 5b), so nobody, signed in or not, may
+-- so much as try a row; the functions that read it run as the owner.
+revoke all on public.app_settings from anon, authenticated;
 
 -- pg_net is present on Supabase and absent on a bare Postgres, so this
 -- may not be possible — and must never stop the file when it is not.
@@ -3399,7 +3812,8 @@ begin
                         'drills', 'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                         'competitions', 'recurring', 'preferences', 'messages', 'reviews',
                         'notifications', 'push_subscriptions', 'group_absences',
-                        'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas')
+                        'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
+                        'access_codes', 'access_code_misses')
   loop
     execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
   end loop;
@@ -3429,13 +3843,15 @@ alter table public.lesson_imports      enable row level security;
 alter table public.import_usage        enable row level security;
 alter table public.import_usage_total  enable row level security;
 alter table public.import_areas        enable row level security;
+alter table public.access_codes        enable row level security;
+alter table public.access_code_misses  enable row level security;
 
 -- ---------- table privileges ----------
 -- Policies decide which rows; these decide which verbs. Nobody
--- reaches a table without signing in — the two code lookups above
--- are the only thing the sign-up screen needs. Profiles are created
--- by the trigger and deleted through delete_my_account(), never by
--- the app directly.
+-- reaches a table without signing in — the code lookups above (a
+-- coach's, a family's, the pilot's) are the only thing the sign-up
+-- screen needs. Profiles are created by the trigger and deleted through
+-- delete_my_account(), never by the app directly.
 grant usage on schema public to anon, authenticated;
 
 revoke all on public.profiles, public.families, public.coach_requests, public.notifications,
@@ -3443,20 +3859,22 @@ revoke all on public.profiles, public.families, public.coach_requests, public.no
               public.tips, public.attendance_sessions, public.attendance_marks,
               public.bookings, public.competitions, public.recurring,
               public.preferences, public.messages, public.reviews, public.lessons_view, public.group_absences,
-              public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas
+              public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas,
+              public.access_codes, public.access_code_misses
   from anon;
 
 -- A PERSON CHANGES THEIR OWN DETAILS, NEVER WHAT THEY ARE (5 December).
 -- The right to update was the whole row's, and the policy below guarded
 -- only the two links — so a signed-in player could write role = 'coach'
 -- (with an invite code of their choosing) onto their own row in one
--- request, which no screen offers; and a junior could write themselves
--- an adult the same way, account_type and date of birth both. The right
--- is now these seven columns, the ones the app's own Account page
--- writes. What a person IS — role, account_type, invite_code — and whom
--- they are linked to change only through this file's functions, which
--- run as the owner. A column added later is the person's to change only
--- once it is added to this line.
+-- request, which no screen offers and the pilot's door (section 5b)
+-- could not survive; and a junior could write themselves an adult the
+-- same way, account_type and date of birth both. The right is now these
+-- seven columns, the ones the app's own Account page writes. What a
+-- person IS — role, account_type, invite_code, is_admin — and whom they
+-- are linked to change only through this file's functions, which run as
+-- the owner. A column added later is the person's to change only once
+-- it is added to this line.
 revoke all on public.profiles from authenticated;
 grant select on public.profiles to authenticated;
 grant update (name, sport, date_of_birth, phone, club, avatar_path, bio) on public.profiles to authenticated;
@@ -3474,6 +3892,10 @@ grant select on public.group_absences to authenticated;
 -- read by nobody signed in (RLS on, no policy, no grant)
 revoke all on public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas from authenticated;
 grant select on public.lesson_imports to authenticated;
+-- the pilot's access codes and the count of wrong guesses are the
+-- database's own (section 5b): RLS on, no policy, no grant — the
+-- founder's screen reads and writes them through its four functions
+revoke all on public.access_codes, public.access_code_misses from authenticated;
 
 grant select, insert, update, delete on
   public.lessons, public.lesson_media, public.lesson_attendees, public.drills, public.tips,
@@ -4051,10 +4473,12 @@ declare
                                  'lessons', 'lessons_view', 'lesson_media', 'lesson_attendees', 'drills',
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
-                                 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas'];
+                                 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
+                                 'access_codes', 'access_code_misses'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
-  server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas'];
+  server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas',
+                                       'access_codes', 'access_code_misses'];
   tbl        text;
   n          bigint;
   as_user    text := '';
@@ -4144,7 +4568,8 @@ with
                         'lessons', 'lesson_media', 'lesson_attendees', 'drills', 'tips',
                         'attendance_sessions', 'attendance_marks', 'bookings', 'competitions',
                         'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
-                        'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas']) as t
+                        'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
+                        'access_codes', 'access_code_misses']) as t
   ),
   want_functions as (
     select unnest(array['new_code', 'handle_new_user', 'find_coach_by_code', 'find_family_by_code',
@@ -4159,7 +4584,9 @@ with
                         'delete_my_account', 'booking_unchanged', 'set_group_absence', 'trg_group_absences_notify',
                         'import_may', 'import_targets', 'import_upload_ok', 'import_held', 'import_begin', 'import_lessons',
                         'undo_import', 'import_gate', 'import_sweep_due', 'import_expire', 'import_refs', 'import_swept',
-                        'import_span', 'trg_lesson_imports_notify', 'trg_import_guard', 'trg_import_media_gone']) as f
+                        'import_span', 'trg_lesson_imports_notify', 'trg_import_guard', 'trg_import_media_gone',
+                        'code_of', 'coach_signup_open', 'find_access_code', 'claim_access_code', 'is_admin',
+                        'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup']) as f
   ),
   have_functions as (
     select p.proname as f
@@ -4223,6 +4650,18 @@ select
                  (select count(*) from public.import_areas),
                  (select count(*) from public.lesson_imports where status = 'done'),
                  (select count(*) from public.lesson_imports where status = 'adding')))  as imports,
+  -- the pilot's door (section 5b): whether a coach needs an access code,
+  -- how many are out, and whose account issues them — or that nobody's
+  -- does yet, which is the one line the founder still has to run
+  (select case when public.coach_signup_open()
+     then 'open to all coaches — no code is asked for'
+     else format('by access code — %s unused, %s used; %s',
+                 (select count(*) from public.access_codes
+                  where used_at is null and revoked_at is null and (expires_at is null or expires_at > now())),
+                 (select count(*) from public.access_codes where used_at is not null),
+                 coalesce((select 'issued by ' || string_agg(name, ', ' order by name) from public.profiles where is_admin),
+                          'NOBODY CAN ISSUE ONE YET — set is_admin on your own account (the line under 5b)'))
+   end)                                                                             as coach_signup,
   (select count(*) from auth.users)                                                 as accounts,
   (select count(*) from public.profiles)                                            as profiles,
   (select count(*) from public.families)                                            as families;
