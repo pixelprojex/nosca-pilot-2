@@ -253,9 +253,46 @@
     }
   }
 
+  /* ───────── a scene comes to rest on a whole beat (5 December) ─────────
+     The founder's recording, on an iPhone: a scroll that stopped on the seam between two beats of a scene showed two
+     names half rolled and two screens in one phone. Only there, in the tenth of a beat either side of a seam, the page
+     glides on, by the browser's own smooth scroll, to the middle of the beat the reader was heading for; anywhere else
+     a scene rests exactly where the reader left it, so a short scroll is never pulled back. Nothing runs while a finger
+     is on the screen or while the page is moving: it is asked once, when the scroll has ended. */
+  function settle() {
+    if (!glide || reduced) return;
+    const scenes = $$('[data-pin]').filter((sc) => $$(':scope > .beat__at', sc).length >= 3);
+    if (!scenes.length) return;
+    let lastY = W.scrollY, dir = 1, touching = false, quiet = 0, ours = 0;
+    const EDGE = .12;
+    const check = () => {
+      if (touching || performance.now() < ours) return;
+      const y = W.scrollY;
+      for (const sc of scenes) {
+        const marks = $$(':scope > .beat__at', sc);
+        if (!marks[0].offsetHeight) return; /* not pinned here (a short screen, Reduce Motion): nothing to settle */
+        const L = marks[2].offsetTop - marks[1].offsetTop; if (!(L > 0)) continue;
+        const n = marks.length, top = sc.getBoundingClientRect().top + y;
+        const at = (y - top) / L; if (at < 0 || at > n) continue;
+        const i = Math.floor(at), f = at - i;
+        let to = null;
+        if (f > 1 - EDGE && i + 1 < n) to = dir > 0 ? i + 1.5 : i + .5;
+        else if (f < EDGE && i > 0) to = dir > 0 ? i + .5 : i - .5;
+        if (to === null) return;
+        ours = performance.now() + 900;
+        W.scrollTo({ top: Math.round(top + to * L), behavior: 'smooth' });
+        return;
+      }
+    };
+    W.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+    W.addEventListener('touchend', () => { touching = false; clearTimeout(quiet); quiet = setTimeout(check, 180); }, { passive: true });
+    W.addEventListener('touchcancel', () => { touching = false; }, { passive: true });
+    W.addEventListener('scroll', () => { const y = W.scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y; clearTimeout(quiet); quiet = setTimeout(check, 180); }, { passive: true });
+  }
+
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); beats(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); settle(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');
