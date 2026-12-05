@@ -1875,6 +1875,42 @@ export function useNoscaData(profile) {
     return { found: (rows && rows[0]) || null };
   };
 
+  /* THE PILOT'S DOOR, FROM THE FOUNDER'S SIDE (5 December; nosca.sql
+     section 5b). The one account with profiles.is_admin issues an access
+     code for a coach, takes an unused one back, reads every code with
+     where it stands, and throws the switch that opens coach sign-up to
+     everybody. Each is a function that refuses anyone else in words, and
+     none is asked unless Settings › Pilot codes is open — a screen only
+     that account is shown. */
+  const listAccessCodes = async () => {
+    const [codes, open] = await Promise.all([
+      supabase.rpc("list_access_codes").then((r) => r, (e) => ({ data: null, error: e })),
+      supabase.rpc("coach_signup_open").then((r) => r, (e) => ({ data: null, error: e })),
+    ]);
+    if (codes.error) return { error: { message: rpcMessage(codes.error, "Couldn't read the codes.") } };
+    return {
+      open: !open.error && open.data === true,
+      codes: (codes.data || []).map((c) => ({ code: c.code, label: c.label || "", state: c.state, createdAt: c.created_at, expiresAt: c.expires_at || null,
+        revokedAt: c.revoked_at || null, usedAt: c.used_at || null, usedBy: c.used_by || null, usedName: c.used_name || null, usedSport: c.used_sport || null, usedClub: c.used_club || null })),
+    };
+  };
+  const issueAccessCode = async ({ label, days } = {}) => {
+    const { data: made, error } = await supabase.rpc("issue_access_code", { p_label: (label || "").trim() || null, p_days: days || null });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make a code.") } };
+    if (!made || !made.code) return { error: { message: "Couldn't make a code." } };
+    return { code: made.code, label: made.label || "", expiresAt: made.expires_at || null };
+  };
+  const revokeAccessCode = async (code) => {
+    const { error } = await supabase.rpc("revoke_access_code", { p_code: code });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't revoke that code.") } };
+    return {};
+  };
+  const setCoachSignup = async (open) => {
+    const { data: now, error } = await supabase.rpc("set_coach_signup", { p_open: !!open });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't change that.") } };
+    return { open: now === true };
+  };
+
   /* Joining a coach after the fact — from the empty home screen, or
      from settings. The same code that could have been entered during
      sign-up, doing the same thing. One database call does the lookup
@@ -2359,6 +2395,8 @@ export function useNoscaData(profile) {
     joinCoach, respondToRequest, cancelRequest, leaveCoach,
     createFamily, joinFamily, renameFamily, leaveFamily,
     verifyPassword, deleteAccount, lookupCode,
+    /* the pilot's door, for the founder's own account */
+    listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */
     canImport, importTargets, importReady, imports,
     importBegin, importLessons, importUpload, importList, importHashes, undoImport, setPlayerImports, importSort, importVoice, voiceReady,

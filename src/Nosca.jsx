@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, createContext } from "react";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
-import { joinLink, shareOrCopy, copyText } from "./lib/share";
+import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
 import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
 import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
@@ -20389,7 +20389,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -20398,6 +20398,9 @@ function settingsGroups({ importRow = null, role, conn, live, inviteCode, coachO
   /* the Account page (the `profile` route), where everything about the person's own account is */
   const toAccount = () => push("profile");
   return [
+    /* PILOT CODES (5 December): the founder's own, the first row of the page and its own screen — there for the
+       one account the database names (profiles.is_admin) and for nobody else (`pilotRow` is null) */
+    pilotRow && { id: "pilot", title: pilotRow.label, tour: "settings-pilot", opens: pilotRow.onTap, sections: [[pilotRow]] },
     /* THE PERSON'S OWN, FIRST: a coach's week and library, a player's coach and drills */
     coach ? { id: "coaching", title: tr("Coaching"), tour: "settings-coaching", sections: [
       /* the import (docs/import/SPEC.md), there only once it can be used — and then the first thing on the page, a
@@ -20528,7 +20531,7 @@ function settingsGroups({ importRow = null, role, conn, live, inviteCode, coachO
     { id: "end", title: null, sections: [[
       { label: tr("Sign out"), tour: "settings-signout", onTap: restart, keys: ["log out", "logout"] },
     ]] },
-  ].map((g) => { const sections = g.sections.map((s) => s.filter(Boolean)).filter((s) => s.length); return { ...g, sections, rows: sections.flat() }; })
+  ].filter(Boolean).map((g) => { const sections = g.sections.map((s) => s.filter(Boolean)).filter((s) => s.length); return { ...g, sections, rows: sections.flat() }; })
    .filter((g) => g.rows.length);
 }
 /* FIND IT, WHATEVER THE ACCENTS. The one matcher Settings' own search and
@@ -21426,6 +21429,213 @@ function Support({ pop, say, live }) {
             <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
             <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${BRAND}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
           </Card>
+        </div>
+      </Screen>
+    </SwipeBack>
+  );
+}
+/* PILOT CODES (5 December) — the founder's own screen, and nobody else's.
+
+   Nosca is in a closed pilot. The founder: "we are now accepting coaches
+   to test the pilot, and they will contact me for a code." A coach's
+   account is made only with an access code issued here (nosca.sql section
+   5b): one code, one coach, once. The screen is Settings' first row for
+   the one account the database names its own (profiles.is_admin, set in
+   the SQL editor and nowhere else) and is offered to nobody else; every
+   call behind it is refused to anybody else by the database, in words.
+
+   What it is for, in the fewest taps: the plus, a line saying whom the
+   code is for (optional — name, sport, club, as the coach wrote them),
+   Create — and the code stands large on its card with Copy link and
+   Share, the link opening sign-up as a coach with the code in its boxes.
+   Under it every code: who it was for, the code, and where it stands —
+   Unused, Used by whom and when, Revoked, Expired — the unused ones
+   first. A row that can still be used unfolds to Copy link · Share ·
+   Revoke; Revoke asks once, takes the code back, and never touches a
+   coach (a used code has no Revoke). At the foot, the switch: Coach
+   sign-up, By code or Open to all — February's — which asks once before
+   it opens. Everything is the app's own: Settings' boxes and rows, the
+   list's rows, the family screen's code card and its two keys. */
+const PILOT_LASTS = [{ id: "always", days: null, label: "For good" }, { id: "week", days: 7, label: "7 days" }, { id: "month", days: 30, label: "30 days" }];
+function PilotCodes({ data, pop, say }) {
+  const t = useT();
+  const [codes, setCodes] = useState(null);       // null while it is read
+  const [open, setOpen] = useState(false);        // coach sign-up open to all
+  const [err, setErr] = useState("");
+  const [adding, setAdding] = useKept("adding", false);
+  const [label, setLabel] = useState("");
+  const [lasts, setLasts] = useState("always");
+  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState(null);         // the code just made, on its card
+  const [unfolded, setUnfolded] = useState(null); // the row whose keys are out
+  const [revoking, setRevoking] = useState(null); // the code Revoke is asking about
+  const [opening, setOpening] = useState(false);  // the switch is asking before it opens
+  const [q, setQ] = useKept("q", "");
+  const [pick, setPick] = useState(null);
+
+  const read = async () => {
+    const r = await data.listAccessCodes();
+    if (r.error) { setErr(r.error.message); setCodes((c) => c || []); return; }
+    setErr(""); setCodes(r.codes); setOpen(!!r.open);
+  };
+  useEffect(() => { read(); }, []);
+
+  const day = (iso) => (iso ? fmtDayYear(new Date(iso)) : "");
+  const linkOf = (code) => accessLink(code);
+  const copy = async (code) => { haptic(8); const ok = await copyText(linkOf(code)); say(ok ? tr("Link copied") : tr("Couldn't copy")); };
+  const share = async (code) => {
+    haptic(8); soft();
+    const r = await shareOrCopy({ title: `${BRAND} · ${tr("access code")}`, text: `${tr("Welcome to the Nosca pilot. Your access code is")} ${code}.`, url: linkOf(code) });
+    if (r === "shared") say(tr("Shared"));
+    else if (r === "copied") say(tr("Link copied"));
+    else if (r === "failed") say(tr("Couldn't share. Copy the link instead."));
+  };
+  const create = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    const r = await data.issueAccessCode({ label, days: (PILOT_LASTS.find((x) => x.id === lasts) || {}).days });
+    setBusy(false);
+    if (r.error) { hapticWarn(); setErr(r.error.message); return; }
+    chime();
+    setMade(r); setLabel(""); setLasts("always"); setAdding(false);
+    await read();
+  };
+  const revoke = async (code) => {
+    setBusy(true);
+    const r = await data.revokeAccessCode(code);
+    setBusy(false); setRevoking(null);
+    if (r.error) { hapticWarn(); say(r.error.message); await read(); return; }
+    hapticWarn(); setUnfolded(null); if (made && made.code === code) setMade(null);
+    say(tr("Revoked"));
+    await read();
+  };
+  const throwSwitch = async (to) => {
+    setBusy(true);
+    const r = await data.setCoachSignup(to);
+    setBusy(false); setOpening(false);
+    if (r.error) { hapticWarn(); say(r.error.message); return; }
+    setOpen(r.open);
+    say(r.open ? tr("Open to all coaches") : tr("By code again"));
+  };
+
+  /* the unused first, then the used, then what was taken back or ran out; newest first inside each */
+  const order = { unused: 0, used: 1, revoked: 2, expired: 2 };
+  const all = (codes || []).slice().sort((a, b) => (order[a.state] - order[b.state]) || String(b.createdAt).localeCompare(String(a.createdAt)));
+  const needle = q.trim();
+  const shown = needle ? all.filter((c) => findsIn([c.label, c.code, c.usedName, c.usedSport && (SPORTS[c.usedSport] || {}).label, c.usedClub], needle)) : all;
+  const n = (state) => all.filter((c) => c.state === state).length;
+  const meta = codes && all.length ? [n("unused") ? `${n("unused")} ${tr("unused")}` : null, n("used") ? `${n("used")} ${tr("used")}` : null].filter(Boolean).join(" · ") : "";
+  /* where a code stands, as the facts of its grey line */
+  const standing = (c) => (c.state === "used"
+    ? [c.usedName ? `${tr("Used by")} ${c.usedName}` : tr("Used"), c.usedName ? ((SPORTS[c.usedSport] || {}).label || null) : tr("account deleted"), day(c.usedAt)]
+    : c.state === "revoked" ? [tr("Revoked"), day(c.revokedAt)]
+    : c.state === "expired" ? [tr("Expired"), day(c.expiresAt)]
+    : [tr("Unused"), c.expiresAt ? `${tr("until")} ${day(c.expiresAt)}` : null]).filter(Boolean);
+  const key = { minHeight: 44, borderRadius: R.control, ...TYPE.small, fontWeight: 600 };
+  const quietKey = { ...key, border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink };
+  /* the two keys that send a code: side by side at 320 on the card (220 of its 224), and centred there */
+  const keys = (code, centred) => (
+    <div className={`flex flex-wrap items-center gap-2.5 ${centred ? "justify-center" : ""}`}>
+      <button data-tour="pilot-copy" onClick={() => copy(code)} className="inline-flex items-center gap-2 px-4 n-key whitespace-nowrap" style={quietKey}><Copy size={14} strokeWidth={2} />{tr("Copy link")}</button>
+      <button data-tour="pilot-share" onClick={() => share(code)} className="inline-flex items-center gap-2 px-4 n-key whitespace-nowrap"
+              style={{ ...key, "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+    </div>
+  );
+
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Pilot codes")} onBack={pop} meta={meta}
+              right={<HeaderAdd tour="pilot-new" open={adding} label={adding ? tr("Cancel") : tr("New code")} onTap={() => { haptic(8); setAdding(!adding); setErr(""); }} />}>
+        <div className="px-6 pb-2" data-settings-page="pilot">
+          {adding && (
+            <Card className="p-5 mb-6" tour="pilot-form">
+              <div className="mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("For")}</div>
+              <VoiceInput value={label} onChange={(v) => setLabel(v.slice(0, 120))} ph={tr("Name · sport · club")} autoFocus />
+              <div className="mt-5 mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Lasts")}</div>
+              <Segmented tour="pilot-lasts" tall options={PILOT_LASTS.map((x) => tr(x.label))} value={tr((PILOT_LASTS.find((x) => x.id === lasts) || PILOT_LASTS[0]).label)}
+                         onChange={(v) => setLasts((PILOT_LASTS.find((x) => tr(x.label) === v) || PILOT_LASTS[0]).id)} />
+              <div className="mt-5"><Button tour="pilot-create" tone="ink" disabled={busy} onClick={create}>{busy ? "…" : tr("Create code")}</Button></div>
+            </Card>
+          )}
+          {err && <p role="alert" className="px-2 mb-4" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+
+          {/* the code just made: large on its card, as a family's code stands, with the two keys that send it */}
+          {made && (
+            <Card className="p-6 mb-8 text-center" tour="pilot-made">
+              <span data-pilot-code="" className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink, whiteSpace: "nowrap" }}>{made.code}</span>
+              {made.label && <span className="block mt-2" style={{ ...TYPE.small, color: t.sub, overflowWrap: "break-word" }}>{made.label}</span>}
+              <div className="mt-5">{keys(made.code, true)}</div>
+            </Card>
+          )}
+
+          {all.length > 8 && <div className="mb-5"><SearchField value={q} onChange={setQ} placeholder={tr("Search codes")} tour="pilot-search" /></div>}
+          {codes === null ? null : all.length === 0 ? (
+            <EmptyLine tour="pilot-empty">{tr("No codes yet")}</EmptyLine>
+          ) : shown.length === 0 ? (
+            <EmptyLine>{tr("Nothing called")} “{q}”</EmptyLine>
+          ) : (
+            <div className="nsc-list mb-8" data-tour="pilot-list">
+              {shown.map((c) => {
+                const live = c.state === "unused", out = unfolded === c.code;
+                const words = (
+                  <span className="flex-1 min-w-0">
+                    <span data-code-name="" className="block" style={{ ...TYPE.body, fontWeight: 600, color: live ? t.ink : t.sub, ...upTo(3) }}>{c.label || c.code}</span>
+                    <Facts className="mt-0.5" style={{ ...TYPE.small, color: t.faint }} parts={[c.label ? c.code : null, ...standing(c)]} />
+                  </span>
+                );
+                return (
+                  <div key={c.code} data-code-row={c.code} data-state={c.state}>
+                    {live ? (
+                      <button onClick={() => { haptic(6); setUnfolded(out ? null : c.code); setRevoking(null); }} aria-expanded={out}
+                              className="w-full flex items-center gap-3 text-left active:opacity-50" style={{ minHeight: 64, paddingTop: 10, paddingBottom: 10 }}>
+                        {words}
+                        <ChevronRight size={15} color={t.trace || t.faint} style={{ transform: out ? "rotate(90deg)" : "none", transition: "transform 200ms" }} />
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-3" style={{ minHeight: 64, paddingTop: 10, paddingBottom: 10 }}>{words}</div>
+                    )}
+                    {live && out && (revoking === c.code ? (
+                      <div className="pb-4" data-tour="pilot-revoke-ask">
+                        <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{tr("Nobody has used it. Revoked, it lets nobody in")}</p>
+                        <div className="flex gap-2">
+                          <button onClick={() => { haptic(6); setRevoking(null); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Keep it")}</button>
+                          <button data-tour="pilot-revoke-go" disabled={busy} onClick={() => revoke(c.code)} className="flex-1 n-key"
+                                  style={{ ...key, "--key-lip": LIP(DANGER), background: DANGER, color: "#fff" }}>{busy ? "…" : tr("Revoke")}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      /* Revoke stands at the right edge, on the keys' line where it fits and under them where it does not (320) */
+                      <div className="pb-4 flex flex-wrap items-center gap-2.5">
+                        {keys(c.code)}
+                        <span className="ml-auto"><TextBtn color={DANGER} tour="pilot-revoke" onClick={() => setRevoking(c.code)}><span className="inline-flex items-center" style={{ minHeight: 44 }}>{tr("Revoke")}</span></TextBtn></span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* THE SWITCH: by code while the pilot is by invitation; open to all coaches in February, with no release */}
+          {codes !== null && (
+            <div className="nsc-group mb-3" data-group="" data-tour="pilot-switch-box">
+              <SettingRow last open={pick} setOpen={setPick} tour="pilot-switch"
+                          r={{ label: tr("Coach sign-up"), pick: { id: "door", value: open ? "open" : "code",
+                               options: [{ id: "code", label: tr("By code") }, { id: "open", label: tr("Open to all") }],
+                               onPick: (v) => { if (v === "open" && !open) setOpening(true); else { setOpening(false); if (v === "code" && open) throwSwitch(false); } } } }} />
+            </div>
+          )}
+          {opening && (
+            <Card className="p-5 mb-6" tour="pilot-open-ask">
+              <p className="mb-4" style={{ ...TYPE.body, color: t.ink }}>{tr("Any coach can then create an account, with no code")}</p>
+              <div className="flex gap-2">
+                <button onClick={() => { haptic(6); setOpening(false); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Keep it by code")}</button>
+                <button data-tour="pilot-open-go" disabled={busy} onClick={() => throwSwitch(true)} className="flex-1 n-key"
+                        style={{ ...key, "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }}>{busy ? "…" : tr("Open sign-up")}</button>
+              </div>
+            </Card>
+          )}
+          <div style={{ height: 26 }} />
         </div>
       </Screen>
     </SwipeBack>
@@ -26067,6 +26277,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     startOn, setStartOn, prefs: role === "coach" ? prefs : null, setPrefs,
     startOptions: [{ id: "auto", label: tr("Automatic") }, ...tabs.filter((tb) => tb.id !== "quick").map((tb) => ({ id: tb.id, label: tb.label }))],
     pop, push, go, sheet: setSheet, say, restart,
+    /* the founder's own screen, for the account the database names and nobody else (5 December) */
+    pilotRow: data && account && account.admin && data.listAccessCodes
+      ? { label: tr("Pilot codes"), tour: "settings-pilot", onTap: () => push("pilotCodes"), keys: ["access", "code", "codes", "invite", "coach", "coaches", "pilot", "founder", "sign-up", "signup"] } : null,
     /* IT SAYS WHAT IT IS (28 November, the founder: "Set up the WhatsApp thing properly I can't see how to access it
        as a coach"): the row read "Import", the last row of Coaching's last box, under Setup */
     importRow: importOn ? { label: tr("Import from WhatsApp"), tour: "settings-import", onTap: () => push("chatImport"), keys: ["whatsapp", "chat", "history", "export", "old lessons", "messages", "upload", "import", "players"],
@@ -26203,6 +26416,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const threadName = screen.slice("thread:".length);
     const isGroupThread = Object.values(groups).flat().some((g) => g.name === threadName);
     body = <Thread role={role} name={threadName} isGroup={isGroupThread} pop={pop} say={say} />;
+  } else if (screen === "pilotCodes") {
+    /* the founder's own screen: a real account the database names its own, and nobody else's */
+    body = data && account && account.admin && data.listAccessCodes
+      ? <PilotCodes data={data} pop={pop} say={say} />
+      : <SwipeBack onBack={pop}><Screen title={tr("Pilot codes")} onBack={pop}><EmptyLine className="px-6">{tr("Nothing here")}</EmptyLine></Screen></SwipeBack>;
   } else if (screen === "install") { body = <InstallScreen pop={pop} />;
   } else if ((screen === "chatImport" || screen.startsWith("chatImport:")) && data && account) {
     /* the Import screen: a real account's only, never the harness's or the walkthrough's */
