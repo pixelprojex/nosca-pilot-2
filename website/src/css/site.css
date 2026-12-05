@@ -252,7 +252,7 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .key--ghost{--key-bg:transparent;--key-fg:var(--on-dark);--key-lip:rgba(0,0,0,.28);--key-ring:0 0 0 1.5px rgba(244,246,243,.46)}
 .key--sm{min-height:40px;padding:0 16px;border-radius:12px;font-size:15px;--lip:3px}
 .key--lg{min-height:58px;padding:0 32px;border-radius:18px;font-size:18px}
-.key .arrow{transition:transform .35s var(--ease)}
+.key .arrow{flex:none;transition:transform .35s var(--ease)}   /* never squeezed by its words */
 @media (hover:hover){.key:hover .arrow{transform:translateX(3px)}}
 /* on a desk, a key rises a little toward the pointer, its ledge with it, and sinks when pressed */
 @media (hover:hover) and (pointer:fine){.key:hover:not(.is-down):not(:active){--my:-2px;box-shadow:inset var(--key-ring),0 calc(var(--lip) + 2px) 0 var(--key-lip)}}

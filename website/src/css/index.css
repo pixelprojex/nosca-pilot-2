@@ -308,9 +308,10 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
     html.glide [data-pin] .sx__nn,html.glide [data-pin] .sx__n:first-child .sx__nn,html.glide [data-pin] .sx__n:last-child .sx__nn{--s0:calc(var(--i) / var(--n));--s1:calc((var(--i) + 1) / var(--n));animation-name:sx-lit}
     html.glide [data-pin] .sx__n:first-child .sx__nn{animation-name:sx-lit-first}
     html.glide [data-pin] .sx__n:last-child .sx__nn{animation-name:sx-lit-last}
-    @keyframes sx-lit{0%{opacity:.36}14%{opacity:1}86%{opacity:1}100%{opacity:.36}}
-    @keyframes sx-lit-first{0%{opacity:1}86%{opacity:1}100%{opacity:.36}}
-    @keyframes sx-lit-last{0%{opacity:.36}14%{opacity:1}100%{opacity:1}}
+    /* a name that waits is dim, never faint: 3:1 or more on the lightest of the six grounds (.36 fell to 2.5:1 on squash's) */
+    @keyframes sx-lit{0%{opacity:.46}14%{opacity:1}86%{opacity:1}100%{opacity:.46}}
+    @keyframes sx-lit-first{0%{opacity:1}86%{opacity:1}100%{opacity:.46}}
+    @keyframes sx-lit-last{0%{opacity:.46}14%{opacity:1}100%{opacity:1}}
     html.glide .sx__phone{--phone-w:min(52cqw,calc(100cqh * .45),340px)}
     html.glide .sx__phone--back{--phone-w:min(43cqw,calc(100cqh * .38),286px);margin:0 -8cqw 6cqh 0}
   }
@@ -389,6 +390,8 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 .pi__in{position:relative;display:grid;row-gap:clamp(52px,6vw,80px);align-items:center}
 .pi__p{max-width:27em}
 .pi__keys{margin-top:clamp(28px,3.2vw,40px);align-items:center;gap:12px 14px}
+/* at 320 "Message @noscasports" and its arrow fill the column: the key gives a little of its sides, never the arrow */
+@media (max-width:359px){.pi__keys .key--lg{padding-inline:22px;font-size:17px}}
 .pi__have{margin-top:clamp(16px,1.8vw,22px);max-width:27em;font:400 16px/1.5 var(--display);color:var(--fg-2)}
 .pi__have .link{display:inline-flex;margin-left:.3em;font:500 16px/1.2 var(--display);color:var(--ink)}
 .pi__add{font-weight:500}
