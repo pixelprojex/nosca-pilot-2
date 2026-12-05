@@ -4832,7 +4832,10 @@ seeded data and no account.
   follow the scroll (5 December, site.css 15e).** An iPhone works out a
   scroll-linked animation on its main thread at 60 frames against a page
   scrolling at 120, and the founder found the page "shaking and
-  stuttering". A desk keeps every scroll-linked piece.
+  stuttering". A desk keeps every scroll-linked piece. A pinned scene on a
+  phone moves beat to beat on its own clock (live.js `drive()`, site.css
+  15f): tied to the finger it showed two names half rolled and two
+  screens in one phone wherever a finger slowed.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
