@@ -345,11 +345,11 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
   .rl__fan{grid-column:7 / -1;--fw:clamp(190px,17.4vw,250px)}
 }
 @supports (animation-timeline:view()){
-  html.glide .rl__fan{view-timeline:--fan block}
-  html.glide .rl .phone__lift{animation:none}
-  html.glide .rl__ph--l{animation:rl-l both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
-  html.glide .rl__ph--r{animation:rl-r both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
-  html.glide .rl__ph--c{animation:rl-c both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide:not(.tap) .rl__fan{view-timeline:--fan block}
+  html.glide:not(.tap) .rl .phone__lift{animation:none}
+  html.glide:not(.tap) .rl__ph--l{animation:rl-l both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide:not(.tap) .rl__ph--r{animation:rl-r both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
+  html.glide:not(.tap) .rl__ph--c{animation:rl-c both cubic-bezier(.3,.6,.3,1);animation-timeline:--fan;animation-range:entry 5% cover 42%}
   @keyframes rl-l{from{transform:translate3d(-10%,9%,0) rotate(-1deg)}to{transform:translate3d(-95%,3%,0) rotate(-4deg)}}
   @keyframes rl-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
   @keyframes rl-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}

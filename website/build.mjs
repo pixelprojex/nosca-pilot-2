@@ -289,8 +289,8 @@ function lightWords(html) {
     const span = r1 - r0; let i = 0;
     const out = parts.map((p) => p.startsWith('<') ? p : p.split(/(\s+)/).map((t) => {
       if (!isWord(t)) return t;
-      const a = r0 + span * i / n, b = Math.min(r1, a + span * 3 / n); i++;
-      return `<span class="w" style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%">${t}</span>`;
+      const a = r0 + span * i / n, b = Math.min(r1, a + span * 3 / n), k = i++;
+      return `<span class="w" style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%;--i:${k}">${t}</span>`;
     }).join('')).join('');
     return `<${tag}${attrs}>${out}</${tag}>`;
   });

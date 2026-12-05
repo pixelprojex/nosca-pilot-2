@@ -253,9 +253,21 @@
     }
   }
 
+  /* ───────── a piece in the page's flow plays as it arrives (html.tap: a phone or a tablet; site.css 15e) ─────────
+     Each piece holds its first frame until it comes a little way up the screen, then plays on its own clock. */
+  function arrivals() {
+    W.__arrive = true;
+    if (!H.classList.contains('tap')) return;
+    const sel = '[data-lines] .ln, .phone, figure.photo, .plx, .bgv, .vid.sx__pic, .band__top, .band__foot, .bcard[data-card-turn], [data-light], [data-hair], .rl__fan';
+    const all = $$(sel);
+    if (!('IntersectionObserver' in W)) { all.forEach((el) => el.classList.add('go')); return; }
+    const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('go'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -7% 0px' });
+    all.forEach((el) => io.observe(el));
+  }
+
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); beats(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
+    try { arrivals(); keys(); anchors(); menu(); films(); beats(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');
