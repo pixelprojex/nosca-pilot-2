@@ -9810,7 +9810,12 @@ function Toast({ msg }) {
           </span>
         )}
         <span className="min-w-0">
-          <span className="block truncate" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: "#fff" }}>{(m && m.text) || ""}</span>
+          {/* A LINE TOO LONG FOR THE STRIP WRAPS; IT IS NEVER CUT (5 December). The words were on one line with an
+              ellipsis, and the sentences that matter most are the long ones — "That message didn't send. Check
+              you're still with this coach." lost its second half at 390, the database's own refusals theirs. A
+              short line is as it was; a long one takes a second (three at the very most, then the ellipsis). */}
+          <span className="block" data-toast-line="" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: "#fff", display: "-webkit-box", WebkitBoxOrient: "vertical",
+                                                               WebkitLineClamp: 3, overflow: "hidden", overflowWrap: "anywhere" }}>{(m && m.text) || ""}</span>
           {m && m.sub && (
             <span className="block truncate" style={{ fontFamily: ui, fontSize: 12, color: "rgba(255,255,255,0.62)" }}>{m.sub}</span>
           )}
@@ -23430,6 +23435,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const nowMins = clock.getHours() * 60 + clock.getMinutes();
   const [loggedKeys, setLoggedKeys] = useState(() => new Set());
   const [sheet, setSheet] = useState(sc ? (sc.sheet || null) : null);
+  /* which sheet is up now, for a write that comes back after its own sheet has shut */
+  const sheetNow = useRef(null); sheetNow.current = sheet;
   const [assignTo, setAssignTo] = useState(null);
   const [assignFocus, setAssignFocus] = useState(null);
   const [tipFor, setTipFor] = useState(null);
@@ -25512,8 +25519,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       if (bookFor) return bookKid(bookFor, b);
       hapticCommit();   /* felt now, not when the promise lands: iOS gives no haptic once the gesture is over */
       const res = await data.addBooking({ date: isoOf(b.m, b.d), time: b.time, duration, note: b.note });
-      if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return; }
-      hapticSuccess(); done(tr("Asked"), tr("Your coach will confirm.")); return;
+      if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return false; }
+      hapticSuccess(); done(tr("Asked"), tr("Your coach will confirm.")); return true;
     }
     setBookings((x) => [...x.filter((y) => !(y.m === b.m && y.d === b.d && y.connId === conn?.id)), { ...b, connId: conn?.id }]); haptic(18); say("Booked");
   };
@@ -25976,8 +25983,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const bookKid = async (kid, b) => {
     hapticCommit();   /* felt now, not when the promise lands: iOS gives no haptic once the gesture is over */
     const res = await data.addBooking({ playerId: kid.id, date: isoOf(b.m, b.d), time: b.time, duration, note: b.note });
-    if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return; }
+    if (res && res.error) { hapticWarn(); say(res.error.message || tr("Couldn't send that request.")); return false; }
     hapticSuccess(); done(tr("Asked"), `${kid.name.split(" ")[0]} · ${tr("the coach will confirm")}`);
+    return true;
   };
   /* A notification names the person it is about first — "Cian Murphy
      asked for…", "Niamh Byrne logged your lesson" — so the face can be
@@ -27490,7 +27498,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                    ph={(() => { const n = bookFor ? bookFor.coachName : (conn || {}).coach; return n ? `${tr("Note for")} ${String(n).split(" ")[0]}` : tr("Note for your coach"); })()} />
                       </div>
                     )}
-                    <Button onClick={() => { const note = askNote; setSheet(null); setAskNote(""); if (data) { book({ m: bookSlot.day.m, d: bookSlot.day.d, time: bookSlot.time, note }); return; } done(tr("Asked"), tr("Your coach will confirm.")); }}>
+                    {/* A REQUEST THAT DID NOT SEND KEEPS ITS TIME AND ITS WORDS (5 December). The sheet shut and the note
+                        was emptied before the write was tried, so a request that failed — no signal at the club — left
+                        a toast and nothing else: the time to pick again, the note to type again. It still shuts at once;
+                        a refusal brings it back as it was, the note in it (unless another sheet has opened since). */}
+                    <Button onClick={async () => { const note = askNote, slot = bookSlot; setSheet(null); setAskNote("");
+                                                    if (data) { const sent = await book({ m: slot.day.m, d: slot.day.d, time: slot.time, note }); if (sent === false && !sheetNow.current) { setBookSlot(slot); setAskNote(note); setSheet("bookSelf"); } return; }
+                                                    done(tr("Asked"), tr("Your coach will confirm.")); }}>
                       {bookFor ? `${tr("Request for")} ${bookFor.name.split(" ")[0]}` : tr("Request")}
                     </Button>
                   </>

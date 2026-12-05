@@ -256,6 +256,28 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **A write that never reached the server says so in the app's words,
+  and a toast is never cut (5 December).** With the requests failing
+  and the phone still believing it was online — a range, a lake, the
+  far end of a yard — Log it said "TypeError: Failed to fetch", a
+  player's Request the same, a message blamed the coach ("Check you're
+  still with this coach"), and the password behind Call off and Delete
+  account was "not right" (or "Couldn't confirm your account": it asked
+  the server for the address the session already holds). The hook now
+  answers a lost connection with one sentence for every write it hands
+  out (`NO_REACH`, the one `rpcMessage` always gave; `WRITES`, wrapped
+  where the hook returns — a new write goes on that list), and
+  `verifyPassword` says wrong only when the server said so. The toast
+  cut that sentence, and the database's own refusals, with an ellipsis:
+  a line too long for the strip now wraps to a second (three at most);
+  a short one is as it was. And a Request that did not send comes back
+  as it was — the sheet shut and emptied its note before the write was
+  tried, so a failure left the time to pick and the note to type again
+  (`sheetNow`: only when no other sheet has opened since).
+  `no-network.cjs` (a)–(d) at 390 and 320; (e) is the double tap — two
+  clicks with no time between on Log it, Send, Request and Present each
+  write one row, which every `busy` guard set before its first `await`
+  already gave. The mock's lever is `db.offline`.
 - **A policy says which rows; only a grant says which columns
   (5 December).** Two tables were granted `update` whole behind a row
   policy. `messages`: "a recipient marks it read" let the other side

@@ -167,6 +167,31 @@ const MEDIA_TTL = 50 * 60 * 1000;
    the kept copy is put up in its place (see load) */
 const FIRST_WAIT_MS = 1200;
 
+/* A WRITE THAT NEVER REACHED THE SERVER SAYS SO, IN THE APP'S WORDS
+   (5 December). The client hands a lost connection back as an error whose
+   message is the browser's own — "TypeError: Failed to fetch", "Load
+   failed" on an iPhone — and most writes passed it straight to the toast:
+   a coach logging a lesson on a range with no signal read "TypeError:
+   Failed to fetch", a player asking for a time the same, a message that
+   did not send blamed the coach ("Check you're still with this coach"),
+   and the password behind Call off was "not right". One sentence now, for
+   every write this hook hands out (WRITES, wrapped where the hook returns):
+   the one rpcMessage has always given the functions. */
+const NET_FAIL = /failed to fetch|networkerror|load failed|network request failed/i;
+export const NO_REACH = "Couldn't reach the server. Check your connection and try again.";
+const netFail = (e) => NET_FAIL.test(typeof e === "string" ? e : String((e && e.message) || ""));
+const reached = (fn) => async (...args) => {
+  const r = await fn(...args);
+  if (!r || !r.error || !netFail(r.error)) return r;
+  return { ...r, error: typeof r.error === "string" ? NO_REACH : { ...r.error, message: NO_REACH } };
+};
+const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia", "binLessonForAll", "askDeleteLesson", "setDrill", "setDrills", "updateDrill", "removeDrill", "tickDrill",
+  "setTip", "setLessonExtras", "takeRegister", "requestRating", "sendClip", "logPractice", "addBooking", "addBookings", "cancelBooking", "offerTime", "confirmBooking", "callOffDay",
+  "callOffBookings", "moveBooking", "askMove", "addCompetition", "removeCompetition", "addRecurring", "updateRecurring", "removeRecurring", "linkSeries", "setGroupAbsence",
+  "savePrefs", "saveAvailability", "saveGroups", "setReminderTime", "setPlayerImports", "updateProfile", "uploadAvatar", "removeAvatar", "changePassword", "sendMessage", "broadcast",
+  "markRead", "submitReview", "joinCoach", "respondToRequest", "cancelRequest", "leaveCoach", "createFamily", "joinFamily", "renameFamily", "leaveFamily", "verifyPassword",
+  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications"];
+
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -1731,7 +1756,7 @@ export function useNoscaData(profile) {
       return { error: { message: isCoach ? "Add them to your roster first." : "You don't have a coach yet." } };
     }
     const { error } = await supabase.from("messages").insert({ ...thread, sender_id: profile.id, body, ...(lessonId ? { lesson_id: lessonId } : {}) });
-    if (error) return { error: cannotSend };
+    if (error) return { error: netFail(error) ? { message: NO_REACH } : cannotSend };
     await load();
     return {};
   };
@@ -1801,7 +1826,7 @@ export function useNoscaData(profile) {
     const rows = to.map((r) => ({ coach_id: profile.id, player_id: r.id, sender_id: profile.id, body }));
     if (!rows.length) return { error: { message: Array.isArray(playerIds) ? "Nobody in that group is on your roster now." : "Nobody on your roster yet." }, count: 0 };
     const { data: sent, error } = await supabase.from("messages").insert(rows).select("id");
-    if (error) return { error: cannotSend, count: 0 };
+    if (error) return { error: netFail(error) ? { message: NO_REACH } : cannotSend, count: 0 };
     await load();
     return { error: null, count: (sent || []).length };
   };
@@ -1858,7 +1883,7 @@ export function useNoscaData(profile) {
      the two failures that aren't theirs get a sentence of their own. */
   const rpcMessage = (error, fallback) => {
     const m = (error && error.message) || "";
-    if (/failed to fetch|networkerror|load failed/i.test(m)) return "Couldn't reach the server. Check your connection and try again.";
+    if (NET_FAIL.test(m)) return NO_REACH;
     if (error && error.code === "PGRST202") return "The database needs updating. Run supabase/nosca.sql, then try again.";
     return m || fallback;
   };
@@ -2263,10 +2288,14 @@ export function useNoscaData(profile) {
   };
 
   const verifyPassword = async (password) => {
-    const email = profile?.email || (await supabase.auth.getUser()).data?.user?.email;
+    /* the address off the session the phone holds: asking the server for it was a round trip, and with no
+       network it came back empty and the answer was "Couldn't confirm your account" */
+    const email = profile?.email || (await supabase.auth.getSession()).data?.session?.user?.email;
     if (!email) return { error: "Couldn't confirm your account." };
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: "That password isn't right." };
+    /* wrong only when the server said so: with no network it was "not right" too, and a coach calling a day off
+       from a wet car park was told their own password was wrong */
+    if (error) return { error: netFail(error) ? NO_REACH : /rate limit|too many/i.test(String(error.message || "")) ? "Too many tries. Wait a minute." : "That password isn't right." };
     return {};
   };
 
@@ -2368,7 +2397,7 @@ export function useNoscaData(profile) {
   };
   const mediaFor = lessonMediaShared;
 
-  return {
+  const api = {
     loading, loadError, offline, isCoach, inviteCode, coachName, coachSport, coach, people,
     /* the family: { id, code, name, displayName, members } or null; the
        juniors an adult looks after; each one's coach's hours */
@@ -2406,4 +2435,7 @@ export function useNoscaData(profile) {
     coachId: links ? links.coach : (profile?.coach_id || null),
     familyId: links ? links.family : (profile?.family_id || null),
   };
+  /* a write that never reached the server says so, whichever write it was (WRITES, above) */
+  for (const k of WRITES) if (typeof api[k] === "function") api[k] = reached(api[k]);
+  return api;
 }
