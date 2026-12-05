@@ -184,7 +184,8 @@ const { check, summary } = M.checker("own-rows");
 
       /* his old lesson, from her archive: an edit is refused in words, not in the database's */
       await M.click(page, "All lessons", 1100);
-      const rowBtn = page.locator("button", { hasText: "Liam Gone" }).filter({ hasText: "Driving" }).first();
+      /* the archive reads a player who has left with no name (lessons_view is security_invoker), so his lesson is found by what was worked on, the one Driving */
+      const rowBtn = page.locator("button", { hasText: "Driving" }).filter({ hasText: "Fri 2 Oct" }).first();
       let said = "";
       if (await rowBtn.count()) {
         await rowBtn.click(); await page.waitForTimeout(1100);
