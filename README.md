@@ -5,9 +5,10 @@ lesson logging with real video/photo/voice-note upload, real
 attendance, real drills and tips, a diary, messaging, families for
 under-18s. No payments anywhere in the code.
 
-**I (Claude) cannot create accounts or deploy this for you — my
-environment has no internet access.** Everything below that needs an
-account is yours to click through; it's about 10 minutes total, once.
+**Setting it up takes three accounts of your own — Supabase for the
+database, GitHub for the code, Netlify for the site.** Everything below
+that needs an account is yours to click through; it's about 10 minutes
+total, once.
 
 ---
 
@@ -36,16 +37,15 @@ account is yours to click through; it's about 10 minutes total, once.
 
 ## Where the work stands
 
-The full designed application is now in place at `src/Nosca.jsx` and
-runs behind the real sign-in. It presently draws on its own seeded data
-rather than the database; connecting each screen to Supabase is the next
-stage, done one screen at a time so the app stays usable throughout.
+The whole application is `src/Nosca.jsx`, behind the real sign-in. A
+signed-in account reads and writes the database, every read and write
+through `src/lib/useNoscaData.js`, and its screens never show sample
+data.
 
-Adding `?demo` to the URL brings back the design harness — the preview
+Adding `?demo` to the URL opens the design harness — the preview
 toolbar, persona switcher and phone frame — without needing an account.
-
-The plain pilot screens built first are preserved in `src/pages` and
-`src/App.pilot.jsx.bak`; nothing has been discarded.
+The harness is sample data throughout, and so is the walkthrough a new
+account is offered.
 
 ---
 
