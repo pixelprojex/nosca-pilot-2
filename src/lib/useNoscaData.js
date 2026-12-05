@@ -1511,7 +1511,15 @@ export function useNoscaData(profile) {
   const confirmBooking = async (id) => {
     const { data: rows, error } = await supabase.from("bookings").update({ status: "confirmed" }).eq("id", id).eq("status", "requested").select("id");
     if (error) return { error: said(error) };
-    if (!rows || !rows.length) { await load(); return { error: { message: "Couldn't confirm that booking." } }; }
+    if (!rows || !rows.length) {
+      /* NOTHING CHANGED BECAUSE NOTHING WAS WAITING (5 December). A second tap on Accept — or the same request
+         answered a moment ago on the coach's other phone — finds it already booked, and that is a yes: it said
+         "Booked" and then "Couldn't confirm that booking." about a lesson that was in the diary. Only a request
+         that has gone (withdrawn, called off) is a failure to say. */
+      const { data: now } = await supabase.from("bookings").select("status").eq("id", id).maybeSingle();
+      await load();
+      return now && now.status === "confirmed" ? {} : { error: { message: "Couldn't confirm that booking." } };
+    }
     await load();
     return {};
   };

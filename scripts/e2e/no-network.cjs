@@ -13,7 +13,8 @@
        and the note for the coach; one request with the note afterwards
    (d) the password behind Delete account: never "That password isn't right"
    (e) two clicks with no time between them — Log it, Send, Request and the
-       register's Present — each write one row
+       register's Present — each write one row; Accept on a booking request
+       tapped twice is one yes, with no "Couldn't confirm" after it
 
    Usage: node no-network.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
@@ -185,6 +186,16 @@ const told = (list) => list.map((x) => `${x.text}${x.cut ? " [CUT]" : ""}`).join
       await page.getByRole("button", { name: "Register", exact: true }).first().click(); await page.waitForTimeout(900);
       await page.locator('[data-tour="register-in"]').first().dblclick(); await page.waitForTimeout(2400);
       check("(e4) Present tapped twice leaves one register with one mark", db.sessions.length === 1 && db.marks.length === 1 && db.marks[0].state === "in", `${db.sessions.length} registers, ${db.marks.length} marks`);
+      await ctx.close();
+    }
+
+    {
+      /* a request waiting on the coach's home: Accept tapped twice is one yes — it said "Booked" and then
+         "Couldn't confirm that booking." about a lesson that was in the diary */
+      const db = freshDb(); const asked = M.addBooking(db, { coachId: IDS.coach, playerId: IDS.adult, date: ymd(weekdayAhead()), time: "10:00 am", status: "requested" });
+      const { ctx, page } = await boot(db, "coach");
+      await page.getByRole("button", { name: "Accept", exact: true }).first().dblclick(); const seen = await toasts(page, 3600);
+      check("(e5) Accept tapped twice books it once and says nothing went wrong", (db.bookings.find((b) => b.id === asked.id) || {}).status === "confirmed" && seen.some((x) => /Booked/.test(x.text)) && !seen.some((x) => /Couldn't confirm/.test(x.text)), told(seen));
       await ctx.close();
     }
 
