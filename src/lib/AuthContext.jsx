@@ -17,6 +17,44 @@ const readCached = (id) => { try { const s = localStorage.getItem(CACHE_KEY(id))
 const writeCached = (id, row) => { try { localStorage.setItem(CACHE_KEY(id), JSON.stringify(row)); } catch (e) { /* private mode */ } };
 const dropCached = (id) => { try { localStorage.removeItem(CACHE_KEY(id)); } catch (e) { /* fine */ } };
 
+/* THE SIGN-IN THE PHONE STILL HOLDS (5 December). An access token lasts an
+   hour. Opened after that, the library renews it before it answers — and
+   when that one request cannot reach the server (a plane, a lake, a radio
+   still waking as the Home Screen app opens) it answers "no session",
+   though it has thrown nothing away: the sign-in stays in storage for the
+   moment the network is back. The gate took that answer for signed out,
+   so the app opened on Create account · Sign in — with the downloads and
+   the kept copy a tap behind a door nobody could open offline, and "it
+   signed me out" every time the first request of the day was dropped.
+   A sign-in still in storage is a person still signed in: the library
+   removes it itself the moment the server says it is over (signed out, a
+   token refused), and then this finds nothing. */
+const AUTH_KEY = "nosca.auth";
+const heldSession = () => {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+    return s && s.user && s.user.id && s.refresh_token ? s : null;
+  } catch (e) { return null; }
+};
+/* …AND THE LIBRARY IS NOT WAITED ON FOR EVER. Before it answers at all it
+   tries that renewal again and again, backing off, for most of half a
+   minute — and until it answered the gate had nothing to draw: a white
+   page, then the sign-in page. After HELD_WAIT_MS (the moment the profile
+   and the data give a slow network before they open on their kept copies)
+   the sign-in still held opens the app, and whatever the library then
+   says replaces it. Never while a link is being read off the address — a
+   reset, an email confirmation — whose answer is the one to wait for. */
+const HELD_WAIT_MS = 1200;
+const LINK_IN_URL = (() => {
+  try { return /(^|[#?&])(access_token|refresh_token|code|token_hash|type)=/.test(`${window.location.hash}${window.location.search}`); } catch (e) { return false; }
+})();
+/* the sign-in is held and not yet renewed: a request made now goes out with
+   no sign-in at all, and what the database says to that is not about the
+   person */
+const unrenewed = async () => {
+  try { return !!heldSession() && !(await supabase.auth.getSession()).data.session; } catch (e) { return false; }
+};
+
 /* AUTH
  *
  * A database trigger creates the profile in the same transaction as
@@ -45,7 +83,7 @@ export function AuthProvider({ children }) {
   const [recovery, setRecovery] = useState(false);
   const loadedFor = useRef(null);   // whose profile the last load was for
 
-  const loadProfile = async (userId) => {
+  const loadProfile = async (userId, quick = false) => {
     loadedFor.current = userId;
     setLoadingProfile(true);
     setNeedsProfile(false);
@@ -56,19 +94,22 @@ export function AuthProvider({ children }) {
        the data's own kept copy follows the same rule (useNoscaData) */
     const early = readCached(userId);
     let answered = false;
+    /* (`quick`: the sign-in itself has already waited its moment on the library — the held sign-in, below — so the
+       copy opens at once) */
     const tm = early ? setTimeout(() => {
       if (answered || loadedFor.current !== userId) return;
       setProfile(early); setLoadingProfile(false);
-    }, 1200) : null;
+    }, quick ? 0 : 1200) : null;
     try {
       const { data, error } = await supabase
         .from("profiles").select("*").eq("id", userId).maybeSingle();
       answered = true; if (tm) clearTimeout(tm);
 
       if (error) {
-        /* no network, and a copy from the last good read: open on it */
-        const cached = isNetDown(error.message) ? readCached(userId) : null;
-        if (cached) { setLoadError(null); setProfile(cached); setLoadingProfile(false); return; }
+        /* no network, and a copy from the last good read: open on it — and the same while the sign-in waits to be
+           renewed (unrenewed, above): the refusal was of a request that carried no sign-in */
+        const cached = (isNetDown(error.message) || await unrenewed()) ? readCached(userId) : null;
+        if (cached) { if (loadedFor.current !== userId) return; setLoadError(null); setProfile(cached); setLoadingProfile(false); return; }
         /* Show what the database actually said. The previous version
            reported "your account isn't finished" for any failure at
            all, which was badly misleading: the real cause was a
@@ -105,17 +146,34 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let alive = true;
+    /* whether anything has said who is signed in yet: the library, or the held sign-in after its moment */
+    let decided = false;
+    const early = LINK_IN_URL ? null : setTimeout(() => {
+      if (!alive || decided) return;
+      const held = heldSession();
+      if (!held) return;
+      decided = true;
+      setSession(held);
+      if (held.user.id !== loadedFor.current) loadProfile(held.user.id, true);
+    }, HELD_WAIT_MS);
 
     supabase.auth.getSession().then(({ data }) => {
       if (!alive) return;
-      setSession(data.session);
+      decided = true;
+      /* no answer for want of a network is not signed out (heldSession) */
+      const now = data.session || heldSession();
+      setSession(now);
       /* The listener below usually gets here first with INITIAL_SESSION;
          this only loads if it hasn't already. */
-      if (data.session && data.session.user.id !== loadedFor.current) loadProfile(data.session.user.id);
+      if (now && now.user.id !== loadedFor.current) loadProfile(now.user.id);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, answered) => {
       if (!alive) return;
+      decided = true;
+      /* signed out is the library's word and empties its storage first; any other "no session" with the
+         sign-in still held is a renewal that could not reach the server */
+      const next = answered || (event === "SIGNED_OUT" ? null : heldSession());
       setSession(next);
       if (!next) { loadedFor.current = null; setProfile(null); setNeedsProfile(false); setLoadError(null); setRecovery(false); return; }
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
@@ -127,7 +185,7 @@ export function AuthProvider({ children }) {
       if (next.user.id !== loadedFor.current || event === "USER_UPDATED") loadProfile(next.user.id);
     });
 
-    return () => { alive = false; sub.subscription.unsubscribe(); };
+    return () => { alive = false; if (early) clearTimeout(early); sub.subscription.unsubscribe(); };
   }, []);
 
   const signOut = async () => {
@@ -137,7 +195,17 @@ export function AuthProvider({ children }) {
        the sign-out itself. */
     try { await unsubscribePush(supabase); } catch (e) { /* signing out matters more */ }
     if (session && session.user) dropCached(session.user.id);
-    await supabase.auth.signOut();
+    /* SIGNED OUT ON THIS PHONE, WHATEVER THE NETWORK SAYS (5 December). The
+       library's sign-out tells the server first, and with no network it
+       answers with an error and leaves the sign-in where it was: the app
+       then stood on a white page — a session with no profile — until it
+       was closed, and opened signed in again. A sign-out the server could
+       not be told of is still a sign-out here. */
+    let failed = null;
+    try { failed = (await supabase.auth.signOut()).error || null; } catch (e) { failed = e; }
+    if (failed) { try { await supabase.auth.signOut({ scope: "local" }); } catch (e) { /* storage is cleared below either way */ } }
+    if (heldSession()) { try { localStorage.removeItem(AUTH_KEY); } catch (e) { /* private mode */ } }
+    setSession(null);
     loadedFor.current = null;
     setProfile(null);
     setNeedsProfile(false);

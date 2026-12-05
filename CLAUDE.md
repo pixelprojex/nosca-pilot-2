@@ -256,6 +256,38 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **A sign-in the phone still holds is a person still signed in
+  (5 December).** An access token lasts an hour; opened after that, the
+  library renews it before it answers anything, and when that request
+  cannot reach the server — a plane, a course with no signal, a radio
+  still waking as the Home Screen app opens — it tries again and again
+  for most of half a minute and then answers "no session" (`getSession`,
+  and `INITIAL_SESSION` with null), though it has thrown nothing away:
+  the sign-in stays in storage until the server itself says it is over.
+  The gate drew nothing while it waited and read the answer as signed
+  out, so the app was a white page for twenty-five seconds and then
+  Create account · Sign in, with the downloads and the kept copy behind
+  a door nobody can open offline — the offline open of "downloaded means
+  instant" worked only inside the hour, which is the one case every
+  suite played (the mock's `injectSession` writes a fresh sign-in on
+  every load; a suite that needs a spent or a removed one puts it on the
+  phone once, `bootHeld` in `no-network.cjs`). Now, in AuthContext: the
+  sign-in in storage (`heldSession`, `nosca.auth`) opens the app after
+  `HELD_WAIT_MS` (1200, the moment the profile and the data give a slow
+  network) when the library has not answered — never while a reset or a
+  confirmation link is being read off the address — and stands in
+  whenever the library answers none and the event is not `SIGNED_OUT`.
+  The profile and the data open on their kept copies with Offline said.
+  Until the renewal lands a request goes out as nobody, so a refusal
+  then is not about the person: the profile keeps its copy
+  (`unrenewed`), a write says the connection (`signInWaiting`), and the
+  hook loads again on `TOKEN_REFRESHED` while it is on the copy — the
+  library renews by its own clock, up to a minute and a half after the
+  network is back. **Sign out is this phone's, whatever the network
+  says**: the library's sign-out tells the server first and,
+  unreachable, left the sign-in where it was — a white page until the
+  app was closed, signed in again on the next open. It falls back to
+  the local scope and the storage is emptied. `no-network.cjs` (f), (g).
 - **Deleting an account removes every file, and what the phone kept
   (5 December).** A storage listing answers a hundred entries unless it
   is asked for more, and `deleteAccount` asked once: a coach with more

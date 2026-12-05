@@ -817,7 +817,7 @@ async function attach(page, db, opts = {}) {
       if (grant === "password") { const u = db.users[String(body.email || "").toLowerCase()]; db.auth.push({ grant, email: body.email, password: body.password });
         if (!u || u.password !== body.password || !db.alive) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
         return json(200, session(u, db)); }
-      if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
+      if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); db.auth.push({ grant, ok: !!u }); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
     }
     if (p === "/auth/v1/recover" && method === "POST") { db.emails.push({ kind: "recovery", to: String(body.email || "").toLowerCase(), redirectTo: url.searchParams.get("redirect_to") }); return json(200, {}); }
     if (p === "/auth/v1/resend" && method === "POST") { db.emails.push({ kind: body.type || "signup", to: String(body.email || "").toLowerCase() }); return json(200, {}); }

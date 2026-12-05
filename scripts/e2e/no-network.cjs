@@ -15,6 +15,13 @@
    (e) two clicks with no time between them — Log it, Send, Request and the
        register's Present — each write one row; Accept on a booking request
        tapped twice is one yes, with no "Couldn't confirm" after it
+   (f) the app opened with no network after its hour-long token has run
+       out: up on its kept copy within seconds, still the app once the
+       library has said it could not renew, Offline said, never the sign-in
+       page; the network back, the sign-in renews by itself and the app
+       loads what it missed (the suite waits out the library's own clock:
+       about two minutes)
+   (g) Sign out with no network signs this phone out, and it stays so
 
    Usage: node no-network.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
@@ -196,6 +203,63 @@ const told = (list) => list.map((x) => `${x.text}${x.cut ? " [CUT]" : ""}`).join
       const { ctx, page } = await boot(db, "coach");
       await page.getByRole("button", { name: "Accept", exact: true }).first().dblclick(); const seen = await toasts(page, 3600);
       check("(e5) Accept tapped twice books it once and says nothing went wrong", (db.bookings.find((b) => b.id === asked.id) || {}).status === "confirmed" && seen.some((x) => /Booked/.test(x.text)) && !seen.some((x) => /Couldn't confirm/.test(x.text)), told(seen));
+      await ctx.close();
+    }
+
+    /* a sign-in put on the phone ONCE — never by an init script, which writes it again on every reload and so
+       undoes both what (f) does to it and what (g) takes away */
+    const bootHeld = async (db, role) => {
+      const u = Object.values(db.users).find((x) => x.id === IDS[role]);
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      const page = await ctx.newPage(); await M.attach(page, db);
+      page.on("pageerror", (e) => errors.push(`${role}: ${String(e.message || e)}`));
+      await page.goto(`${BASE}/version.json`);
+      await page.evaluate(([sess]) => { localStorage.setItem("nosca.auth", JSON.stringify(sess)); localStorage.setItem("nosca.seen." + sess.user.id, "1"); }, [M.session(u, db)]);
+      await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
+      const shot = (name) => page.screenshot({ path: path.join(outDir, `${name}.png`) });
+      return { ctx, page, text: () => M.rootText(page), shot };
+    };
+
+    /* ---------- (f) opened with no network after the hour-long token has run out ---------- */
+    {
+      const db = freshDb({ onNow: true }); const { ctx, page, text, shot } = await bootHeld(db, "coach");
+      /* the last load is kept on the phone a moment after it lands */
+      await page.waitForFunction(() => new Promise((res) => { const r = indexedDB.open("nosca-offline"); r.onerror = () => res(false);
+        r.onsuccess = () => { try { const g = r.result.transaction("snapshots", "readonly").objectStore("snapshots").getAll(); g.onsuccess = () => { res((g.result || []).length > 0); r.result.close(); }; g.onerror = () => res(false); } catch (e) { res(false); } }; }), null, { timeout: 15000 }).catch(() => {});
+      /* an hour and more later: the access token is spent, the sign-in itself still good */
+      await page.evaluate(() => { const sess = JSON.parse(localStorage.getItem("nosca.auth")); sess.expires_at = Math.floor(Date.now() / 1000) - 4000; sess.expires_in = 3600; localStorage.setItem("nosca.auth", JSON.stringify(sess)); });
+      db.offline = true; const t0 = Date.now();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      /* the library is still trying to renew it: it backs off for most of half a minute before it answers anything */
+      await page.waitForTimeout(8000); let t = await text(); await shot("f-offline-spent-token-8s");
+      check("(f) opened with no network and a spent token, the app is up on its kept copy within seconds — never a white page waiting on the library", /Cian Murphy/.test(t) && /Today/.test(t) && !/Create account/.test(t), t.slice(0, 160) || "(a blank page)");
+      /* …and the library has now given up and answered "no session" */
+      await page.waitForTimeout(Math.max(0, 46000 - (Date.now() - t0))); t = await text(); await shot("f-offline-spent-token-46s");
+      check("(f2) …and it is still the app once the library has said it could not renew — never the sign-in page — saying Offline, the sign-in still held",
+        /Cian Murphy/.test(t) && !/Create account/.test(t) && /Offline/.test(t) && (await page.evaluate(() => !!localStorage.getItem("nosca.auth"))), `${t.slice(0, 90) || "(a blank page)"} … ${t.slice(-70)}`);
+      /* the network back: the sign-in renews by itself, on the library's own clock, and what changed meanwhile arrives */
+      M.addLesson(db, { coachId: IDS.coach, playerId: IDS.adult, date: "2026-09-27", focus: "Putting", notes: "Logged from another phone.", unread: false });
+      db.offline = false;
+      await page.evaluate(() => { window.dispatchEvent(new Event("online")); });
+      let fresh = false; for (let i = 0; i < 280 && !fresh; i++) { await page.waitForTimeout(500); fresh = db.auth.some((a) => a.grant === "refresh_token" && a.ok) && /All lessons\s*2\b/.test(await text()); }
+      t = await text(); await shot("f-network-back");
+      check("(f3) …with the network back the sign-in renews by itself and the app loads what it missed: Offline gone, nobody asked to sign in",
+        fresh && !/Offline/.test(t) && !/Create account/.test(t), `${t.slice(0, 60)} … ${t.slice(-90)} · renewals ${db.auth.filter((a) => a.grant === "refresh_token").length} · ${Math.round((Date.now() - t0) / 1000)}s`);
+      await ctx.close();
+    }
+
+    /* ---------- (g) Sign out with no network ---------- */
+    {
+      const db = freshDb(); const { ctx, page, text, shot } = await bootHeld(db, "coach");
+      await tap(page, 'button[aria-label="Your profile"]', 800);
+      db.offline = true;
+      await page.locator('[data-tour="settings-signout"]').first().click().catch(() => {});
+      let t = ""; for (let i = 0; i < 40; i++) { await page.waitForTimeout(400); t = await text(); if (/Create account/.test(t)) break; }
+      await shot("g-signed-out-no-network");
+      check("(g) Sign out with no network signs this phone out: the front door, and no sign-in left in its storage", /Create account/.test(t) && (await page.evaluate(() => !localStorage.getItem("nosca.auth"))), `${t.slice(0, 120) || "(a blank page)"} · held ${await page.evaluate(() => !!localStorage.getItem("nosca.auth"))}`);
+      await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(4000);
+      check("(g2) …and a reopen is still signed out", /Create account/.test(await text()) && (await page.evaluate(() => !localStorage.getItem("nosca.auth"))), (await text()).slice(0, 120) || "(a blank page)");
+      db.offline = false;
       await ctx.close();
     }
 

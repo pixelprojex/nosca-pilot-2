@@ -180,9 +180,17 @@ const FIRST_WAIT_MS = 1200;
 const NET_FAIL = /failed to fetch|networkerror|load failed|network request failed/i;
 export const NO_REACH = "Couldn't reach the server. Check your connection and try again.";
 const netFail = (e) => NET_FAIL.test(typeof e === "string" ? e : String((e && e.message) || ""));
+/* …and the same for a write the database refused because it carried no sign-in: the hour-long token ran out
+   with no network to renew it, the app opened on the sign-in the phone holds (AuthContext, heldSession), and
+   until the renewal lands a request goes out as nobody — "permission denied for table lessons" is not about
+   the person. Asked only when a write has already come back with an error. */
+const signInWaiting = async () => {
+  try { return !!localStorage.getItem("nosca.auth") && !(await supabase.auth.getSession()).data.session; } catch (e) { return false; }
+};
 const reached = (fn) => async (...args) => {
   const r = await fn(...args);
-  if (!r || !r.error || !netFail(r.error)) return r;
+  if (!r || !r.error) return r;
+  if (!netFail(r.error) && !(await signInWaiting())) return r;
   return { ...r, error: typeof r.error === "string" ? NO_REACH : { ...r.error, message: NO_REACH } };
 };
 const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia", "binLessonForAll", "askDeleteLesson", "setDrill", "setDrills", "updateDrill", "removeDrill", "tickDrill",
@@ -896,6 +904,16 @@ export function useNoscaData(profile) {
   }, [profile?.id, isCoach]);
 
   useEffect(() => { load(); }, [load]);
+
+  /* THE SIGN-IN RENEWED WHILE THE APP SAT ON ITS KEPT COPY (5 December). Opened with no network after the
+     hour-long token had run out, the app stands on the copy and the sign-in the phone holds; the renewal lands
+     by the library's own clock some time after the network is back, and nothing else would ask the server again
+     before the next return to the front. The load the spent token could not make is made then. */
+  const offlineNow = useRef(false); offlineNow.current = offline;
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => { if (event === "TOKEN_REFRESHED" && offlineNow.current) setTimeout(() => load(), 0); });
+    return () => { try { sub.subscription.unsubscribe(); } catch (e) { /* gone already */ } };
+  }, [load]);
 
   /* the copy for the plane: written after every good load, and only then */
   useEffect(() => {
