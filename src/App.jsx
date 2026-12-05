@@ -76,19 +76,23 @@ function crossFade(swap) {
 /* A join link — https://<site>/?join=CODE or ?family=CODE — is read once
    when the app starts and taken out of the address bar, so a reload
    doesn't offer the invitation twice and the code never sits in the
-   URL a person shares on. Never in the design harness. */
+   URL a person shares on. Never in the design harness.
+   ?access=CODE is the founder's link to a coach while the pilot is by
+   invitation (5 December): the same reading, and sign-up opens as a
+   coach with the code in its boxes. It is sign-up's alone — somebody
+   already signed in has no use for it and is offered nothing. */
 const INVITE = (() => {
   if (typeof window === "undefined" || isDemoUrl()) return null;
   const params = new URLSearchParams(window.location.search);
   const clean = (v) => (v || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-  const join = clean(params.get("join")), family = clean(params.get("family"));
-  if (!join && !family) return null;
-  params.delete("join"); params.delete("family");
+  const join = clean(params.get("join")), family = clean(params.get("family")), access = clean(params.get("access"));
+  if (!join && !family && !access) return null;
+  params.delete("join"); params.delete("family"); params.delete("access");
   const rest = params.toString();
   try {
     window.history.replaceState(null, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
   } catch (e) { /* nothing depends on it */ }
-  return join ? { kind: "coach", code: join } : { kind: "family", code: family };
+  return access ? { kind: "access", code: access } : join ? { kind: "coach", code: join } : { kind: "family", code: family };
 })();
 
 /* Whole years between a date of birth and today. Used only to decide
@@ -139,6 +143,9 @@ function SignedIn({ profile, signOut, email, invite, onInviteUsed }) {
   const account = useMemo(() => ({
     id: profile.id, role: profile.role, name: profile.name, sport: profile.sport,
     accountType: profile.account_type,
+    /* the pilot's own account (profiles.is_admin, set in the SQL editor): Settings shows it Pilot codes. A
+       project whose SQL has not been re-run has no such column, and nobody is */
+    admin: profile.is_admin === true,
     email: email || null,
     phone: profile.phone || null,
     club: profile.club || null,
@@ -151,7 +158,7 @@ function SignedIn({ profile, signOut, email, invite, onInviteUsed }) {
        choice would miss one who picked "adult player" by accident. */
     juvenile: profile.role === "player"
       && (profile.account_type === "junior" || isUnder18(profile.date_of_birth)),
-  }), [profile.id, profile.role, profile.name, profile.sport, profile.account_type,
+  }), [profile.id, profile.role, profile.name, profile.sport, profile.account_type, profile.is_admin,
        profile.phone, profile.club, profile.bio, profile.avatar_path, profile.date_of_birth, email]);
 
   if (data.loading) return <BrandLoader />;
@@ -239,6 +246,8 @@ function Gate() {
      then, so a later sign-in in this tab is not offered it again. */
   const [invite, setInvite] = useState(INVITE);
   const inviteUsed = () => setInvite(null);
+  /* a coach's access link is sign-up's alone: with a session it is let go, and the app is never offered it */
+  useEffect(() => { if (session && invite && invite.kind === "access") setInvite(null); }, [!!session]);
   /* /install, read once and then followed as the address moves (Back from sign-up returns to the guide) */
   const [onInstall, setOnInstall] = useState(installAtStart);
   const [authStart, setAuthStart] = useState(null);
@@ -283,7 +292,7 @@ function Gate() {
      profile yet. Once one is loaded the app stays mounted, even while
      a refresh is in flight — otherwise joining a coach (which refreshes
      the profile) would tear the whole interface down mid-moment. */
-  if (profile) return <SignedIn profile={profile} signOut={signOut} email={session?.user?.email} invite={invite} onInviteUsed={inviteUsed} />;
+  if (profile) return <SignedIn profile={profile} signOut={signOut} email={session?.user?.email} invite={invite && invite.kind !== "access" ? invite : null} onInviteUsed={inviteUsed} />;
 
   /* The database refused or failed the read. This is a fault to be
      fixed, not something the person did — so it says what the
