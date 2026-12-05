@@ -256,6 +256,24 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **The app reads a lesson off `lessons_view`, so a column it reads goes
+  on the view in the same commit (5 December).** "A lesson its player
+  deletes is deleted for the coach; a coach asks first" (29 November)
+  never worked on the real database: `lesson_delete()` and
+  `lesson_delete_ask()` wrote `deleted_at` and `delete_asked_at`, the
+  hook read them off the view (`toLesson`), and section 11's view never
+  selected either — so the lesson stayed in the coach's app while their
+  bell said "deleted a lesson", and the coach's ask never reached the
+  player's page. Every suite passed, because the mock's view was the
+  whole row (`...l`) and `behaviour.sql` read the table. Both columns
+  are on the view now; the mock's view carries exactly the columns
+  section 11 selects off `l`, read from `nosca.sql` itself
+  (`VIEW_LESSON_COLS`; `NOSCA_SQL=<an older copy>` shows a suite what a
+  project that has not re-run the file hands the app — `bin.cjs` fails
+  (w), (z), (cc), (cd) against the view as it was); and `behaviour.sql`
+  (8i) reads the ask as the player and the deletion as the coach
+  through the view. When the mock is kinder than the database, the
+  suites prove the mock.
 - **An imported lesson brings its files and a short note (29 November,
   the first real import).** The founder's coach imported a group chat:
   55 lessons, not one file, and notes that were WhatsApp messages word

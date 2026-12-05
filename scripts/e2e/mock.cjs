@@ -660,6 +660,26 @@ function scopeFor(db, meId) {
   return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible };
 }
 
+/* THE VIEW'S OWN COLUMNS, READ FROM nosca.sql (5 December). The app reads
+   lessons through lessons_view and nothing else, and this used to hand it
+   the whole lesson row (`...l`): lesson_delete() and lesson_delete_ask()
+   wrote deleted_at and delete_asked_at, the real view never selected
+   either, and every suite passed while on the real database a lesson its
+   player deleted stayed in the coach's app and the coach's ask never
+   reached the player. So the columns the mock's view carries are the ones
+   section 11 selects off `l`, read from the file itself — a column the
+   app needs and the view lacks now fails here as it would in production.
+   NOSCA_SQL=<file> reads another copy of the file: an older one shows a
+   suite what a project whose SQL has not been re-run would hand the app. */
+const VIEW_LESSON_COLS = (() => {
+  try {
+    const sql = require("fs").readFileSync(process.env.NOSCA_SQL || path.join(ROOT, "supabase/nosca.sql"), "utf8");
+    const m = /create view public\.lessons_view[\s\S]*?\nselect\n([\s\S]*?)\nfrom public\.lessons l\b/.exec(sql);
+    const cols = m ? [...m[1].matchAll(/^\s*l\.([a-z_]+)\s*,?\s*(?:--.*)?$/gm)].map((x) => x[1]) : [];
+    return cols.length ? cols : null;
+  } catch (e) { return null; }
+})();
+
 /* lessons as the app reads them: the view of section 11 */
 function lessonsView(db) {
   return db.lessons.map((l) => {
@@ -667,7 +687,8 @@ function lessonsView(db) {
     const n = (k) => files.filter((m) => m.kind === k).length;
     const [yy, mm, dd] = String(l.lesson_date).split("-").map(Number);
     const d = new Date(yy, mm - 1, dd);   // the day itself, as the app reads it — not UTC midnight
-    return { ...l, d: pad(d.getDate()), m: MON[d.getMonth()], videos: n("video"), photos: n("photo"), audio: n("audio"), media: files.length,
+    const own = VIEW_LESSON_COLS ? Object.fromEntries(VIEW_LESSON_COLS.map((k) => [k, l[k] === undefined ? null : l[k]])) : { ...l };
+    return { ...own, d: pad(d.getDate()), m: MON[d.getMonth()], videos: n("video"), photos: n("photo"), audio: n("audio"), media: files.length,
              who: l.group_name || (db.profiles[l.player_id] || {}).name || null, coach_name: (db.profiles[l.coach_id] || {}).name || null };
   });
 }

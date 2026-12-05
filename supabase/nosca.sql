@@ -3759,6 +3759,14 @@ select
   coalesce(mc.n, 0)::int                as media,      -- everything attached
   case when l.kind = 'group' then l.group_name else p.name end as who,
   c.name                                as coach_name,
+  -- DELETED FOR BOTH SIDES, AND THE COACH'S ASK (5 December). The app reads
+  -- lessons here and nowhere else, and these two were written by
+  -- lesson_delete() and lesson_delete_ask() without ever being read back:
+  -- a lesson its player deleted stayed in the coach's app, and the coach's
+  -- ask never reached the player's lesson page. A column the app reads off
+  -- a lesson goes on this list in the same commit as the column.
+  l.deleted_at,                                        -- gone from both apps since (lesson_delete), or null
+  l.delete_asked_at,                                   -- the coach asked to delete it and the player has not answered
   l.import_id,                                         -- the import it came in by, or null
   l.import_key                                         -- the server's key for that player's day
 from public.lessons l

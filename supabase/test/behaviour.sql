@@ -801,6 +801,11 @@ select (select count(*) from public.lessons where id in (:'del_a', :'del_j') and
        (select count(*) from public.notifications where user_id = :'p1' and title like '% asked to delete %''s lesson' and data->>'id' = :'del_j') as in3 \gset
 select (:'i_e1' = '' and :ia = 2 and :in1 = 1 and :in2 = 1 and :in3 = 1) as ok \gset
 \if :ok \echo PASS the coach asks to delete a lesson: nothing is deleted; the player is told once, a junior and their adult too (8i) \else \echo FAIL ask e=:i_e1 asked=:ia player=:in1 junior=:in2 adult=:in3 (8i) \endif
+-- the app reads lessons through lessons_view, never the table: the ask has to be on the view for the player to answer it
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'a1'), true) \gset _
+select coalesce((select (to_jsonb(v) ->> 'delete_asked_at') is not null from public.lessons_view v where v.id = :'del_a'), false) as ok \gset
+commit;
+\if :ok \echo PASS the player reads the coach s ask on the view the app reads (8i) \else \echo FAIL lessons_view does not carry delete_asked_at: the player s app never shows the coach s ask (8i) \endif
 -- Aoife says no: the ask is over, its notice goes, the coach is told she kept it
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'a1'), true) \gset _
 select set_config('test.l', :'del_a', false) \gset _
@@ -825,6 +830,11 @@ select (select count(*) from public.lessons where id = :'del_j' and deleted_at i
        (select count(*) from public.notifications where user_id = :'c1' and kind = 'lesson' and title like '% deleted a lesson' and body like 'Backhand · %') as idel \gset
 select (:'i_e3' = '' and :ic = 1 and :igone2 = 0 and :idel = 1) as ok \gset
 \if :ok \echo PASS an adult deletes a junior s lesson: gone for both, the ask closed with its notices, the coach told once though it was said twice (8i) \else \echo FAIL delete e=:i_e3 row=:ic notice=:igone2 told=:idel (8i) \endif
+-- …and the deletion on it for the coach's app to take the lesson out
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true) \gset _
+select coalesce((select (to_jsonb(v) ->> 'deleted_at') is not null from public.lessons_view v where v.id = :'del_j'), false) as ok \gset
+commit;
+\if :ok \echo PASS the coach reads that the lesson is deleted on the view the app reads (8i) \else \echo FAIL lessons_view does not carry deleted_at: a lesson its player deleted stays in the coach s app (8i) \endif
 -- Restore brings it back; the coach may not delete for both, nor another coach ask
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'p1'), true) \gset _
 select set_config('test.l', :'del_j', false) \gset _
