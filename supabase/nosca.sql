@@ -2732,7 +2732,7 @@ $rt$;
 -- WHAT THE FOUNDER FILLS IN, once, after the first run:
 --   insert into public.app_settings (key, value) values
 --     ('push_url',    'https://<your-site>.netlify.app/.netlify/functions/push'),
---     ('push_secret', '<the same string as PUSH_SECRET on Netlify>')
+--     ('push_secret', '<the same string as PUSH_WEBHOOK_SECRET on Netlify>')
 --   on conflict (key) do update set value = excluded.value;
 --
 -- Until both rows exist the trigger does nothing at all — no error, no

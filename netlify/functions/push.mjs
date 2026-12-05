@@ -26,7 +26,8 @@
  *   PUSH_WEBHOOK_SECRET        shared with the caller's x-nosca-secret header
  *   SUPABASE_URL               https://<ref>.supabase.co
  *   SUPABASE_SERVICE_ROLE_KEY  reads preferences and prunes push_subscriptions
- *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:…)
+ *   VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:…); the public half is
+ *                              worked out from the private one
  */
 
 import webpush from "web-push";

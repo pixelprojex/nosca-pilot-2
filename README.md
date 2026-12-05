@@ -313,10 +313,11 @@ Worth knowing:
   - `{"sent":0,"failed":N,"errors":[…]}` — it reached the push service
     and was turned away; each error names the status, the service and
     its reason. `403 BadJwtToken` or `VapidPkHashMismatch` means the
-    keys disagree: `VAPID_PUBLIC_KEY` must be the same string as
-    `VITE_VAPID_PUBLIC_KEY`, and `VAPID_PRIVATE_KEY` its own half of
-    that pair. Generating a new pair means every device has to
-    subscribe again.
+    keys disagree: `VAPID_PRIVATE_KEY` must be the private half of the
+    pair whose public half is `VITE_VAPID_PUBLIC_KEY` (the answer's
+    `signedWith` is the public key the relay worked out and signed
+    with). Generating a new pair means every device has to subscribe
+    again.
   - `{"sent":N}` — it left. Anything after that is the phone's.
 
 ### What a notification looks like
