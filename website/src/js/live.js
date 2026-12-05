@@ -36,7 +36,13 @@
       v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
       v.loop = v.dataset.video !== 'once';
       v.disablePictureInPicture = true;
-      if (!glide || reduced) { v.removeAttribute('autoplay'); try { v.pause(); } catch (e) { /* not started */ } if (!v.hasAttribute('data-bg') && !v.closest('.phone')) v.controls = true; return; }
+      if (!glide || reduced) {
+        v.removeAttribute('autoplay'); try { v.pause(); } catch (e) { /* not started */ }
+        /* a film given the browser's own controls is painted before it plays, so it is handed its still as its poster
+           (the build gives a film none: every poster was fetched as the page was read, seen or not) */
+        if (!v.hasAttribute('data-bg') && !v.closest('.phone')) { const st = $('.vid__still img', v.parentNode); if (st && !v.poster) v.poster = st.currentSrc || st.src; v.controls = true; }
+        return;
+      }
       v.addEventListener('playing', () => { v.classList.add('is-playing'); }, { once: true });
     });
     if (!glide || reduced || !('IntersectionObserver' in W)) return;
@@ -114,6 +120,38 @@
       });
       Promise.all(imgs.map(got)).then(() => el.classList.add('is-ready'), () => {});
     });
+  }
+
+  /* ───────── pictures are in before they are reached ─────────
+     Every picture below the first screen is lazy, so the opening is not kept waiting for them. Left at that, a
+     picture is only asked for as the page nears it, and a flick (or a tap on a link to a part) arrives first. So:
+     - as the page comes within a screen and a half of a part, all of that part's pictures are asked for together, the
+       screens a phone will roll through included (the browser itself counts only the one in the phone's window as
+       near, and would ask for each of the others as its sport came up);
+     - once the page has loaded and the browser is idle, every picture the page shows is asked for, the phones'
+       screens first and then the rest in the page's order, a few at a time (a picture in a part that is not laid out
+       is left alone, so a page at rest never fetches a scene's frames).
+     Until a picture is in, its own blurred placeholder stands in its place (build.mjs: a photograph's, a film's, and
+     since 5 December every screen a phone holds), so a visitor who outruns all of this sees a screen out of focus,
+     never a white one. With no script the pictures stay lazy. */
+  function warm() {
+    const lazy = (root) => $$('img[loading="lazy"]', root).filter((im) => im.getClientRects().length);
+    if ('IntersectionObserver' in W) {
+      const io = new IntersectionObserver((ents) => ents.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        lazy(e.target).forEach((im) => { im.loading = 'eager'; });
+      }), { rootMargin: '150% 0px 150% 0px' });
+      $$('main > *').forEach((part) => io.observe(part));
+    }
+    const go = () => {
+      const all = lazy(D), imgs = all.filter((im) => im.closest('.phone')).concat(all.filter((im) => !im.closest('.phone')));
+      let i = 0;
+      const step = () => { for (let k = 0; k < 4 && i < imgs.length; k++, i++) imgs[i].loading = 'eager'; if (i < imgs.length) setTimeout(step, 140); };
+      step();
+    };
+    const idle = () => (W.requestIdleCallback ? W.requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 700));
+    if (D.readyState === 'complete') idle(); else W.addEventListener('load', idle, { once: true });
   }
 
   /* ───────── the phones' clocks ─────────
@@ -217,7 +255,7 @@
 
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); beats(); strips(); clocks(); } catch (e) { console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); strips(); warm(); clocks(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');

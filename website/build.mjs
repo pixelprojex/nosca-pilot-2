@@ -107,6 +107,12 @@ function stepFrames(name, cols, rows, n) {
 }
 /* what the includes of a page ask to have written into its head (keyframes made from a manifest) */
 let HEAD_CSS = [];
+/* THE APP'S SCREENS' PLACEHOLDERS (assets/lqip.json, written by tools/photos.py): a few hundred bytes of blurred WebP
+   for each still a phone can hold. The build paints it under the still (--lqip on the picture itself, and under a
+   film's first frame), so a phone whose picture has not arrived shows the screen out of focus, never a white screen
+   in a black case (5 December: a visitor who flings straight to a scene arrives before its pictures do). */
+const LQIP = exists(path.join(ROOT, 'assets', 'lqip.json')) ? JSON.parse(read(path.join(ROOT, 'assets', 'lqip.json'))) : {};
+const lqipOf = (file) => (/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(LQIP[file] || '') ? LQIP[file] : '');
 
 const GEN = {
   /* <!-- @include seq name="log" alt="…" poster="0|last|N" class="…" attrs="…" --> frames of the real app, scrubbed by the scroll (Site.sequence) */
@@ -158,18 +164,23 @@ const GEN = {
     /* THE STILL UNDER A FILM is a picture of its own (<picture>, the portrait cut's first frame on a portrait screen):
        it stands from the first paint, the browser's own preloader finds it, and its address is read against the page.
        It was a url() handed to site.css in a custom property, which the browser read against css/ and never found, so
-       until a film started only its blurred placeholder stood there (5 December). */
+       until a film started only its blurred placeholder stood there (5 December).
+       THE FILM ITSELF CARRIES NO POSTER: it is not painted until it plays (site.css), so a poster on it was never seen,
+       and the browser fetched every one of them as it read the page: the wide still on an upright phone beside the
+       upright one, and the stills of films seven screens down, all in the opening's first second. (Under Reduce Motion a
+       film that is given the browser's controls is painted, and live.js hands it the still's own address then.) */
     const still = `<picture class="vid__still">${portraitPoster ? `<source media="(orientation: portrait)" srcset="${dir}${portraitPoster}">` : ''}` +
       `<img src="${dir}${e.poster.file}" width="${w}" height="${h}" alt="" decoding="async"${a.first ? ' fetchpriority="high"' : ' loading="lazy"'}></picture>`;
     const fig = `<figure class="vid${a.class ? ' ' + a.class : ''}" style="--ar:${w}/${h};${focus ? `--focus:${esc(focus)};` : ''}${tone ? `--tone:${tone};` : ''}${lqip ? `--lqip:url(${lqip});` : ''}"${a.attrs ? ' ' + a.attrs : ''}>` +
       /* .vid__in carries the loop's drift with the scroll: a transform on the <video> itself is painted on every frame */
-      `<span class="vid__in">${still}<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'none'}" width="${w}" height="${h}" poster="${dir}${e.poster.file}"${portrait ? '' : ` src="${dir}${e.file}"`}${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${portrait ? `<source media="(orientation: portrait)" src="${dir}${portrait}" type="video/mp4"><source src="${dir}${e.file}" type="video/mp4">` : ''}</video>${portraitPoster ? `<script>(function(v){if(v&&window.matchMedia&&matchMedia('(orientation: portrait)').matches)v.poster='${dir}${portraitPoster}'})(document.currentScript.previousElementSibling)</script>` : ''}</span></figure>`;
+      `<span class="vid__in">${still}<video ${a.scrub ? 'data-scrub-video' : 'data-video'}${a.bg ? ' data-bg' : ''} muted playsinline${a.scrub ? '' : ' loop'}${a.first ? ' autoplay' : ''} disablepictureinpicture disableremoteplayback preload="${a.first ? 'auto' : 'none'}" width="${w}" height="${h}"${a.scrub ? ` poster="${dir}${e.poster.file}"` : ''}${portrait ? '' : ` src="${dir}${e.file}"`}${alt ? ` aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${portrait ? `<source media="(orientation: portrait)" src="${dir}${portrait}" type="video/mp4"><source src="${dir}${e.file}" type="video/mp4">` : ''}</video></span></figure>`;
     return credit ? `<div class="photo-wrap">${fig}${credit}</div>` : fig;
   },
   /* <!-- @include rings --> THE RINGS THAT LINK (the opening): the two cast-gold rings, each a filmstrip of its turn
      over its own first frame, the filmstrip of the two meeting and pouring into one, and the finished piece. Every
      number is tools/rings.py's (assets/rings/manifest.json): the grids, the stage's box, where each ring stands in it.
-     The strips are lazy, so a page at rest (where .lk is not shown) never fetches them. */
+     The strips are lazy, so a page at rest (where .lk is not shown) never fetches them; where they are shown they are
+     the first screen's own picture, so they are asked for ahead of everything below it (fetchpriority). */
   rings: () => {
     const m = JSON.parse(read(path.join(ROOT, 'assets', 'rings', 'manifest.json')));
     const d = 'assets/rings/', [uw, uh] = m.units, t = m.half * 2;
@@ -178,12 +189,12 @@ const GEN = {
     const ring = (side, c) => `<span class="lk__ring lk__ring--${side} sd" style="left:${pc((c[0] - m.box[0] - m.half) / uw)};top:${pc((c[1] - m.box[1] - m.half) / uh)}"><b class="lk__who sd">${side === 'l' ? 'Coach' : 'Player'}</b><span class="lk__body sd">` +
       `<img class="lk__first sd" src="${d}ring-${side}-0.webp" width="${m.first}" height="${m.first}" alt="" decoding="async" fetchpriority="high">` +
       `<span class="strip lk__turn" style="--cols:${m.cols};--rows:${m.rows}"><picture><source media="(min-width:900px)" srcset="${d}ring-${side}.webp" width="${m.cols * m.tile}" height="${m.rows * m.tile}">` +
-      `<img class="sd" data-strip src="${d}ring-${side}-s.webp" width="${m.cols * m.tile_s}" height="${m.rows * m.tile_s}" alt="" decoding="async" loading="lazy"></picture></span></span></span>`;
+      `<img class="sd" data-strip src="${d}ring-${side}-s.webp" width="${m.cols * m.tile_s}" height="${m.rows * m.tile_s}" alt="" decoding="async" loading="lazy" fetchpriority="high"></picture></span></span></span>`;
     return `<span class="lk sd" aria-hidden="true" style="--lk-ar:${uw}/${uh};--lk-ring:${pc(t / uw)};--lk-apart:${pc(m.apart / t)};--lk-one:${(1 / m.frames).toFixed(5)}"><span class="lk__in sd">` +
       ring('l', m.left) + ring('r', m.right) +
       `<span class="strip lk__pour sd" style="--cols:${m.pair_cols};--rows:${m.pair_rows}"><picture class="sd"><source media="(min-width:900px)" srcset="${d}pair.webp" width="${m.pair_cols * m.pair_tile[0]}" height="${m.pair_rows * m.pair_tile[1]}">` +
-      `<img class="sd" data-strip src="${d}pair-s.webp" width="${m.pair_cols * m.pair_tile_s[0]}" height="${m.pair_rows * m.pair_tile_s[1]}" alt="" decoding="async" loading="lazy"></picture></span>` +
-      `<img class="lk__mark sd" data-strip src="${d}mark.webp" width="${m.mark[0]}" height="${m.mark[1]}" alt="" decoding="async" loading="lazy"></span></span>`;
+      `<img class="sd" data-strip src="${d}pair-s.webp" width="${m.pair_cols * m.pair_tile_s[0]}" height="${m.pair_rows * m.pair_tile_s[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></picture></span>` +
+      `<img class="lk__mark sd" data-strip src="${d}mark.webp" width="${m.mark[0]}" height="${m.mark[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></span></span>`;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {
@@ -233,12 +244,17 @@ const GEN = {
     const seq = a.seq ? seqOf(a.seq) : null;
     const lead = seq ? `<div class="screen seq is-on" data-sequence="assets/seq/${seq.name}/" data-frames="${seq.frames}" data-pattern="${seq.pattern}" data-w="${seq.w}" data-h="${seq.h}"${a.seqattrs ? ' ' + a.seqattrs : ''}>` +
       `<img src="assets/seq/${seq.name}/${frameName(seq, a.poster === 'last' ? seq.frames - 1 : +a.poster || 0)}" width="${seq.w}" height="${seq.h}" alt="${esc(a.seqalt || alts[0] || '')}" decoding="async"${a.eager ? ' fetchpriority="high"' : ' loading="lazy"'}></div>` : '';
+    /* A PHONE'S FILM: its first frame is a picture of its own under it (a still like any other: lazy, on its blurred
+       placeholder), and the film over it is asked for only as the page nears it (preload="none"; live.js). It was
+       preload="metadata" with the first frame as the screen's background and as the film's poster, and a browser on a
+       good line took four films (three of them whole) and their four stills while the opening was loading. */
     const film = a.film && exists(path.join(ROOT, 'assets', a.film + '.mp4')) ?
-      `<video class="screen is-on" data-video muted playsinline loop preload="metadata" width="600" height="1298" poster="assets/${a.film}-poster.webp" src="assets/${a.film}.mp4"${a.alt ? ` aria-label="${esc(a.alt)}"` : ' aria-hidden="true"'}></video>` : '';
+      `<img class="screen is-on" src="assets/${a.film}-poster.webp" width="780" height="1688" alt="" aria-hidden="true" decoding="async" loading="lazy"${lqipOf(a.film + '-poster.webp') ? ` style="--lqip:url(${lqipOf(a.film + '-poster.webp')})"` : ''}>` +
+      `<video class="screen is-on" data-video muted playsinline loop preload="none" width="600" height="1298" src="assets/${a.film}.mp4"${a.alt ? ` aria-label="${esc(a.alt)}"` : ' aria-hidden="true"'}></video>` : '';
     if (film) return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''} data-phone><div class="phone__lift">` +
-      `<div class="phone__body"><div class="phone__screen" style="background:#0B0F10 url(assets/${a.film}-poster.webp) center/cover">${film}</div>` +
+      `<div class="phone__body"><div class="phone__screen" style="background:#0B0F10">${film}</div>` +
       STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div></div>`;
-    const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp" width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}>`).join('');
+    const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp" width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}${lqipOf(n + '.webp') ? ` style="--lqip:url(${lqipOf(n + '.webp')})"` : ''}>`).join('');
     /* .phone__lift: the phone and its shadow, which rise a little as they pass (site.css 15b) */
     /* roll="1": the screens stand in one column (.phone__roll) that a pinned scene rolls a screen at a time, one layer
        for the whole phone; at rest the first screen shows, as in any phone */
