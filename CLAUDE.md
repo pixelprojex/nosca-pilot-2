@@ -256,6 +256,21 @@ seeded data and no account.
   until it is changed), are put right in the SQL editor. behaviour.sql
   11; `own-rows.cjs` (a)–(d).
 
+- **The mock deletes a lesson, and hands back only the names the reader
+  may read (5 December).** Two more places it was kinder than the
+  database. A `DELETE` on `lessons` answered the rows and removed
+  none, so no suite could see the coach's own Delete do anything: it
+  removes the row now, and what hangs off it as the foreign keys say —
+  its files' rows, who was at it and a tip tied to it go; a booking
+  logged as it and a thread line that opened it stay, unlinked —
+  `bin.cjs` (ci), (cj). And `lessons_view` is `security_invoker`: its
+  `who` and `coach_name` are joined off `profiles` under the reader's
+  own policy, so once a player has left, the coach's past lessons with
+  them come back with no name, and the player's with no coach's name.
+  The mock handed both over whatever the link. It answers null now —
+  which is how the app has always met a real project: "what the app
+  shows a coach of a player who has left" is the founder's to decide
+  (the handoff's report), and no suite could even see the question.
 - **A newer build waits for an upload, and a full bucket says so
   (5 December).** The app reloads itself for a newer build on a return
   to the front "when nothing is open" (`quietRef`: a root screen, no

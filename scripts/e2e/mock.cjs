@@ -1185,7 +1185,11 @@ async function attach(page, db, opts = {}) {
       coach_requests: { rows: () => db.requests, see: (x) => x.player_id === meId || x.coach_id === meId },
       notifications: { rows: () => db.notifications, see: (x) => x.user_id === meId },
       push_subscriptions: { rows: () => db.pushSubs, see: (x) => x.user_id === meId },
-      lessons_view: { rows: () => lessonsView(db), see: (x) => S.lessonVisible(x) },
+      /* the view is security_invoker: its two names are joined off profiles under the reader's own policy, so the
+         name of somebody the reader is no longer linked to — a player who has left, the coach they left — comes
+         back null (it was handed over whatever the link, which no project does) */
+      lessons_view: { rows: () => lessonsView(db).map((v) => { const pl = db.profiles[v.player_id], co = db.profiles[v.coach_id];
+        return { ...v, who: v.kind === "group" ? (v.group_name || null) : (pl && S.profileVisible(pl) ? pl.name : null), coach_name: co && S.profileVisible(co) ? co.name : null }; }), see: (x) => S.lessonVisible(x) },
       lessons: { rows: () => db.lessons, see: (x) => S.lessonVisible(x) },
       lesson_media: { rows: () => db.media, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
       lesson_attendees: { rows: () => db.attendees, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
@@ -1401,12 +1405,23 @@ async function attach(page, db, opts = {}) {
       if (table === "drills" || table === "recurring" || table === "tips") gone = gone.filter((r) => r.coach_id === meId);
       if (table === "competitions") gone = gone.filter((r) => S.isCoach ? r.coach_id === meId : r.player_id === meId);
       if (table === "push_subscriptions") gone = gone.filter((r) => r.user_id === meId);
+      /* "lessons: the coach writes them": a lesson is its coach's to remove, and nobody else's (zero rows, no error) */
+      if (table === "lessons") gone = gone.filter((r) => r.coach_id === meId);
+      if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
       /* "attendance_sessions: the coach takes them": a coach's own registers only */
       if (table === "attendance_sessions") gone = gone.filter((r) => r.coach_id === meId);
-      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, reviews: db.reviews, attendance_sessions: db.sessions }[table];
+      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, reviews: db.reviews, attendance_sessions: db.sessions, lessons: db.lessons }[table];
       if (target) gone.forEach((r) => { const i = target.indexOf(r); if (i >= 0) target.splice(i, 1); });
       /* trg_import_media_gone: a file row of an import gone wakes the sweep for its batch */
       if (table === "lesson_media") gone.forEach((m) => { const hit = IMPORT_FOLDER.exec(String(m.storage_path)); const b = hit && db.imports.find((x) => x.id === hit[1]); if (b) b.touched_at = nowIso(db); });
+      /* A LESSON DELETED IS GONE (5 December): this answered the rows and removed none, so no suite could see a
+         coach's delete. What hangs off it goes as the foreign keys say — its files' rows, who was at it and a tip
+         tied to it cascade; a booking logged as it and a thread line that opened it keep their rows, unlinked */
+      if (table === "lessons") { const ids = new Set(gone.map((r) => r.id));
+        for (const list of [db.media, db.attendees]) for (let i = list.length - 1; i >= 0; i--) if (ids.has(list[i].lesson_id)) list.splice(i, 1);
+        db.tips = db.tips.filter((x) => !x.lesson_id || !ids.has(x.lesson_id));
+        db.bookings.forEach((b) => { if (b.logged_id && ids.has(b.logged_id)) b.logged_id = null; });
+        db.messages.forEach((m) => { if (m.lesson_id && ids.has(m.lesson_id)) m.lesson_id = null; }); }
       /* attendance_marks references attendance_sessions on delete cascade */
       if (table === "attendance_sessions") { const ids = new Set(gone.map((r) => r.id)); for (let i = db.marks.length - 1; i >= 0; i--) if (ids.has(db.marks[i].session_id)) db.marks.splice(i, 1); }
       /* bookings.recurring_id references recurring on delete set null:
