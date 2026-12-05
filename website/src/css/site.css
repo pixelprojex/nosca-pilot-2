@@ -252,7 +252,7 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .key--ghost{--key-bg:transparent;--key-fg:var(--on-dark);--key-lip:rgba(0,0,0,.28);--key-ring:0 0 0 1.5px rgba(244,246,243,.46)}
 .key--sm{min-height:40px;padding:0 16px;border-radius:12px;font-size:15px;--lip:3px}
 .key--lg{min-height:58px;padding:0 32px;border-radius:18px;font-size:18px}
-.key .arrow{flex:none;transition:transform .35s var(--ease)}   /* never squeezed by its words */
+.key .arrow{transition:transform .35s var(--ease)}
 @media (hover:hover){.key:hover .arrow{transform:translateX(3px)}}
 /* on a desk, a key rises a little toward the pointer, its ledge with it, and sinks when pressed */
 @media (hover:hover) and (pointer:fine){.key:hover:not(.is-down):not(:active){--my:-2px;box-shadow:inset var(--key-ring),0 calc(var(--lip) + 2px) 0 var(--key-lip)}}
@@ -270,10 +270,8 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
    by its rule. It never floats see-through over content. data-header on a section says which ground it takes
    (paper | rest | green; "light" and no attribute read the section's own ground; "dark" and "world" mean green)
    or "none", which slides it away while a full-bleed film plays. */
-.hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--ink);--hdr-bg:var(--ground-paper);
-  transition:color .35s var(--ease),transform .55s var(--ease);view-transition-name:site-hdr}
-/* its ground is a layer of its own (so it can draw up a little once the page has left the top: 15d), closed by the hairline */
-.hdr::before{content:"";position:absolute;inset:0;z-index:0;background:var(--hdr-bg);box-shadow:0 1px 0 var(--hdr-rule,rgba(194,162,76,.46));transform-origin:50% 0;transition:background-color .35s var(--ease),box-shadow .35s var(--ease)}
+.hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--ink);background:var(--ground-paper);box-shadow:0 1px 0 var(--hdr-rule,rgba(194,162,76,.46));
+  transition:background-color .35s var(--ease),color .35s var(--ease),box-shadow .35s var(--ease),transform .55s var(--ease);view-transition-name:site-hdr}
 .hdr__in{height:100%;display:flex;align-items:center;gap:8px}
 .hdr__home{position:relative;display:grid;place-items:center;width:52px;height:44px;margin-left:-8px;flex:none;-webkit-tap-highlight-color:transparent}
 .hdr__mark{--mark-w:38px;color:var(--gold-line);transition:color .35s var(--ease);view-transition-name:site-mark}
@@ -290,11 +288,11 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .hdr__menu i:first-child{transform:translateY(-4px)} .hdr__menu i:last-child{transform:translateY(4px)}
 .hdr__menu[aria-expanded="true"] i:first-child{transform:rotate(45deg)} .hdr__menu[aria-expanded="true"] i:last-child{transform:rotate(-45deg)}
 /* what it stands on */
-.hdr[data-theme="rest"]{--hdr-bg:var(--ground-rest)}
-.hdr[data-theme="olive"]{color:var(--on-green);--hdr-bg:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr[data-theme="rest"]{background:var(--ground-rest)}
+.hdr[data-theme="olive"]{color:var(--on-green);background:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="olive"] .hdr__mark{color:var(--gold-pin)}
 .hdr[data-theme="olive"] .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#3E4820}
-.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);background:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__mark,.hdr[data-theme="dark"] .hdr__mark,.hdr[data-theme="world"] .hdr__mark,.hdr.is-menu .hdr__mark{color:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__key,.hdr[data-theme="dark"] .hdr__key,.hdr[data-theme="world"] .hdr__key,.hdr.is-menu .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 .hdr[data-theme="none"]:not(.is-menu),.hdr.is-away:not(.is-menu){transform:translate3d(0,-104%,0)}
@@ -322,7 +320,7 @@ html:has(.hdr__more[open]){overflow:hidden}
 .hdr__in{position:relative;z-index:2}
 .hdr__home,.hdr__key,.hdr__menu{position:relative;z-index:2}
 /* the header takes the deep green while the menu is open */
-.hdr:has(.hdr__more[open]){color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
+.hdr:has(.hdr__more[open]){color:var(--on-green);background:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr:has(.hdr__more[open]) .hdr__mark{color:var(--gold-pin)}
 .hdr:has(.hdr__more[open]) .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 
@@ -433,15 +431,13 @@ html.motion .rail__track>*{flex:none}
 /* a video scrubbed by the scroll, or played while in view. Always muted and inline; never plays off screen. */
 .vid{position:relative;display:block;margin:0;overflow:hidden;overflow:clip;background:var(--lqip,none) var(--focus,50% 50%)/cover no-repeat,var(--tone,var(--ground-rest));aspect-ratio:var(--ar,16/9)}
 .vid>video,.vid>img,.vid__in>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--focus,50% 50%);display:block}
-.vid__in{position:absolute;inset:0;display:block}
-/* the still under a film: a picture of its own (build.mjs, loop), the portrait cut's first frame on a portrait screen */
-.vid__still,.vid__still>img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.vid__still>img{object-fit:cover;object-position:var(--focus,50% 50%)}
+.vid__in{position:absolute;inset:0;display:block;background:var(--poster,none) var(--focus,50% 50%)/cover no-repeat}
+@media (orientation:portrait){.vid__in{background-image:var(--poster-p,var(--poster,none))}}
 /* A FILM IS PAINTED ONLY ONCE IT IS PLAYING (28 November, late). An iPhone in Low Power Mode will not start a film by
    itself, and draws its own play button over one that is waiting; the founder opened the page to that button on the
    opening film: "absolutely disgraceful. I do not want to see this again." So a film that plays by itself is not
    painted at all until its first frame has run (.is-playing, set in live.js): until then its still stands in its
-   place (the picture under it, .vid__still; the phone's screen for a phone's film), and the first touch anywhere
+   place (the figure's own background above, the phone's screen for a phone's film), and the first touch anywhere
    starts it. The phone's own start button is switched off as well. A film given controls (Reduce Motion) is shown. */
 video[data-video]:not([controls]):not(.is-playing){opacity:0!important}
 video[data-video].is-playing{transition:opacity .3s ease}
@@ -482,11 +478,8 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 .phone__body::before{left:-.75em;top:27%;height:7%;box-shadow:0 11em 0 #2B2C30}
 .phone__body::after{right:-.75em;top:33%;height:12%}
 .phone__screen{position:relative;z-index:1;aspect-ratio:780/1688;border-radius:13.5em;overflow:hidden;background:#FFFFFF;isolation:isolate;transform:translateZ(0)}
-/* a still stands on its own blurred placeholder (--lqip, from build.mjs) until it is in: a phone is never a white
-   screen in a black case, however soon a visitor reaches it */
-.phone__screen>.screen,.phone__roll>.screen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;visibility:hidden;background:var(--lqip,none) 50% 50%/100% 100% no-repeat}
-.phone__screen>.screen.is-on,.phone__roll>.screen.is-on{opacity:1;visibility:visible}
-.phone__roll{position:absolute;inset:0}
+.phone__screen>.screen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;visibility:hidden}
+.phone__screen>.screen.is-on{opacity:1;visibility:visible}
 .phone__screen>video.screen{object-fit:cover}
 .phone__island{position:absolute;z-index:2;top:5.5em;left:50%;width:27em;height:7.6em;margin-left:-13.5em;border-radius:4em;background:#060607}
 /* the status bar, as an iPhone draws it (1pt of the 390-point screen is .241em of the phone): 54 points across the
@@ -500,7 +493,7 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 .phone__sys{position:absolute;right:0;top:0;bottom:0;width:32.8em;display:flex;align-items:center;justify-content:center;gap:1.35em}
 .phone__sys svg{display:block;height:2.66em;width:auto;fill:currentColor;overflow:visible}
 /* a full-bleed feed runs under the status bar, as it does in the app: the clock and the icons in white over the picture */
-.phone:has(video[src*="feed-demo"]) .phone__bar,.phone:has(img[src*="player-feed"]) .phone__bar,.phone:has(img[src*="junior-home"]) .phone__bar,.phone:has(img[src*="product-feed"]) .phone__bar,.phone:has(img[src*="product-junior-home"]) .phone__bar,.phone:has(img[src*="splash-"]) .phone__bar{color:#fff}
+.phone:has(video[src*="feed-demo"]) .phone__bar,.phone:has(img[src*="player-feed"]) .phone__bar,.phone:has(img[src*="junior-home"]) .phone__bar,.phone:has(img[src*="product-feed"]) .phone__bar,.phone:has(img[src*="product-junior-home"]) .phone__bar{color:#fff}
 .phone__sig{width:4.1em}.phone__wifi{width:3.71em}.phone__batt{width:6.15em;height:2.9em!important}
 .phone__batt-case{fill:none;stroke:currentColor;stroke-opacity:.36;stroke-width:1}
 .phone__batt-cap{opacity:.4}
@@ -674,212 +667,48 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 .band path{fill:none;stroke:var(--gold-pin);stroke-opacity:.85;stroke-width:1;vector-effect:non-scaling-stroke}
 @supports (animation-timeline:view()){
   /* a headline's lines rise out of their own line as it comes up the screen */
-  html.glide:not(.tap) [data-lines] .ln{view-timeline:--ln block}
-  html.glide:not(.tap) [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
+  html.glide [data-lines] .ln{view-timeline:--ln block}
+  html.glide [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
   @keyframes sd-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
   /* a phone comes up tilted back and stands square to the reader, and rises a little as it passes */
-  html.glide:not(.tap) .phone{view-timeline:--phone block}
-  html.glide:not(.tap) .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
-  html.glide:not(.tap) .phone__lift{animation:sd-lift both linear;animation-timeline:--phone;animation-range:cover 0% cover 100%}
+  html.glide .phone{view-timeline:--phone block}
+  html.glide .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
+  html.glide .phone__lift{animation:sd-lift both linear;animation-timeline:--phone;animation-range:cover 0% cover 100%}
   @keyframes sd-lift{from{transform:translate3d(0,4%,0)}to{transform:translate3d(0,-4%,0)}}
   @keyframes sd-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
   /* a photograph settles in its frame (the frame stands still) */
-  html.glide:not(.tap) figure.photo:not(.plx){view-timeline:--pic block}
-  html.glide:not(.tap) figure.photo:not(.plx)>img,html.glide:not(.tap) figure.photo:not(.plx)>picture>img{animation:sd-settle both var(--sd-ease);animation-timeline:--pic;animation-range:entry 0% entry 100%}
+  html.glide figure.photo:not(.plx){view-timeline:--pic block}
+  html.glide figure.photo:not(.plx)>img,html.glide figure.photo:not(.plx)>picture>img{animation:sd-settle both var(--sd-ease);animation-timeline:--pic;animation-range:entry 0% entry 100%}
   @keyframes sd-settle{from{transform:scale(1.1)}to{transform:scale(1)}}
   /* the band lays its gold from the left along the top, from the right along the foot */
-  html.glide:not(.tap) .band__top,html.glide:not(.tap) .band__foot{view-timeline:--band block}
-  html.glide:not(.tap) .band__top .band__win,html.glide:not(.tap) .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
-  html.glide:not(.tap) .band__top .band__lay,html.glide:not(.tap) .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  html.glide .band__top,html.glide .band__foot{view-timeline:--band block}
+  html.glide .band__top .band__win,html.glide .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  html.glide .band__top .band__lay,html.glide .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
   /* and once laid, its stripes drift along the band as it crosses the screen */
-  html.glide:not(.tap) .band__drift{animation:sd-drift both linear;animation-timeline:--band;animation-range:cover 0% cover 100%}
+  html.glide .band__drift{animation:sd-drift both linear;animation-timeline:--band;animation-range:cover 0% cover 100%}
   @keyframes sd-drift{from{transform:translate3d(-4%,0,0)}to{transform:translate3d(4%,0,0)}}
   @keyframes sd-from-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
   @keyframes sd-from-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
   /* the printed cards turn over once as they come up the screen, the second a little after the first */
-  html.glide:not(.tap) .bcard[data-card-turn]{view-timeline:--card block}
-  html.glide:not(.tap) .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
-  html.glide:not(.tap) .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide:not(.tap) .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
+  html.glide .bcard[data-card-turn]{view-timeline:--card block}
+  html.glide .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
+  html.glide .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
   @keyframes sd-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
   /* THE HIGHLIGHT (data-light, build.mjs wraps the words): each word lights from dim to full as the page scrolls
      through its statement, on the statement's own timeline, a step after the word before. Dim is never under 3:1 on
      its ground: .52 of the ink on ivory (3.2:1), .56 of the light words on the olive and the deep green (3.3:1). */
-  html.glide:not(.tap) [data-light]{view-timeline:--lit block}
-  html.glide:not(.tap) [data-light] .w{animation:sd-lit both linear;animation-timeline:--lit;animation-range:cover var(--a) cover var(--b)}
-  html.glide:not(.tap) .g-olive [data-light] .w,html.glide:not(.tap) .g-green [data-light] .w{animation-name:sd-lit-light}
+  html.glide [data-light]{view-timeline:--lit block}
+  html.glide [data-light] .w{animation:sd-lit both linear;animation-timeline:--lit;animation-range:cover var(--a) cover var(--b)}
+  html.glide .g-olive [data-light] .w,html.glide .g-green [data-light] .w{animation-name:sd-lit-light}
   @keyframes sd-lit{from{opacity:.52}to{opacity:1}}
   @keyframes sd-lit-light{from{opacity:.56}to{opacity:1}}
   /* the pictures behind the parts drift a little slower than the page, all the way across the screen */
-  html.glide:not(.tap) .plx>img,html.glide:not(.tap) .plx>picture>img{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
+  html.glide .plx>img,html.glide .plx>picture>img{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
   /* a loop drifts by the box round it, on its figure's timeline (the figure stands still and clips it) */
-  html.glide:not(.tap) .bgv,html.glide:not(.tap) .vid.sx__pic{view-timeline:--vid block}
-  html.glide:not(.tap) .bgv>.vid__in,html.glide:not(.tap) .sx__pic>.vid__in{animation:plx both linear;animation-timeline:--vid;animation-range:cover 0% cover 100%}
+  html.glide .bgv,html.glide .vid.sx__pic{view-timeline:--vid block}
+  html.glide .bgv>.vid__in,html.glide .sx__pic>.vid__in{animation:plx both linear;animation-timeline:--vid;animation-range:cover 0% cover 100%}
   @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.2)}to{transform:translate3d(0,6%,0) scale(1.13)}}
 }
-
-/* ───────────── 15c. pinned scenes: the scroll plays a stage that stays put ─────────────
-   Since 5 December (the founder: "It's still so choppy. There's just not enough going on, not enough dynamics, not
-   exciting enough", with a page whose picture plays with the scroll as his reference) a part may be a PINNED SCENE:
-   a tall section ([data-pin], --len its length in screens) whose stage (.pin) stays on the screen while the scroll
-   plays it. It supersedes "nothing is pinned". What the lesson of 28 November asks still holds, and is why a scene is
-   made this way and no other:
-   - THE PIN IS THE BROWSER'S OWN (position: sticky), so the stage is held by the same thread that scrolls and can
-     never shake against it; nothing is fixed by a script, and the scroll itself is never touched.
-   - EVERYTHING ON A STAGE IS A FUNCTION OF WHERE THE PAGE IS, and the browser works it out (scroll-driven animation
-     on the section's own timeline, --pin; transform and opacity only). No script reads the scroll, so there is
-     nothing to hold back and let go: a flick that stops anywhere shows that place's picture, whole.
-   - A PIECE ON A STAGE (.sd) plays over its own part of the scene: --s0 and --s1, from 0 to 1 across the held stretch.
-     The section is (len + 2) screens tall: one for the stage, len for the scroll that plays it, one more in which the
-     next part slides over it (the next part's margin pulls it up a screen), so no stage is ever seen leaving.
-   - AT REST IT IS A FINISHED PART. All of this is inside @supports and html.glide: with no script, with Reduce Motion,
-     where the browser cannot tie an animation to the scroll, and on a screen too short to hold a stage (under 540
-     tall), the section is a plain part of the page with every piece in it.
-   A frame sequence on a stage is a FILMSTRIP: one picture of all its frames in a grid, behind a window one frame in
-   size, moved a whole frame at a time (build.mjs, "steps", writes the keyframes: each frame held, the move between two
-   frames a ten-thousandth of the range, so it is an ordinary keyframe animation and never a steps() easing). No canvas
-   and no script: a film scrubbed by its time stutters on an iPhone, and a canvas waits on the script that draws it. */
-.beat__at{display:none}
-.strip{position:relative;display:block;overflow:hidden;overflow:clip}
-.strip img{position:absolute;left:0;top:0;width:calc(var(--cols)*100%);height:calc(var(--rows)*100%);max-width:none;display:block}
-@keyframes sd-in{from{opacity:0}to{opacity:1}}
-/* a beat's picture comes up over the one before it (the first fifth), stands, and is put away the moment the next one
-   has fully covered it (the last hundredth: nothing is seen to change), so no more than two of a stack are ever drawn.
-   Play it from .13 of a beat before its beat to 1.14 after: --s0:(i - .13)/n, --s1:(i + 1.14)/n */
-@keyframes sd-over{0%{opacity:0}20.47%{opacity:1}99.21%{opacity:1}100%{opacity:0}}
-@keyframes sd-out{from{opacity:1}to{opacity:0}}
-@keyframes sd-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-/* a beat's words ROLL through their own window (the box round them clips): the words of the beat that is ending go up
-   and out as the next come up from below, in the same stretch of scroll, so a stop anywhere shows words, whole or
-   meeting, and never an empty place. A beat's words play over their beat and a tenth of a beat either side:
-   --s0:(i - .1)/n, --s1:(i + 1.1)/n; they stand still for the five sixths between. */
-@keyframes sd-cap{0%{transform:translate3d(0,104%,0)}16.667%{transform:translate3d(0,0,0)}83.333%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
-@keyframes sd-cap-first{0%{transform:translate3d(0,0,0)}83.333%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-104%,0)}}
-@keyframes sd-cap-last{0%{transform:translate3d(0,104%,0)}16.667%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,0,0)}}
-@keyframes sd-recede{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(0,-3%,0) scale(.94)}}
-@supports (animation-timeline:view()){
-@media (min-height:540px){
-  html.glide [data-pin]{--pa:calc(100% / (var(--len) + 3));--pb:calc(100% * (var(--len) + 1) / (var(--len) + 3));
-    height:calc((var(--len) + 2) * 100vh);height:calc((var(--len) + 2) * 100lvh);view-timeline:--pin block}
-  html.glide [data-pin]>.pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;border-radius:inherit}
-  /* the part after a scene slides over its held stage (every part after a scene lies over it, in the page's order) */
-  html.glide [data-pin]+*{margin-top:-100vh;margin-top:-100lvh}
-  html.glide [data-pin]~*{position:relative;z-index:1}
-  /* and the stage draws back a little under it */
-  html.glide [data-pin]>.pin>.pin__in{transform-origin:50% 40%;animation:sd-recede both cubic-bezier(.3,0,.7,1);animation-timeline:--pin;animation-range:cover var(--pb) cover 100%}
-  html.glide [data-pin] .sd{animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;
-    animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0,0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1,1))}
-  /* where each beat of a scene holds the middle of the screen: live.js watches these to know which film to play
-     (it plays a film; it never shows, hides or moves one) */
-  html.glide [data-pin]>.beat__at{display:block;position:absolute;left:0;width:1px;pointer-events:none;visibility:hidden;
-    top:calc(50vh + var(--i) / var(--n) * var(--len) * 100vh);top:calc(50lvh + var(--i) / var(--n) * var(--len) * 100lvh);
-    height:calc(var(--len) * 100vh / var(--n));height:calc(var(--len) * 100lvh / var(--n))}
-  html.glide [data-pin]>.beat__at:first-of-type{top:0;height:calc(50vh + var(--len) * 100vh / var(--n));height:calc(50lvh + var(--len) * 100lvh / var(--n))}
-  html.glide [data-pin]>.beat__at:last-of-type{height:auto;bottom:0}
-}}
-
-/* ───────────── 15d. small things that finish it (5 December) ─────────────
-   - THE HEADER DRAWS UP once the page has left the top: its ground a sixth shorter, the mark, the words and the key a
-     few points higher and the mark a touch smaller. It is tied to the first 160px of the scroll by the browser
-     (scroll(root)); each piece moves by its own translate and scale, never the row, because the menu is fixed inside it.
-   - A PART'S SHORT GOLD HAIRLINE DRAWS from its left end as its headline comes up the screen ([data-hair] is the
-     headline; the hairline is its ::before).
-   - A SHEET'S SHOULDER carries one fine line of the ground's gold.
-   - THE PAPER HAS A TOOTH: the ivory grounds carry a very fine grain (assets/grain.webp, 6 KB, dark and light specks
-     at two or three in 255, a tile of 128 drawn pixel for pixel: 128 across on a plain screen, 64 on a dense one), laid
-     once under everything on them. It is still; nothing about it moves. */
-.sheet{box-shadow:inset 0 1px 0 rgba(194,162,76,.42)}
-.sheet.g-green,.sheet.g-olive{box-shadow:inset 0 1px 0 rgba(205,176,101,.34)}
-.g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:128px 128px}
-@media (min-resolution:1.5dppx){.g-paper,.g-rest{background-size:64px 64px}}
-@supports (animation-timeline:scroll()){
-  html.glide .hdr::before{animation:hdr-ground both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
-  html.glide .hdr__home,html.glide .hdr__nav,html.glide .hdr__key,html.glide .hdr__menu{animation:hdr-up both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
-  html.glide .hdr__mark{animation:hdr-mark both linear;animation-timeline:scroll(root block);animation-range:0px 160px}
-  @keyframes hdr-ground{from{transform:scaleY(1)}to{transform:scaleY(.84)}}
-  @keyframes hdr-up{from{translate:0 0}to{translate:0 -4.5px}}
-  @keyframes hdr-mark{from{scale:1}to{scale:.9}}
-}
-@supports (animation-timeline:view()){
-  html.glide:not(.tap) [data-hair]{view-timeline:--hair block}
-  html.glide:not(.tap) [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}
-}
-
-/* ───────────── 15e. on a phone, each piece plays as it arrives (5 December) ─────────────
-   The founder, on an iPhone: "so glitchy … shaking and stuttering". An iPhone works out an animation tied to the scroll
-   on its main thread, at 60 frames a second at best and later when the page is busy, while the page itself scrolls on
-   the compositor at the screen's own 120: a piece that moves while the page moves trembles against it. So on a phone
-   or a tablet (html.tap, set in shell.html) every piece in the page's flow plays the same movement on its own clock the
-   moment it arrives — the headline's lines rise, a phone stands up, a photograph settles, the band lays its gold, the
-   cards turn, a statement lights word by word, the hairline draws — which the compositor runs at the screen's own
-   rate, as Apple's own pages do on a phone. The pinned scenes keep the scroll (15c): their stage stands still while
-   it plays, so nothing trembles. A piece holds its first frame until live.js says it has arrived (.go); if live.js
-   never runs, html.tap-free lets every piece play out after three seconds and rest in its place. */
-html.tap [data-lines] .ln>span{animation:tp-line .95s var(--arrive) both}
-html.tap .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:tp-phone 1.15s var(--arrive) both}
-html.tap figure.photo:not(.plx)>img,html.tap figure.photo:not(.plx)>picture>img{animation:tp-settle 1.6s var(--arrive) both}
-html.tap .plx>img,html.tap .plx>picture>img,html.tap .bgv:not(.op__vid)>.vid__in,html.tap .vid.sx__pic>.vid__in{animation:tp-drift 2.2s var(--arrive) both}
-html.tap .band__top .band__win,html.tap .band__foot .band__lay{animation:tp-from-l 1.1s cubic-bezier(.65,0,.35,1) both}
-html.tap .band__top .band__lay,html.tap .band__foot .band__win{animation:tp-from-r 1.1s cubic-bezier(.65,0,.35,1) both}
-html.tap .bcard[data-card-turn] .bcard__flip{animation:tp-turn 1.3s cubic-bezier(.3,.5,.2,1) both}
-html.tap .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.tap .bcard--second[data-card-turn] .bcard__flip{animation-delay:.35s}
-html.tap [data-light] .w{animation:tp-lit .6s ease both;animation-delay:calc(var(--i,0) * 65ms + .1s)}
-html.tap .g-olive [data-light] .w,html.tap .g-green [data-light] .w{animation-name:tp-lit-light}
-html.tap [data-hair]::before{transform-origin:0 50%;animation:tp-fill .9s var(--sd-ease) .15s both}
-html.tap .rl__fan .phone__lift{animation:none}
-html.tap .rl__ph--l{animation:tp-fan-l 1.2s cubic-bezier(.3,.6,.3,1) .1s both}
-html.tap .rl__ph--r{animation:tp-fan-r 1.2s cubic-bezier(.3,.6,.3,1) .1s both}
-html.tap .rl__ph--c{animation:tp-fan-c 1.2s cubic-bezier(.3,.6,.3,1) both}
-/* a row is dealt, never dropped: the second of a row a little after the first */
-html.tap .fx-grid>.fx-card:nth-child(2n) .phone__body,html.tap .fx-demos>.fx-demo:nth-child(2n) .phone__body{animation-delay:.14s}
-/* until it arrives, a piece holds its first frame */
-html.tap:not(.tap-free) [data-lines] .ln:not(.go)>span,
-html.tap:not(.tap-free) .phone:not(.go) .phone__body,
-html.tap:not(.tap-free) figure.photo:not(.go)>img,html.tap:not(.tap-free) figure.photo:not(.go)>picture>img,
-html.tap:not(.tap-free) .plx:not(.go)>img,html.tap:not(.tap-free) .plx:not(.go)>picture>img,
-html.tap:not(.tap-free) .bgv:not(.go)>.vid__in,html.tap:not(.tap-free) .sx__pic:not(.go)>.vid__in,
-html.tap:not(.tap-free) .band__top:not(.go) :is(.band__win,.band__lay),html.tap:not(.tap-free) .band__foot:not(.go) :is(.band__win,.band__lay),
-html.tap:not(.tap-free) .bcard:not(.go) .bcard__flip,
-html.tap:not(.tap-free) [data-light]:not(.go) .w,
-html.tap:not(.tap-free) [data-hair]:not(.go)::before,
-html.tap:not(.tap-free) .rl__fan:not(.go) .rl__ph{animation-play-state:paused}
-@keyframes tp-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
-@keyframes tp-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
-@keyframes tp-settle{from{transform:scale(1.1)}to{transform:scale(1)}}
-@keyframes tp-drift{from{transform:translate3d(0,-4%,0) scale(1.2)}to{transform:translate3d(0,0,0) scale(1.13)}}
-@keyframes tp-from-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
-@keyframes tp-from-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
-@keyframes tp-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
-@keyframes tp-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes tp-lit{from{opacity:.52}to{opacity:1}}
-@keyframes tp-lit-light{from{opacity:.56}to{opacity:1}}
-@keyframes tp-fan-l{from{transform:translate3d(-10%,9%,0) rotate(-1deg)}to{transform:translate3d(-95%,3%,0) rotate(-4deg)}}
-@keyframes tp-fan-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
-@keyframes tp-fan-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}
-
-/* ───────────── 15f. on a phone, a pinned scene moves beat to beat on its own clock (5 December) ─────────────
-   The founder's own recording, on an iPhone: the scenes tied frame by frame to the finger showed what lies between two
-   beats wherever a finger slowed or stopped — two sports' names half rolled over each other, two screens stacked in one
-   phone, the counter's numerals mid-roll — and drew them late. So on a phone or a tablet (html.tap) a scene still holds
-   the screen while the page passes (15c) and still changes as the reader scrolls, but each change is played whole, on
-   its own clock, the moment the scroll reaches its beat: live.js (drive()) hands every animation the scene ties to the
-   scroll (.tk) to time instead, --s0 and --s1 of the scene's --T, holds it at the beat's middle and plays it to the
-   next beat's middle as the next beat's mark crosses the middle of the screen. The opening plays once through as the
-   page opens, and is one screen tall. Nothing here draws differently; only what decides how far it has played. */
-html.tap [data-pin] .tk{animation-timeline:auto!important;animation-range:normal!important;
-  animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused;
-  /* on the clock each move eases out and settles, where the scroll's own pace had been the easing: linear, it read mechanical */
-  animation-timing-function:cubic-bezier(.25,.8,.25,1)}
-html.tap [data-pin]>.pin>.pin__in,html.tap .op__vid>.vid__in{animation:none!important}
-/* the opening is on its clock from the first paint, held at its first frame until live.js plays it: one screen
-   tall, its place in the page's scroll would otherwise show the finished piece for a moment before the rings come in */
-html.tap .op[data-pin]{--T:3600ms}
-html.tap .op[data-pin] .sd{animation-timeline:auto!important;animation-range:normal!important;
-  animation-delay:calc(var(--s0,0) * var(--T,3s))!important;animation-duration:calc((var(--s1,1) - var(--s0,0)) * var(--T,3s))!important;animation-play-state:paused}
-@supports (animation-timeline:view()){
-@media (min-height:540px){
-  html.tap.glide .op[data-pin]{height:100vh;height:100lvh}
-  html.tap.glide .op[data-pin]+*{margin-top:0}
-}}
 
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}
@@ -896,13 +725,3 @@ html.tap .op[data-pin] .sd{animation-timeline:auto!important;animation-range:nor
 }
 html:not(.motion):not(.glide) .sheen{display:none}
 @media print{.hdr,.menu,.skip{display:none!important}}
-
-/* ───────────── 18. the house serif for every headline (5 December, the founder: "luxury and exclusive and premium") ─────────────
-   The headlines were the sport face, condensed bold capitals, which read as a sports shop's. They are the house serif
-   now, as the business card, the films and the Instagram posts set their lines: Nosca Serif, in sentence case, set
-   close. One switch (--title), so every headline on every page follows it. */
-:root{--title:"Nosca Serif","Nosca Serif Fallback","Iowan Old Style",Georgia,serif;--title-wd:100%;--title-wt:700}
-html :is(.op__h,.sx__h,.rl__h,.pi__h,.cl__h,.op__wd,.beat__h,.sx__names,.why__q,.menu__link,.fx-h,.fx-open__h,.fx-card h3,.fx-demo h3,.fx-end__h){text-transform:none;letter-spacing:-.016em}
-
-/* the header's key is a gold-edged key in the header's own ink, never a white slab on the green (5 December) */
-html .hdr[data-theme] .hdr__key,html .hdr.is-menu .hdr__key{--key-bg:transparent;--key-fg:currentColor;--key-lip:transparent;--key-ring:0 0 0 1px rgba(194,162,76,.85);--lip:0px;font-weight:500;letter-spacing:.02em}

@@ -4827,15 +4827,12 @@ seeded data and no account.
   first row of Settings' Help & About (`settings-about`, found by
   "website", "story", "partners", "name"), both `openAbout()` — `/about/`
   in a new tab. `install.cjs` (a2), (f2).
-  **On a phone or a tablet (`html.tap`) a piece in the page's flow plays
-  its movement on its own clock as it arrives; only the pinned scenes
-  follow the scroll (5 December, site.css 15e).** An iPhone works out a
-  scroll-linked animation on its main thread at 60 frames against a page
-  scrolling at 120, and the founder found the page "shaking and
-  stuttering". A desk keeps every scroll-linked piece. A pinned scene on a
-  phone moves beat to beat on its own clock (live.js `drive()`, site.css
-  15f): tied to the finger it showed two names half rolled and two
-  screens in one phone wherever a finger slowed.
+  **The site is as it stood on 30 November (5 December, the founder: "It
+  looked even better before the day started and it's the first page
+  everyone will see").** That day's pinned scenes, cast rings, serif
+  headlines and phone motion (PRs #179's website commits to #185) were
+  taken back out of `website/` whole; they are in the history, not on
+  the site. Change the site only with a screenshot the founder has seen.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span

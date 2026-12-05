@@ -12,31 +12,15 @@
 .fx-top,.fx-open,.fx-list,.fx-end{scroll-margin-top:var(--hdr-h)}
 .fx-h,.fx-open__h,.fx-card h3,.fx-demo h3,.fx-end__h{font-family:var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-weight:var(--title-wt);font-synthesis:none;margin:0}
 
-.fx-top{padding:calc(var(--hdr-h) + clamp(56px,8vw,120px)) 0 clamp(28px,3.6vw,48px)}
+.fx-top{padding:calc(var(--hdr-h) + clamp(56px,8vw,120px)) 0 clamp(56px,7vw,104px)}
 .fx-h{margin:0;font-size:clamp(60px,18vw,150px);line-height:.92;letter-spacing:-.004em;color:var(--ink)}
-/* THE INDEX OF THE THREE. It stands under the title and then stays under the header (position: sticky: the browser
-   holds it, on the thread that scrolls), on the paper, closed by a gold hairline. The chapter the page is in is marked
-   by a gold line under its name, drawn by that chapter's own timeline (main is the scope the three timelines are
-   named in; the inset is the header and the index, so a chapter is "the one the page is in" while it crosses the line
-   under the index). Where the browser cannot tie an animation to the scroll the index still stays, with no mark. */
-main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
-.fx-ch{view-timeline-axis:block;view-timeline-inset:calc(var(--hdr-h) + 52px) 0px}
-.fx-idx{position:sticky;top:calc(var(--hdr-h) - 1px);z-index:20;box-shadow:0 1px 0 rgba(194,162,76,.46)}
-.fx-idx__in{display:flex;flex-wrap:nowrap;gap:0 clamp(2px,2vw,22px);margin-inline:auto;padding-block:2px}
-.fx-idx a{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:var(--ink)}
-.fx-idx a:first-child{margin-left:-10px}
-.fx-idx a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:9px;height:1.5px;background:var(--gold-line);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
-@media (hover:hover){.fx-idx a:hover::after{transform:scaleX(1)}}
-@media (max-width:419px){.fx-idx a{padding:0 7px;font-size:12px;letter-spacing:.1em}.fx-idx a:first-child{margin-left:-7px}.fx-idx a::after{left:7px;right:calc(7px + .1em)}}
-@media (max-width:359px){.fx-idx a>span{display:inline-block;max-width:6.2em}.fx-idx a{letter-spacing:.06em;padding:0 6px}}
-@supports (animation-timeline:view()){
-  html.glide .fx-idx a::after{animation:fx-here both linear;animation-timeline:var(--ch);animation-range:exit-crossing 0% exit-crossing 100%}
-  @keyframes fx-here{0%{transform:scaleX(0)}1.5%{transform:scaleX(1)}98.5%{transform:scaleX(1)}100%{transform:scaleX(0)}}
-}
+.fx-jump{display:flex;flex-wrap:wrap;gap:0 clamp(6px,2vw,22px);margin:clamp(24px,3vw,36px) 0 0 -10px}
+.fx-jump a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.fx-jump a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:10px;height:1.5px;background:var(--gold-line);transform-origin:0 50%;transition:transform .5s var(--ease)}
+@media (hover:hover){.fx-jump a:not(:hover)::after{transform:scaleX(.3)}}
 
 /* a chapter opens on a card's ground */
-.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:var(--sec) calc(var(--sec) * .8 + var(--r-sheet));color:var(--on-green)}
-.fx-ch{scroll-margin-top:calc(var(--hdr-h) + 50px)}
+.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:var(--sec) calc(var(--sec) * .8);color:var(--on-green)}
 .fx-pins{--pins-w:clamp(160px,38vw,480px);--pin-sw:.2}
 .fx-open__in{position:relative}
 .fx-open__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
@@ -59,7 +43,7 @@ main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
 /* the further functions: the app's own screens, two across on a phone at a size a screen can be read at, the name
    alone under each; on a desk as many across as the row holds (the coach's six three by two, the player's four in a
    row, the parent's two), so no row is left short */
-.fx-list{padding-block:clamp(40px,5vw,80px) calc(var(--sec) + var(--r-sheet))}
+.fx-list{padding-block:clamp(40px,5vw,80px) var(--sec)}
 .fx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,4.4vw,60px) clamp(14px,2.4vw,40px)}
 .fx-card{display:grid;justify-items:center;align-content:start;gap:clamp(14px,1.6vw,20px);text-align:center}
 .fx-grid .fx-phone{--phone-w:clamp(132px,40vw,184px)}
@@ -70,33 +54,18 @@ main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
   .fx-grid--2{max-width:640px;margin-inline:auto}
   .fx-card h3{font-size:clamp(22px,1.9vw,26px)}
 }
-/* THE SCREENS ARRIVE WITH THE SCROLL, ONE AFTER ANOTHER ACROSS A ROW: every phone comes up tilted back and stands
-   square as it crosses the foot of the screen (site.css 15b); the second of a row a little after the first, the third
-   after that, so a row is dealt, never dropped. (Two across on a phone, three or four on a desk.) */
-@supports (animation-timeline:view()){
-  html.glide .fx-grid>.fx-card:nth-child(2n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 16% entry 116%}
-  @media (min-width:900px){
-    html.glide .fx-grid--3>.fx-card:nth-child(n) .phone:not([data-arrive="none"]) .phone__body,html.glide .fx-demos>.fx-demo:nth-child(n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
-    html.glide .fx-grid--3>.fx-card:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body,html.glide .fx-demos>.fx-demo:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 14% entry 114%}
-    html.glide .fx-grid--3>.fx-card:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body,html.glide .fx-demos>.fx-demo:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 28% entry 128%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n+1) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 10% entry 110%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n+3) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 20% entry 120%}
-    html.glide .fx-grid--4>.fx-card:nth-child(4n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 30% entry 130%}
-  }
-}
 /* on a desk, the screen leans up toward the pointer */
 @media (hover:hover) and (pointer:fine){
   .fx-card .phone,.fx-demo .phone{transition:transform .7s var(--ease)}
   .fx-card:hover .phone,.fx-demo:hover .phone{transform:translate3d(0,-6px,0)}
 }
 /* the way in */
-.fx-end{position:relative;padding-block:var(--sec)}
+.fx-end{padding-block:var(--sec)}
 .fx-end__in{display:grid;justify-items:center;text-align:center}
 .fx-end__seal{--seal:64px;--seal-c:var(--gold-line)}
 .fx-end__h{max-width:11em;margin-top:clamp(24px,3vw,36px);font-size:clamp(40px,8vw,84px);line-height:1;color:var(--ink);text-wrap:balance}
 .fx-end__p{margin-top:16px;font:italic 400 clamp(18px,1.6vw,22px)/1.4 var(--serif);font-synthesis:none;color:var(--fg-2)}
 .fx-end .keys{margin-top:clamp(28px,3vw,40px);align-items:center;column-gap:clamp(22px,2.4vw,32px)}
-.fx-end__more{font:500 16px/1.2 var(--display);color:var(--fg-2)}
+.fx-end__more{font-weight:500;color:var(--fg-2)}
 
 .fx-open__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-pin)}
