@@ -15,18 +15,17 @@ preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
      script runs on the scroll and nothing waits on a script to be seen; at rest (no script, Reduce Motion, a browser
      that cannot tie an animation to the scroll) every part is a finished part of the page. -->
 
-<!-- 1. WHAT IT IS: THE RINGS LINK. The founder's film (horses in a misty pasture at dawn), and over it the mark being
-     made: two cast-gold rings, a coach's and a player's, turn as they come together and are poured into one piece,
-     which then settles above the line as the signature. Scrubbed with the scroll, frame for frame (tools/rings.py
-     renders the frames; build.mjs, "rings", lays them out). Under it the proposition, a sentence a line, and the
-     month Nosca opens to all coaches. At rest the mark stands made, above the line. -->
+<!-- 1. WHAT IT IS. The founder's film (horses in a misty pasture at dawn), and over it the signature: the cast-gold
+     mark and NOSCA, rising in on their own clock as the page opens (5 December: the rings' scene that made the mark
+     with the scroll is gone, and with it the filmstrips, tools/rings.py's, which the page no longer asks for). Under it
+     the proposition, a sentence a line, and the month Nosca opens to all coaches. The mark is drawn at 99 to 188 px
+     wide, so its picture comes at 480 (assets/rings/mark-480.webp) and the 1440 only where a screen needs it. -->
 <section class="g-green op" id="top" data-header="green" aria-labelledby="op-title">
   <div class="pin">
     <!-- @include loop name="loop-pasture-mist-1" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
     <div class="pin__in op__in wrap">
-      <!-- @include rings -->
       <div class="op__copy">
-        <p class="op__sig" aria-hidden="true"><img class="op__mark sd" src="assets/rings/mark.webp" width="1440" height="1035" alt="" decoding="async"><span class="wordmark sd">Nosca</span></p>
+        <p class="op__sig" aria-hidden="true"><img class="op__mark sd" src="assets/rings/mark-480.webp" srcset="assets/rings/mark-480.webp 480w, assets/rings/mark.webp 1440w" sizes="(min-width:600px) 190px, 134px" width="1440" height="1035" alt="" decoding="async" fetchpriority="high"><span class="wordmark sd">Nosca</span></p>
         <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>One platform.</span></span> <span class="ln" style="--li:1"><span>Every lesson.</span></span> <span class="ln" style="--li:2"><span>Better coaching.</span></span></h1>
         <p class="op__p">For coach, player and parent.</p>
       </div>
@@ -115,8 +114,8 @@ preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
         </ol>
       </div>
       <div class="sx__devs">
-        <!-- @include phone screens="splash-golf,splash-tennis,splash-rowing,splash-squash,splash-padel,splash-equestrian" alts="Nosca opening in golf's green, the two gold rings over the word NOSCA" class="sx__phone sx__phone--back" roll="1" attrs="data-arrive='none'" -->
-        <!-- @include phone screens="coach-log-golf,coach-log-tennis,coach-log-rowing,coach-log-squash,coach-log-padel,coach-log-equestrian" alts="Logging a lesson in golf: golf's own areas as tiles|The same page in tennis, with tennis's own areas|In rowing|In squash|In padel|In equestrian" class="sx__phone sx__phone--front" roll="1" attrs="data-arrive='none'" -->
+        <!-- @include phone screens="splash-golf,splash-tennis,splash-rowing,splash-squash,splash-padel,splash-equestrian" alts="Nosca opening in golf's green, the two gold rings over the word NOSCA" class="sx__phone sx__phone--back" roll="1" small="600" sizes="(min-width:600px) 780px, 47vw" attrs="data-arrive='none'" -->
+        <!-- @include phone screens="coach-log-golf,coach-log-tennis,coach-log-rowing,coach-log-squash,coach-log-padel,coach-log-equestrian" alts="Logging a lesson in golf: golf's own areas as tiles|The same page in tennis, with tennis's own areas|In rowing|In squash|In padel|In equestrian" class="sx__phone sx__phone--front" roll="1" small="600" sizes="(min-width:600px) 780px, 47vw" attrs="data-arrive='none'" -->
       </div>
     </div>
   </div>
@@ -136,9 +135,9 @@ preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
       </dl>
     </div>
     <div class="rl__fan">
-      <div class="rl__ph rl__ph--l"><!-- @include phone screens="coach-today-golf" alts="A coach's day in Nosca: the lesson on now at the top, then the day's lessons" class="rl__phone" attrs="data-arrive='none'" --></div>
-      <div class="rl__ph rl__ph--r"><!-- @include phone screens="parent-family" alts="A parent's family in Nosca: who is up next, the children, and what is coming up" class="rl__phone" attrs="data-arrive='none'" --></div>
-      <div class="rl__ph rl__ph--c"><!-- @include phone screens="player-feed" alts="A player's feed in Nosca: a lesson's clip filling the screen, the coach's note under it" class="rl__phone" attrs="data-arrive='none'" --></div>
+      <div class="rl__ph rl__ph--l"><!-- @include phone screens="coach-today-golf" alts="A coach's day in Nosca: the lesson on now at the top, then the day's lessons" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
+      <div class="rl__ph rl__ph--r"><!-- @include phone screens="parent-family" alts="A parent's family in Nosca: who is up next, the children, and what is coming up" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
+      <div class="rl__ph rl__ph--c"><!-- @include phone screens="player-feed" alts="A player's feed in Nosca: a lesson's clip filling the screen, the coach's note under it" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
     </div>
   </div>
 </section>

@@ -254,7 +254,15 @@ const GEN = {
     if (film) return `<div class="phone${a.class ? ' ' + a.class : ''}"${a.attrs ? ' ' + a.attrs : ''} data-phone><div class="phone__lift">` +
       `<div class="phone__body"><div class="phone__screen" style="background:#0B0F10">${film}</div>` +
       STATUS_BAR + `<i class="phone__island" aria-hidden="true"></i></div><i class="phone__floor" aria-hidden="true"></i></div></div>`;
-    const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp" width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}${lqipOf(n + '.webp') ? ` style="--lqip:url(${lqipOf(n + '.webp')})"` : ''}>`).join('');
+    /* sizes="…" (and small="480|600", 480 if not said): the width this phone's screen is drawn at. A phone drawn small
+       (the three that fan, Features' further functions, the six sports' two) then offers its screens at that width
+       beside the 780 (assets/<name>-<small>.webp, tools/screens-small.py), and the browser takes the small one wherever
+       it covers the screen's own pixels: on an iPhone the fan's 118 px screen took the 780 for 354 pixels. The pages
+       say 780px from 600 wide up, so a desk and a tablet keep the 780 they always drew (at one or two pixels a point
+       the 780 drawn small is a touch crisper than a small copy; at an iPhone's three the two cannot be told apart). */
+    const small = a.small === '600' ? 600 : 480;
+    const set = (n) => (a.sizes && exists(path.join(ROOT, 'assets', `${n}-${small}.webp`)) ? ` srcset="assets/${n}-${small}.webp ${small}w, assets/${n}.webp 780w" sizes="${esc(a.sizes)}"` : '');
+    const imgs = lead + names.map((n, i) => `<img class="screen${i === 0 && !seq ? ' is-on' : ''}" src="assets/${n}.webp"${set(n)} width="780" height="1688" alt="${esc(seq ? '' : alts[i] || '')}"${(i > 0 || seq) && !(alts[i] && !seq) ? ' aria-hidden="true"' : ''} decoding="async"${a.eager && i === 0 ? ' fetchpriority="high"' : ' loading="lazy"'}${lqipOf(n + '.webp') ? ` style="--lqip:url(${lqipOf(n + '.webp')})"` : ''}>`).join('');
     /* .phone__lift: the phone and its shadow, which rise a little as they pass (site.css 15b) */
     /* roll="1": the screens stand in one column (.phone__roll) that a pinned scene rolls a screen at a time, one layer
        for the whole phone; at rest the first screen shows, as in any phone */
