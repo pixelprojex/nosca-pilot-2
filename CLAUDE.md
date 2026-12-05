@@ -118,6 +118,71 @@ seeded data and no account.
   `€` is in the import's list of payment words to take out of a chat
   (the `job` chunk), and its only "Subscription" is the browser's own
   push names (`getSubscription`, the worker's `oldSubscription`).
+- **A coach's account needs an access code — the pilot's door (5
+  December).** The founder: "we are now accepting coaches to test the
+  pilot, and they will contact me for a code." So a COACH account is made
+  only with a code he issued: one code, one coach, once. Players, parents
+  and juniors join as they always did, and no account that exists is
+  touched. What a later session keeps:
+  - **The database decides, in the sign-up's own transaction** (nosca.sql
+    5b). `handle_new_user()` claims the code from the metadata
+    (`access_code`) with one `update … where used_at is null and
+    revoked_at is null and not expired` (`claim_access_code`): two
+    sign-ups racing for one code queue on its row and the second finds it
+    spent; a sign-up that fails afterwards rolls the claim back, so a code
+    is never burnt by a failure. A coach with no good code is **refused**
+    (SQLSTATE `NSC01`) — the trigger's one deliberate raise, and the only
+    one: the auth server answers "Database error saving new user", no
+    user and no profile exist, the address stays free. Every other fault
+    in the trigger still ends in a bare player profile.
+  - **The codes** (`access_codes`): `new_code()`'s alphabet, now drawn
+    from `gen_random_uuid()` and unique across coach, family and access
+    codes; a label in the founder's words (name · sport · club), an
+    optional expiry, `revoked_at`, `used_by` · `used_at`. No browser reads
+    the table. A used code stays used when its coach's account is deleted
+    (`used_by` goes null, no name is kept); a used code cannot be revoked,
+    and revoking never touches a coach.
+  - **The check** is `find_access_code(code)`, callable signed out like
+    `find_coach_by_code`: one word — ok · used · revoked · expired — or no
+    row, never the label and never whose it was. Wrong codes are counted
+    (`access_code_misses`: eight from one address in ten minutes, two
+    hundred from everywhere in an hour) and the answer is then `wait`; the
+    claim is never slowed, so the sign-up screen lets a coach carry on
+    unchecked and the database decides.
+  - **The founder's screen** is Settings › **Pilot codes** (`PilotCodes`,
+    route `pilotCodes`, `settings-pilot`), the first row of Settings for
+    the one account with `profiles.is_admin` and offered to nobody else:
+    the plus, a line for whom (optional), For good · 7 days · 30 days,
+    Create — the code large on its card with Copy link and Share
+    (`accessLink`: the app's address with `?access=CODE`); every code with
+    where it stands, the unused first; an unused row unfolds to Copy link
+    · Share · Revoke. `is_admin` is set in the SQL editor and nowhere else
+    (it is not in the profiles grant; the line is under 5b), read only
+    through AuthContext's `select("*")` — **never add it to a select
+    list**, a project without the column would fail the whole read — and
+    every function behind the screen refuses anyone else in words ("Only
+    the pilot's own account can do that.").
+  - **The switch** is one row of `app_settings` (`coach_signup` = `open`),
+    thrown from the same screen (Coach sign-up: By code · Open to all,
+    which asks before it opens) or by the one SQL line under 5b: sign-up
+    is then open to every coach with no release and no code asked for —
+    February's. Re-running nosca.sql never changes it.
+  - **Sign-up** (Auth.jsx): Join as › Coach goes to **Access code**
+    (`AccessStep`: "Open to all coaches from February 2027", the six
+    boxes checked as they are typed, one quiet line to @noscasports on
+    Instagram) before Main sport; `?access=CODE` opens the landing as
+    invited and Create account goes straight to the code, never to Join
+    as. The door is asked once on arrival (`coach_signup_open`); open, or
+    a project whose SQL has not been re-run (PGRST202), shows no step and
+    sends no code. A refusal at Create account asks the code again and
+    says why on its step, once.
+  - **The mock keeps the same door** (`db.coachSignup`, `M.addAccessCode`,
+    `db.noAccess`): a suite that signs a coach up adds a code first.
+  A wiped or new project has nobody to issue the first code: the two SQL
+  lines under 5b make the first code and name the founder's account.
+  behaviour.sql 0 and 13, run.sh's `door` database (two real connections
+  racing for one code); `access-codes.cjs`, `signup.cjs`,
+  `auth-basics.cjs`.
 - **A coach writes for their own players, and nobody else's (5
   December).** Every policy that let "the coach" write a row asked only
   that the row's `coach_id` was the caller's own id, which any signed-in
@@ -1185,7 +1250,11 @@ seeded data and no account.
 - **Sign-up is a database trigger** (`on_auth_user_created` →
   `handle_new_user()`). The browser sends everything as metadata in one
   `signUp` call and never touches `profiles` during sign-up. Nothing on
-  `profiles` may reject an insert — the trigger must never raise.
+  `profiles` may reject an insert — the trigger must never raise by
+  accident. It raises once on purpose (5 December, the pilot's door): a
+  coach with no good access code is refused with SQLSTATE `NSC01`, which
+  the handler re-raises and nothing else uses. Any other new refusal
+  belongs in a function the app calls after sign-up, never here.
 - **A lesson its player deletes is deleted for the coach too, and a coach asks first (29 November).** The founder:
   "Coaches should have the ability to delete lessons, but they must
   request permission from the player. And if a player deletes a lesson,

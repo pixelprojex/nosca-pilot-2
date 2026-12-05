@@ -70,6 +70,36 @@ You can run `nosca.sql` again at any time — after pulling a new
 version of this code, or if you're not sure it ran. It is safe: it
 never deletes an account, and running it twice changes nothing.
 
+### Part 1b — the pilot's door: say which account is yours (once)
+
+While the pilot is by invitation a coach's account is made only with an
+access code, and the codes are issued from the app by one account: yours.
+The database has to be told which that is. Sign up (or use the account
+you already have), then in the **SQL Editor** run this one line with your
+own sign-in email in place of `you@example.com`:
+
+```sql
+update public.profiles set is_admin = true
+where id = (select id from auth.users where lower(email) = lower('you@example.com'))
+returning name, is_admin;
+```
+
+It answers with your name and `true`. Close the app and open it again:
+**Settings › Pilot codes** is now the first row — New code, Copy link or
+Share, the list of who has used theirs, Revoke, and the switch that
+opens sign-up to every coach (Coach sign-up › Open to all). The
+`coach_signup` column of the row from Part 1 says how the door stands
+and whose account issues codes.
+
+A brand-new project has no coach yet, so nobody to issue the first
+code. Make the first one here, sign up with it as a coach, then run the
+line above:
+
+```sql
+insert into public.access_codes (code, label)
+values (public.new_code(), 'the first account') returning code;
+```
+
 ### Part 2 — the video/photo storage
 
 The script creates the private `media` bucket itself. What it may not

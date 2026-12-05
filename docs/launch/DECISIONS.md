@@ -26,6 +26,16 @@ same session and update the Launch Book.
   they will contact me for a code."
 - **A third page beside the Launch Book and the Social Kit:** the Nosca Briefing, everything to know
   before going public (https://claude.ai/artifact/8x1U11rQadpJjNgWX5xVoL).
+- **Coaches join the pilot by access code.** The founder: "we are now accepting coaches to test the
+  pilot, and they will contact me for a code." A coach messages @noscasports on Instagram with their
+  name, sport and club and is sent a code; one code makes one coach's account, once. Players, parents
+  and juniors join as before, through their coach's code or their family's.
+- **Where the codes come from:** the founder's own account, Settings › Pilot codes (New code, Copy link
+  or Share, the list of who has used theirs, Revoke). It works once `supabase/nosca.sql` has been re-run
+  and his account named (the one line under section 5b of that file).
+- **February is one switch:** Settings › Pilot codes › Coach sign-up › Open to all opens sign-up to
+  every coach, with no release. Until then the sign-up screen's access step reads "Open to all coaches
+  from February 2027".
 
 ## 28 November 2026
 
