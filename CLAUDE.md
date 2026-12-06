@@ -4852,8 +4852,8 @@ seeded data and no account.
   so each scene stands in its at-rest layout, and each piece plays its
   entrance once on its own clock as it comes on screen (`arrivals()`,
   `.is-in`, site.css 15e); `settle()` and `beats()` do nothing there,
-  and a film plays only while it is on screen. Six sports on a phone is
-  the six names over golf's course. A computer is unchanged to the
+  and a film plays only while it is on screen. Six sports on a phone
+  plays as a film of its own (below). A computer is unchanged to the
   pixel. `website/tools/glide-check.cjs` knows the phone's mode.
   **The opening is a film one swipe plays (6 December, tried by the
   founder on the deploy preview of #193: "absolutely amazing … works so
@@ -4872,10 +4872,43 @@ seeded data and no account.
   own clock, and as it ends the page glides by itself to #product. While
   it plays no scroll skips it (the founder: a visitor who kept scrolling
   "missed the whole thing"), and there is no Skip key ("messy … I don't
-  think we need it"; Escape on a keyboard); it lets go by itself if the
-  film has not started in 1.5 s, will not play, stalls, the page is put
-  away, or after 14 s. Reduce Motion, Save-Data and no script: the
+  think we need it"; Escape on a keyboard). **Whatever the phone does with the film, the
+  opening plays and then glides** (6 December, the founder on the iPhone:
+  "the second that I press it, it just skips through all of it … no
+  matter what size scroll I do … it just starts playing the video until
+  the video is done, and then it pushes up the next screen"). A tap on
+  Scroll played the film where a swipe did not: Low Power Mode and Low
+  Data Mode refuse a film started by anything but a tap, and a refused
+  film let every line up at once and the page go. Now a film that is
+  refused, or has not started 2.5 s after the swipe (Safari fetches
+  nothing for `preload`; it is warmed as the page opens, muted and
+  unseen, where the phone allows), plays as **the still film**
+  (`stillFilm`, `.is-still`): the page stays held, the first frame pushes
+  slowly in as the drone does, the lines come up on their own clock, the
+  last frame's sunrise comes up over it, and the page glides on at 8.6 s.
+  A film that stalls once begun, or runs past 20 s, glides on too.
+  **The phones on the site read the visitor's own time again** (live.js
+  `clocks()`; the founder: "not synced with my phone time like they used
+  to be"): switched to 9:41 for a day from 5 December because the time
+  jumped on phones in the first screen, and no phone stands there since
+  the opening became a film. Reduce Motion, Save-Data and no script: the
   still with every line. `website/src/js/index.js`.
+  **The six sports on a phone or a tablet play as a film (6 December, a
+  preview; the founder of the part at rest: "it only shows golf").** On
+  `html.tap` the part is one screen (title, the six names, two phones),
+  never pinned; as it holds the middle of the screen it plays the six by
+  itself, 2.6 s a sport, round again, pausing as it leaves and carrying
+  on where it was: the sport's own ground comes up over the last, its
+  name lights while the other five stay readable at .46, both phones
+  turn to that sport. One CSS animation a piece on a 15.6 s cycle,
+  opacity only (index.css, "the six play as a film"); `index.js` only
+  says when it may play (`.is-film` as it nears, which lays out and asks
+  for the other five grounds, `.is-run` while on screen) and plays a
+  ground's loop only while it can be seen. The desk's scene is unchanged
+  to the pixel. Reduce Motion: the part at rest; Save-Data or no script:
+  the one screen with golf and every name. The same preview cut the
+  home page's paragraphs to one short line each (the founder: "get rid
+  of some of the bulky text").
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span

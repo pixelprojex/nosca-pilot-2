@@ -92,7 +92,10 @@ const SAMPLE = () => {
     const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
     if (!window.__all && (r.bottom < -40 || r.top > H + 40)) continue;
     let o = 1, p = el; while (p && p.nodeType === 1) { const cs = getComputedStyle(p); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; p = p.parentElement; }
-    const forever = el.getAnimations ? el.getAnimations().some((a) => a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity) : false;
+    /* what plays by itself for good: its own animation loops, or it is a piece of a part that does (the six sports on a
+       touch screen play as a film, index.css: a ground's picture comes and goes with its layer, 6 December) */
+    const loops = (e) => e.getAnimations && e.getAnimations().some((a) => a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity);
+    let forever = false; for (let q = el; q && q.nodeType === 1 && !forever; q = q.parentElement) forever = !!loops(q);
     /* what moves with the scroll by design, all the way across the screen or as its own picture turns: a loop or a
        photograph behind a part, a phone (it rises as it passes), a printed card (it turns over as it comes up) */
     const drift = !!(el.closest('.bgv') || el.closest('.phone') || el.closest('.bcard') || el.matches('.plx img, .plx picture img, .sx__pic video, .plx video'));

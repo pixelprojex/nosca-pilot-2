@@ -67,6 +67,13 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .fs__vid::-webkit-media-controls,.fs__vid::-webkit-media-controls-panel,.fs__vid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
 .fs__end{opacity:0}
 .op.is-end .fs__end{opacity:1}
+/* the still film (js/index.js, stillFilm): the first frame pushes slowly in as the drone does, and the last frame's
+   sunrise comes up over it before the glide; transform and opacity only, on the compositor */
+@keyframes op-push{from{transform:scale(1)}to{transform:scale(1.14) translate3d(0,-1.2%,0)}}
+@keyframes op-push-end{from{transform:scale(1.06)}to{transform:scale(1.12)}}
+html.film .op[data-film].is-still .fs__still>img{transform-origin:50% 46%;animation:op-push 9.4s cubic-bezier(.33,0,.3,1) both}
+html.film .op[data-film].is-still .fs__end{transition:opacity 2.6s ease 5.2s}
+html.film .op[data-film].is-still .fs__end>img{transform-origin:50% 46%;animation:op-push-end 9.4s linear both}
 /* a still veil, deepest at the foot where the words stand */
 .op__veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,20,15,.42) 0,rgba(6,20,15,0) 20%,rgba(6,20,15,0) 46%,rgba(6,20,15,.5) 72%,rgba(6,20,15,.74) 100%)}
 .op__in{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 24px) calc(var(--pad-b) + var(--after,0px))}
@@ -302,6 +309,56 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
     html.glide:where(:not(.tap)) .sx__phone--back{--phone-w:min(43cqw,calc(100cqh * .38),286px);margin:0 -8cqw 6cqh 0}
   }
 }}
+/* ON A PHONE OR A TABLET THE SIX PLAY AS A FILM (6 December, a preview). The founder, on his iPhone, of the part at
+   rest: "I'm not so sure about this because it only shows golf"; and of the opening's film: "it works so much better
+   than what we had with the scrolling". So on a touch screen (html.tap: site.css 15e) the part is ONE SCREEN, never
+   pinned and never held: the title, the six names, the two phones. As it comes on the screen it plays through the six
+   by itself, 2.6 s a sport, and round again while it is on the screen (index.js starts it, pauses it as it leaves and
+   carries on where it was as it comes back): the sport's own ground comes up over the one before (the same grounds the
+   desk's scene plays), its name lights while the other five stay readable, a little quieter (.46, as on the desk: 3:1
+   and over on every ground), and both phones turn to the app in that sport. It is ONE CSS animation of a 15.6 s cycle
+   on each piece, opacity only, on the browser's own clock: nothing reads the scroll, and a flick never holds it back.
+   Each piece's delay sets its place in the cycle (--i x 2.6 s, less the .9 s a cross-fade takes, so the film opens on
+   golf whole). A ground or a screen comes up over the one under it and is put away only once the next has covered it
+   (so the ground never dims between two), and golf, the first, lies under them all: the sixth draws back off it.
+   The other five grounds are laid out, and so asked for, only as the part nears the screen (.is-film, index.js).
+   With Reduce Motion (no html.glide) it is the part at rest; with Save-Data, or no script, it is the one screen with golf
+   and every name. A screen under 540 tall keeps the part at rest's shape, and plays the same film in it. */
+@media (min-height:540px){
+  html.tap.glide .sx__in{height:calc(100vh + var(--after,0px));height:calc(100svh + var(--after,0px));padding-block:calc(var(--hdr-h) + 18px) calc(16px + var(--after,0px));grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);row-gap:14px;align-items:start}
+  html.tap.glide .sx__h{font-size:clamp(26px,7.6vw,40px)}
+  html.tap.glide .sx__names{margin-top:clamp(10px,1.6svh,18px);font-size:clamp(32px,min(11.2vw,5.5svh),64px);line-height:.94}
+  html.tap.glide .sx__devs{height:100%;min-height:0;padding:0;container-type:size;align-items:center}
+  html.tap.glide .sx__phone{--phone-w:min(54cqw,calc(100cqh * .44))}
+  html.tap.glide .sx__phone--back{--phone-w:min(46cqw,calc(100cqh * .38));margin:0 -11cqw 4cqh 0}
+  @media (min-width:600px){html.tap.glide .sx__names{font-size:clamp(48px,min(11.2vw,6.6svh),96px)}}
+  @media (min-width:900px){
+    html.tap.glide .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr);padding-block:calc(var(--hdr-h) + 28px) calc(30px + var(--after,0px));row-gap:22px;align-items:center}
+    html.tap.glide .sx__copy{grid-column:1 / span 6}
+    html.tap.glide .sx__devs{grid-column:7 / -1}
+    html.tap.glide .sx__h{font-size:var(--t-h3)}
+    html.tap.glide .sx__names{margin-top:clamp(18px,2.4vw,34px);font-size:clamp(48px,min(6.6vw,11.4svh),104px)}
+    html.tap.glide .sx__phone{--phone-w:min(52cqw,calc(100cqh * .45),340px)}
+    html.tap.glide .sx__phone--back{--phone-w:min(43cqw,calc(100cqh * .38),286px);margin:0 -8cqw 6cqh 0}
+  }
+}
+html.tap.glide .sx.is-film .sx__bg~.sx__bg{display:block}
+html.tap.glide .sx.is-film .phone__roll>.screen{visibility:visible}
+html.tap.glide .sx.is-film .phone__roll>.screen:nth-child(2){--i:1}
+html.tap.glide .sx.is-film .phone__roll>.screen:nth-child(3){--i:2}
+html.tap.glide .sx.is-film .phone__roll>.screen:nth-child(4){--i:3}
+html.tap.glide .sx.is-film .phone__roll>.screen:nth-child(5){--i:4}
+html.tap.glide .sx.is-film .phone__roll>.screen:nth-child(6){--i:5}
+html.tap.glide .sx.is-film :is(.sx__bg,.phone__roll>.screen):not(:first-child),html.tap.glide .sx.is-film .sx__n{animation:sx-over 15.6s linear calc(var(--i,0) * 2.6s - .9s) infinite backwards paused}
+html.tap.glide .sx.is-film :is(.sx__bg,.phone__roll>.screen):last-child{animation-name:sx-over-last}
+html.tap.glide .sx.is-film .sx__n{animation-name:sx-name}
+html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-child),html.tap.glide .sx.is-film.is-run .sx__n{animation-play-state:running}
+/* a cycle of six beats of 2.6 s: in over .9 s (5.769%), held while the next comes up over it, put away once covered */
+@keyframes sx-over{0%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}5.769%{opacity:1}23%{opacity:1}23.1%{opacity:0}100%{opacity:0}}
+/* the sixth: in, held, and drawn back off golf as the cycle turns */
+@keyframes sx-over-last{0%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}5.769%{opacity:1}16.667%{opacity:1;animation-timing-function:cubic-bezier(.4,0,.2,1)}22.436%{opacity:0}100%{opacity:0}}
+/* a name lights as its ground comes up and goes quiet as the next comes up */
+@keyframes sx-name{0%{opacity:.46;animation-timing-function:cubic-bezier(.4,0,.2,1)}5.769%{opacity:1}16.667%{opacity:1;animation-timing-function:cubic-bezier(.4,0,.2,1)}22.436%{opacity:.46}100%{opacity:.46}}
 
 /* ───────── 4. who it is for: three phones, fanned ─────────
    The fan stands open at rest. Where the browser can tie it to the scroll the three start as one stack and open as
@@ -379,7 +436,7 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
 /* at 320 "Message @noscasports" and its arrow fill the column: the key gives a little of its sides, never the arrow */
 @media (max-width:359px){.pi__keys .key--lg{padding-inline:22px;font-size:17px}}
 .pi__have{margin-top:clamp(16px,1.8vw,22px);max-width:27em;font:400 16px/1.5 var(--display);color:var(--fg-2)}
-.pi__have .link{display:inline-flex;margin-left:.3em;font:500 16px/1.2 var(--display);color:var(--ink)}
+.pi__have .link{display:inline-flex;font:500 16px/1.2 var(--display);color:var(--ink)}
 .pi__add{font-weight:500}
 .pi__contact{margin-top:22px;font-size:17px;color:var(--on-green-2)}
 .pi__cards{display:grid;justify-items:center;gap:22px;margin:0}
@@ -444,8 +501,8 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
 .pi__have .link{display:inline;min-height:0;padding-block:12px;margin-block:-12px}
 
 /* ───────── on a phone or a tablet (html.tap: site.css 15e) ─────────
-   No scene is pinned: the app is its four beats down the page, each its words and its phone; the six sports are the six
-   names over the course from the air and the app in golf; the fan stands open. Each arrives once, on its own clock, as
+   No scene is pinned: the app is its four beats down the page, each its words and its phone; the six sports are one
+   screen that plays the six by itself (part 3, "the six play as a film"); the fan stands open. Each arrives once, on its own clock, as
    it comes up the screen (live.js marks it .is-in): a beat's words rise and its hairline draws, then its phone stands
    up; the six names rise one after another out of their own lines, the course settles behind them and the two phones
    stand up; the three phones of the fan open out of one stack. Nothing is tied to the scroll. */
