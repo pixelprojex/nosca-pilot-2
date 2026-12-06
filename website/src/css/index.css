@@ -67,6 +67,13 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .fs__vid::-webkit-media-controls,.fs__vid::-webkit-media-controls-panel,.fs__vid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
 .fs__end{opacity:0}
 .op.is-end .fs__end{opacity:1}
+/* the still film (js/index.js, stillFilm): the first frame pushes slowly in as the drone does, and the last frame's
+   sunrise comes up over it before the glide; transform and opacity only, on the compositor */
+@keyframes op-push{from{transform:scale(1)}to{transform:scale(1.14) translate3d(0,-1.2%,0)}}
+@keyframes op-push-end{from{transform:scale(1.06)}to{transform:scale(1.12)}}
+html.film .op[data-film].is-still .fs__still>img{transform-origin:50% 46%;animation:op-push 9.4s cubic-bezier(.33,0,.3,1) both}
+html.film .op[data-film].is-still .fs__end{transition:opacity 2.6s ease 5.2s}
+html.film .op[data-film].is-still .fs__end>img{transform-origin:50% 46%;animation:op-push-end 9.4s linear both}
 /* a still veil, deepest at the foot where the words stand */
 .op__veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,20,15,.42) 0,rgba(6,20,15,0) 20%,rgba(6,20,15,0) 46%,rgba(6,20,15,.5) 72%,rgba(6,20,15,.74) 100%)}
 .op__in{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 24px) calc(var(--pad-b) + var(--after,0px))}

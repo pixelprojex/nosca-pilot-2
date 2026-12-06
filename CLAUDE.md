@@ -4872,18 +4872,21 @@ seeded data and no account.
   own clock, and as it ends the page glides by itself to #product. While
   it plays no scroll skips it (the founder: a visitor who kept scrolling
   "missed the whole thing"), and there is no Skip key ("messy … I don't
-  think we need it"; Escape on a keyboard). **A slow film never pushes the
-  page past the opening** (6 December, the founder on the iPhone: "if you
-  scroll it just skips it"): Safari fetches nothing of a film for
-  `preload`, so on a first visit over mobile data the swipe's own play was
-  still fetching when a 1.5 s timeout glided the page to #product — a tap
-  on Scroll then worked only because that swipe had fetched it. Now the
-  film is warmed as the page opens (played muted and unseen, stopped on its
-  first frame; refused quietly in Low Power Mode), the lines come up over
-  the still 0.9 s after the swipe while the film is on its way, and a film
-  that has not started in 7 s, will not play, stalls for 4 s, or runs past
-  20 s lets the page go WHERE IT IS, every line up — only the film's own
-  end (and Escape) glides on. Reduce Motion, Save-Data and no script: the
+  think we need it"; Escape on a keyboard). **Whatever the phone does with the film, the
+  opening plays and then glides** (6 December, the founder on the iPhone:
+  "the second that I press it, it just skips through all of it … no
+  matter what size scroll I do … it just starts playing the video until
+  the video is done, and then it pushes up the next screen"). A tap on
+  Scroll played the film where a swipe did not: Low Power Mode and Low
+  Data Mode refuse a film started by anything but a tap, and a refused
+  film let every line up at once and the page go. Now a film that is
+  refused, or has not started 2.5 s after the swipe (Safari fetches
+  nothing for `preload`; it is warmed as the page opens, muted and
+  unseen, where the phone allows), plays as **the still film**
+  (`stillFilm`, `.is-still`): the page stays held, the first frame pushes
+  slowly in as the drone does, the lines come up on their own clock, the
+  last frame's sunrise comes up over it, and the page glides on at 8.6 s.
+  A film that stalls once begun, or runs past 20 s, glides on too. Reduce Motion, Save-Data and no script: the
   still with every line. `website/src/js/index.js`.
   **The six sports on a phone or a tablet play as a film (6 December, a
   preview; the founder of the part at rest: "it only shows golf").** On

@@ -83,11 +83,23 @@
   }
   /* Escape: every line up at once, and the glide */
   function skip(why) { say('skip ' + (why || '')); allUp(); glide(); }
-  /* a film that is slow, refused, stalled or too long: every line up and the page let go WHERE IT IS, never glided on
-     (6 December, the founder on an iPhone: "if you scroll it just skips it" — on a first visit Safari fetches nothing
-     of a film until it is played, the 1.5 s it was given ran out on mobile data, and the page glided past the opening;
-     a tap on Scroll worked only because the swipe before it had fetched the film) */
-  function release(why) { say('release ' + (why || '')); allUp(); letGo(false); }
+  /* THE STILL FILM. A phone that will not play the film for a swipe — Low Power Mode or Low Data Mode on an iPhone
+     refuses a film started by anything but a tap, and a swipe is not a tap — or a film that is slow to come: the
+     opening plays all the same, from its stills. The page stays held; the first frame pushes slowly in, as the drone
+     does (index.css, .is-still); the lines come up on their own clock; the last frame's sunrise comes up over it; and
+     the page glides on as the film's end would. (6 December, the founder on an iPhone: "the second that I press it, it
+     just skips through all of it" — the refused film let every line up at once and the page go.) */
+  function stillFilm(why) {
+    if (state !== 'playing' || sec.classList.contains('is-still')) return;
+    say('still ' + (why || ''));
+    clearTimeout(tStart); clearTimeout(tStall);
+    sec.classList.add('is-still', 'is-run');
+    try { vid.pause(); } catch (e) { /* */ }
+    vid.classList.remove('is-playing');
+    showEnd();
+    clearTimeout(tGlide);
+    tGlide = setTimeout(() => { if (state === 'playing') glide(); }, 8600);
+  }
 
   function play(how) {
     if (state !== 'ready') return;
@@ -96,18 +108,19 @@
     /* a swipe in the moment the warm-up is still running: the film is already going, so it starts from the top and
        is taken as playing (no second 'playing' will come) */
     if (warmOn && !vid.paused) { try { vid.currentTime = 0; } catch (e) { /* */ } onPlaying(); }
-    try { p = vid.play(); } catch (e) { release('refused'); return; }
-    if (p && p.catch) p.catch(() => { if (state === 'playing') release('refused'); });
+    try { p = vid.play(); } catch (e) { stillFilm('refused'); return; }
+    if (p && p.catch) p.catch(() => { if (state === 'playing' && !started) stillFilm('refused'); });
     /* a film still on its way: the lines come up over the still on their own clock, so the opening is alive at once,
        and the film joins them when it can */
     tLines = setTimeout(() => { if (state === 'playing' && !started) sec.classList.add('is-run'); }, 900);
-    tStart = setTimeout(() => { if (state === 'playing' && !started) release('slow'); }, 7000);
-    tCap = setTimeout(() => { if (state === 'playing') release('cap'); }, 20000);
+    tStart = setTimeout(() => { if (state === 'playing' && !started) stillFilm('slow'); }, 2500);
+    tCap = setTimeout(() => { if (state === 'playing') { allUp(); glide(); } }, 20000);
   }
   vid.addEventListener('playing', () => { if (state === 'ready') warmOn = true; onPlaying(); });
   vid.addEventListener('pause', () => { warmOn = false; });
   function onPlaying() {
     if (state === 'ready') return; /* the warm-up as the page opens (below): never painted, the still stands */
+    if (sec.classList.contains('is-still')) { try { vid.pause(); } catch (e) { /* */ } return; } /* the still film is showing */
     vid.classList.add('is-playing'); clearTimeout(tStall);
     if (state !== 'playing') return;
     if (!started) { started = true; clearTimeout(tStart); sec.classList.add('is-run'); say('playing'); }
@@ -116,9 +129,9 @@
     const left = ((vid.duration || 9) - vid.currentTime) / (vid.playbackRate || 1);
     tGlide = setTimeout(() => { if (state === 'playing') glide(); }, Math.max(0, (left - 0.8) * 1000));
   }
-  vid.addEventListener('waiting', () => { if (state !== 'playing' || !started) return; clearTimeout(tGlide); clearTimeout(tStall); tStall = setTimeout(() => { if (state === 'playing') release('stalled'); }, 4000); });
+  vid.addEventListener('waiting', () => { if (state !== 'playing' || !started) return; clearTimeout(tGlide); clearTimeout(tStall); tStall = setTimeout(() => { if (state === 'playing') { allUp(); glide(); } }, 4000); });
   vid.addEventListener('ended', () => { say('ended'); if (state === 'playing') glide(); showEnd(); });
-  vid.addEventListener('error', () => { if (state === 'playing') release('error'); }, true);
+  vid.addEventListener('error', () => { if (state !== 'playing') return; if (started) { allUp(); glide(); } else stillFilm('error'); }, true);
 
   /* where the page starts anywhere but the top (a link to a part, a reload part way down), or on a screen too short,
      the opening is done before anything is held */
