@@ -9,8 +9,8 @@
    - as the film ends the page glides on by itself, by the browser's own smooth scroll, to the app (#product);
    - while it plays NO scroll skips it (7 December, the founder: a visitor who kept scrolling "just popped straight down
      to the next section … and they missed the whole thing"): every further swipe, fling, wheel or trackpad push and
-     scroll key is swallowed and the film carries on to its own glide. The way out is Skip, a quiet key where Scroll
-     was (or Escape), which brings every line up at once and glides on;
+     scroll key is swallowed and the film carries on to its own glide. Escape on a keyboard brings every line up at once
+     and glides on; there is no Skip key (the founder, the same evening: "messy … I don't think we need it");
    - the page is never left held: a film that has not started 1.5 s after the swipe, one that will not play, one that
      stalls, the page put away, or fourteen seconds in all, and it lets go (every line up, the glide);
    - once played (or when the page is opened, or scrolled, anywhere but the top), the opening is the still of the film's
@@ -23,7 +23,7 @@
   const W = window, D = document, H = D.documentElement;
   const sec = D.querySelector('.op[data-film]');
   if (!sec || !H.classList.contains('film') || H.classList.contains('film-safe')) return;
-  const vid = sec.querySelector('[data-film-video]'), end = sec.querySelector('.fs__end'), cue = sec.querySelector('.op__cue'), skipKey = sec.querySelector('.op__skip');
+  const vid = sec.querySelector('[data-film-video]'), end = sec.querySelector('.fs__end'), cue = sec.querySelector('.op__cue');
   if (!vid) { H.classList.add('film-safe'); return; }
   W.__filmOn = true;
 
@@ -146,7 +146,6 @@
     if (armed() && DOWN(e)) { e.preventDefault(); play('key'); }
   });
   if (cue) cue.addEventListener('click', () => { if (armed()) play('cue'); });
-  if (skipKey) skipKey.addEventListener('click', () => { if (state === 'playing') skip('key'); });
 
   /* the page moved some other way (the scrollbar, a link to a part, find in page): the opening is done; and once it is
      done and off the screen, the still of the last frame stands in it and the film rests */
