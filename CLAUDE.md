@@ -4843,6 +4843,18 @@ seeded data and no account.
   to go ("choppy") and the six sports to stop being skipped by one flick:
   the opening is one screen whose mark rises in on its own clock (no
   `data-pin`), and the six sports take a screen each (`--len:6`).
+  **On a phone or a tablet nothing is pinned and nothing moves with the
+  scroll (6 December, seen as a recording and said yes to).** The
+  founder's iPhone recordings: "glitching so much and jumping around".
+  `html.tap` (`(hover: none), (pointer: coarse)`, set in shell.html
+  before the first paint) turns every scroll-driven and pinned rule off
+  (they are under `html.glide:where(:not(.tap))`, no specificity added),
+  so each scene stands in its at-rest layout, and each piece plays its
+  entrance once on its own clock as it comes on screen (`arrivals()`,
+  `.is-in`, site.css 15e); `settle()` and `beats()` do nothing there,
+  and a film plays only while it is on screen. Six sports on a phone is
+  the six names over golf's course. A computer is unchanged to the
+  pixel. `website/tools/glide-check.cjs` knows the phone's mode.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
