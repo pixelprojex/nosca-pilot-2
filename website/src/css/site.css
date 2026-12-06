@@ -674,46 +674,46 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 .band path{fill:none;stroke:var(--gold-pin);stroke-opacity:.85;stroke-width:1;vector-effect:non-scaling-stroke}
 @supports (animation-timeline:view()){
   /* a headline's lines rise out of their own line as it comes up the screen */
-  html.glide [data-lines] .ln{view-timeline:--ln block}
-  html.glide [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) [data-lines] .ln{view-timeline:--ln block}
+  html.glide:where(:not(.tap)) [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
   @keyframes sd-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
   /* a phone comes up tilted back and stands square to the reader, and rises a little as it passes */
-  html.glide .phone{view-timeline:--phone block}
-  html.glide .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
-  html.glide .phone__lift{animation:sd-lift both linear;animation-timeline:--phone;animation-range:cover 0% cover 100%}
+  html.glide:where(:not(.tap)) .phone{view-timeline:--phone block}
+  html.glide:where(:not(.tap)) .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) .phone__lift{animation:sd-lift both linear;animation-timeline:--phone;animation-range:cover 0% cover 100%}
   @keyframes sd-lift{from{transform:translate3d(0,4%,0)}to{transform:translate3d(0,-4%,0)}}
   @keyframes sd-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
   /* a photograph settles in its frame (the frame stands still) */
-  html.glide figure.photo:not(.plx){view-timeline:--pic block}
-  html.glide figure.photo:not(.plx)>img,html.glide figure.photo:not(.plx)>picture>img{animation:sd-settle both var(--sd-ease);animation-timeline:--pic;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) figure.photo:not(.plx){view-timeline:--pic block}
+  html.glide:where(:not(.tap)) figure.photo:not(.plx)>img,html.glide:where(:not(.tap)) figure.photo:not(.plx)>picture>img{animation:sd-settle both var(--sd-ease);animation-timeline:--pic;animation-range:entry 0% entry 100%}
   @keyframes sd-settle{from{transform:scale(1.1)}to{transform:scale(1)}}
   /* the band lays its gold from the left along the top, from the right along the foot */
-  html.glide .band__top,html.glide .band__foot{view-timeline:--band block}
-  html.glide .band__top .band__win,html.glide .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
-  html.glide .band__top .band__lay,html.glide .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  html.glide:where(:not(.tap)) .band__top,html.glide:where(:not(.tap)) .band__foot{view-timeline:--band block}
+  html.glide:where(:not(.tap)) .band__top .band__win,html.glide:where(:not(.tap)) .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  html.glide:where(:not(.tap)) .band__top .band__lay,html.glide:where(:not(.tap)) .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
   /* and once laid, its stripes drift along the band as it crosses the screen */
-  html.glide .band__drift{animation:sd-drift both linear;animation-timeline:--band;animation-range:cover 0% cover 100%}
+  html.glide:where(:not(.tap)) .band__drift{animation:sd-drift both linear;animation-timeline:--band;animation-range:cover 0% cover 100%}
   @keyframes sd-drift{from{transform:translate3d(-4%,0,0)}to{transform:translate3d(4%,0,0)}}
   @keyframes sd-from-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
   @keyframes sd-from-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
   /* the printed cards turn over once as they come up the screen, the second a little after the first */
-  html.glide .bcard[data-card-turn]{view-timeline:--card block}
-  html.glide .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
-  html.glide .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
+  html.glide:where(:not(.tap)) .bcard[data-card-turn]{view-timeline:--card block}
+  html.glide:where(:not(.tap)) .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide:where(:not(.tap)) .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
   @keyframes sd-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
   /* THE HIGHLIGHT (data-light, build.mjs wraps the words): each word lights from dim to full as the page scrolls
      through its statement, on the statement's own timeline, a step after the word before. Dim is never under 3:1 on
      its ground: .52 of the ink on ivory (3.2:1), .56 of the light words on the olive and the deep green (3.3:1). */
-  html.glide [data-light]{view-timeline:--lit block}
-  html.glide [data-light] .w{animation:sd-lit both linear;animation-timeline:--lit;animation-range:cover var(--a) cover var(--b)}
-  html.glide .g-olive [data-light] .w,html.glide .g-green [data-light] .w{animation-name:sd-lit-light}
+  html.glide:where(:not(.tap)) [data-light]{view-timeline:--lit block}
+  html.glide:where(:not(.tap)) [data-light] .w{animation:sd-lit both linear;animation-timeline:--lit;animation-range:cover var(--a) cover var(--b)}
+  html.glide:where(:not(.tap)) .g-olive [data-light] .w,html.glide:where(:not(.tap)) .g-green [data-light] .w{animation-name:sd-lit-light}
   @keyframes sd-lit{from{opacity:.52}to{opacity:1}}
   @keyframes sd-lit-light{from{opacity:.56}to{opacity:1}}
   /* the pictures behind the parts drift a little slower than the page, all the way across the screen */
-  html.glide .plx>img,html.glide .plx>picture>img{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
+  html.glide:where(:not(.tap)) .plx>img,html.glide:where(:not(.tap)) .plx>picture>img{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
   /* a loop drifts by the box round it, on its figure's timeline (the figure stands still and clips it) */
-  html.glide .bgv,html.glide .vid.sx__pic{view-timeline:--vid block}
-  html.glide .bgv>.vid__in,html.glide .sx__pic>.vid__in{animation:plx both linear;animation-timeline:--vid;animation-range:cover 0% cover 100%}
+  html.glide:where(:not(.tap)) .bgv,html.glide:where(:not(.tap)) .vid.sx__pic{view-timeline:--vid block}
+  html.glide:where(:not(.tap)) .bgv>.vid__in,html.glide:where(:not(.tap)) .sx__pic>.vid__in{animation:plx both linear;animation-timeline:--vid;animation-range:cover 0% cover 100%}
   @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.2)}to{transform:translate3d(0,6%,0) scale(1.13)}}
 }
 
@@ -758,23 +758,23 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 @keyframes sd-recede{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(0,-3%,0) scale(.94)}}
 @supports (animation-timeline:view()){
 @media (min-height:540px){
-  html.glide [data-pin]{--pa:calc(100% / (var(--len) + 3));--pb:calc(100% * (var(--len) + 1) / (var(--len) + 3));
+  html.glide:where(:not(.tap)) [data-pin]{--pa:calc(100% / (var(--len) + 3));--pb:calc(100% * (var(--len) + 1) / (var(--len) + 3));
     height:calc((var(--len) + 2) * 100vh);height:calc((var(--len) + 2) * 100lvh);view-timeline:--pin block}
-  html.glide [data-pin]>.pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;border-radius:inherit}
+  html.glide:where(:not(.tap)) [data-pin]>.pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;border-radius:inherit}
   /* the part after a scene slides over its held stage (every part after a scene lies over it, in the page's order) */
-  html.glide [data-pin]+*{margin-top:-100vh;margin-top:-100lvh}
-  html.glide [data-pin]~*{position:relative;z-index:1}
+  html.glide:where(:not(.tap)) [data-pin]+*{margin-top:-100vh;margin-top:-100lvh}
+  html.glide:where(:not(.tap)) [data-pin]~*{position:relative;z-index:1}
   /* and the stage draws back a little under it */
-  html.glide [data-pin]>.pin>.pin__in{transform-origin:50% 40%;animation:sd-recede both cubic-bezier(.3,0,.7,1);animation-timeline:--pin;animation-range:cover var(--pb) cover 100%}
-  html.glide [data-pin] .sd{animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;
+  html.glide:where(:not(.tap)) [data-pin]>.pin>.pin__in{transform-origin:50% 40%;animation:sd-recede both cubic-bezier(.3,0,.7,1);animation-timeline:--pin;animation-range:cover var(--pb) cover 100%}
+  html.glide:where(:not(.tap)) [data-pin] .sd{animation-timeline:--pin;animation-fill-mode:both;animation-timing-function:linear;
     animation-range:cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s0,0)) cover calc(var(--pa) + (var(--pb) - var(--pa)) * var(--s1,1))}
   /* where each beat of a scene holds the middle of the screen: live.js watches these to know which film to play
      (it plays a film; it never shows, hides or moves one) */
-  html.glide [data-pin]>.beat__at{display:block;position:absolute;left:0;width:1px;pointer-events:none;visibility:hidden;
+  html.glide:where(:not(.tap)) [data-pin]>.beat__at{display:block;position:absolute;left:0;width:1px;pointer-events:none;visibility:hidden;
     top:calc(50vh + var(--i) / var(--n) * var(--len) * 100vh);top:calc(50lvh + var(--i) / var(--n) * var(--len) * 100lvh);
     height:calc(var(--len) * 100vh / var(--n));height:calc(var(--len) * 100lvh / var(--n))}
-  html.glide [data-pin]>.beat__at:first-of-type{top:0;height:calc(50vh + var(--len) * 100vh / var(--n));height:calc(50lvh + var(--len) * 100lvh / var(--n))}
-  html.glide [data-pin]>.beat__at:last-of-type{height:auto;bottom:0}
+  html.glide:where(:not(.tap)) [data-pin]>.beat__at:first-of-type{top:0;height:calc(50vh + var(--len) * 100vh / var(--n));height:calc(50lvh + var(--len) * 100lvh / var(--n))}
+  html.glide:where(:not(.tap)) [data-pin]>.beat__at:last-of-type{height:auto;bottom:0}
 }}
 
 /* ───────────── 15d. small things that finish it (5 December) ─────────────
@@ -794,9 +794,58 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 /* (the header drew up a sixth over the first 160px of the scroll until 5 December; it opened a slit between itself
    and the Features tabs stuck under it and pressed the Open Nosca key to its edges, so it holds its height) */
 @supports (animation-timeline:view()){
-  html.glide [data-hair]{view-timeline:--hair block}
-  html.glide [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}
+  html.glide:where(:not(.tap)) [data-hair]{view-timeline:--hair block}
+  html.glide:where(:not(.tap)) [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}
 }
+
+/* ───────────── 15e. on a phone or a tablet: nothing is tied to the scroll (5 December, late) ─────────────
+   The founder, recording on his iPhone: the page "was just glitching so much and jumping around the place, and it was
+   so messy" (before it, "shaking and stuttering"). On a touch screen the page is the reader's own: html.tap (shell.html,
+   set before the first paint wherever the main pointer is a finger: (hover: none) or (pointer: coarse)) and then
+   - NO PART IS PINNED: every rule of 15b, 15c and 15d, and the scenes' own pinned rules, is the desk's alone
+     (html.glide:where(:not(.tap)), which weighs nothing, so the desk reads exactly as it did), and each scene is its
+     finished part at rest, every beat its own block down the page;
+   - NOTHING MOVES WITH THE SCROLL: what the scroll played on the desk ARRIVES instead, once, on its own clock. live.js
+     (arrivals) marks a piece .is-in as it comes on at the foot of the screen, and it plays the desk's own movement in
+     about a second (a headline's lines rise, a phone stands up, a photograph settles, a card turns over, a statement
+     lights word by word, a hairline draws), transform and opacity only, on the compositor, and then stands still for
+     good. Each is `backwards`, never `both`, so the piece's own style is what remains;
+   - no script ever scrolls the page (live.js, settle), and a film plays only while it is on the screen (live.js, films).
+   A piece holds its first frame only until it arrives (a piece the page has already passed is let go at once). If
+   live.js never runs, html.tap-safe (shell.html: as soon as the page has been read without it, or three seconds in)
+   lets every piece stand where it is. Under Reduce Motion (no html.glide) none of this applies. */
+@keyframes tap-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes tap-rise{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes tap-hair{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tap-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
+@keyframes tap-settle{from{transform:scale(1.1)}to{transform:scale(1)}}
+@keyframes tap-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
+@keyframes tap-lit{from{opacity:.52}to{opacity:1}}
+@keyframes tap-lit-light{from{opacity:.56}to{opacity:1}}
+/* a headline's lines rise out of their own line, one after another */
+html.tap.glide:not(.tap-safe) [data-lines]:not(.is-in) .ln>span{transform:translate3d(0,105%,0)}
+html.tap.glide:not(.tap-safe) [data-lines].is-in .ln>span{animation:tap-line 1.05s calc(var(--li,0) * .12s) var(--arrive) backwards}
+/* a part's short gold hairline draws from its left end */
+html.tap.glide:not(.tap-safe) [data-hair]::before{transform-origin:0 50%}
+html.tap.glide:not(.tap-safe) [data-hair]:not(.is-in)::before{transform:scaleX(0)}
+html.tap.glide:not(.tap-safe) [data-hair].is-in::before{animation:tap-hair 1.1s .1s var(--arrive) backwards}
+/* a phone comes up tilted back and stands square to the reader (a row's second a little after its first: --tap-d) */
+html.tap.glide:not(.tap-safe) :is(.phone:not([data-arrive="none"]),.beat__phone,.sx__phone) .phone__body{transform-origin:50% 100%}
+html.tap.glide:not(.tap-safe) :is(.phone:not([data-arrive="none"]),.beat__phone,.sx__phone):not(.is-in) .phone__body{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}
+html.tap.glide:not(.tap-safe) :is(.phone:not([data-arrive="none"]),.beat__phone,.sx__phone).is-in .phone__body{animation:tap-phone 1.15s var(--tap-d,0s) var(--arrive) backwards}
+/* a photograph settles in its frame (the frame stands still) */
+html.tap.glide:not(.tap-safe) figure.photo:not(.is-in)>img,html.tap.glide:not(.tap-safe) figure.photo:not(.is-in)>picture>img{transform:scale(1.1)}
+html.tap.glide:not(.tap-safe) figure.photo.is-in>img,html.tap.glide:not(.tap-safe) figure.photo.is-in>picture>img{animation:tap-settle 1.4s var(--arrive) backwards}
+/* the printed card turns over once (the second of two a little after the first) */
+html.tap.glide:not(.tap-safe) .bcard[data-card-turn]:not(.is-in) .bcard__flip{transform:rotateX(8deg) rotateY(180deg)}
+html.tap.glide:not(.tap-safe) .bcard[data-card-turn].is-in .bcard__flip{animation:tap-turn 1.3s .15s cubic-bezier(.45,.05,.2,1) backwards}
+html.tap.glide:not(.tap-safe) .bcard[data-card-turn]+.bcard[data-card-turn].is-in .bcard__flip{animation-delay:.4s}
+/* THE HIGHLIGHT: the statement's words light from dim to full one after another (--k, build.mjs: each word's place in
+   it, from 0 to 1), as on the desk, from the same dim (3:1 and over on every ground) */
+html.tap.glide:not(.tap-safe) [data-light]:not(.is-in) .w{opacity:.52}
+html.tap.glide:not(.tap-safe) :is(.g-olive,.g-green) [data-light]:not(.is-in) .w{opacity:.56}
+html.tap.glide:not(.tap-safe) [data-light].is-in .w{animation:tap-lit .55s calc(.1s + var(--k,0) * .9s) cubic-bezier(.3,0,.3,1) backwards}
+html.tap.glide:not(.tap-safe) :is(.g-olive,.g-green) [data-light].is-in .w{animation-name:tap-lit-light}
 
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}

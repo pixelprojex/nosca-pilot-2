@@ -23,6 +23,11 @@
      are and looked at 450 ms later, and every phone is its picture or that picture's blurred placeholder, painted (its
      screen is never one flat colour: never a white screen in a black case); and after six seconds of the opening
      every screen a phone can show is in, so a jump lands on finished phones;
+   - A TOUCH SCREEN (html.tap: the phone's contexts here are isMobile and hasTouch; site.css 15e, since 5 December,
+     late): no scene is pinned and nothing moves with the scroll; a piece arrives when it comes on the screen and plays
+     its own entrance once, so where the callbacks are held through a fling the page is read once the entrances the
+     stop let go have played: every piece whole and in its place, and nothing changing for a second more; no stage
+     ever holds the screen; #coach and #feed land their beats under the header;
    - THE PHONES' CLOCKS: every phone's status bar reads the visitor's own time, the same in each, in the iPhone's form
      for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script; each phone is brought to where
      the page shows it (a beat's phone to its beat) and its clock must be seen there.
@@ -161,8 +166,13 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     const pinned = await page.evaluate(PINNED);
     check(`${tag}: nothing fixed but the header, nothing sticky but a declared stage`, !pinned.length, pinned.slice(0, 4).join(' | '));
     const scenes = await page.evaluate(SCENES);
+    /* a touch screen (html.tap, site.css 15e) pins nothing: every scene is its finished part at rest */
+    const tap = await page.evaluate(() => document.documentElement.classList.contains('tap'));
+    if (tap) check(`${tag}: a touch screen (html.tap): no scene is pinned, each is its part at rest (${scenes.map((sc) => sc.id).join(', ')})`, scenes.length > 0 && scenes.every((sc) => !sc.pinned && sc.stage === sc.tall), JSON.stringify(scenes.filter((sc) => sc.pinned)));
+    else {
     const badScene = scenes.filter((sc) => !sc.pinned || Math.abs(sc.stage - sc.vh) > 1 || !(sc.len > 0 && sc.len <= 3.5) || Math.abs(sc.tall - (sc.len + 2) * sc.vh) > 2 || (sc.beats && sc.len / sc.beats < 0.4));
     check(`${tag}: ${scenes.length} scenes, each one screen of stage, at most 3.5 screens long (${scenes.map((sc) => sc.id + ' ' + sc.len).join(', ')}), a beat no shorter than 0.4 of a screen`, scenes.length === 3 && !badScene.length, JSON.stringify(badScene));
+    }
     let slowBad = [], stillLoops = [], seenLoops = 0;
     for (let y = 0; y < H; y += Math.round(h * 0.83)) {
       await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(1700);
@@ -215,6 +225,14 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     for (const [hash, beat] of [['#coach', 0], ['#feed', 1]]) {
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
       await page.evaluate((hh) => window.Site.toHash(hh), hash); await page.waitForTimeout(900);
+      /* on a touch screen the beat is a block of the page at rest: it lands under the header, its words whole */
+      if (tap) {
+        const q = await page.evaluate((hh) => { const el = document.querySelector(hh), wd = el.querySelector('.beat__words'), hd = document.querySelector('.hdr').offsetHeight; let o = 1; for (let e = wd; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return { top: Math.round(el.getBoundingClientRect().top), hd, words: +o.toFixed(2) }; }, hash);
+        await page.waitForTimeout(1200);
+        const q2 = await page.evaluate((hh) => { const wd = document.querySelector(hh + ' .beat__words'); let o = 1; for (let e = wd; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return +o.toFixed(2); }, hash);
+        check(`${tag}: ${hash} lands its beat under the header, its words showing`, Math.abs(q.top - q.hd) <= 3 && q2 > 0.99, JSON.stringify({ ...q, after: q2 }));
+        continue;
+      }
       const r = await page.evaluate(() => { const caps = [...document.querySelectorAll('#product .beat__words')].map((c) => { const w = c.parentElement.getBoundingClientRect(), q = c.getBoundingClientRect(); return +(Math.max(0, Math.min(w.bottom, q.bottom) - Math.max(w.top, q.top)) / Math.max(1, w.height)).toFixed(2); }); const st = document.querySelector('#product > .pin').getBoundingClientRect(); return { caps, top: Math.round(st.top), hd: document.querySelector('.hdr').offsetHeight }; });
       check(`${tag}: ${hash} lands on its beat of the scene, its words showing`, r.caps[beat] > 0.95 && r.caps.every((o, i) => i === beat || o < 0.05) && r.top <= r.hd + 1, JSON.stringify(r));
     }
@@ -240,6 +258,7 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     await page.goto(`${base}/${pageName}`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(5500);   /* the opening's own entrance, which plays as the page loads, is over */
     const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    const tapM = await page.evaluate(() => document.documentElement.classList.contains('tap'));
     const rctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 800, hasTouch: w < 800, reducedMotion: 'reduce' });
     const ref = await rctx.newPage();
     await ref.goto(`${base}/${pageName}`, { waitUntil: 'load' }); await ref.waitForTimeout(800);
@@ -259,10 +278,15 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
         if (i === Math.round(steps / 2)) mid = await page.evaluate(SAMPLE);
       }
       await page.waitForTimeout(120);
-      const s1 = await page.evaluate(SAMPLE);                       /* the stop, the callbacks still held */
+      let s1 = await page.evaluate(SAMPLE);                         /* the stop, the callbacks still held */
       await page.evaluate(() => window.__let());
-      await page.waitForTimeout(1500);
-      const s2 = await page.evaluate(SAMPLE);                       /* 1.5 s after they were let go */
+      await page.waitForTimeout(tapM ? 1900 : 1500);
+      let s2 = await page.evaluate(SAMPLE);                         /* 1.5 s after they were let go */
+      /* ON A TOUCH SCREEN (html.tap) a piece ARRIVES when the callbacks are let go: it plays its own entrance once, on
+         its own clock (site.css 15e), and may hold its first frame through a fling until then. So there the page is
+         read once those entrances have played (1.9 s after the stop): every piece wholly on the screen whole and in its
+         place, and then nothing at all changes for a second more. */
+      if (tapM) { await page.waitForTimeout(1000); s1 = s2; s2 = await page.evaluate(SAMPLE); mid = null; }
       for (const k of Object.keys(s1.s)) {
         const a = s1.s[k], c = s2.s[k]; if (!c || a.forever) continue;
         /* a film may start when the callbacks are let go (its still stands in its place until then); it may not move */
@@ -292,9 +316,15 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       if (to >= total) break;
     }
     const cls = await page.evaluate(() => window.__cls);
+    if (tapM) {
+      check(`${tag} (touch): once the pieces a stop let go have arrived, nothing changes for a second more (${flings} flings${A.length ? ', ' + A.length + ' pieces moved or appeared' : ''})`, !A.length, A.slice(0, 5).join(' | '));
+      check(`${tag} (touch): after each stop and the entrances it lets go, every piece wholly on the screen is whole and in its place${B.length ? ' (' + B.length + ' not)' : ''}`, !B.length, B.slice(0, 5).join(' | '));
+      if (pageName === 'index.html') check(`${tag} (touch): no stage ever holds the screen`, !held && !P.length, P.slice(0, 5).join(' | '));
+    } else {
     check(`${tag}: nothing changes when the held callbacks are let go at the stop (${flings} flings${A.length ? ', ' + A.length + ' pieces moved or appeared' : ''})`, !A.length, A.slice(0, 5).join(' | '));
     check(`${tag}: every piece wholly on the screen is whole and in its place, mid-fling and at the stop${B.length ? ' (' + B.length + ' not)' : ''}`, !B.length, B.slice(0, 5).join(' | '));
     if (pageName === 'index.html') check(`${tag}: a holding stage stands at the top of the screen to the pixel and shows a beat's words (${held} looks at one)${P.length ? ' (' + P.length + ' not)' : ''}`, !P.length && held > 0, P.slice(0, 5).join(' | '));
+    }
     check(`${tag}: nothing shifts while the pictures load a second late (layout shift ${cls.toFixed(4)})`, cls < 0.001);
     check(`${tag}: no script errors`, !errs.length, errs.slice(0, 2).join(' | '));
     await ctx.close(); await rctx.close();

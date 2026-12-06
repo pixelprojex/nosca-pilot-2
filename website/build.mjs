@@ -297,8 +297,10 @@ function lightWords(html) {
     const span = r1 - r0; let i = 0;
     const out = parts.map((p) => p.startsWith('<') ? p : p.split(/(\s+)/).map((t) => {
       if (!isWord(t)) return t;
-      const a = r0 + span * i / n, b = Math.min(r1, a + span * 3 / n); i++;
-      return `<span class="w" style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%">${t}</span>`;
+      /* --k, the word's place in the statement (0 to 1): on a touch screen the words light on their own clock, one
+         after another, once the statement has arrived (site.css 15e); the desk reads --a and --b alone */
+      const a = r0 + span * i / n, b = Math.min(r1, a + span * 3 / n), k = n > 1 ? i / (n - 1) : 0; i++;
+      return `<span class="w" style="--a:${a.toFixed(1)}%;--b:${b.toFixed(1)}%;--k:${+k.toFixed(3)}">${t}</span>`;
     }).join('')).join('');
     return `<${tag}${attrs}>${out}</${tag}>`;
   });

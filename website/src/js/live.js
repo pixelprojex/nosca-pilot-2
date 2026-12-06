@@ -8,7 +8,10 @@
    - keeps the phones' clocks: the visitor's own time in each phone's status bar, in the iPhone's form, from one timer
      for the whole page that wakes once a minute (without a script the bars read 9:41);
    - glides a link to a part of the page and lands it under the header, and closes the menu once a link is chosen;
-   - sinks a key under the finger.
+   - sinks a key under the finger;
+   - on a phone or a tablet (html.tap, shell.html), where nothing is pinned and nothing moves with the scroll: marks
+     each piece as it arrives, so it plays its entrance once on its own clock (arrivals), plays a film only while it is
+     on the screen, and never scrolls the page (settle does nothing there).
    Under Reduce Motion (no html.glide) a film is its first frame. */
 (function () {
   'use strict';
@@ -17,6 +20,8 @@
   const $$ = (s, r) => Array.prototype.slice.call((r || D).querySelectorAll(s));
   const glide = H.classList.contains('glide');
   const reduced = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  /* a phone or a tablet (shell.html): nothing pinned, nothing moved by the scroll, no scroll but the reader's own */
+  const tap = H.classList.contains('tap');
   const queue = []; let started = false;
   const Site = W.Site = {
     glide, reduced, $, $$,
@@ -90,7 +95,10 @@
       const v = e.target, at = line.indexOf(v);
       if (e.isIntersecting && v._beat !== false && v.preload !== 'auto') { if (at < 0) line.push(v); pump(); } else if (!e.isIntersecting && at > -1) line.splice(at, 1);
     }), { rootMargin: '150% 0px 150% 0px' });
-    const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; sync(e.target); }), { rootMargin: '66% 0px 66% 0px' });
+    /* ON A PHONE OR A TABLET (5 December, late) a film plays only while it is on the screen, where on a desk it starts
+       two thirds of a screen away so that it is moving when it is seen: its still is its own first frame, so a film that
+       starts as it comes on is a picture that begins to move, and a phone never runs a decoder for a film it cannot show. */
+    const near = new IntersectionObserver((ents) => ents.forEach((e) => { e.target._near = e.isIntersecting; sync(e.target); }), { rootMargin: tap ? '0px' : '66% 0px 66% 0px' });
     vids.forEach((v) => { warm.observe(v); near.observe(v); });
     D.addEventListener('visibilitychange', () => { vids.forEach(sync); });
   }
@@ -103,7 +111,7 @@
      (no scene is pinned there), and then every film simply plays when it is near the screen. If a phone holds these
      callbacks back through a flick, the film of the beat it stops on starts a moment late: its still stands until then. */
   function beats() {
-    if (!glide || reduced || !('IntersectionObserver' in W)) return;
+    if (tap || !glide || reduced || !('IntersectionObserver' in W)) return; /* no scene is pinned on a phone or a tablet */
     $$('[data-pin]').forEach((scene) => {
       const marks = $$(':scope > .beat__at', scene); if (!marks.length) return;
       const groups = $$('[data-beat]', scene).map((b) => $$('video[data-video]', b));
@@ -283,7 +291,7 @@
      a scene rests exactly where the reader left it, so a short scroll is never pulled back. Nothing runs while a finger
      is on the screen or while the page is moving: it is asked once, when the scroll has ended. */
   function settle() {
-    if (!glide || reduced) return;
+    if (tap || !glide || reduced) return; /* on a phone or a tablet no script ever scrolls the page */
     const scenes = $$('[data-pin]').filter((sc) => $$(':scope > .beat__at', sc).length >= 3);
     if (!scenes.length) return;
     let lastY = W.scrollY, dir = 1, touching = false, quiet = 0, ours = 0;
@@ -324,9 +332,54 @@
     W.addEventListener('scroll', () => { const y = W.scrollY; if (y !== lastY) dir = y > lastY ? 1 : -1; lastY = y; clearTimeout(quiet); quiet = setTimeout(check, 180); }, { passive: true });
   }
 
+  /* ───────── on a phone or a tablet, a piece arrives once, on its own clock (5 December, late) ─────────
+     The founder, recording on his iPhone: the page "was just glitching so much and jumping around the place". There
+     (html.tap) nothing is tied to the scroll: what the scroll played on the desk, a piece plays by itself, once, as it
+     comes on at the foot of the screen (site.css 15e: a headline's lines rise, a phone stands up, a photograph settles,
+     a card turns over, a statement lights, a hairline draws), and then stands still for good. It holds its first frame
+     until then; a piece the page has already passed (a page opened part way down) is let go at once. This only adds a
+     class; nothing here reads the scroll or moves the page. Once it is watching, the shell's fail-safe (html.tap-safe,
+     which lets every piece stand) stands down. */
+  function arrivals() {
+    if (!tap) return;
+    if (!glide || reduced || !('IntersectionObserver' in W)) { H.classList.add('tap-safe'); return; }
+    if (H.classList.contains('tap-safe')) return;
+    const pieces = $$('[data-lines],[data-hair],[data-light],.phone:not([data-arrive="none"]),.beat__phone,.sx__phone,figure.photo,.sx__bg>.bgv,.bcard[data-card-turn],.rl__fan,.sx__copy,.beat__copy');
+    /* a piece arrives the moment any of it comes on the screen, so the page never rests on a piece still waiting, and
+       a callback a phone holds back through a flick has as little as possible to make up when it comes */
+    const io = new IntersectionObserver((ents) => ents.forEach((e) => {
+      if (e.isIntersecting || e.boundingClientRect.bottom <= 0) { io.unobserve(e.target); e.target.classList.add('is-in'); }
+    }));
+    pieces.forEach((p) => io.observe(p));
+    W.__tapOn = true;
+  }
+
+  /* ───────── Features' index on a phone or a tablet: the chapter the page is in ─────────
+     On the desk the gold line under a chapter's name is drawn by that chapter's own timeline as it crosses the line under
+     the index (features.css). On a touch screen it is the same line, set here (.is-here) as the chapter crosses that
+     line and drawn by its own transition: a mark that comes and goes, never one the scroll holds half drawn. */
+  function here() {
+    if (!tap || !('IntersectionObserver' in W)) return;
+    const links = $$('.fx-idx a[href^="#"]'); if (!links.length) return;
+    const chOf = (a) => D.getElementById(a.getAttribute('href').slice(1));
+    const on = new Set(); let io = null;
+    const arm = () => {
+      if (io) io.disconnect(); on.clear();
+      const hdr = $('.hdr'), line = Math.round((hdr ? hdr.offsetHeight : 60) + 52);
+      io = new IntersectionObserver((ents) => {
+        ents.forEach((e) => { if (e.isIntersecting) on.add(e.target); else on.delete(e.target); });
+        links.forEach((a) => a.classList.toggle('is-here', on.has(chOf(a))));
+      }, { rootMargin: `-${line}px 0px -${Math.max(0, W.innerHeight - line - 1)}px 0px` });
+      links.forEach((a) => { const ch = chOf(a); if (ch) io.observe(ch); });
+    };
+    arm();
+    let t = 0; W.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(arm, 250); }, { passive: true });
+  }
+
   function start() {
     if (started) return;
-    try { keys(); anchors(); menu(); films(); beats(); settle(); warm(); clocks(); } catch (e) { console.error(e); }
+    try { arrivals(); } catch (e) { H.classList.add('tap-safe'); console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); settle(); warm(); clocks(); here(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');
