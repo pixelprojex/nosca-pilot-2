@@ -157,3 +157,68 @@
   D.addEventListener('visibilitychange', () => { if (D.hidden && state === 'playing') { allUp(); letGo(true); showEnd(); } });
   W.addEventListener('pagehide', () => { if (state === 'playing') { allUp(); letGo(true); } });
 })();
+
+/* THE SIX SPORTS ON A PHONE OR A TABLET (index.html, part 3; 6 December, a preview). On a touch screen (html.tap) the
+   part is one screen that plays through the six by itself, like a film (index.css, "the six play as a film"): one CSS
+   animation a piece, on the browser's own clock. This only says when it may play:
+   - as the part nears the screen (a screen and a half off) it lays out the other five grounds and asks for their
+     pictures (.is-film): the first paint of the page is no heavier, and a page never read that far never fetches them;
+   - while the part holds the middle of the screen it plays (.is-run); it pauses where it is as it leaves, and while
+     the page is put away; coming back, it carries on from the sport it was showing;
+   - a ground that is a film plays only while that ground can be seen (live.js plays a film while it is on the screen
+     and its beat is the one showing: _beat), and the next ground's film is asked for a beat before it is wanted.
+   Nothing here reads the scroll or moves the page. Not with Reduce Motion (no html.glide), with Save-Data, or where
+   live.js has not started (html.tap-safe): the part is then golf with every name. */
+(function () {
+  'use strict';
+  const W = window, D = document, H = D.documentElement, C = H.classList;
+  const sec = D.querySelector('.sx');
+  if (!sec || !C.contains('tap') || !C.contains('glide') || !W.Site || !('IntersectionObserver' in W)) return;
+  if ((W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches) || (navigator.connection && navigator.connection.saveData)) return;
+  /* the cycle (index.css): six beats of 2.6 s, each ground taking .9 s to come up */
+  const S = 2600, F = 900, N = 6, T = S * N;
+  W.Site.ready((Site) => {
+    if (C.contains('tap-safe')) return;
+    const grounds = Array.prototype.slice.call(sec.querySelectorAll('.sx__bg'));
+    const films = grounds.map((g) => Array.prototype.slice.call(g.querySelectorAll('video[data-video]')));
+    const lead = sec.querySelector('.sx__n');
+    let on = false, run = false, inBand = false, tick = 0, ref = null, acc = 0, t0 = 0;
+    /* where the film is: the cycle's own time, read off the first name's animation (every piece began with it and
+       pauses with it), else kept here */
+    const clock = () => {
+      if (!ref && lead.getAnimations) ref = lead.getAnimations().filter((a) => a.animationName === 'sx-name')[0] || null;
+      const ct = ref ? ref.currentTime : null;
+      return (ct !== null && ct !== undefined ? +ct : acc + (run ? performance.now() - t0 : 0)) + F;
+    };
+    /* a ground's film plays while its ground can be seen: from its beat until the next has covered it (golf's, under
+       them all, until tennis has covered it, and again as the sixth draws back off it); the next is asked for a beat ahead */
+    const cue = () => {
+      const t = clock();
+      films.forEach((vs, i) => {
+        const at = (((t - i * S) % T) + T) % T, want = at < S + F, soon = at > T - S;
+        vs.forEach((v) => {
+          if (soon && v.preload !== 'auto') v.preload = 'auto';
+          if (v._beat !== want) { v._beat = want; if (Site.film) Site.film(v); }
+        });
+      });
+    };
+    const loop = () => { cue(); tick = setTimeout(loop, 200); };
+    const play = (yes) => {
+      yes = !!(yes && on && !D.hidden);
+      if (yes === run) return;
+      if (yes) { t0 = performance.now(); run = true; sec.classList.add('is-run'); loop(); }
+      else { acc += performance.now() - t0; run = false; sec.classList.remove('is-run'); clearTimeout(tick); cue(); }
+    };
+    const start = () => {
+      if (on) return; on = true;
+      films.forEach((vs, i) => vs.forEach((v) => { v._beat = i === 0; if (Site.film) Site.film(v); }));
+      sec.classList.add('is-film');
+      grounds.slice(1).forEach((g) => g.querySelectorAll('img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; }));
+      cue();
+    };
+    const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); start(); play(inBand); } }, { rootMargin: '150% 0px 150% 0px' });
+    near.observe(sec);
+    new IntersectionObserver((es) => { inBand = es[es.length - 1].isIntersecting; if (inBand) start(); play(inBand); }, { rootMargin: '-30% 0px -30% 0px' }).observe(sec);
+    D.addEventListener('visibilitychange', () => play(inBand));
+  });
+})();

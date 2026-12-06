@@ -57,28 +57,28 @@ preloadPortrait: assets/film/open-p.webp
         <article class="beat" data-beat id="coach" style="--i:0">
           <div class="beat__copy"><div class="beat__words sd">
             <h2 class="beat__h"><span class="bl">Log a lesson</span> <span class="bl">in seconds.</span></h2>
-            <p class="beat__p">Pick the player, tap what you worked on and log it. A clip, a photo or a voice note goes with it.</p>
+            <p class="beat__p">Pick the player, tap what you worked on, log it.</p>
           </div></div>
           <div class="beat__dev"><!-- @include phone film="demo-log" alt="A coach logging a lesson in Nosca: the plus, Log a lesson, Cian, Chipping and Putting, Log it, Logged" class="beat__phone" attrs="data-arrive='none'" --></div>
         </article>
         <article class="beat" data-beat id="feed" style="--i:1">
           <div class="beat__copy"><div class="beat__words sd">
             <h2 class="beat__h"><span class="bl">Every lesson,</span> <span class="bl">kept.</span></h2>
-            <p class="beat__p">Every clip, photo and note lands in the player’s feed, to watch again at half speed and star the ones that matter.</p>
+            <p class="beat__p">Every clip and note lands in the player’s feed.</p>
           </div></div>
           <div class="beat__dev sd"><!-- @include phone film="feed-demo" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" class="beat__phone" attrs="data-arrive='none'" --></div>
         </article>
         <article class="beat" data-beat id="markup" style="--i:2">
           <div class="beat__copy"><div class="beat__words sd">
             <h2 class="beat__h">Mark it up.</h2>
-            <p class="beat__p">Draw on a clip and talk over it. The player gets the recording.</p>
+            <p class="beat__p">Draw on a clip and talk over it.</p>
           </div></div>
           <div class="beat__dev sd"><!-- @include phone film="demo-markup" alt="Marking up a swing in Nosca: the spine's angle, the shaft plane and a ring round the hands drawn on the clip" class="beat__phone" attrs="data-arrive='none'" --></div>
         </article>
         <article class="beat" data-beat id="diary" style="--i:3">
           <div class="beat__copy"><div class="beat__words sd">
             <h2 class="beat__h">The diary.</h2>
-            <p class="beat__p">Your hours and your lessons in one place. A player asks for a free hour and you accept.</p>
+            <p class="beat__p">A player asks for a free hour. You accept.</p>
           </div></div>
           <div class="beat__dev sd"><!-- @include phone film="demo-diary" alt="A coach's diary in Nosca: Monday opened on the month, Ciara's request accepted" class="beat__phone" attrs="data-arrive='none'" --></div>
         </article>
@@ -92,15 +92,16 @@ preloadPortrait: assets/film/open-p.webp
      air, a clay rally, a four on dark water, a squash floor, a padel court in low sun, two riders on a beach; the loops
      where there is one) and the app in that sport's own colour and its own words comes up in the phones: the front door
      behind, the log page in front. The sport's colour shows inside its screens and as the dot beside its name, nowhere
-     else. At rest it is the six names over the course from the air, and the app in golf. -->
+     else. At rest it is the six names over the course from the air, and the app in golf. On a phone or a tablet it is
+     one screen that plays the six by itself, like a film, never with the scroll (index.css and index.js, 6 December). -->
 <section class="g-green sx sheet" id="sports" data-pin data-header="green" style="--len:6;--n:6" aria-labelledby="sx-title">
   <div class="pin">
     <div class="sx__bgs" aria-hidden="true">
       <div class="sx__bg" data-beat style="--i:0"><!-- @include loop name="loop-golf-air-1" class="bgv" alt="" bg="1" --></div>
       <div class="sx__bg sd" data-beat style="--i:1"><!-- @include loop name="loop-tennis-air-2" class="bgv" alt="" bg="1" --></div>
-      <div class="sx__bg sd" data-beat style="--i:2"><!-- @include photo name="rowing-crew-2" class="bgp" sizes="100vw" alt="" --></div>
-      <div class="sx__bg sd" data-beat style="--i:3"><!-- @include photo name="squash-laces-3" class="bgp" sizes="100vw" alt="" --></div>
-      <div class="sx__bg sd" data-beat style="--i:4"><!-- @include photo name="padel-shadows-3" class="bgp" sizes="100vw" alt="" --></div>
+      <div class="sx__bg sd" data-beat style="--i:2"><!-- @include photo name="rowing-crew-2" class="bgp" sizes="(orientation: portrait) 80vh, 100vw" alt="" --></div>
+      <div class="sx__bg sd" data-beat style="--i:3"><!-- @include photo name="squash-laces-3" class="bgp" sizes="(orientation: portrait) 178vh, 100vw" alt="" --></div>
+      <div class="sx__bg sd" data-beat style="--i:4"><!-- @include photo name="padel-shadows-3" class="bgp" sizes="(orientation: portrait) 150vh, 100vw" alt="" --></div>
       <div class="sx__bg sd" data-beat style="--i:5"><!-- @include loop name="loop-ride-beach-1" class="bgv" alt="" bg="1" --></div>
     </div>
     <div class="pin__in sx__in wrap">
@@ -135,9 +136,9 @@ preloadPortrait: assets/film/open-p.webp
     <div class="rl__copy">
       <h2 class="rl__h" id="rl-title" data-lines data-hair><span class="ln" style="--li:0"><span>A coach, a player</span></span> <span class="ln" style="--li:1"><span>and a family,</span></span> <span class="ln" style="--li:2"><span>linked.</span></span></h2>
       <dl class="rl__roles">
-        <div class="rl__role"><dt>Coach</dt><dd>Logs the lesson, keeps the diary, takes the register.</dd></div>
-        <div class="rl__role"><dt>Player</dt><dd>Every lesson kept, with drills and progress.</dd></div>
-        <div class="rl__role"><dt>Parent</dt><dd>Books for a child and sees each lesson.</dd></div>
+        <div class="rl__role"><dt>Coach</dt><dd>Logs the lesson.</dd></div>
+        <div class="rl__role"><dt>Player</dt><dd>Keeps every lesson.</dd></div>
+        <div class="rl__role"><dt>Parent</dt><dd>Follows their child.</dd></div>
       </dl>
     </div>
     <div class="rl__fan">
@@ -173,7 +174,7 @@ preloadPortrait: assets/film/open-p.webp
   <!-- @include photo name="rowing-sculler-3" class="cl__pic plx photo--veil" sizes="100vw" -->
   <div class="cl__in wrap">
     <h2 class="cl__h" id="cl-title" data-hair>The player’s own.</h2>
-    <p class="cl__p">Players can download their lessons, export them or have them erased whenever they ask. Only the coach, the player and, for a junior, their parent can see them.</p>
+    <p class="cl__p">Download, export or erase lessons any time. Only the coach, the player and a junior’s parent see them.</p>
   </div>
 </section>
 
@@ -185,12 +186,12 @@ preloadPortrait: assets/film/open-p.webp
   <div class="wrap pi__in">
     <div class="pi__copy">
       <h2 class="pi__h" id="pi-title" data-lines data-hair><span class="ln" style="--li:0"><span>In pilot,</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland.</span></span></h2>
-      <p class="pi__p">To take part as a coach, message <span class="nw">@noscasports</span> on Instagram with your name, your sport and your club. We send you an access code.</p>
+      <p class="pi__p">Coaches: message <span class="nw">@noscasports</span> with your name, sport and club for an access code.</p>
       <div class="keys pi__keys" data-rise>
         <a class="key key--lg" href="{{instagramUrl}}" target="_blank" rel="noopener">Message @noscasports <!-- @include arrow --></a>
         <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca</a>
       </div>
-      <p class="pi__have">Open Nosca if you already have a code or a coach. <a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a></p>
+      <p class="pi__have"><a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a></p>
       <details class="pi__fb" data-fb>
         <summary class="pi__fbq"><span class="link" data-fb-q>Tested the pilot? Tell us how it went</span></summary>
         <form class="pi__fbf" data-fb-form>
@@ -205,7 +206,6 @@ preloadPortrait: assets/film/open-p.webp
         <!-- @include bcard world="olive" class="bcard--shadow pi__olive" -->
         <!-- @include bcard world="green" class="bcard--shadow pi__green" attrs="data-card-turn" -->
       </div>
-      <figcaption class="pi__cap">The code on the card opens the Home Screen guide.</figcaption>
     </figure>
   </div>
 </section>

@@ -4852,8 +4852,8 @@ seeded data and no account.
   so each scene stands in its at-rest layout, and each piece plays its
   entrance once on its own clock as it comes on screen (`arrivals()`,
   `.is-in`, site.css 15e); `settle()` and `beats()` do nothing there,
-  and a film plays only while it is on screen. Six sports on a phone is
-  the six names over golf's course. A computer is unchanged to the
+  and a film plays only while it is on screen. Six sports on a phone
+  plays as a film of its own (below). A computer is unchanged to the
   pixel. `website/tools/glide-check.cjs` knows the phone's mode.
   **The opening is a film one swipe plays (6 December, tried by the
   founder on the deploy preview of #193: "absolutely amazing … works so
@@ -4876,6 +4876,22 @@ seeded data and no account.
   film has not started in 1.5 s, will not play, stalls, the page is put
   away, or after 14 s. Reduce Motion, Save-Data and no script: the
   still with every line. `website/src/js/index.js`.
+  **The six sports on a phone or a tablet play as a film (6 December, a
+  preview; the founder of the part at rest: "it only shows golf").** On
+  `html.tap` the part is one screen (title, the six names, two phones),
+  never pinned; as it holds the middle of the screen it plays the six by
+  itself, 2.6 s a sport, round again, pausing as it leaves and carrying
+  on where it was: the sport's own ground comes up over the last, its
+  name lights while the other five stay readable at .46, both phones
+  turn to that sport. One CSS animation a piece on a 15.6 s cycle,
+  opacity only (index.css, "the six play as a film"); `index.js` only
+  says when it may play (`.is-film` as it nears, which lays out and asks
+  for the other five grounds, `.is-run` while on screen) and plays a
+  ground's loop only while it can be seen. The desk's scene is unchanged
+  to the pixel. Reduce Motion: the part at rest; Save-Data or no script:
+  the one screen with golf and every name. The same preview cut the
+  home page's paragraphs to one short line each (the founder: "get rid
+  of some of the bulky text").
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
