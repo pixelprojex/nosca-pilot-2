@@ -4886,7 +4886,12 @@ seeded data and no account.
   (`stillFilm`, `.is-still`): the page stays held, the first frame pushes
   slowly in as the drone does, the lines come up on their own clock, the
   last frame's sunrise comes up over it, and the page glides on at 8.6 s.
-  A film that stalls once begun, or runs past 20 s, glides on too. Reduce Motion, Save-Data and no script: the
+  A film that stalls once begun, or runs past 20 s, glides on too.
+  **The phones on the site read the visitor's own time again** (live.js
+  `clocks()`; the founder: "not synced with my phone time like they used
+  to be"): switched to 9:41 for a day from 5 December because the time
+  jumped on phones in the first screen, and no phone stands there since
+  the opening became a film. Reduce Motion, Save-Data and no script: the
   still with every line. `website/src/js/index.js`.
   **The six sports on a phone or a tablet play as a film (6 December, a
   preview; the founder of the part at rest: "it only shows golf").** On

@@ -186,9 +186,9 @@
      The iPhone's form: the hour and the minutes with no am or pm, in 12 or 24 hours as the visitor's own locale has
      it (Intl), the same in every phone on the page. One timer for the page, set for the turn of each minute. */
   function clocks() {
-    /* 5 December: the phones keep 9:41, as Apple's own pictures do; the visitor's time arrived a moment after the
-       first paint and the clock jumped on every phone */
-    return;
+    /* the phones read the visitor's own time. (For a day from 5 December they kept 9:41: the time arrived a moment
+       after the first paint and jumped on the phones then in the first screen. Since the opening became a film, no
+       phone stands in the first screen, so the time is set long before one is seen; the founder asked for it back.) */
     const els = $$('[data-clock]'); if (!els.length) return;
     let fmt; try { fmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }); } catch (e) { return; }
     const say = () => {
