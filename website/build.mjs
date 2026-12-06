@@ -196,21 +196,23 @@ const GEN = {
       `<img class="sd" data-strip src="${d}pair-s.webp" width="${m.pair_cols * m.pair_tile_s[0]}" height="${m.pair_rows * m.pair_tile_s[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></picture></span>` +
       `<img class="lk__mark sd" data-strip src="${d}mark.webp" width="${m.mark[0]}" height="${m.mark[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></span></span>`;
   },
-  /* <!-- @include film name="open" class="…" focus="38% 50%" --> A FILM SCRUBBED BY THE SCROLL (the opening, 6 December):
-     two image sequences of one camera move (assets/film/<name>-l/ for a landscape screen, <name>-p/ for a portrait one,
-     tools/film/open-film.py; assets/film/manifest.json says how many frames and how large), drawn to a <canvas> on a
-     stage that stays put by js/index.js. Its first frame is a plain picture under the canvas (the portrait cut's on a
-     portrait screen), so the first paint is the film's first frame, whole, and with no script, under Reduce Motion or
-     before a frame is drawn, the picture is the film. */
+  /* <!-- @include film name="open" class="…" --> THE OPENING'S FILM (6 December): a real film, played by the visitor's
+     own decoder when they first swipe down (js/index.js), the portrait cut on a portrait screen. Under it the still of
+     its first frame (the first paint, and the page at rest); over it, once it has played, the still of its last frame
+     (asked for only by the script). The film is asked for by the script alone (preload="none" here), so a page that
+     will never play it (Reduce Motion, Save-Data, no script) never fetches it. Sizes from assets/film/video.json
+     (tools/film/open-video.py). */
   film: (a) => {
-    const m = JSON.parse(read(path.join(ROOT, 'assets', 'film', 'manifest.json')));
-    const l = m[`${a.name}-l`], p = m[`${a.name}-p`];
-    if (!l || !p) throw new Error(`no film called "${a.name}" in assets/film/manifest.json`);
-    const d = `assets/film/${a.name}`, f0 = (s) => s.pattern.replace(/%0(\d)d/, (_, n) => '0'.padStart(+n, '0'));
-    return `<div class="fs${a.class ? ' ' + a.class : ''}" data-film-seq data-pattern="${l.pattern}" data-l="${d}-l/" data-ln="${l.frames}" data-lw="${l.w}" data-lh="${l.h}" data-p="${d}-p/" data-pn="${p.frames}" data-pw="${p.w}" data-ph="${p.h}"${a.focus ? ` style="--focus:${esc(a.focus)}"` : ''}>` +
-      `<picture class="fs__poster"><source media="(orientation: portrait)" srcset="${d}-p/${f0(p)}" width="${p.w}" height="${p.h}">` +
-      `<img src="${d}-l/${f0(l)}" width="${l.w}" height="${l.h}" alt="" decoding="async" fetchpriority="high"></picture>` +
-      `<canvas class="fs__canvas" aria-hidden="true"></canvas></div>`;
+    const m = JSON.parse(read(path.join(ROOT, 'assets', 'film', 'video.json')));
+    const l = m.l, p = m.p, d = `assets/film/${a.name}`;
+    if (!l || !p) throw new Error(`no film called "${a.name}" in assets/film/video.json`);
+    return `<div class="fs${a.class ? ' ' + a.class : ''}">` +
+      `<picture class="fs__still"><source media="(orientation: portrait)" srcset="${d}-p.webp" width="${p.w}" height="${p.h}">` +
+      `<img src="${d}-l.webp" width="${l.w}" height="${l.h}" alt="" decoding="async" fetchpriority="high"></picture>` +
+      `<video class="fs__vid" data-film-video muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" width="${l.w}" height="${l.h}">` +
+      `<source media="(orientation: portrait)" src="${d}-p.mp4" type="video/mp4"><source src="${d}-l.mp4" type="video/mp4"></video>` +
+      `<picture class="fs__end" aria-hidden="true"><source media="(orientation: portrait)" data-srcset="${d}-p-end.webp" width="${p.w}" height="${p.h}">` +
+      `<img data-src="${d}-l-end.webp" width="${l.w}" height="${l.h}" alt="" decoding="async"></picture></div>`;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {

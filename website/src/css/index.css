@@ -42,28 +42,32 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .bgv.vid--veil::after{opacity:1;background:linear-gradient(var(--veil-dir,180deg),rgba(10,37,29,var(--veil-a,.7)) 0%,rgba(10,37,29,var(--veil-b,.58)) 48%,rgba(10,37,29,var(--veil-c,.42)) 100%)}
 @media (min-width:900px){.bgv{--veil-dir:90deg;--veil-a:.7;--veil-b:.54;--veil-c:.38}}
 
-/* ───────── 1. what it is: a film the scroll plays (6 December, a preview) ─────────
-   AT REST (no script, Reduce Motion, Save-Data, a script that never ran: no html.film, or html.film-safe): one screen,
-   the film's first frame filling it (the near-black field, the sun's glow behind the trees), the signature (the cast
-   mark and NOSCA) a little above the middle, the proposition at the foot a sentence a line, the month beside it.
-   PLAYED (html.film, set by shell.html before the first paint): the part is (--run + 2) screens tall and its stage
-   holds the screen (position: sticky) for the whole of it: one screen of stage, --run screens in which the film plays
-   under the thumb, and one in which the next part slides up over the last frame. js/index.js draws the frame for where
-   the page is to the canvas, and as the page passes each line's point it gives the line .is-on (data-from) or .is-off
-   (data-to); the line then comes up, or goes, on its own clock (a transition of its opacity and a small rise), so a
-   scroll that stops never leaves half a word. Nothing on the stage moves with the scroll; only the picture inside the
-   canvas changes. The type's own measures are named (--p-fs, --h-mt …) as before. */
+/* ───────── 1. what it is: one swipe plays a film (6 December, a preview) ─────────
+   One screen. The still of the film's first frame fills it (the near-black field, the sun's glow behind the trees),
+   the signature (the cast mark and NOSCA) a little above the middle, the proposition at the foot a sentence a line,
+   the month beside it.
+   PLAYED (html.film, set by shell.html before the first paint, on a screen tall enough for the words over the film):
+   the page opens on the still, the signature and Scroll, the proposition waiting. The first swipe down holds the page
+   (html.film-hold) and js/index.js plays the film; the film is painted only once it is playing (the still stands under
+   it until then), the signature goes and the proposition comes up a line at a time on its own clock (.is-run, each
+   line at its --at); as the film ends the page glides on to the app (.is-done), and the still of the last frame stands
+   over it (.is-end). A second swipe brings every line up at once (.is-now) and glides on. The type's own measures are
+   named (--p-fs, --h-mt …) as before. */
 .op{position:relative;color:var(--on-green);background:#06140F;--p-fs:clamp(18px,1.5vw,22px);--p-mt:clamp(14px,1.8vw,24px);--h-mt:clamp(18px,3vh,34px);--pad-b:clamp(30px,5.5vh,64px);--mw:clamp(150px,44vw,190px);--sig-at:.3}
-/* at rest the opening fills the first screen, the next part's rounded shoulder below the fold (--after), never a band
-   of another ground along its foot */
+/* the opening fills the first screen, the next part's rounded shoulder below the fold (--after), never a band of
+   another ground along its foot */
 .op__stage{position:relative;height:calc(100vh + var(--after,0px));height:calc(100svh + var(--after,0px));min-height:520px;overflow:hidden;overflow:clip}
-/* the film: its first frame a picture (the upright cut's on a portrait screen), the canvas over it once a frame is drawn */
-.fs,.fs__poster,.fs__poster>img,.fs__canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* the film: the still of its first frame, the film over it, the still of its last frame over that */
+.fs,.fs__still,.fs__still>img,.fs__vid,.fs__end,.fs__end>img{position:absolute;inset:0;width:100%;height:100%;display:block;margin:0}
 .fs{background:#06140F}
-.fs__poster>img{max-width:none;object-fit:cover;object-position:50% 50%}
-.fs__canvas{opacity:0}
-.fs.is-drawn>.fs__canvas{opacity:1}
-/* a still veil, deepest at the foot where the words stand (it never moves: the picture under it does) */
+.fs__still>img,.fs__end>img,.fs__vid{max-width:none;object-fit:cover;object-position:50% 50%}
+/* A FILM IS PAINTED ONLY ONCE IT IS PLAYING (site.css): never a waiting film, never the phone's own play button */
+.fs__vid:not(.is-playing){opacity:0!important}
+.fs__vid::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+.fs__vid::-webkit-media-controls,.fs__vid::-webkit-media-controls-panel,.fs__vid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
+.fs__end{opacity:0}
+.op.is-end .fs__end{opacity:1}
+/* a still veil, deepest at the foot where the words stand */
 .op__veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,20,15,.42) 0,rgba(6,20,15,0) 20%,rgba(6,20,15,0) 46%,rgba(6,20,15,.5) 72%,rgba(6,20,15,.74) 100%)}
 .op__in{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 24px) calc(var(--pad-b) + var(--after,0px))}
 /* the signature: the cast piece (its picture carries a margin for its shadow: the gold runs from .169 to .886 of the
@@ -82,7 +86,7 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .op__wk{display:inline-flex;align-items:center;gap:14px;font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .op__wk::before{content:"";flex:none;width:32px;height:1px;background:currentColor;opacity:.75}
 .op__wd{font:var(--title-wt) clamp(28px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
-/* the one quiet word that says the page goes on: shown only while the film waits at its first frame */
+/* Scroll: shown only while the film waits for the first swipe (a tap on it plays the film too) */
 .op__cue{display:none}
 @media (max-width:359px){.op__wk{gap:10px;letter-spacing:.2em;margin-right:-.2em}.op__wk::before{width:22px}}
 @media (max-height:640px){.op{--mw:clamp(120px,34vw,160px);--sig-at:.18}}
@@ -105,24 +109,25 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 /* the opening's entrance as the page loads, on its own clock: the signature comes up out of the dark */
 html.glide .op__sig{animation:rise 1.2s .15s var(--arrive) backwards}
 
-/* PLAYED, on a screen tall enough to hold the words over the film (a phone held on its side is the still screen) */
+/* PLAYED */
+/* while the film plays the page holds where it is (js/index.js also holds the finger, the wheel and the keys); the
+   scrollbar's place is kept, so nothing on the page moves when it goes */
+html.film-hold{overflow:hidden}
+html.film-hold.film-gutter{scrollbar-gutter:stable}
 @media (min-height:500px){
-  html.film:not(.film-safe) .op[data-film]{--run:2.4;height:calc((var(--run) + 2) * 100vh);height:calc((var(--run) + 2) * 100lvh)}
-  html.film:not(.film-safe) .op[data-film]>.op__stage{position:sticky;top:0;height:100vh;height:100lvh;min-height:0}
-  /* the words stand inside the screen that always shows (100svh), under the header */
-  html.film:not(.film-safe) .op[data-film] .op__in{height:100vh;height:100svh;padding-bottom:var(--pad-b)}
-  /* the next part lies over the stage's last screen and slides up over the held last frame */
-  html.film:not(.film-safe) .op[data-film]+*{margin-top:-100vh;margin-top:-100lvh}
-  @media (min-width:900px){html.film:not(.film-safe) .op[data-film]{--run:2.8}}
-  /* each line: in, or out, on its own clock (opacity and a small rise; a headline's line rises out of its own line) */
-  html.film:not(.film-safe) .op [data-from],html.film:not(.film-safe) .op [data-to]{transition:opacity .9s var(--arrive),transform 1.1s var(--arrive)}
-  html.film:not(.film-safe) .op [data-from]:not(.is-on),html.film:not(.film-safe) .op [data-to].is-off{opacity:0;transform:translate3d(0,22px,0);transition-duration:.5s,.6s;transition-timing-function:ease-in,ease-in}
-  html.film:not(.film-safe) .op .ln[data-from]{transform:none;opacity:1}
-  html.film:not(.film-safe) .op .ln[data-from]>span{transition:transform 1.15s var(--arrive),opacity .9s var(--arrive)}
-  html.film:not(.film-safe) .op .ln[data-from]:not(.is-on)>span{transform:translate3d(0,108%,0);opacity:0;transition-duration:.55s,.45s;transition-timing-function:ease-in,ease-in}
-  html.film:not(.film-safe) .op__cue{display:block;position:absolute;left:0;right:0;bottom:calc(100lvh - 100svh + max(26px,env(safe-area-inset-bottom)));margin:0;text-align:center;font:600 11.5px/1 var(--display);letter-spacing:.34em;margin-right:-.34em;text-transform:uppercase;color:var(--on-green-2);pointer-events:none}
-  html.film:not(.film-safe) .op__cue::after{content:"";display:block;width:1px;height:34px;margin:14px auto 0;background:linear-gradient(var(--gold-pin),rgba(205,176,101,0))}
-  @supports not (height:100lvh){html.film:not(.film-safe) .op__cue{bottom:max(26px,env(safe-area-inset-bottom))}}
+  /* the proposition waits for the film; then each line comes up on its own clock (opacity and a small rise; a
+     headline's line rises out of its own line), at its own --at into the film, or all at once on a second swipe */
+  html.film:not(.film-safe) .op[data-film]:not(.is-run):not(.is-done) [data-line]{opacity:0;transform:translate3d(0,22px,0)}
+  html.film:not(.film-safe) .op[data-film]:not(.is-run):not(.is-done) .ln[data-line]{opacity:1;transform:none}
+  html.film:not(.film-safe) .op[data-film]:not(.is-run):not(.is-done) .ln[data-line]>span{opacity:0;transform:translate3d(0,108%,0)}
+  html.film .op[data-film].is-run [data-line]:not(.ln),html.film .op[data-film].is-run .ln[data-line]>span{transition:opacity .9s var(--arrive) var(--at,0s),transform 1.15s var(--arrive) var(--at,0s)}
+  html.film .op[data-film].is-now [data-line]:not(.ln),html.film .op[data-film].is-now .ln[data-line]>span{transition-duration:.55s,.7s;transition-delay:calc(var(--i,0) * .06s)}
+  /* the signature and Scroll make way for the film */
+  html.film:not(.film-safe) .op[data-film]:is(.is-run,.is-done) .op__sig{opacity:0;transform:translate3d(0,-12px,0);transition:opacity .8s ease,transform 1s var(--arrive)}
+  html.film:not(.film-safe) .op[data-film] .op__cue{display:block;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:14px 22px 8px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;font:600 11.5px/1 var(--display);letter-spacing:.34em;text-transform:uppercase;color:var(--on-green-2);transition:opacity .5s ease}
+  html.film:not(.film-safe) .op[data-film] .op__cue>span{display:block;margin-right:-.34em}
+  html.film:not(.film-safe) .op[data-film] .op__cue::after{content:"";display:block;width:1px;height:34px;margin:14px auto 0;background:linear-gradient(var(--gold-pin),rgba(205,176,101,0))}
+  html.film:not(.film-safe) .op[data-film]:is(.is-run,.is-done) .op__cue{opacity:0;pointer-events:none}
 }
 
 /* a caption under a picture */
