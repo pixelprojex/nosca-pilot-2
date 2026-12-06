@@ -3,7 +3,8 @@ title: Nosca · One platform. Every lesson. Better coaching.
 description: One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; open to all coaches from February 2027.
 world: green
 header: green
-preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
+preloadImage: assets/film/open-l/f000.webp
+preloadPortrait: assets/film/open-p/f000.webp
 -->
 
 <!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), the app in the hand, the six sports, who it is
@@ -15,22 +16,29 @@ preloadImage: assets/photo/loop-pasture-mist-1-poster.webp
      script runs on the scroll and nothing waits on a script to be seen; at rest (no script, Reduce Motion, a browser
      that cannot tie an animation to the scroll) every part is a finished part of the page. -->
 
-<!-- 1. WHAT IT IS. The founder's film (horses in a misty pasture at dawn), and over it the signature: the cast-gold
-     mark and NOSCA, rising in on their own clock as the page opens (5 December: the rings' scene that made the mark
-     with the scroll is gone, and with it the filmstrips, tools/rings.py's, which the page no longer asks for). Under it
-     the proposition, a sentence a line, and the month Nosca opens to all coaches. The mark is drawn at 99 to 188 px
-     wide, so its picture comes at 480 (assets/rings/mark-480.webp) and the 1440 only where a screen needs it. -->
-<section class="g-green op" id="top" data-header="green" aria-labelledby="op-title">
-  <div class="pin">
-    <!-- @include loop name="loop-pasture-mist-1" class="op__vid bgv vid--veil" alt="" first="1" bg="1" -->
-    <div class="pin__in op__in wrap">
+<!-- 1. WHAT IT IS: A FILM THE SCROLL PLAYS (6 December, a preview). One continuous camera move at first light: low
+     over a dark field, on through the mist towards a row of trees with the sun behind them, up over the trees and out
+     over the misty country as the sun clears the horizon (tools/film/open-film.py: Matthias Groeneveld's clip, graded
+     to the card's deep green and its gold; the sun is the one thing that glows). It opens near black, on the cast-gold
+     mark and NOSCA; as the page is scrolled the camera flies on under the thumb and the proposition comes up a line at
+     a time, then the line and the month; then the next part slides up over the last frame.
+     THE STAGE STAYS PUT (position: sticky) and only the picture inside it changes: js/index.js draws the frame for
+     where the page is to a canvas, and toggles each line's class as the page passes its point (data-from, data-to:
+     0 to 1 of the film), and the line comes up, or goes, on its own clock. Nothing on the stage moves with the scroll.
+     AT REST (no script, Reduce Motion, Save-Data): one screen, the film's first frame, every word in its place. -->
+<section class="g-green op" id="top" data-header="green" data-film aria-labelledby="op-title">
+  <div class="op__stage">
+    <!-- @include film name="open" class="op__film" -->
+    <i class="op__veil" aria-hidden="true"></i>
+    <div class="op__in wrap">
+      <p class="op__sig" data-to=".1" aria-hidden="true"><span class="op__gold"><img class="op__mark" src="assets/rings/mark-480.webp" srcset="assets/rings/mark-480.webp 480w, assets/rings/mark.webp 1440w" sizes="(min-width:900px) 250px, 160px" width="1440" height="1035" alt="" decoding="async" fetchpriority="high"></span><span class="wordmark op__word">Nosca</span></p>
       <div class="op__copy">
-        <p class="op__sig" aria-hidden="true"><img class="op__mark sd" src="assets/rings/mark-480.webp" srcset="assets/rings/mark-480.webp 480w, assets/rings/mark.webp 1440w" sizes="(min-width:600px) 190px, 134px" width="1440" height="1035" alt="" decoding="async" fetchpriority="high"><span class="wordmark sd">Nosca</span></p>
-        <h1 class="op__h" id="op-title"><span class="ln" style="--li:0"><span>One platform.</span></span> <span class="ln" style="--li:1"><span>Every lesson.</span></span> <span class="ln" style="--li:2"><span>Better coaching.</span></span></h1>
-        <p class="op__p">For coach, player and parent.</p>
+        <h1 class="op__h" id="op-title"><span class="ln" data-from=".18"><span>One platform.</span></span> <span class="ln" data-from=".3"><span>Every lesson.</span></span> <span class="ln" data-from=".42"><span>Better coaching.</span></span></h1>
+        <p class="op__p" data-from=".56">For coach, player and parent.</p>
       </div>
-      <p class="op__when"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
+      <p class="op__when" data-from=".68"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
     </div>
+    <p class="op__cue" data-to=".03" aria-hidden="true"><span>Scroll</span></p>
   </div>
 </section>
 

@@ -28,6 +28,10 @@
      its own entrance once, so where the callbacks are held through a fling the page is read once the entrances the
      stop let go have played: every piece whole and in its place, and nothing changing for a second more; no stage
      ever holds the screen; #coach and #feed land their beats under the header;
+   - THE OPENING'S FILM (6 December: index.html's first part, js/index.js; tools/film/film-check.cjs measures it in
+     full): its stage is a declared stage on every device, a touch screen too, and must stand at the top of the screen
+     to the pixel while its part spans it, mid-fling and at the stop; its picture and its words are its script's, so
+     where a phone holds the frames through a fling they catch up at the stop, as a film may start then;
    - THE PHONES' CLOCKS: every phone's status bar reads the visitor's own time, the same in each, in the iPhone's form
      for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script; each phone is brought to where
      the page shows it (a beat's phone to its beat) and its clock must be seen there.
@@ -109,10 +113,12 @@ const SAMPLE = () => {
     const deco = !!el.closest('[aria-hidden="true"]');
     /* where it stands in its own part of the page (the page with motion off is shorter where a scene is pinned, so
        places are compared part by part), and whether it is on a pinned stage, where the scene's own rules hold */
-    const part = el.closest('main > *, footer'); const pin = !!el.closest('[data-pin]');
+    /* the opening's film (index.html, js/index.js, since 6 December) holds its stage as a scene does, and its own rules
+       hold there too (below) */
+    const part = el.closest('main > *, footer'); const pin = !!el.closest('[data-pin],[data-film]'); const onFilm = !!el.closest('[data-film]');
     const film = el.tagName === 'VIDEO';
     out[el.__k] = { t: Math.round(r.top * 10) / 10, l: Math.round(r.left * 10) / 10, w: Math.round(r.width), h: Math.round(r.height), o: Math.round(o * 1000) / 1000,
-      rel: part ? Math.round((r.top - part.getBoundingClientRect().top) * 10) / 10 : null, pin, film,
+      rel: part ? Math.round((r.top - part.getBoundingClientRect().top) * 10) / 10 : null, pin, film, onFilm,
       forever, drift, deco, lit: lit === null ? null : Math.round(lit * 100) / 100, name: (el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '').split(' ')[0] + ' "' + (el.textContent || el.getAttribute('alt') || '').trim().slice(0, 24) + '"') };
   }
   /* every pinned stage: is it holding (its section spans the screen), and does it stand at the top of the screen;
@@ -130,7 +136,13 @@ const SAMPLE = () => {
       return o2 * part; });
     return { id: sec.id, holding: a.top <= 0.5 && a.bottom >= H - 0.5, top: Math.round(b.top * 10) / 10, h: Math.round(b.height), caps: caps.length ? caps.reduce((x, y2) => x + y2, 0) : null };
   }).filter(Boolean);
-  window.__n = n; return { H, y: scrollY, s: out, pins };
+  /* the opening's film: while its part spans the screen, its stage must stand at the top of it, to the pixel */
+  const films = [...document.querySelectorAll('[data-film]')].map((sec) => {
+    const st = sec.querySelector(':scope > .op__stage'); if (!st || getComputedStyle(st).position !== 'sticky') return null;
+    const a = sec.getBoundingClientRect(), b = st.getBoundingClientRect();
+    return { id: sec.id, holding: a.top <= 0.5 && a.bottom >= H - 0.5, top: Math.round(b.top * 10) / 10, h: Math.round(b.height), caps: null };
+  }).filter(Boolean);
+  window.__n = n; return { H, y: scrollY, s: out, pins, films };
 };
 
 const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
@@ -138,7 +150,7 @@ const PINNED = `(() => [...document.querySelectorAll('body *')].filter((el) => {
   const r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
   if (el.closest('.hdr')) return false;   /* the header, and the menu it opens (a <details>, opened by a tap) */
   /* a declared scene's stage, and Features' index of the three: held by the browser (sticky), never fixed */
-  if (cs.position === 'sticky' && (el.matches('[data-pin] > .pin') || el.matches('.fx-idx'))) return false;
+  if (cs.position === 'sticky' && (el.matches('[data-pin] > .pin') || el.matches('[data-film] > .op__stage') || el.matches('.fx-idx'))) return false;
   return true;
 }).map((el) => el.tagName + '.' + el.className + ' ' + getComputedStyle(el).position))()`;
 /* every scene: one screen of stage, a length a thumb can cross, and the next part lying over its last screen */
@@ -265,7 +277,7 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     /* where every piece stands in its own part with motion off, read once for the whole page */
     await ref.evaluate(() => { window.__all = true; });
     const fin = await ref.evaluate(SAMPLE);
-    const A = [], B = [], P = []; let held = 0;
+    const A = [], B = [], P = [], F = []; let held = 0, filmHeld = 0;
     let y = 0, flings = 0;
     while (y < total - 2 && flings < 60) {
       const to = Math.min(total, y + Math.round(h * 1.05)), steps = 12;
@@ -288,13 +300,19 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
          place, and then nothing at all changes for a second more. */
       if (tapM) { await page.waitForTimeout(1000); s1 = s2; s2 = await page.evaluate(SAMPLE); mid = null; }
       for (const k of Object.keys(s1.s)) {
-        const a = s1.s[k], c = s2.s[k]; if (!c || a.forever) continue;
+        /* the opening's film is drawn by its script frame by frame, its words with it: where a phone holds the frames
+           through a fling, the film and its words catch up at the stop, as a film may start then (js/index.js) */
+        const a = s1.s[k], c = s2.s[k]; if (!c || a.forever || a.onFilm) continue;
         /* a film may start when the callbacks are let go (its still stands in its place until then); it may not move */
         const strength = a.film ? 0 : Math.abs(a.o - c.o);
         if (Math.abs(a.t - c.t) > 1 || Math.abs(a.l - c.l) > 1 || strength > 0.02) A.push(`y${s1.y}: ${a.name} ${a.o}→${c.o} @${a.t}→${c.t}`);
       }
       /* a scene that is holding: its stage at the top of the screen to the pixel, mid-fling and at the stop, and at the
          stop a beat's words showing (never a stage with nothing said) */
+      for (const [label, smp] of [['stop', s1], ['mid', mid]]) for (const fm of (smp ? smp.films : [])) {
+        if (!fm.holding) continue; filmHeld++;
+        if (Math.abs(fm.top) > 1 || Math.abs(fm.h - smp.H) > 1) F.push(`${label} y${smp.y}: the film's stage at ${fm.top}, ${fm.h} tall`);
+      }
       for (const [label, smp] of [['stop', s1], ['mid', mid]]) for (const pn of (smp ? smp.pins : [])) {
         if (!pn.holding) continue; held++;
         if (Math.abs(pn.top) > 1 || Math.abs(pn.h - smp.H) > 1) P.push(`${label} y${smp.y}: #${pn.id} stage at ${pn.top}, ${pn.h} tall`);
@@ -319,11 +337,13 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     if (tapM) {
       check(`${tag} (touch): once the pieces a stop let go have arrived, nothing changes for a second more (${flings} flings${A.length ? ', ' + A.length + ' pieces moved or appeared' : ''})`, !A.length, A.slice(0, 5).join(' | '));
       check(`${tag} (touch): after each stop and the entrances it lets go, every piece wholly on the screen is whole and in its place${B.length ? ' (' + B.length + ' not)' : ''}`, !B.length, B.slice(0, 5).join(' | '));
-      if (pageName === 'index.html') check(`${tag} (touch): no stage ever holds the screen`, !held && !P.length, P.slice(0, 5).join(' | '));
+      if (pageName === 'index.html') check(`${tag} (touch): no scene's stage ever holds the screen`, !held && !P.length, P.slice(0, 5).join(' | '));
+      if (pageName === 'index.html') check(`${tag} (touch): the opening's film holds its stage at the top of the screen to the pixel, mid-fling and at the stop (${filmHeld} looks at it)`, !F.length && filmHeld > 0, F.slice(0, 5).join(' | '));
     } else {
     check(`${tag}: nothing changes when the held callbacks are let go at the stop (${flings} flings${A.length ? ', ' + A.length + ' pieces moved or appeared' : ''})`, !A.length, A.slice(0, 5).join(' | '));
     check(`${tag}: every piece wholly on the screen is whole and in its place, mid-fling and at the stop${B.length ? ' (' + B.length + ' not)' : ''}`, !B.length, B.slice(0, 5).join(' | '));
     if (pageName === 'index.html') check(`${tag}: a holding stage stands at the top of the screen to the pixel and shows a beat's words (${held} looks at one)${P.length ? ' (' + P.length + ' not)' : ''}`, !P.length && held > 0, P.slice(0, 5).join(' | '));
+    if (pageName === 'index.html') check(`${tag}: the opening's film holds its stage at the top of the screen to the pixel, mid-fling and at the stop (${filmHeld} looks at it)`, !F.length && filmHeld > 0, F.slice(0, 5).join(' | '));
     }
     check(`${tag}: nothing shifts while the pictures load a second late (layout shift ${cls.toFixed(4)})`, cls < 0.001);
     check(`${tag}: no script errors`, !errs.length, errs.slice(0, 2).join(' | '));

@@ -196,6 +196,22 @@ const GEN = {
       `<img class="sd" data-strip src="${d}pair-s.webp" width="${m.pair_cols * m.pair_tile_s[0]}" height="${m.pair_rows * m.pair_tile_s[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></picture></span>` +
       `<img class="lk__mark sd" data-strip src="${d}mark.webp" width="${m.mark[0]}" height="${m.mark[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></span></span>`;
   },
+  /* <!-- @include film name="open" class="…" focus="38% 50%" --> A FILM SCRUBBED BY THE SCROLL (the opening, 6 December):
+     two image sequences of one camera move (assets/film/<name>-l/ for a landscape screen, <name>-p/ for a portrait one,
+     tools/film/open-film.py; assets/film/manifest.json says how many frames and how large), drawn to a <canvas> on a
+     stage that stays put by js/index.js. Its first frame is a plain picture under the canvas (the portrait cut's on a
+     portrait screen), so the first paint is the film's first frame, whole, and with no script, under Reduce Motion or
+     before a frame is drawn, the picture is the film. */
+  film: (a) => {
+    const m = JSON.parse(read(path.join(ROOT, 'assets', 'film', 'manifest.json')));
+    const l = m[`${a.name}-l`], p = m[`${a.name}-p`];
+    if (!l || !p) throw new Error(`no film called "${a.name}" in assets/film/manifest.json`);
+    const d = `assets/film/${a.name}`, f0 = (s) => s.pattern.replace(/%0(\d)d/, (_, n) => '0'.padStart(+n, '0'));
+    return `<div class="fs${a.class ? ' ' + a.class : ''}" data-film-seq data-pattern="${l.pattern}" data-l="${d}-l/" data-ln="${l.frames}" data-lw="${l.w}" data-lh="${l.h}" data-p="${d}-p/" data-pn="${p.frames}" data-pw="${p.w}" data-ph="${p.h}"${a.focus ? ` style="--focus:${esc(a.focus)}"` : ''}>` +
+      `<picture class="fs__poster"><source media="(orientation: portrait)" srcset="${d}-p/${f0(p)}" width="${p.w}" height="${p.h}">` +
+      `<img src="${d}-l/${f0(l)}" width="${l.w}" height="${l.h}" alt="" decoding="async" fetchpriority="high"></picture>` +
+      `<canvas class="fs__canvas" aria-hidden="true"></canvas></div>`;
+  },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {
     const st = '';
@@ -409,7 +425,8 @@ function build() {
       /* the opening's still, asked for before anything else: the portrait cut's own on a portrait screen (<name>-portrait-poster.webp) */
       preloadImage: (() => {
         const f = meta.preloadImage; if (!f || !exists(path.join(ROOT, f))) return '';
-        const pf = f.replace(/-poster\.webp$/, '-portrait-poster.webp');
+        /* preloadPortrait: the picture a portrait screen paints first instead (the opening film's upright cut) */
+        const pf = meta.preloadPortrait || f.replace(/-poster\.webp$/, '-portrait-poster.webp');
         if (pf !== f && exists(path.join(ROOT, pf))) return `<link rel="preload" as="image" href="${esc(pf)}" media="(orientation: portrait)" fetchpriority="high">\n<link rel="preload" as="image" href="${esc(f)}" media="(orientation: landscape)" fetchpriority="high">`;
         return `<link rel="preload" as="image" href="${esc(f)}" fetchpriority="high">`;
       })(),

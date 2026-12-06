@@ -41,6 +41,17 @@
     d.addEventListener('DOMContentLoaded', safe);
     setTimeout(safe, 3000);
   }
+  /* THE OPENING'S FILM (index.html, js/index.js): where motion is allowed, a canvas can be fed decoded pictures and the
+     visitor has not asked to save data, html.film holds the opening's stage while the scroll plays its film, and its
+     lines wait for their points. Should the film's script not start (it says so with __filmOn), html.film-safe puts
+     the opening back as one still screen with every word in place: as soon as the page has been read without it, or
+     four seconds in. */
+  if (c.contains('glide') && w.createImageBitmap && !(navigator.connection && navigator.connection.saveData)) {
+    c.add('film');
+    var still = function () { if (!w.__filmOn) c.add('film-safe'); };
+    d.addEventListener('DOMContentLoaded', still);
+    setTimeout(still, 4000);
+  }
   w.__siteOff = function () { /* nothing waits on the script, so a script that fails changes nothing on the page */ };
 })(document, window);
 </script>
