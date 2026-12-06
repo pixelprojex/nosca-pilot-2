@@ -196,6 +196,24 @@ const GEN = {
       `<img class="sd" data-strip src="${d}pair-s.webp" width="${m.pair_cols * m.pair_tile_s[0]}" height="${m.pair_rows * m.pair_tile_s[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></picture></span>` +
       `<img class="lk__mark sd" data-strip src="${d}mark.webp" width="${m.mark[0]}" height="${m.mark[1]}" alt="" decoding="async" loading="lazy" fetchpriority="high"></span></span>`;
   },
+  /* <!-- @include film name="open" class="…" --> THE OPENING'S FILM (6 December): a real film, played by the visitor's
+     own decoder when they first swipe down (js/index.js), the portrait cut on a portrait screen. Under it the still of
+     its first frame (the first paint, and the page at rest); over it, once it has played, the still of its last frame
+     (asked for only by the script). The film is asked for by the script alone (preload="none" here), so a page that
+     will never play it (Reduce Motion, Save-Data, no script) never fetches it. Sizes from assets/film/video.json
+     (tools/film/open-video.py). */
+  film: (a) => {
+    const m = JSON.parse(read(path.join(ROOT, 'assets', 'film', 'video.json')));
+    const l = m.l, p = m.p, d = `assets/film/${a.name}`;
+    if (!l || !p) throw new Error(`no film called "${a.name}" in assets/film/video.json`);
+    return `<div class="fs${a.class ? ' ' + a.class : ''}">` +
+      `<picture class="fs__still"><source media="(orientation: portrait)" srcset="${d}-p.webp" width="${p.w}" height="${p.h}">` +
+      `<img src="${d}-l.webp" width="${l.w}" height="${l.h}" alt="" decoding="async" fetchpriority="high"></picture>` +
+      `<video class="fs__vid" data-film-video muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" width="${l.w}" height="${l.h}">` +
+      `<source media="(orientation: portrait)" src="${d}-p.mp4" type="video/mp4"><source src="${d}-l.mp4" type="video/mp4"></video>` +
+      `<picture class="fs__end" aria-hidden="true"><source media="(orientation: portrait)" data-srcset="${d}-p-end.webp" width="${p.w}" height="${p.h}">` +
+      `<img data-src="${d}-l-end.webp" width="${l.w}" height="${l.h}" alt="" decoding="async"></picture></div>`;
+  },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {
     const st = '';
@@ -409,7 +427,8 @@ function build() {
       /* the opening's still, asked for before anything else: the portrait cut's own on a portrait screen (<name>-portrait-poster.webp) */
       preloadImage: (() => {
         const f = meta.preloadImage; if (!f || !exists(path.join(ROOT, f))) return '';
-        const pf = f.replace(/-poster\.webp$/, '-portrait-poster.webp');
+        /* preloadPortrait: the picture a portrait screen paints first instead (the opening film's upright cut) */
+        const pf = meta.preloadPortrait || f.replace(/-poster\.webp$/, '-portrait-poster.webp');
         if (pf !== f && exists(path.join(ROOT, pf))) return `<link rel="preload" as="image" href="${esc(pf)}" media="(orientation: portrait)" fetchpriority="high">\n<link rel="preload" as="image" href="${esc(f)}" media="(orientation: landscape)" fetchpriority="high">`;
         return `<link rel="preload" as="image" href="${esc(f)}" fetchpriority="high">`;
       })(),

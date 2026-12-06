@@ -1,0 +1,32 @@
+{
+ "p": {
+  "w": 1080,
+  "h": 1920,
+  "frames": 279,
+  "fps": 30,
+  "duration": 9.3,
+  "kb": {
+   "open-p.mp4": 3868.4,
+   "open-p.webp": 19.0,
+   "open-p-end.webp": 24.4
+  }
+ },
+ "l": {
+  "w": 1920,
+  "h": 1080,
+  "frames": 279,
+  "fps": 30,
+  "duration": 9.3,
+  "kb": {
+   "open-l.mp4": 4009.1,
+   "open-l.webp": 18.6,
+   "open-l-end.webp": 31.4
+  }
+ },
+ "credit": {
+  "title": "A sunrise over a field with trees and fog",
+  "author": "Matthias Groeneveld",
+  "source": "https://www.pexels.com/video/a-sunrise-over-a-field-with-trees-and-fog-18309548/",
+  "licence": "Pexels Licence"
+ }
+}

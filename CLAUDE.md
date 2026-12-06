@@ -4855,6 +4855,27 @@ seeded data and no account.
   and a film plays only while it is on screen. Six sports on a phone is
   the six names over golf's course. A computer is unchanged to the
   pixel. `website/tools/glide-check.cjs` knows the phone's mode.
+  **The opening is a film one swipe plays (6 December, tried by the
+  founder on the deploy preview of #193: "absolutely amazing … works so
+  much better than what we had with the scrolling").** After a reference
+  site whose scroll drives one camera move, a scroll-scrubbed image
+  sequence on a sticky canvas was tried first and read "very shakey …
+  low quality" on the iPhone; what shipped is a real `<video>`
+  (`website/assets/film/open-p.mp4` 1080×1920 and `open-l.mp4`
+  1920×1080, H.264, a drone move through dawn mist from Pexels 18309548,
+  graded to the bottle green and gold, credited in
+  `website/assets/film/CREDITS.md`; `website/tools/film/open-video.py`
+  cuts them). The page opens on its first frame with the cast mark and
+  NOSCA; the first move down (a swipe, which starts `play()` inside
+  `touchend` so Low Power Mode plays it, a wheel, a scroll key, a tap on
+  Scroll) holds the page and plays it, the proposition coming up on its
+  own clock, and as it ends the page glides by itself to #product. While
+  it plays no scroll skips it (the founder: a visitor who kept scrolling
+  "missed the whole thing"), and there is no Skip key ("messy … I don't
+  think we need it"; Escape on a keyboard); it lets go by itself if the
+  film has not started in 1.5 s, will not play, stalls, the page is put
+  away, or after 14 s. Reduce Motion, Save-Data and no script: the
+  still with every line. `website/src/js/index.js`.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span

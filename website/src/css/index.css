@@ -42,25 +42,43 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .bgv.vid--veil::after{opacity:1;background:linear-gradient(var(--veil-dir,180deg),rgba(10,37,29,var(--veil-a,.7)) 0%,rgba(10,37,29,var(--veil-b,.58)) 48%,rgba(10,37,29,var(--veil-c,.42)) 100%)}
 @media (min-width:900px){.bgv{--veil-dir:90deg;--veil-a:.7;--veil-b:.54;--veil-c:.38}}
 
-/* ───────── 1. what it is: the rings link ─────────
-   AT REST (this block): the founder's film, and over it the signature (the cast mark made, and NOSCA), the
-   proposition a sentence a line, one line, and the month. The type's own measures are named (--p-fs, --h-mt …) because
-   the pinned scene works out from them where the signature stands. */
-.op{position:relative;color:var(--on-green);--p-fs:clamp(18px,1.5vw,22px);--p-mt:clamp(14px,1.8vw,24px);--h-mt:clamp(18px,3vh,34px);--pad-b:clamp(30px,5.5vh,64px);--mw:132px}
-.op>.pin{position:relative;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;overflow:hidden;overflow:clip}
-/* on a phone the words stand over the canopy and the mist, and the horses and the fence keep the foot */
-.op__vid{--veil-dir:180deg;--veil-a:.74;--veil-b:.3;--veil-c:.46}
-@media (min-width:900px){.op__vid{--veil-dir:0deg;--veil-a:.76;--veil-b:.34;--veil-c:.08}}
-/* (a part that is followed by a sheet keeps the sheet's shoulder clear: --after, set below for every such part) */
-.op__in{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding-block:calc(var(--hdr-h) + 32px) calc(var(--pad-b) + var(--after,0px))}
-/* the signature: the finished piece in its place (its picture carries a margin for its shadow: the gold itself runs
-   from .169 to .886 of the picture's width, and stands .4125 of that width tall) and NOSCA beside it */
-.op__sig{position:relative;height:calc(var(--mw) * .4125);margin:0}
-.op__mark{position:absolute;left:calc(var(--mw) * -.169);bottom:calc(var(--mw) * -.179);width:var(--mw);max-width:none;height:auto}
-.op__sig .wordmark{position:absolute;left:calc(var(--mw) * .717 + 16px);bottom:calc(var(--mw) * .20625 - .5em);font-size:12px;letter-spacing:.42em;margin-right:-.42em;color:var(--gold-text-on-green)}
+/* ───────── 1. what it is: one swipe plays a film (6 December, a preview) ─────────
+   One screen. The still of the film's first frame fills it (the near-black field, the sun's glow behind the trees),
+   the signature (the cast mark and NOSCA) a little above the middle, the proposition at the foot a sentence a line,
+   the month beside it.
+   PLAYED (html.film, set by shell.html before the first paint, on a screen tall enough for the words over the film):
+   the page opens on the still, the signature and Scroll, the proposition waiting. The first swipe down holds the page
+   (html.film-hold) and js/index.js plays the film; the film is painted only once it is playing (the still stands under
+   it until then), the signature goes and the proposition comes up a line at a time on its own clock (.is-run, each
+   line at its --at); as the film ends the page glides on to the app (.is-done), and the still of the last frame stands
+   over it (.is-end). A second swipe brings every line up at once (.is-now) and glides on. The type's own measures are
+   named (--p-fs, --h-mt …) as before. */
+.op{position:relative;color:var(--on-green);background:#06140F;--p-fs:clamp(18px,1.5vw,22px);--p-mt:clamp(14px,1.8vw,24px);--h-mt:clamp(18px,3vh,34px);--pad-b:clamp(30px,5.5vh,64px);--mw:clamp(150px,44vw,190px);--sig-at:.3}
+/* the opening fills the first screen, the next part's rounded shoulder below the fold (--after), never a band of
+   another ground along its foot */
+.op__stage{position:relative;height:calc(100vh + var(--after,0px));height:calc(100svh + var(--after,0px));min-height:520px;overflow:hidden;overflow:clip}
+/* the film: the still of its first frame, the film over it, the still of its last frame over that */
+.fs,.fs__still,.fs__still>img,.fs__vid,.fs__end,.fs__end>img{position:absolute;inset:0;width:100%;height:100%;display:block;margin:0}
+.fs{background:#06140F}
+.fs__still>img,.fs__end>img,.fs__vid{max-width:none;object-fit:cover;object-position:50% 50%}
+/* A FILM IS PAINTED ONLY ONCE IT IS PLAYING (site.css): never a waiting film, never the phone's own play button */
+.fs__vid:not(.is-playing){opacity:0!important}
+.fs__vid::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+.fs__vid::-webkit-media-controls,.fs__vid::-webkit-media-controls-panel,.fs__vid::-webkit-media-controls-overlay-play-button{display:none!important;-webkit-appearance:none}
+.fs__end{opacity:0}
+.op.is-end .fs__end{opacity:1}
+/* a still veil, deepest at the foot where the words stand */
+.op__veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,20,15,.42) 0,rgba(6,20,15,0) 20%,rgba(6,20,15,0) 46%,rgba(6,20,15,.5) 72%,rgba(6,20,15,.74) 100%)}
+.op__in{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-block:calc(var(--hdr-h) + 24px) calc(var(--pad-b) + var(--after,0px))}
+/* the signature: the cast piece (its picture carries a margin for its shadow: the gold runs from .169 to .886 of the
+   picture's width and stands .4125 of that width tall, from .1275 down) and NOSCA under it, in the middle */
+.op__sig{position:absolute;left:0;right:0;top:calc(var(--hdr-h) + (100svh - var(--hdr-h) - var(--pad-b)) * var(--sig-at));display:grid;justify-items:center;gap:22px;margin:0}
+.op__gold{position:relative;display:block;width:calc(var(--mw) * .717);height:calc(var(--mw) * .4125)}
+.op__mark{position:absolute;left:calc(var(--mw) * -.169);top:calc(var(--mw) * -.1275);width:var(--mw);max-width:none;height:auto}
+.op__word{font-size:13px;letter-spacing:.5em;margin-right:-.5em;color:var(--gold-text-on-green)}
 /* the proposition, a sentence a line: "Better coaching." is 6.98 of its size across, so 12.4 of the width keeps it
    whole inside the gutters from 320 up */
-.op__h{margin-top:var(--h-mt);font-size:var(--t-display);line-height:.95;letter-spacing:-.004em;color:var(--on-green)}
+.op__h{margin-top:0;font-size:var(--t-display);line-height:.95;letter-spacing:-.004em;color:var(--on-green)}
 .op__h .ln{white-space:nowrap}
 .op__p{margin-top:var(--p-mt);max-width:20em;font:400 var(--p-fs)/1.4 var(--display);color:var(--on-green-2)}
 /* the month Nosca opens to all coaches, engraved small */
@@ -68,53 +86,50 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .op__wk{display:inline-flex;align-items:center;gap:14px;font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .op__wk::before{content:"";flex:none;width:32px;height:1px;background:currentColor;opacity:.75}
 .op__wd{font:var(--title-wt) clamp(28px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
+/* Scroll: shown only while the film waits for the first swipe (a tap on it plays the film too); nothing in its place
+   while the film plays (a Skip key there for an evening sat over the proposition's last line; the founder: "messy") */
+.op__cue{display:none}
 @media (max-width:359px){.op__wk{gap:10px;letter-spacing:.2em;margin-right:-.2em}.op__wk::before{width:22px}}
-@media (min-width:900px){
-  .op__in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:end;column-gap:var(--g)}
-  .op__when{margin:0 0 6px;justify-items:end;text-align:right}
+@media (max-height:640px){.op{--mw:clamp(120px,34vw,160px);--sig-at:.18}}
+/* a screen too short to hold the words over the film (a phone on its side: the film does not play there) has the
+   signature in the column, over the proposition, and the part as tall as its words */
+@media (max-height:499px){
+  .op{--mw:124px}
+  .op__stage{height:auto;min-height:100vh;min-height:100svh}
+  .op__in{height:auto;min-height:100vh;min-height:100svh}
+  .op__sig{position:relative;top:auto;justify-items:start;gap:12px;margin:0 0 26px}
+  .op__word{font-size:12px;letter-spacing:.42em}
 }
-/* the entrance, from the first paint: the film settles out of a slow zoom, the lines rise one by one, and the line and
-   the month follow */
-html.glide .op__vid{animation:op-zoom 3.2s cubic-bezier(.2,.7,.2,1) backwards}
-@keyframes op-zoom{from{transform:scale(1.16)}}
-html.glide .op__sig{animation:rise 1.1s .25s var(--arrive) backwards}
-html.glide .op__h .ln>span{animation:line 1.3s calc(.4s + var(--li,0) * .14s) var(--arrive) backwards}
-html.glide .op__p{animation:rise 1.1s .75s var(--arrive) backwards}
-html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
-@keyframes op-fade{from{opacity:0}}
+@media (min-width:900px){
+  .op{--mw:clamp(190px,16vw,250px);--sig-at:.34}
+  .op__in{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:end;column-gap:var(--g)}
+  .op__sig{grid-column:1 / -1}
+  .op__when{margin:0 0 6px;justify-items:end;text-align:right}
+  .op__veil{background:linear-gradient(180deg,rgba(6,20,15,.4) 0,rgba(6,20,15,0) 18%,rgba(6,20,15,0) 44%,rgba(6,20,15,.46) 70%,rgba(6,20,15,.72) 100%)}
+}
+/* the opening's entrance as the page loads, on its own clock: the signature comes up out of the dark */
+html.glide .op__sig{animation:rise 1.2s .15s var(--arrive) backwards}
 
-/* PINNED: the stage holds for --len screens of scroll and the scroll makes the mark. Over the first half each ring
-   turns (its filmstrip, forty frames) as it comes in from the side; then the two flat rings are one filmstrip, poured
-   into the piece; then the finished picture stands, sharp, and draws down to the signature's place above the line,
-   where the signature takes over from it. Every length is in the stage's own measures: --w0 the piece's width as it is
-   made, --k how much smaller it stands as the signature; (--cx, --cy) where its gold is centred while it is made and
-   (--sx, --sy) where the signature's gold is centred. */
-@supports (animation-timeline:view()){
-@media (min-height:540px){
-  html.glide .op>.pin{display:block;min-height:0}
-  html.glide .op{--w0:min(88cqw,46svh);--k:.4;--mw:calc(var(--w0) * var(--k));--top:calc(var(--hdr-h) + 10px);--zone:calc(var(--w0) * .4125 + 30px);
-    --cx:calc(var(--gut) + 50cqw);--cy:calc(var(--top) + var(--zone) / 2);--sx:calc(var(--gut) + var(--mw) * .331);--sy:calc(var(--top) + var(--zone) - var(--mw) * .20625);
-    --d0:54%;--y0:2.5%;
-    --text-b:calc(var(--hdr-h) + 40px + min(77vw,46svh) * .4125 + var(--h-mt) + 3.05 * var(--t-display) + var(--p-mt) + 1.4 * var(--p-fs) + clamp(22px,3.4vh,40px) + 62px)}
-  html.glide .op__in{display:block;height:100vh;height:100svh;padding-block:var(--top) 0;container-type:inline-size}
-  /* the veil is deep as far as the words run (to --text-b, where the month ends) and lifts below them, so the mist, the
-     horses and the fence keep the foot of the picture and every word still holds 4.5:1 on the lightest of the fog */
-  html.glide .op__vid.vid--veil::after{background:linear-gradient(180deg,rgba(10,37,29,.78) 0,rgba(10,37,29,.72) calc(var(--text-b) - 120px),rgba(10,37,29,.7) var(--text-b),rgba(10,37,29,.2) calc(var(--text-b) + 26vh))}
-  html.glide .op__sig{height:var(--zone);animation:none}
-  html.glide [data-pin] .op__mark{--s0:.93;--s1:.975;animation-name:sd-in}
-  html.glide [data-pin] .op__sig .wordmark{--s0:.9;--s1:.99;animation-name:sd-in}
-  /* the film draws back a little all the way through */
-  html.glide .op__vid>.vid__in{animation:op-push both linear;animation-timeline:--pin;animation-range:cover var(--pa) cover 100%}
-  @keyframes op-push{from{transform:scale(1.12)}to{transform:scale(1.02)}}
-  @media (min-width:900px){
-    html.glide .op{--w0:min(48cqw,64svh);--k:.23;--top:0px;--d0:128%;--y0:7%;
-      --copy-h:calc(var(--pad-b) + 1.4 * var(--p-fs) + var(--p-mt) + 3.05 * var(--t-display) + var(--h-mt) + var(--mw) * .4125);
-      --cy:calc(var(--hdr-h) + (100svh - var(--hdr-h) - var(--copy-h)) * .5);--sy:calc(100svh - var(--copy-h) + var(--mw) * .20625)}
-    html.glide .op__in{display:grid;padding-bottom:var(--pad-b)}
-    html.glide .op__sig{height:calc(var(--mw) * .4125)}
-    html.glide .op__vid.vid--veil::after{background:linear-gradient(0deg,rgba(10,37,29,.8) 0%,rgba(10,37,29,.4) 48%,rgba(10,37,29,.22) 100%)}
-  }
-}}
+/* PLAYED */
+/* while the film plays the page holds where it is (js/index.js also holds the finger, the wheel and the keys); the
+   scrollbar's place is kept, so nothing on the page moves when it goes */
+html.film-hold{overflow:hidden}
+html.film-hold.film-gutter{scrollbar-gutter:stable}
+@media (min-height:500px){
+  /* the proposition waits for the film; then each line comes up on its own clock (opacity and a small rise; a
+     headline's line rises out of its own line), at its own --at into the film, or all at once on a second swipe */
+  html.film:not(.film-safe) .op[data-film]:not(.is-run):not(.is-done) [data-line]{opacity:0;transform:translate3d(0,22px,0)}
+  html.film:not(.film-safe) .op[data-film]:not(.is-run):not(.is-done) .ln[data-line]{opacity:1;transform:none}
+  html.film:not(.film-safe) .op[data-film]:not(.is-run):not(.is-done) .ln[data-line]>span{opacity:0;transform:translate3d(0,108%,0)}
+  html.film .op[data-film].is-run [data-line]:not(.ln),html.film .op[data-film].is-run .ln[data-line]>span{transition:opacity .9s var(--arrive) var(--at,0s),transform 1.15s var(--arrive) var(--at,0s)}
+  html.film .op[data-film].is-now [data-line]:not(.ln),html.film .op[data-film].is-now .ln[data-line]>span{transition-duration:.55s,.7s;transition-delay:calc(var(--i,0) * .06s)}
+  /* the signature and Scroll make way for the film */
+  html.film:not(.film-safe) .op[data-film]:is(.is-run,.is-done) .op__sig{opacity:0;transform:translate3d(0,-12px,0);transition:opacity .8s ease,transform 1s var(--arrive)}
+  html.film:not(.film-safe) .op[data-film] .op__cue{display:block;position:absolute;left:50%;bottom:calc(var(--after,0px) + max(18px,env(safe-area-inset-bottom)));transform:translateX(-50%);margin:0;padding:14px 22px 8px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;font:600 11.5px/1 var(--display);letter-spacing:.34em;text-transform:uppercase;color:var(--on-green-2);transition:opacity .5s ease}
+  html.film:not(.film-safe) .op[data-film] .op__cue>span{display:block;margin-right:-.34em}
+  html.film:not(.film-safe) .op[data-film] .op__cue::after{content:"";display:block;width:1px;height:34px;margin:14px auto 0;background:linear-gradient(var(--gold-pin),rgba(205,176,101,0))}
+  html.film:not(.film-safe) .op[data-film]:is(.is-run,.is-done) .op__cue{opacity:0;pointer-events:none}
+}
 
 /* a caption under a picture */
 .pi__cap{max-width:24em;font:italic 400 17.5px/1.45 var(--serif);font-synthesis:none;color:var(--fg-2);text-align:center;text-wrap:balance}
@@ -423,18 +438,10 @@ html.glide .op__when{animation:op-fade 1.6s 1.05s var(--arrive) backwards}
 /* the short paragraphs end on a full line, never one word */
 .beat__p,.cl__p{text-wrap:balance}
 
-/* 5 December, evening (the founder: the rings "clearly not working … choppy"; and of the six sports, "you literally
-   touch it and … you've skipped through all of the sports"). The opening is no longer a scene: one screen, the gold
-   mark and NOSCA rising in on their own clock as the page opens, the headline's lines after them, nothing tied to the
-   scroll. The six sports take a screen of scroll each, as Apple's pages give each step its own. */
-html.glide .op .op__sig{animation:rise 1.2s .2s var(--arrive) backwards}
 
 /* 5 December, the audit at 390: the Pilot line's link is a word in the sentence, so the line under it keeps the
    sentence's spacing (as a 44px key it pushed the second line 10px down); the finger still has its 44px */
 .pi__have .link{display:inline;min-height:0;padding-block:12px;margin-block:-12px}
-/* and the opening fills the first screen with the next part's rounded shoulder below the fold, not as a cream band
-   along its foot */
-html.glide .op:not([data-pin]) .op__in{min-height:calc(100vh + var(--after,0px));min-height:calc(100svh + var(--after,0px))}
 
 /* ───────── on a phone or a tablet (html.tap: site.css 15e) ─────────
    No scene is pinned: the app is its four beats down the page, each its words and its phone; the six sports are the six
