@@ -86,8 +86,9 @@ main>:has(+.sheet){--after:var(--r-sheet)}
 .op__wk{display:inline-flex;align-items:center;gap:14px;font:600 12px/1.4 var(--display);letter-spacing:.3em;margin-right:-.3em;text-transform:uppercase;color:var(--gold-text-on-green)}
 .op__wk::before{content:"";flex:none;width:32px;height:1px;background:currentColor;opacity:.75}
 .op__wd{font:var(--title-wt) clamp(28px,2.8vw,42px)/1 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;letter-spacing:0;color:var(--on-green)}
-/* Scroll: shown only while the film waits for the first swipe (a tap on it plays the film too) */
-.op__cue{display:none}
+/* Scroll: shown only while the film waits for the first swipe (a tap on it plays the film too); Skip in its place
+   while the film plays, the one way out of it */
+.op__cue,.op__skip{display:none}
 @media (max-width:359px){.op__wk{gap:10px;letter-spacing:.2em;margin-right:-.2em}.op__wk::before{width:22px}}
 @media (max-height:640px){.op{--mw:clamp(120px,34vw,160px);--sig-at:.18}}
 /* a screen too short to hold the words over the film (a phone on its side: the film does not play there) has the
@@ -124,10 +125,15 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
   html.film .op[data-film].is-now [data-line]:not(.ln),html.film .op[data-film].is-now .ln[data-line]>span{transition-duration:.55s,.7s;transition-delay:calc(var(--i,0) * .06s)}
   /* the signature and Scroll make way for the film */
   html.film:not(.film-safe) .op[data-film]:is(.is-run,.is-done) .op__sig{opacity:0;transform:translate3d(0,-12px,0);transition:opacity .8s ease,transform 1s var(--arrive)}
-  html.film:not(.film-safe) .op[data-film] .op__cue{display:block;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:14px 22px 8px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;font:600 11.5px/1 var(--display);letter-spacing:.34em;text-transform:uppercase;color:var(--on-green-2);transition:opacity .5s ease}
+  html.film:not(.film-safe) .op[data-film] .op__cue{display:block;position:absolute;left:50%;bottom:calc(var(--after,0px) + max(18px,env(safe-area-inset-bottom)));transform:translateX(-50%);margin:0;padding:14px 22px 8px;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;font:600 11.5px/1 var(--display);letter-spacing:.34em;text-transform:uppercase;color:var(--on-green-2);transition:opacity .5s ease}
   html.film:not(.film-safe) .op[data-film] .op__cue>span{display:block;margin-right:-.34em}
   html.film:not(.film-safe) .op[data-film] .op__cue::after{content:"";display:block;width:1px;height:34px;margin:14px auto 0;background:linear-gradient(var(--gold-pin),rgba(205,176,101,0))}
   html.film:not(.film-safe) .op[data-film]:is(.is-run,.is-done) .op__cue{opacity:0;pointer-events:none}
+  /* Skip: a quiet key, where Scroll was, 44 to a finger, while the film plays */
+  html.film:not(.film-safe) .op[data-film] .op__skip{display:block;position:absolute;left:50%;bottom:calc(var(--after,0px) + max(22px,env(safe-area-inset-bottom)));min-width:88px;min-height:44px;padding:0 20px;transform:translateX(-50%);border:0;border-radius:999px;background:rgba(6,20,15,.32);box-shadow:inset 0 0 0 1px rgba(244,246,243,.28);cursor:pointer;-webkit-tap-highlight-color:transparent;font:600 11.5px/44px var(--display);letter-spacing:.3em;text-transform:uppercase;color:var(--on-green-2);opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s linear .5s}
+  html.film:not(.film-safe) .op[data-film] .op__skip>span{display:block;margin-right:-.3em}
+  html.film:not(.film-safe) .op[data-film].is-play .op__skip{opacity:1;visibility:visible;transition:opacity .6s ease 1.2s,visibility 0s}
+  @media (hover:hover) and (pointer:fine){html.film:not(.film-safe) .op[data-film] .op__skip:hover{color:var(--on-green);box-shadow:inset 0 0 0 1px var(--gold-pin)}}
 }
 
 /* a caption under a picture */

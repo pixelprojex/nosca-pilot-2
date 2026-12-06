@@ -7,7 +7,10 @@
      page where it is and plays the film (a swipe starts it inside touchend, which is the visitor's own act, so it plays
      even in an iPhone's Low Power Mode); the proposition comes up a line at a time with it (index.css, .is-run);
    - as the film ends the page glides on by itself, by the browser's own smooth scroll, to the app (#product);
-   - a second swipe (or wheel, or key) while it plays brings every line up at once and glides on;
+   - while it plays NO scroll skips it (7 December, the founder: a visitor who kept scrolling "just popped straight down
+     to the next section … and they missed the whole thing"): every further swipe, fling, wheel or trackpad push and
+     scroll key is swallowed and the film carries on to its own glide. The way out is Skip, a quiet key where Scroll
+     was (or Escape), which brings every line up at once and glides on;
    - the page is never left held: a film that has not started 1.5 s after the swipe, one that will not play, one that
      stalls, the page put away, or fourteen seconds in all, and it lets go (every line up, the glide);
    - once played (or when the page is opened, or scrolled, anywhere but the top), the opening is the still of the film's
@@ -20,12 +23,12 @@
   const W = window, D = document, H = D.documentElement;
   const sec = D.querySelector('.op[data-film]');
   if (!sec || !H.classList.contains('film') || H.classList.contains('film-safe')) return;
-  const vid = sec.querySelector('[data-film-video]'), end = sec.querySelector('.fs__end'), cue = sec.querySelector('.op__cue');
+  const vid = sec.querySelector('[data-film-video]'), end = sec.querySelector('.fs__end'), cue = sec.querySelector('.op__cue'), skipKey = sec.querySelector('.op__skip');
   if (!vid) { H.classList.add('film-safe'); return; }
   W.__filmOn = true;
 
   const tall = W.matchMedia('(min-height: 500px)');
-  let state = 'ready', started = false, playAt = 0, lastWheel = 0, swallow = '';
+  let state = 'ready', started = false, playAt = 0, lastWheel = 0, swallow = false;
   let tStart = 0, tGlide = 0, tStall = 0, tCap = 0;
   const top = () => W.pageYOffset <= 2;
   const log = W.__filmEvents = [];
@@ -66,25 +69,24 @@
   /* the page is let go, every line up */
   function letGo(now) {
     if (state === 'done') return;
-    state = 'done'; clear(); hold(false);
+    state = 'done'; clear(); hold(false); sec.classList.remove('is-play');
     if (now) sec.classList.add('is-now');
     sec.classList.add('is-done');
     say('done');
   }
   /* on, by itself, to the app */
   function glide() {
-    letGo(false); say('glide');
+    letGo(false); swallow = true; say('glide');
     const to = D.getElementById('product');
     if (W.Site && W.Site.toHash) W.Site.toHash('#product', false);
     else if (to) to.scrollIntoView({ behavior: 'smooth' });
   }
-  /* a second swipe: every line up at once, and the glide; the rest of the gesture that asked for it (a trackpad's fling,
-     a held key) is swallowed, or it would stop the glide it asked for */
-  function skip(why) { say('skip ' + (why || '')); swallow = why || ''; allUp(); glide(); }
+  /* Skip (or a release): every line up at once, and the glide */
+  function skip(why) { say('skip ' + (why || '')); allUp(); glide(); }
 
   function play(how) {
     if (state !== 'ready') return;
-    state = 'playing'; playAt = performance.now(); hold(true); askEnd(); say('play ' + how);
+    state = 'playing'; playAt = performance.now(); hold(true); askEnd(); sec.classList.add('is-play'); say('play ' + how);
     let p = null;
     try { p = vid.play(); } catch (e) { skip('refused'); return; }
     if (p && p.catch) p.catch(() => { if (state === 'playing') skip('refused'); });
@@ -122,31 +124,29 @@
     }
   }, { passive: false });
   W.addEventListener('touchend', () => {
-    if (moved) { if (state === 'ready' && armed()) play('swipe'); else if (state === 'playing') skip('swipe'); }
+    if (moved && state === 'ready' && armed()) play('swipe');
     ty = null; moved = false;
   }, { passive: true });
   W.addEventListener('wheel', (e) => {
     const now = performance.now(), gap = now - lastWheel; lastWheel = now;
-    if (state === 'playing') {
-      if (e.cancelable) e.preventDefault();
-      /* a trackpad's fling sends its wheel for a second or more: a new push down after a pause is a second swipe */
-      if (e.deltaY > 0 && gap > 400 && now - playAt > 500) skip('wheel');
-      return;
-    }
-    if (swallow === 'wheel') { if (gap < 250) { if (e.cancelable) e.preventDefault(); return; } swallow = ''; }
+    if (state === 'playing') { if (e.cancelable) e.preventDefault(); return; }
+    /* the tail of the fling that started the film, still coming as the glide begins, is not let stop the glide */
+    if (swallow) { if (gap < 250) { if (e.cancelable) e.preventDefault(); return; } swallow = false; }
     if (armed() && e.deltaY > 0) { if (e.cancelable) e.preventDefault(); play('wheel'); }
   }, { passive: false });
   const DOWN = (e) => (e.key === ' ' && !e.shiftKey) || e.key === 'PageDown' || e.key === 'ArrowDown';
   const MOVES = (e) => DOWN(e) || [' ', 'PageUp', 'ArrowUp', 'Home', 'End'].indexOf(e.key) > -1;
   W.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (state === 'playing' && e.key === 'Escape') { e.preventDefault(); skip('escape'); return; }
     const t = e.target, own = t && t.closest && t.closest('input,textarea,select,[contenteditable],button,summary');
     if (own) return;
-    if (state === 'playing') { if (MOVES(e)) e.preventDefault(); if (DOWN(e) && !e.repeat && performance.now() - playAt > 300) skip('key'); return; }
-    if (swallow === 'key') { if (e.repeat) { e.preventDefault(); return; } swallow = ''; }
+    if (state === 'playing') { if (MOVES(e)) e.preventDefault(); return; }
+    if (swallow && e.repeat && MOVES(e)) { e.preventDefault(); return; }
     if (armed() && DOWN(e)) { e.preventDefault(); play('key'); }
   });
-  if (cue) cue.addEventListener('click', () => { if (armed()) play('cue'); else if (state === 'playing') skip('cue'); });
+  if (cue) cue.addEventListener('click', () => { if (armed()) play('cue'); });
+  if (skipKey) skipKey.addEventListener('click', () => { if (state === 'playing') skip('key'); });
 
   /* the page moved some other way (the scrollbar, a link to a part, find in page): the opening is done; and once it is
      done and off the screen, the still of the last frame stands in it and the film rests */
