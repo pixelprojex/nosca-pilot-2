@@ -5,6 +5,23 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 6 December 2026
+
+- **Coaches pay through the App Store and Google Play, never on the web.** The founder: "I will be
+  charging coaches through App Store and Google store they can't take payments through the app". So the
+  stores' own subscriptions (Apple's in-app purchase, Google Play Billing) are how a coach pays, and the
+  path to the first payment runs through the company: registered (Form A1 under the CRO's fast scheme,
+  Fé Phráinn, through a formation agent or accountant; the CRO's pre-Christmas cut-off was Mon 7 Dec) →
+  the D-U-N-S number (free, Apple's lookup, the day the certificate comes) → Apple and Google accounts as
+  an organisation → the company's bank account and tax details in App Store Connect and the Play Console
+  (Apple's Paid Apps agreement) → the subscriptions built in the native shell and approved. This replaces
+  the Briefing's plan of plans sold on the web through Stripe, and the native shell's "nothing that sells"
+  rule in CLAUDE.md changes when the subscriptions are built: what sells is the stores' own purchase, never
+  a link out. Prices are still not decided.
+- **The About page opens on a film one swipe plays, the six sports play themselves on a phone, and each
+  part is its headline and one short line** (tried on the founder's iPhone on the deploy previews of #193
+  and #194 and said yes to; live 20:38).
+
 ## 5 December 2026
 
 - **Every film opens on a hook (the founder: "This is not negotiable").** A short question or promise,
