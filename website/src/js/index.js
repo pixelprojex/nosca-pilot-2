@@ -29,7 +29,7 @@
 
   const tall = W.matchMedia('(min-height: 500px)');
   let state = 'ready', started = false, playAt = 0, lastWheel = 0, swallow = false;
-  let tStart = 0, tGlide = 0, tStall = 0, tCap = 0;
+  let tStart = 0, tGlide = 0, tStall = 0, tCap = 0, tLines = 0, warmOn = false;
   const top = () => W.pageYOffset <= 2;
   const log = W.__filmEvents = [];
   const say = (what) => log.push({ t: Math.round(performance.now()), what, y: Math.round(W.pageYOffset) });
@@ -49,7 +49,7 @@
   }
   /* (where a scrollbar takes room, its room is kept while it is hidden, so nothing on the page moves) */
   function hold(on) { if (on) H.classList.toggle('film-gutter', W.innerWidth - H.clientWidth > 0); H.classList.toggle('film-hold', on); }
-  function clear() { [tStart, tGlide, tStall, tCap].forEach(clearTimeout); }
+  function clear() { [tStart, tGlide, tStall, tCap, tLines].forEach(clearTimeout); }
   /* every line up at once: a line still waiting for its moment (its transition is in its delay, which a class cannot
      shorten once it has begun) comes up now instead, one after another, a fraction of a second apart */
   function allUp() {
@@ -81,19 +81,33 @@
     if (W.Site && W.Site.toHash) W.Site.toHash('#product', false);
     else if (to) to.scrollIntoView({ behavior: 'smooth' });
   }
-  /* Skip (or a release): every line up at once, and the glide */
+  /* Escape: every line up at once, and the glide */
   function skip(why) { say('skip ' + (why || '')); allUp(); glide(); }
+  /* a film that is slow, refused, stalled or too long: every line up and the page let go WHERE IT IS, never glided on
+     (6 December, the founder on an iPhone: "if you scroll it just skips it" — on a first visit Safari fetches nothing
+     of a film until it is played, the 1.5 s it was given ran out on mobile data, and the page glided past the opening;
+     a tap on Scroll worked only because the swipe before it had fetched the film) */
+  function release(why) { say('release ' + (why || '')); allUp(); letGo(false); }
 
   function play(how) {
     if (state !== 'ready') return;
     state = 'playing'; playAt = performance.now(); hold(true); askEnd(); sec.classList.add('is-play'); say('play ' + how);
     let p = null;
-    try { p = vid.play(); } catch (e) { skip('refused'); return; }
-    if (p && p.catch) p.catch(() => { if (state === 'playing') skip('refused'); });
-    tStart = setTimeout(() => { if (state === 'playing' && !started) skip('slow'); }, 1500);
-    tCap = setTimeout(() => { if (state === 'playing') skip('cap'); }, 14000);
+    /* a swipe in the moment the warm-up is still running: the film is already going, so it starts from the top and
+       is taken as playing (no second 'playing' will come) */
+    if (warmOn && !vid.paused) { try { vid.currentTime = 0; } catch (e) { /* */ } onPlaying(); }
+    try { p = vid.play(); } catch (e) { release('refused'); return; }
+    if (p && p.catch) p.catch(() => { if (state === 'playing') release('refused'); });
+    /* a film still on its way: the lines come up over the still on their own clock, so the opening is alive at once,
+       and the film joins them when it can */
+    tLines = setTimeout(() => { if (state === 'playing' && !started) sec.classList.add('is-run'); }, 900);
+    tStart = setTimeout(() => { if (state === 'playing' && !started) release('slow'); }, 7000);
+    tCap = setTimeout(() => { if (state === 'playing') release('cap'); }, 20000);
   }
-  vid.addEventListener('playing', () => {
+  vid.addEventListener('playing', () => { if (state === 'ready') warmOn = true; onPlaying(); });
+  vid.addEventListener('pause', () => { warmOn = false; });
+  function onPlaying() {
+    if (state === 'ready') return; /* the warm-up as the page opens (below): never painted, the still stands */
     vid.classList.add('is-playing'); clearTimeout(tStall);
     if (state !== 'playing') return;
     if (!started) { started = true; clearTimeout(tStart); sec.classList.add('is-run'); say('playing'); }
@@ -101,16 +115,25 @@
     clearTimeout(tGlide);
     const left = ((vid.duration || 9) - vid.currentTime) / (vid.playbackRate || 1);
     tGlide = setTimeout(() => { if (state === 'playing') glide(); }, Math.max(0, (left - 0.8) * 1000));
-  });
-  vid.addEventListener('waiting', () => { if (state !== 'playing' || !started) return; clearTimeout(tGlide); clearTimeout(tStall); tStall = setTimeout(() => { if (state === 'playing') skip('stalled'); }, 2500); });
+  }
+  vid.addEventListener('waiting', () => { if (state !== 'playing' || !started) return; clearTimeout(tGlide); clearTimeout(tStall); tStall = setTimeout(() => { if (state === 'playing') release('stalled'); }, 4000); });
   vid.addEventListener('ended', () => { say('ended'); if (state === 'playing') glide(); showEnd(); });
-  vid.addEventListener('error', () => { if (state === 'playing') skip('error'); }, true);
+  vid.addEventListener('error', () => { if (state === 'playing') release('error'); }, true);
 
   /* where the page starts anywhere but the top (a link to a part, a reload part way down), or on a screen too short,
      the opening is done before anything is held */
   const armed = () => state === 'ready' && top() && tall.matches;
   if (!top() || (location.hash && location.hash !== '#top') || !tall.matches) { letGo(false); showEnd(); }
-  else { vid.preload = 'auto'; try { vid.load(); } catch (e) { /* the film is asked for when it plays */ } }
+  else {
+    vid.preload = 'auto'; try { vid.load(); } catch (e) { /* the film is asked for when it plays */ }
+    /* Safari on an iPhone fetches nothing of a film for preload: it is warmed by being played, muted and unseen, and
+       stopped at once on its first frame, so the first swipe finds it ready. Where it may not play by itself (Low
+       Power Mode) this is refused quietly and the swipe's own play fetches it. */
+    try {
+      const warm = vid.play();
+      if (warm && warm.then) warm.then(() => { if (state === 'ready') { vid.pause(); try { vid.currentTime = 0; } catch (e) { /* */ } } }, () => { /* refused: the swipe plays it */ });
+    } catch (e) { /* the swipe plays it */ }
+  }
 
   /* ── the first move down plays the film; a second, while it plays, skips; while it plays the page is held ── */
   let ty = null, moved = false;
