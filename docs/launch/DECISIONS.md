@@ -5,6 +5,21 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 7 December 2026
+
+- **Numbers in public are reasons to use Nosca, and each is traced to its source.** The founder, of
+  participation figures and WhatsApp's user count: "doesn't really encourage people to use our product
+  … I want actual statistics and facts that will encourage people to use our own platform." So the
+  website's Why it matters and the three fact Reels in the Social Kit use published findings a coach
+  cares about (how much feedback sticks, drills in writing, drawing on a clip), each with its source on
+  the page or the film and in the caption; never an invented or untraced number, never a figure cut
+  from its qualifier, never a claim that a study tested Nosca.
+- **The founding coaches' price is not promised in public** until the founder confirms it: he did not
+  recognise it on the website's preview. The 28 November decision stands internally.
+- **Coach and public email:** fionn@nosca.ie is the founder's mailbox (company, D-U-N-S, bank, Apple,
+  Google); info@nosca.ie, an alias of it shown as "Nosca", is the public address (website, Instagram,
+  App Store support). nosca.ie is the main domain; noscasports.ie and noscasports.com point to it.
+
 ## 6 December 2026
 
 - **Coaches pay through the App Store and Google Play, never on the web.** The founder: "I will be
