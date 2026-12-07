@@ -10,7 +10,7 @@ same session and update the Launch Book.
 - **Numbers in public are reasons to use Nosca, and each is traced to its source.** The founder, of
   participation figures and WhatsApp's user count: "doesn't really encourage people to use our product
   … I want actual statistics and facts that will encourage people to use our own platform." So the
-  website's Why it matters and the three fact Reels in the Social Kit use published findings a coach
+  website's Why it matters and the facts Reel in the Social Kit (one film of the three, the same evening) use published findings a coach
   cares about (how much feedback sticks, drills in writing, drawing on a clip), each with its source on
   the page or the film and in the caption; never an invented or untraced number, never a figure cut
   from its qualifier, never a claim that a study tested Nosca.
@@ -19,6 +19,12 @@ same session and update the Launch Book.
 - **Coach and public email:** fionn@nosca.ie is the founder's mailbox (company, D-U-N-S, bank, Apple,
   Google); info@nosca.ie, an alias of it shown as "Nosca", is the public address (website, Instagram,
   App Store support). nosca.ie is the main domain; noscasports.ie and noscasports.com point to it.
+- **More sports are coming, and the public is told so.** The founder asked whether other sports could use
+  Nosca, then for "a very exciting looking story that says more sports coming soon" with a poll. So the
+  Social Kit carries the Story (the six sports, three gold question marks, "More sports coming soon.",
+  "Which sport should Nosca add next?" over a poll of Athletics · Badminton · Swimming · GAA), saved to
+  the Sports highlight. No sport is named as coming until it is built: a new sport needs its levels
+  checked against its governing body like the six. Which sport, and when, is still the founder's.
 
 ## 6 December 2026
 
