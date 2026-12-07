@@ -452,6 +452,15 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       for (let i = 0; i < n; i++) {
         await page.evaluate((k) => {
           const el = document.querySelectorAll('.phone')[k];
+          /* a phone of the app's part where it plays as a film (a touch screen, 7 December): its beat is shown by its
+             name, as a visitor's tap shows it, and the part is looked at whole under the header */
+          const film = el.closest('.app.is-film');
+          if (film) {
+            const j = [...film.querySelectorAll('.beat')].indexOf(el.closest('.beat'));
+            const nm = film.querySelectorAll('.bar__names > b')[j]; if (nm) nm.click();
+            scrollTo(0, film.getBoundingClientRect().top + scrollY - document.querySelector('.hdr').offsetHeight);
+            return;
+          }
           /* a phone that belongs to a beat of a pinned scene is looked at where the page shows it: in its beat */
           const beat = el.closest('[data-beat]'), sec = el.closest('[data-pin]');
           const marks = sec ? [...sec.querySelectorAll(':scope > .beat__at')] : [];
