@@ -1,6 +1,6 @@
 <!--
 title: Nosca · One platform. Every lesson. Better coaching.
-description: One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; open to all coaches from February 2027.
+description: Nosca keeps every lesson in one app: notes, video, drills and bookings, for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; open to all coaches from February 2027.
 world: green
 header: green
 preloadImage: assets/film/open-l.webp
@@ -32,7 +32,7 @@ preloadPortrait: assets/film/open-p.webp
       <p class="op__sig" aria-hidden="true"><span class="op__gold"><img class="op__mark" src="assets/rings/mark-480.webp" srcset="assets/rings/mark-480.webp 480w, assets/rings/mark.webp 1440w" sizes="(min-width:900px) 250px, 160px" width="1440" height="1035" alt="" decoding="async" fetchpriority="high"></span><span class="wordmark op__word">Nosca</span></p>
       <div class="op__copy">
         <h1 class="op__h" id="op-title"><span class="ln" data-line style="--at:1.3s;--i:0"><span>One platform.</span></span> <span class="ln" data-line style="--at:2.2s;--i:1"><span>Every lesson.</span></span> <span class="ln" data-line style="--at:3.1s;--i:2"><span>Better coaching.</span></span></h1>
-        <p class="op__p" data-line style="--at:4.4s;--i:3">For coach, player and parent.</p>
+        <p class="op__p" data-line style="--at:4.4s;--i:3">Lessons, video, drills and bookings in one app, for coach, player and parent.</p>
       </div>
       <p class="op__when" data-line style="--at:5.5s;--i:4"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
     </div>
@@ -136,9 +136,9 @@ preloadPortrait: assets/film/open-p.webp
     <div class="rl__copy">
       <h2 class="rl__h" id="rl-title" data-lines data-hair><span class="ln" style="--li:0"><span>A coach, a player</span></span> <span class="ln" style="--li:1"><span>and a family,</span></span> <span class="ln" style="--li:2"><span>linked.</span></span></h2>
       <dl class="rl__roles">
-        <div class="rl__role"><dt>Coach</dt><dd>Logs the lesson.</dd></div>
-        <div class="rl__role"><dt>Player</dt><dd>Keeps every lesson.</dd></div>
-        <div class="rl__role"><dt>Parent</dt><dd>Follows their child.</dd></div>
+        <div class="rl__role"><dt>Coach</dt><dd>Logs a lesson in seconds. Diary, register and messages in one place.</dd></div>
+        <div class="rl__role"><dt>Player</dt><dd>Keeps every lesson, clip and drill. Asks the coach for a time.</dd></div>
+        <div class="rl__role"><dt>Parent</dt><dd>Follows their child’s lessons and books for them.</dd></div>
       </dl>
     </div>
     <div class="rl__fan">
@@ -146,6 +146,28 @@ preloadPortrait: assets/film/open-p.webp
       <div class="rl__ph rl__ph--r"><!-- @include phone screens="parent-family" alts="A parent's family in Nosca: who is up next, the children, and what is coming up" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
       <div class="rl__ph rl__ph--c"><!-- @include phone screens="player-feed" alts="A player's feed in Nosca: a lesson's clip filling the screen, the coach's note under it" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
     </div>
+  </div>
+</section>
+
+<!-- 4b. MOVING FROM WHATSAPP (7 December, the founder's refinement brief: "Introduce or improve a section titled: Moving
+     from WhatsApp to Nosca"). The problem in one line, the import's own three steps (Import's first page in the app says
+     them in the same words) and how the chat is kept safe, only what the app's own Privacy and Security lines say
+     (importSafe in Nosca.jsx: read on the phone; only the coach's words go to the AI, names, numbers and links out first;
+     no video or photo sent; voice notes written down by a speech service; nothing added until ticked). One phone: that
+     first page. Nothing here says how the sorting works. -->
+<section class="g-rest wa sheet" id="whatsapp" data-header="rest" aria-labelledby="wa-title">
+  <div class="wrap wa__in">
+    <div class="wa__copy">
+      <h2 class="wa__h" id="wa-title" data-lines data-hair><span class="ln" style="--li:0"><span>Moving from</span></span> <span class="ln" style="--li:1"><span>WhatsApp.</span></span></h2>
+      <p class="wa__p">Most coaching happens over WhatsApp, and the lessons get lost in the chat. Bring them with you.</p>
+      <ol class="steps">
+        <li><span>Export the chat from WhatsApp, with its media.</span></li>
+        <li><span>Nosca sorts it into lessons, day by day, with that day’s clips.</span></li>
+        <li><span>Tick the ones to keep. Each is filed on its own day.</span></li>
+      </ol>
+      <p class="wa__safe">The chat is read on your phone. Only your own messages are sent to be sorted, with names, numbers and links taken out first. No photo or video is sent, and nothing is added until you tick it.</p>
+    </div>
+    <div class="wa__dev"><!-- @include phone screens="fx-import" alts="Import in Nosca: export the chat from WhatsApp, Nosca sorts it into lessons, tick the ones to keep, and how the chat is kept private" class="wa__phone" sizes="(min-width:600px) 780px, 56vw" --></div>
   </div>
 </section>
 
@@ -164,6 +186,8 @@ preloadPortrait: assets/film/open-p.webp
     <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
     <span class="rule-gold nm__rule" data-rule aria-hidden="true"></span>
     <h2 class="nm__long lit" id="nm-title" data-light>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh,</i> which means linking.</h2>
+    <p class="nm__more">It keeps every lesson in one place, and links the coach, the player and the family around it.</p>
+    <p class="nm__made">Made in Ireland. Tested with over 1,500 automated checks before every release.</p>
   </div>
 </section>
 
@@ -181,15 +205,26 @@ preloadPortrait: assets/film/open-p.webp
 <!-- 8. THE DOOR, the finale: the two cards laid on the ivory paper, as /install lays them, and the way in as the
      launch post gives it: Nosca is in pilot in Ireland; a coach who wants to take part messages @noscasports on
      Instagram with their name, sport and club and is sent an access code. Open Nosca stays for whoever already has a
-     code or a coach. -->
+     code or a coach. How to start is three steps, and who pays is only what docs/launch/DECISIONS.md has decided
+     (28 November: coaches pay, players and parents use Nosca free, pilot coaches keep their first price); no price
+     appears here until the founder sets one. -->
 <section class="g-paper pi sheet" id="pilot" data-header="paper" aria-labelledby="pi-title">
   <div class="wrap pi__in">
     <div class="pi__copy">
       <h2 class="pi__h" id="pi-title" data-lines data-hair><span class="ln" style="--li:0"><span>In pilot,</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland.</span></span></h2>
-      <p class="pi__p">Coaches: message <span class="nw">@noscasports</span> with your name, sport and club for an access code.</p>
+      <p class="pi__p">Coaches join by access code for now.</p>
+      <ol class="steps pi__steps">
+        <li><span>Message <span class="nw">@noscasports</span> with your name, sport and club.</span></li>
+        <li><span>Sign up with the access code you’re sent.</span></li>
+        <li><span>Share your own code. Your players ask to join and you accept.</span></li>
+      </ol>
       <div class="keys pi__keys" data-rise>
         <a class="key key--lg" href="{{instagramUrl}}" target="_blank" rel="noopener">Message @noscasports <!-- @include arrow --></a>
         <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca</a>
+      </div>
+      <div class="pi__pay">
+        <h3 class="pi__kick">Who pays</h3>
+        <p>Coaches subscribe. Players and parents use Nosca free. Coaches in the pilot are founding coaches and keep their first price for as long as they stay.</p>
       </div>
       <p class="pi__have"><a class="link pi__add" href="{{installUrl}}" rel="noopener">Add to Home Screen</a></p>
       <details class="pi__fb" data-fb>

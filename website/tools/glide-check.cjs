@@ -239,8 +239,10 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       const r = await page.evaluate(() => { const caps = [...document.querySelectorAll('#product .beat__words')].map((c) => { const w = c.parentElement.getBoundingClientRect(), q = c.getBoundingClientRect(); return +(Math.max(0, Math.min(w.bottom, q.bottom) - Math.max(w.top, q.top)) / Math.max(1, w.height)).toFixed(2); }); const st = document.querySelector('#product > .pin').getBoundingClientRect(); return { caps, top: Math.round(st.top), hd: document.querySelector('.hdr').offsetHeight }; });
       check(`${tag}: ${hash} lands on its beat of the scene, its words showing`, r.caps[beat] > 0.95 && r.caps.every((o, i) => i === beat || o < 0.05) && r.top <= r.hd + 1, JSON.stringify(r));
     }
-    const named = await page.evaluate(() => [...document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import')].length + (/whatsapp/i.test(document.querySelector('main').textContent) ? 1 : 0));
-    check(`${tag}: the home page names no import (Features carries it)`, named === 0, 'found ' + named);
+    /* 7 December: the founder asked for "Moving from WhatsApp to Nosca" on the home page, so WhatsApp is named in that
+       one part (#whatsapp) and nowhere else on the page, and nothing links to an import screen. */
+    const wa = await page.evaluate(() => ({ part: !!document.querySelector('main #whatsapp'), links: document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import').length, elsewhere: [...document.querySelectorAll('main section')].filter((x) => x.id !== 'whatsapp' && /whatsapp/i.test(x.textContent)).map((x) => x.id || x.className) }));
+    check(`${tag}: the home page names WhatsApp in its own part alone (Moving from WhatsApp)`, wa.part && wa.links === 0 && !wa.elsewhere.length, JSON.stringify(wa));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${tag}: console clean, no sideways scroll`, !errs.length && wide <= 1, errs.slice(0, 3).join(" | ") + " · wide " + wide);
     await page.screenshot({ path: `${out}/${tag}-pilot.png` });

@@ -4909,6 +4909,19 @@ seeded data and no account.
   the one screen with golf and every name. The same preview cut the
   home page's paragraphs to one short line each (the founder: "get rid
   of some of the bulky text").
+  **The home page explains itself (7 December, the founder's refinement
+  brief: "make it more intuitive … REFINE, CLARIFY AND STRENGTHEN. DO NOT
+  REINVENT").** The film, the four beats and the six sports are untouched.
+  The opening's line under the proposition says what Nosca holds
+  (lessons, video, drills and bookings); each role carries what it gains;
+  **Moving from WhatsApp** (`#whatsapp`, after the roles) is the import's
+  own three steps and its own privacy lines, one phone of its first page —
+  the one place the home page names WhatsApp (glide-check holds it,
+  replacing "the home page names no import"); the name's part says what
+  Nosca does and "Made in Ireland. Tested with over 1,500 automated checks
+  before every release."; the pilot carries three steps to start and
+  **Who pays**, only what DECISIONS.md decided (coaches subscribe, players
+  and parents free, pilot coaches keep their first price) and no price.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
