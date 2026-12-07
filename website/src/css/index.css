@@ -25,7 +25,7 @@
 /* a statement that lights word by word as it passes (data-light): set large in the ink, as Apple sets one, so the
    change from dim to full can be seen; its words are the ink's, never the quiet grey */
 p.lit{max-width:20em;font:500 var(--t-lit)/1.24 var(--display);letter-spacing:-.016em;color:var(--fg);text-wrap:pretty}
-.op,.app,.sx,.nm,.why,.cl,.pi{scroll-margin-top:var(--hdr-h)}
+.op,.app,.sx,.st,.nm,.why,.cl,.pi{scroll-margin-top:var(--hdr-h)}
 /* the parts meet as sheets: one with round shoulders lies over the foot of the part before it, which keeps that much air */
 main>:has(+.sheet){--after:var(--r-sheet)}
 .hdr__nav a[aria-current="true"],.hdr__nav a[aria-current="page"]{color:inherit}
@@ -564,3 +564,76 @@ html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--c{animation:tap-fan-c 1.1s
 .pi__pay{margin-top:clamp(26px,3vw,36px);max-width:28em}
 .pi__kick{margin:0;font:600 12px/1.5 var(--display);letter-spacing:.26em;text-transform:uppercase;color:var(--gold-text-on-white)}
 .pi__pay p{margin:6px 0 0;font:400 16px/1.55 var(--display);color:var(--fg-2);text-wrap:pretty}
+
+/* ───────── THE APP ON A PHONE OR A TABLET PLAYS AS A FILM (7 December) ─────────
+   The founder, of the part under the opening on his iPhone: "jumpy and messy … a bit hard to follow". Unpinned, it was
+   four headlines and four phones down four screens of scroll, each film starting and stopping as it passed. So on a
+   touch screen it is one screen, as the six sports are: the four names along the top with a fine line under each that
+   fills while its beat plays, the beat's headline and line, and one phone whose screen changes from the log to the feed,
+   to a clip marked up, to the diary, each film played through once from its start (index.js says which beat, and when).
+   A tap on a name goes to it; a tap on the phone goes on to the next. Opacity only: the words go out and the next come
+   in, the next screen comes up over the one before before that one is put away, so the phone never dims between two.
+   The section carries .is-film only once its script has started (index.js); with Reduce Motion (no html.glide), with no
+   script, or on a screen under 540 tall it is the four beats down the page as before. A desk is unchanged. */
+@keyframes app-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (min-height:540px){
+  html.tap.glide .app.is-film .app__in{height:calc(100vh + var(--after,0px));height:calc(100svh + var(--after,0px));padding-block:calc(var(--hdr-h) + 6px) calc(14px + var(--after,0px));display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:clamp(10px,1.8svh,18px)}
+  html.tap.glide .app.is-film .bar{display:block;margin:0}
+  html.tap.glide .app.is-film :is(.bar__count,.bar__of){display:none}
+  html.tap.glide .app.is-film .bar__line{display:block}
+  html.tap.glide .app.is-film .bar__line>i{display:none}
+  html.tap.glide .app.is-film .bar__names{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px;pointer-events:auto}
+  html.tap.glide .app.is-film .bar__names>b{position:relative;display:block;padding:16px 0 13px;font:600 12px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;color:var(--fg-3);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .5s ease}
+  html.tap.glide .app.is-film .bar__names>b::before,html.tap.glide .app.is-film .bar__names>b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;border-radius:1px;background:var(--line)}
+  html.tap.glide .app.is-film .bar__names>b::after{background:var(--gold-line);transform:scaleX(0);transform-origin:0 50%}
+  html.tap.glide .app.is-film .bar__names>b.is-done::after{transform:none}
+  html.tap.glide .app.is-film .bar__names>b.is-on{color:var(--ink)}
+  html.tap.glide .app.is-film .bar__names>b.is-on::after{animation:app-fill var(--dwell,8s) linear both}
+  html.tap.glide .app.is-film:not(.is-run) .bar__names>b.is-on::after{animation-play-state:paused}
+  html.tap.glide .app.is-film .app__beats{display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:clamp(12px,2.2svh,22px);min-height:0}
+  html.tap.glide .app.is-film .beat{display:contents}
+  html.tap.glide .app.is-film .beat__copy{grid-area:1 / 1;align-self:start}
+  html.tap.glide .app.is-film .beat__h{font-size:clamp(28px,min(8.6vw,4.8svh),44px)}
+  html.tap.glide .app.is-film .beat__h .bl{display:inline}
+  html.tap.glide .app.is-film .beat__h::before{display:none}
+  html.tap.glide .app.is-film .beat__p{margin-top:8px;font-size:16px;line-height:1.42}
+  html.tap.glide .app.is-film .beat__dev{grid-area:2 / 1;position:relative;z-index:1;height:100%;min-height:0;container-type:size;place-items:center}
+  html.tap.glide .app.is-film .beat__phone{--phone-w:min(74cqw,calc(100cqh * .462),320px)}
+  /* one phone: the first beat's frame stands under the other three, which are their screens alone */
+  html.tap.glide .app.is-film .beat:not(:first-child) .phone__body{background:none;box-shadow:none}
+  html.tap.glide .app.is-film .beat:not(:first-child) .phone__body::before,html.tap.glide .app.is-film .beat:not(:first-child) .phone__body::after,html.tap.glide .app.is-film .beat:not(:first-child) .phone__floor{display:none}
+  /* the words: the old go out, then the new come in */
+  html.tap.glide .app.is-film .beat:not(.is-on) .beat__copy{opacity:0;transition:opacity .25s ease}
+  html.tap.glide .app.is-film .beat.is-on .beat__copy{opacity:1;transition:opacity .5s ease .2s}
+  /* the screens: the new comes up over the old, and only then is the old put away (back to the first, the last draws off it) */
+  html.tap.glide .app.is-film .beat:not(:first-child) .beat__dev{z-index:2;opacity:0;pointer-events:none;transition:opacity 0s linear .6s}
+  html.tap.glide .app.is-film .beat:not(:first-child).is-on .beat__dev{z-index:3;opacity:1;transition:opacity .55s ease}
+  html.tap.glide .app.is-film.at-first .beat:not(:first-child) .beat__dev{transition:opacity .55s ease}
+  html.tap.glide .app.is-film .beat:first-child:not(.is-on) .phone__screen{opacity:0;transition:opacity 0s linear .6s}
+  html.tap.glide .app.is-film .beat:first-child.is-on .phone__screen{opacity:1;transition:none}
+}
+
+/* 3b. PLAYED BY MILLIONS (7 December): three numbers the sports' own bodies published, large in the headline face with
+   the word "million" in the eyebrow's gold beside each, and the sources named under them in plain words. Three across
+   from 900 wide; one above another on a phone, where they rise in once, one after another, as they come up. */
+.st{scroll-margin-top:var(--hdr-h)}
+.st__in{padding-block:var(--sec) calc(var(--sec) + var(--after,0px))}
+.st__h{font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);text-transform:uppercase;font-synthesis:none;margin:0;font-size:var(--t-h3);line-height:.98;letter-spacing:0}
+.st__h .ln{white-space:nowrap}
+.st__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-line)}
+.st__list{display:grid;row-gap:clamp(24px,4vw,40px);margin:clamp(28px,4vw,56px) 0 0}
+.st__item{display:grid;row-gap:8px;align-content:start}
+.st__n{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:.14em;margin:0;font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);font-synthesis:none;font-size:clamp(76px,22vw,168px);line-height:.84;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.st__n>span{font:600 12px/1 var(--display);letter-spacing:.26em;text-transform:uppercase;color:var(--gold-text-on-white);transform:translateY(-.2em)}
+.st__item dd{margin:0;font:400 var(--t-lede)/1.4 var(--display);color:var(--fg-2)}
+.st__src{margin:clamp(28px,3.4vw,44px) 0 0;max-width:40em;font:400 13px/1.55 var(--display);color:var(--fg-2);text-wrap:balance}
+@media (min-width:900px){
+  .st__list{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--g)}
+  .st__n{font-size:clamp(96px,10.4vw,176px)}
+}
+html.tap.glide:not(.tap-safe) .st__list:not(.is-in) .st__item{opacity:0;transform:translate3d(0,28px,0)}
+html.tap.glide:not(.tap-safe) .st__list.is-in .st__item{animation:tap-rise 1s calc(var(--i,0) * .14s) var(--arrive) backwards}
+/* 4b. the WhatsApp part's one number */
+.wa__stat{margin:clamp(30px,3.4vw,44px) 0 0;font:400 var(--t-lede)/1.35 var(--display);color:var(--fg-2)}
+.wa__stat>b{display:block;margin-bottom:6px;font-family:var(--title);font-weight:var(--title-wt);font-stretch:var(--title-wd);font-synthesis:none;font-size:clamp(56px,15vw,112px);line-height:.86;letter-spacing:-.01em;text-transform:uppercase;color:var(--gold-text-on-white)}
+.wa__stat+.wa__p{margin-top:10px}

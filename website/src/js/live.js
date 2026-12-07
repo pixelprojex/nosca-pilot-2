@@ -344,7 +344,7 @@
     if (!tap) return;
     if (!glide || reduced || !('IntersectionObserver' in W)) { H.classList.add('tap-safe'); return; }
     if (H.classList.contains('tap-safe')) return;
-    const pieces = $$('[data-lines],[data-hair],[data-light],.phone:not([data-arrive="none"]),.beat__phone,.sx__phone,figure.photo,.sx__bg>.bgv,.bcard[data-card-turn],.rl__fan,.sx__copy,.beat__copy');
+    const pieces = $$('[data-lines],[data-hair],[data-light],.phone:not([data-arrive="none"]),.beat__phone,.sx__phone,figure.photo,.sx__bg>.bgv,.bcard[data-card-turn],.rl__fan,.sx__copy,.beat__copy,.st__list');
     /* a piece arrives the moment any of it comes on the screen, so the page never rests on a piece still waiting, and
        a callback a phone holds back through a flick has as little as possible to make up when it comes */
     const io = new IntersectionObserver((ents) => ents.forEach((e) => {

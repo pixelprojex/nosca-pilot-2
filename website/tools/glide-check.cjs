@@ -228,6 +228,13 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     for (const [hash, beat] of [['#coach', 0], ['#feed', 1]]) {
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
       await page.evaluate((hh) => window.Site.toHash(hh), hash); await page.waitForTimeout(900);
+      /* on a touch screen whose part plays as a film (7 December, index.js): the link lands on the part, that beat showing */
+      if (tap && await page.evaluate(() => !!document.querySelector('#product.is-film'))) {
+        await page.waitForTimeout(1200);
+        const f = await page.evaluate((hh) => { const s = document.getElementById('product'), wd = document.querySelector(hh + ' .beat__words'), hd = document.querySelector('.hdr').offsetHeight; let o = 1; for (let e = wd; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; let c = 1; for (let e = document.querySelector(hh + ' .beat__copy'); e && e.nodeType === 1; e = e.parentElement) c *= +getComputedStyle(e).opacity; return { top: Math.round(s.getBoundingClientRect().top), hd, words: +(o * c).toFixed(2), on: document.querySelector(hh).classList.contains('is-on') }; }, hash);
+        check(`${tag}: ${hash} lands on the app's part with its beat showing (the part plays as a film)`, Math.abs(f.top - f.hd) <= 3 && f.words > 0.99 && f.on, JSON.stringify(f));
+        continue;
+      }
       /* on a touch screen the beat is a block of the page at rest: it lands under the header, its words whole */
       if (tap) {
         const q = await page.evaluate((hh) => { const el = document.querySelector(hh), wd = el.querySelector('.beat__words'), hd = document.querySelector('.hdr').offsetHeight; let o = 1; for (let e = wd; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return { top: Math.round(el.getBoundingClientRect().top), hd, words: +o.toFixed(2) }; }, hash);
