@@ -22,7 +22,7 @@ same session and update the Launch Book.
 - **More sports are coming, and the public is told so.** The founder asked whether other sports could use
   Nosca, then for "a very exciting looking story that says more sports coming soon" with a poll. So the
   Social Kit carries the Story (the six sports, three gold question marks, "More sports coming soon.",
-  "Which sport should Nosca add next?" over a poll of Athletics · Badminton · Swimming · GAA), saved to
+  "Which sport should Nosca add next?" over a poll of Athletics · Swimming · Sailing · Skiing, the founder's picks; not GAA), saved to
   the Sports highlight. No sport is named as coming until it is built: a new sport needs its levels
   checked against its governing body like the six. Which sport, and when, is still the founder's.
 
