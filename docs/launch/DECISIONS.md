@@ -5,6 +5,38 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 7 December 2026
+
+- **Numbers in public are reasons to use Nosca, and each is traced to its source.** The founder, of
+  participation figures and WhatsApp's user count: "doesn't really encourage people to use our product
+  … I want actual statistics and facts that will encourage people to use our own platform." So the
+  website's Why it matters and the three fact Reels in the Social Kit use published findings a coach
+  cares about (how much feedback sticks, drills in writing, drawing on a clip), each with its source on
+  the page or the film and in the caption; never an invented or untraced number, never a figure cut
+  from its qualifier, never a claim that a study tested Nosca.
+- **The founding coaches' price is not promised in public** until the founder confirms it: he did not
+  recognise it on the website's preview. The 28 November decision stands internally.
+- **Coach and public email:** fionn@nosca.ie is the founder's mailbox (company, D-U-N-S, bank, Apple,
+  Google); info@nosca.ie, an alias of it shown as "Nosca", is the public address (website, Instagram,
+  App Store support). nosca.ie is the main domain; noscasports.ie and noscasports.com point to it.
+
+## 6 December 2026
+
+- **Coaches pay through the App Store and Google Play, never on the web.** The founder: "I will be
+  charging coaches through App Store and Google store they can't take payments through the app". So the
+  stores' own subscriptions (Apple's in-app purchase, Google Play Billing) are how a coach pays, and the
+  path to the first payment runs through the company: registered (Form A1 under the CRO's fast scheme,
+  Fé Phráinn, through a formation agent or accountant; the CRO's pre-Christmas cut-off was Mon 7 Dec) →
+  the D-U-N-S number (free, Apple's lookup, the day the certificate comes) → Apple and Google accounts as
+  an organisation → the company's bank account and tax details in App Store Connect and the Play Console
+  (Apple's Paid Apps agreement) → the subscriptions built in the native shell and approved. This replaces
+  the Briefing's plan of plans sold on the web through Stripe, and the native shell's "nothing that sells"
+  rule in CLAUDE.md changes when the subscriptions are built: what sells is the stores' own purchase, never
+  a link out. Prices are still not decided.
+- **The About page opens on a film one swipe plays, the six sports play themselves on a phone, and each
+  part is its headline and one short line** (tried on the founder's iPhone on the deploy previews of #193
+  and #194 and said yes to; live 20:38).
+
 ## 5 December 2026
 
 - **Every film opens on a hook (the founder: "This is not negotiable").** A short question or promise,

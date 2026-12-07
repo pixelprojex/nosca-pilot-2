@@ -258,3 +258,82 @@
     D.addEventListener('visibilitychange', () => play(inBand));
   });
 })();
+
+/* THE APP ON A PHONE OR A TABLET (index.html, part 2; 7 December). On a touch screen the four beats are one screen that
+   plays them one after another (index.css, "the app on a phone or a tablet plays as a film"). This says which beat is
+   showing, and for how long:
+   - each beat holds for its film's own length and a breath (the feed's, twenty-eight seconds, for eleven), its name's
+     line filling as it goes; its film plays through once from its start and rests on its last frame (live.js plays a
+     film while it is on the screen and its beat is the one showing: _beat); the next beat's film is asked for ahead;
+   - the clock runs only while the part holds the middle of the screen and the page is in front: it stops where it is
+     as the part leaves, and carries on from there as it comes back;
+   - a tap on a name goes to that beat, a tap on the phone to the next; a link to #coach, #feed, #markup or #diary lands
+     on the part with that beat showing.
+   Not with Reduce Motion (no html.glide), where live.js has not started (html.tap-safe), or on a screen under 540 tall:
+   the part is then its four beats down the page. Nothing here reads the scroll or moves the page by itself. */
+(function () {
+  'use strict';
+  const W = window, D = document, H = D.documentElement, C = H.classList;
+  const sec = D.getElementById('product');
+  if (!sec || !C.contains('tap') || !C.contains('glide') || C.contains('tap-safe') || !('IntersectionObserver' in W)) return;
+  if (W.matchMedia && !W.matchMedia('(min-height: 540px)').matches) return;
+  const beats = Array.prototype.slice.call(sec.querySelectorAll('.beat'));
+  const names = Array.prototype.slice.call(sec.querySelectorAll('.bar__names > b'));
+  const vids = beats.map((b) => b.querySelector('video[data-video]'));
+  const N = beats.length; if (N < 2) return;
+  /* the films are 7.8, 28.4, 6.9 and 9.7 seconds long */
+  const DWELL = [8400, 11000, 7600, 10200].slice(0, N);
+  while (DWELL.length < N) DWELL.push(8000);
+  let k = 0, run = false, inBand = false, t0 = 0, left = DWELL[0], fresh = true, timer = 0;
+  const film = (v) => { if (v && W.Site && W.Site.film) W.Site.film(v); };
+  const stop = () => {
+    if (!run) return; run = false; clearTimeout(timer);
+    left = Math.max(0, left - (performance.now() - t0)); sec.classList.remove('is-run');
+  };
+  const go = () => {
+    if (run || !inBand || D.hidden) return;
+    /* the first time the part is seen, its beat starts from the top, film and line together */
+    if (fresh) { fresh = false; const v = vids[k]; if (v) { try { v.currentTime = 0; } catch (e) { /* not loaded yet */ } } left = DWELL[k]; }
+    if (vids[k]) vids[k].loop = false;
+    run = true; t0 = performance.now(); sec.classList.add('is-run');
+    timer = setTimeout(() => { run = false; show((k + 1) % N); }, left);
+  };
+  const show = (i) => {
+    stop();
+    k = i; left = DWELL[i];
+    sec.classList.toggle('at-first', i === 0);
+    sec.style.setProperty('--dwell', DWELL[i] + 'ms');
+    beats.forEach((b, j) => b.classList.toggle('is-on', j === i));
+    names.forEach((n, j) => { n.classList.remove('is-on'); n.classList.toggle('is-done', j < i); });
+    if (names[i]) { void names[i].offsetWidth; names[i].classList.add('is-on'); }
+    vids.forEach((v, j) => {
+      if (!v) return;
+      if (j === i) { v.loop = false; try { v.currentTime = 0; } catch (e) { /* not loaded yet */ } v._beat = true; }
+      else v._beat = false;
+      film(v);
+    });
+    const nx = vids[(i + 1) % N]; if (nx && nx._near && nx.preload !== 'auto') nx.preload = 'auto';
+    go();
+  };
+  /* a film that has played through rests on its last frame until its beat gives way */
+  vids.forEach((v) => { if (v) v.addEventListener('ended', () => { if (v._beat) { v._beat = false; film(v); } }); });
+  names.forEach((n, j) => n.addEventListener('click', () => show(j)));
+  const stage = sec.querySelector('.app__beats');
+  if (stage) stage.addEventListener('click', () => show((k + 1) % N));
+  sec.classList.add('is-film');
+  show(0);
+  new IntersectionObserver((es) => { inBand = es[es.length - 1].isIntersecting; if (inBand) go(); else stop(); }, { rootMargin: '-30% 0px -30% 0px' }).observe(sec);
+  D.addEventListener('visibilitychange', () => { if (D.hidden) stop(); else go(); });
+  /* a link to a beat lands on the part, that beat showing */
+  const ids = beats.map((b) => b.id);
+  if (W.Site && W.Site.toHash) {
+    const to = W.Site.toHash;
+    W.Site.toHash = function (hash, instant) {
+      const id = (hash || location.hash || '').replace(/^#/, '');
+      const j = ids.indexOf(id);
+      if (j < 0) return to.call(this, hash, instant);
+      show(j);
+      return to.call(this, '#product', instant);
+    };
+  }
+})();

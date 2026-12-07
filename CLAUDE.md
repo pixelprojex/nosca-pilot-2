@@ -4909,6 +4909,32 @@ seeded data and no account.
   the one screen with golf and every name. The same preview cut the
   home page's paragraphs to one short line each (the founder: "get rid
   of some of the bulky text").
+  **The home page explains itself (7 December, the founder's refinement
+  brief: "make it more intuitive … REFINE, CLARIFY AND STRENGTHEN. DO NOT
+  REINVENT").** The film, the four beats and the six sports are untouched.
+  The opening's line under the proposition says what Nosca holds
+  (lessons, video, drills and bookings); each role carries what it gains;
+  **Moving from WhatsApp** (`#whatsapp`, after the roles) is the import's
+  own three steps and its own privacy lines, one phone of its first page —
+  the one place the home page names WhatsApp (glide-check holds it,
+  replacing "the home page names no import"); the name's part says what
+  Nosca does and "Made in Ireland. Tested with over 1,500 automated checks
+  before every release."; the pilot carries three steps to start and
+  **Who pays**, only what DECISIONS.md decided (coaches subscribe, players
+  and parents free) and no price — the founding coaches' price is left
+  off until the founder confirms it. **Why it matters** (`#why`, after the
+  six sports) is three published findings beside the part of Nosca each
+  speaks to, sourced under each (57% of feedback kept, Januario et al.
+  2016; written exercises done twice as consistently, Schneiders et al.
+  1998; 87% against 48% recall with drawings on clips, Smith et al. 2022):
+  never a participation figure (the founder: "doesn't really encourage
+  people to use our product"), never a number that is not traced to its
+  source, and nothing that says a study tested Nosca. **On a phone the
+  app's four beats are one screen that plays them as a film** (`.app.
+  is-film`, index.js: a line filling under each name, a tap on a name or
+  the phone to move on, a link to a beat landing on the part with it
+  showing), as the six sports do; the founder found the four phones down
+  the page "jumpy and messy … a bit hard to follow". A desk is unchanged.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span

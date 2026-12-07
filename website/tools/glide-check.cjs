@@ -228,6 +228,13 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     for (const [hash, beat] of [['#coach', 0], ['#feed', 1]]) {
       await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300);
       await page.evaluate((hh) => window.Site.toHash(hh), hash); await page.waitForTimeout(900);
+      /* on a touch screen whose part plays as a film (7 December, index.js): the link lands on the part, that beat showing */
+      if (tap && await page.evaluate(() => !!document.querySelector('#product.is-film'))) {
+        await page.waitForTimeout(1200);
+        const f = await page.evaluate((hh) => { const s = document.getElementById('product'), wd = document.querySelector(hh + ' .beat__words'), hd = document.querySelector('.hdr').offsetHeight; let o = 1; for (let e = wd; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; let c = 1; for (let e = document.querySelector(hh + ' .beat__copy'); e && e.nodeType === 1; e = e.parentElement) c *= +getComputedStyle(e).opacity; return { top: Math.round(s.getBoundingClientRect().top), hd, words: +(o * c).toFixed(2), on: document.querySelector(hh).classList.contains('is-on') }; }, hash);
+        check(`${tag}: ${hash} lands on the app's part with its beat showing (the part plays as a film)`, Math.abs(f.top - f.hd) <= 3 && f.words > 0.99 && f.on, JSON.stringify(f));
+        continue;
+      }
       /* on a touch screen the beat is a block of the page at rest: it lands under the header, its words whole */
       if (tap) {
         const q = await page.evaluate((hh) => { const el = document.querySelector(hh), wd = el.querySelector('.beat__words'), hd = document.querySelector('.hdr').offsetHeight; let o = 1; for (let e = wd; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity; return { top: Math.round(el.getBoundingClientRect().top), hd, words: +o.toFixed(2) }; }, hash);
@@ -239,8 +246,10 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       const r = await page.evaluate(() => { const caps = [...document.querySelectorAll('#product .beat__words')].map((c) => { const w = c.parentElement.getBoundingClientRect(), q = c.getBoundingClientRect(); return +(Math.max(0, Math.min(w.bottom, q.bottom) - Math.max(w.top, q.top)) / Math.max(1, w.height)).toFixed(2); }); const st = document.querySelector('#product > .pin').getBoundingClientRect(); return { caps, top: Math.round(st.top), hd: document.querySelector('.hdr').offsetHeight }; });
       check(`${tag}: ${hash} lands on its beat of the scene, its words showing`, r.caps[beat] > 0.95 && r.caps.every((o, i) => i === beat || o < 0.05) && r.top <= r.hd + 1, JSON.stringify(r));
     }
-    const named = await page.evaluate(() => [...document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import')].length + (/whatsapp/i.test(document.querySelector('main').textContent) ? 1 : 0));
-    check(`${tag}: the home page names no import (Features carries it)`, named === 0, 'found ' + named);
+    /* 7 December: the founder asked for "Moving from WhatsApp to Nosca" on the home page, so WhatsApp is named in that
+       one part (#whatsapp) and nowhere else on the page, and nothing links to an import screen. */
+    const wa = await page.evaluate(() => ({ part: !!document.querySelector('main #whatsapp'), links: document.querySelectorAll('main a[href*="import"], .hdr a[href*="import"], #import').length, elsewhere: [...document.querySelectorAll('main section')].filter((x) => x.id !== 'whatsapp' && /whatsapp/i.test(x.textContent)).map((x) => x.id || x.className) }));
+    check(`${tag}: the home page names WhatsApp in its own part alone (Moving from WhatsApp)`, wa.part && wa.links === 0 && !wa.elsewhere.length, JSON.stringify(wa));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${tag}: console clean, no sideways scroll`, !errs.length && wide <= 1, errs.slice(0, 3).join(" | ") + " · wide " + wide);
     await page.screenshot({ path: `${out}/${tag}-pilot.png` });
@@ -443,6 +452,15 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
       for (let i = 0; i < n; i++) {
         await page.evaluate((k) => {
           const el = document.querySelectorAll('.phone')[k];
+          /* a phone of the app's part where it plays as a film (a touch screen, 7 December): its beat is shown by its
+             name, as a visitor's tap shows it, and the part is looked at whole under the header */
+          const film = el.closest('.app.is-film');
+          if (film) {
+            const j = [...film.querySelectorAll('.beat')].indexOf(el.closest('.beat'));
+            const nm = film.querySelectorAll('.bar__names > b')[j]; if (nm) nm.click();
+            scrollTo(0, film.getBoundingClientRect().top + scrollY - document.querySelector('.hdr').offsetHeight);
+            return;
+          }
           /* a phone that belongs to a beat of a pinned scene is looked at where the page shows it: in its beat */
           const beat = el.closest('[data-beat]'), sec = el.closest('[data-pin]');
           const marks = sec ? [...sec.querySelectorAll(':scope > .beat__at')] : [];
