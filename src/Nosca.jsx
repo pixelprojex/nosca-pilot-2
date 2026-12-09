@@ -764,8 +764,18 @@ export const clothOf = (c) => lightsOf(c)[2];
 export const onCloth = (c) => MIX(inkOf(c), "#000000", 0.45);
 export const clothLip = (c) => MIX(lightsOf(c)[2], inkOf(c), 0.5);
 /* a function's filled key in this sport: { face, fg, lip } */
+/* ONE FAMILY A SPORT (9 December). The founder: "everything must be more
+   luxurious, more professional, more premium, and more curated". Each
+   function's key had its own colour — sage, khaki, olive, stone blue, peach,
+   rose — and side by side they read muddy, not curated. Now every function
+   key is the sport's own family (golf's fairway, tennis's court…), the one
+   action its deep lead, and only what calls off the brick's: a colour where it
+   says something, never a patchwork. `KEY_TONE` is the one switch. */
+export const ONE_FAMILY = true;
+export const KEY_TONE = "pale";
+const keyHue = (t, hue) => (ONE_FAMILY && hue !== HUE.red ? t.accent : hueOf(t, hue));
 export const fillOf = (t, hue) => {
-  const c = hueOf(t, hue);
+  const c = keyHue(t, hue);
   if (darkPage(t)) return { face: c, fg: onHue(c), lip: LIP(c), ring: "transparent", glyph: onHue(c) };
   /* ONE DEEP KEY A SCREEN, AND EVERY OTHER KEY FILLED (28 November, the
      evening). The one action is the sport's deep lead (Log a lesson, Log);
@@ -780,6 +790,7 @@ export const fillOf = (t, hue) => {
      brass with a dark word, never a mustard face; what calls off stays the
      brick's quiet key on the paper. */
   if (hue === HUE.red) { const k = RED_KEY(t); return { face: k.face, fg: k.fg, lip: k.lip, ring: k.ring, glyph: k.fg }; }
+  if (ONE_FAMILY && KEY_TONE === "pale") { const [pale, , cloth] = lightsOf(c); return { face: pale, fg: inkOf(c), lip: MIX(cloth, inkOf(c), 0.22), ring: cloth, glyph: inkOf(c) }; }
   return { face: clothOf(c), fg: onCloth(c), lip: clothLip(c), ring: "transparent", glyph: onCloth(c) };
 };
 /* A ROUND KEY, LARES'S WAY (24 November, the founder's call): the round
@@ -792,7 +803,7 @@ export const fillOf = (t, hue) => {
    dark page the deep colour is the face and its cloth tone the glyph, as
    a face with no picture is there. { face, ring, fg, lip } */
 export const roundOf = (t, hue) => {
-  const c = hueOf(t, hue);
+  const c = keyHue(t, hue);
   if (darkPage(t)) return { face: c, ring: LIP(c), fg: clothOf(c), lip: LIP(c) };
   /* the founder's round key of 24 November, Lares's practice node: the hue's
      pale in a fine ring of its cloth tone, the glyph and the word in the hue's
@@ -939,8 +950,14 @@ export const lipOf = (c, h = LIP_H) => `0 ${h}px 0 ${c}`;
    thumb): down sinks the face onto its lip at once, with nothing eased;
    up it springs back, a touch past and home, the way a key returns */
 const SPRING = "cubic-bezier(.2,.7,.3,1)";
+/* THE KEY'S FINISH (9 December). The founder loves the Duolingo keys and asked for "our own premium and luxurious
+   twist" on them, the playful look made curated. So every raised key keeps its solid ledge (the ledge always first
+   in the shadow, which every suite reads) and gains what a crafted object has: a fine lit edge along the top of the
+   face, like enamel catching the light (ENAMEL), and a faint fall of light down the face itself (KEY_SHEEN, below in
+   the app's style block, on [data-lip] keys). White keys look as they did: white on white shows nothing. */
+export const ENAMEL = "inset 0 1px 0 rgba(255,255,255,0.32)";
 export const press3d = (c, h = LIP_H, by = h - 1, extra = "") => {
-  const rest = `${lipOf(c, h)}${extra ? `, ${extra}` : ""}`, down = `${lipOf(c, h - by)}${extra ? `, ${extra}` : ""}`;
+  const rest = `${lipOf(c, h)}, ${ENAMEL}${extra ? `, ${extra}` : ""}`, down = `${lipOf(c, h - by)}, ${ENAMEL}${extra ? `, ${extra}` : ""}`;
   /* the press itself is the one listener's below: the key carries its two shapes */
   return { rest, handlers: { "data-press": "", "data-rest": rest, "data-dn": down, "data-by": by } };
 };
@@ -2727,6 +2744,7 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
        points deep, that sinks two under the finger — Lares's secondary
        button, for every control that draws its own outline. --key-lip
        carries a deeper tone where the face is coloured (a chosen mark). */
+    [data-lip][data-press], .n-key:not(:disabled) { background-image: linear-gradient(180deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.045) 46%, rgba(255,255,255,0) 74%) !important; }
     .n-key { background-color: var(--tint); box-shadow: 0 3px 0 var(--key-lip, var(--tint-lip)); transition: transform .15s cubic-bezier(.2,.7,.3,1), box-shadow .15s cubic-bezier(.2,.7,.3,1), background-color .18s, color .18s, border-color .18s; -webkit-tap-highlight-color: transparent; }
     input::placeholder, textarea::placeholder { color: var(--faint, #8E958F); opacity: 1; }
     .n-key[data-down]:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-lip, var(--tint-lip)); transition: none; }
@@ -15460,7 +15478,7 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
             <button onClick={() => { haptic(6); soft(); setNextOpen(!nextOpen); }} aria-expanded={nextOpen} data-tour="today-nextday"
                     className="w-full flex items-center gap-3 text-left active:opacity-60" style={{ minHeight: 60 }}>
               <span className="flex-1 min-w-0 truncate" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{nextDay}</span>
-              <span className="shrink-0" style={{ ...TYPE.body, color: t.sub, fontVariantNumeric: "tabular-nums" }}>{nextRows.length}</span>
+              <span className="shrink-0" style={{ ...TYPE.body, color: t.sub, fontVariantNumeric: "tabular-nums" }}>{countOf(nextRows.length, "lessons")}</span>
               <ChevronDown size={15} color={t.trace || t.faint} style={{ transform: nextOpen ? "rotate(180deg)" : "none", transition: "transform 200ms" }} />
             </button>
             {nextOpen && nextRows.map((l, i) => (

@@ -549,6 +549,24 @@ seeded data and no account.
   a coach's — somebody who is both signs up as a coach and adds their
   own coach from Account.
 
+- **One colour family a sport, and the key's finish (9 December).** The
+  founder chose B — every key in the sport's own colours — over a colour
+  for each function ("yes, I am happy to move to B for the buttons"), then:
+  "the Duolingo button style, I absolutely love the look, but it's very
+  important to make that premium … our own premium and luxurious twist".
+  So every function key (the plus sheet's eight, the round keys of the
+  peek, the player file and the group page, the log's Video · Photo ·
+  Voice) is the sport's own family — the lead's pale face, a ring of its
+  cloth, the word and the glyph in its ink, a ledge between the cloth and
+  the ink (`ONE_FAMILY`, `KEY_TONE`, `keyHue` in `fillOf` and `roundOf`) —
+  and only what calls off is the brick's. Every raised key keeps its solid
+  ledge, first in its shadow, and gains a fine lit edge along the top of
+  its face (`ENAMEL` in `press3d`) and a faint fall of light down it
+  (`[data-lip][data-press]` and `.n-key` in the app's style block); a white
+  key looks as it did. This supersedes "A function has a hue" and "No two
+  keys of a sport the same colour" (the colour and class studies) and the
+  plus's eight colours under "One deep key a screen; every other key
+  filled"; `keys.cjs` (a), (a2) read the one family.
 - **After the 22:00 release, the same night (28 November) — what a later
   session keeps:**
   - **The splash is a touch slower** (the founder: "a tiny bit slower and
