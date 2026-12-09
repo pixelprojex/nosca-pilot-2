@@ -407,8 +407,8 @@ function build() {
     const world = meta.world === 'green' ? 'green' : 'olive';
     const vars = {
       ...config,
-      title: 'Nosca · One platform. Every lesson. Better coaching.',
-      description: 'One coaching app for coach, player and parent, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland; open to all coaches from February 2027.',
+      title: 'Nosca · The coaching app for lessons, video and bookings',
+      description: 'Nosca brings lesson notes, video, drills and bookings into one app for coaches, players and parents, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland and open to all coaches from February 2027.',
       header: 'paper',
       ...meta,
       page, world,
