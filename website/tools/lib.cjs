@@ -159,4 +159,34 @@ async function film(page, cdp, outDir, { rate = 0.1, timed = true, dedupe = true
   return { frames, grab, burst, save, pace };
 }
 
-module.exports = { serve, launch, boot, wait, tap, tapText, scrollTo, noise, film, CLIPS, realMedia, realFiles, serveReal, BAR, ISLAND, ISLAND_MARGIN, islandClashes, M, D };
+/* A FINGER YOU CAN SEE (9 December). The founder, of these films: "things are clicked in a very robotic manner and it
+   is very orderly, and things are also clicked very, very, very fast". A tap lasted three hundredths of a second, with
+   no hand anywhere and under a second between taps. So every touch is drawn as a phone's own screen recording draws
+   one — a soft disc where the finger comes down, held through the press, lifting away — and it follows a stroke of
+   the pen or a thumb's drag; and the hand keeps a person's pace (the films below: a beat to look before each tap, a
+   longer one on what it brought). Taking no tap, above everything, and never part of the app. */
+const TOUCH = () => {
+  let el = null;
+  const make = () => {
+    if (el && el.isConnected) return el;
+    const st = document.createElement("style");
+    st.textContent = ".nsc-touch{position:fixed;left:0;top:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;" +
+      "background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.34),rgba(255,255,255,.12) 62%,rgba(255,255,255,0) 70%),rgba(24,24,28,.17);" +
+      "box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 3px 12px rgba(0,0,0,.20);pointer-events:none;z-index:2147483647;" +
+      "opacity:0;transform:scale(.72);transition:opacity .15s ease,transform .22s cubic-bezier(.2,.8,.2,1)}" +
+      ".nsc-touch.on{opacity:1;transform:scale(1)}.nsc-touch.press{transform:scale(.9)}" +
+      ".nsc-touch.up{opacity:0;transform:scale(1.16);transition:opacity .32s ease,transform .36s ease}";
+    document.head.appendChild(st);
+    el = document.createElement("div"); el.className = "nsc-touch"; el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(el); return el;
+  };
+  const at = (x, y) => { const e = make(); e.style.left = x + "px"; e.style.top = y + "px"; return e; };
+  window.__touch = {
+    down: (x, y) => { const e = at(x, y); e.className = "nsc-touch"; void e.offsetWidth; e.className = "nsc-touch on"; },
+    press: (on) => { if (el) el.classList.toggle("press", !!on); },
+    move: (x, y) => { at(x, y); },
+    up: () => { if (el) el.className = "nsc-touch up"; },
+  };
+};
+
+module.exports = { TOUCH, serve, launch, boot, wait, tap, tapText, scrollTo, noise, film, CLIPS, realMedia, realFiles, serveReal, BAR, ISLAND, ISLAND_MARGIN, islandClashes, M, D };
