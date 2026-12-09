@@ -15,7 +15,7 @@
    the Home tab, which takes the feed back to its top (the app's own way), where the film ends on the picture it began
    on, so it loops. Nothing is compared, no sheet opens, the sound stays off. It writes website/assets/feed-demo.mp4
    (H.264, 900 x 1948, sixty new pictures a second, about 28 s, at most 9 MB) and feed-demo-poster.webp, the film's
-   own first frame. Run it again after the app changes: the website's "Every lesson, kept." plays whatever it makes.
+   own first frame. Run it again after the app changes: the website's "Shared with your player" plays whatever it makes.
    The session below is golf's (six lessons); the other sports have three and would want a session of their own.
    --quick is a rehearsal: the rests cut to a third, to see every tap land before a four-minute take.
    Needs Playwright (PLAYWRIGHT_MODULE, else the global one) and ffmpeg. */
