@@ -4935,6 +4935,23 @@ seeded data and no account.
   the phone to move on, a link to a beat landing on the part with it
   showing), as the six sports do; the founder found the four phones down
   the page "jumpy and messy … a bit hard to follow". A desk is unchanged.
+  **The app's films are played at a person's pace, with a finger you can
+  see (9 December).** The founder: "things are clicked in a very robotic
+  manner and it is very orderly, and things are also clicked very, very,
+  very fast". A tap lasted three hundredths of a second with no hand and
+  under a second between taps. Now `TOUCH` (website/tools/lib.cjs) draws
+  a soft disc where a finger comes down, held through the press, lifting
+  away, following a stroke of the pen or a thumb's drag; demos.cjs and
+  feed-demo.cjs use it, the hand looks at each screen before it taps
+  (1 to 1.5 s) and longer at what the tap brought, and a pen stroke takes
+  three quarters of a second. The phone's film (`DWELL` in index.js)
+  follows the films' lengths: refilm, then set it. **The story names the
+  founder in one modest clause** ("founded in 2026 by Fionn Breathnach,
+  at fifteen, alongside his studies"): he asked for it less
+  self-glorifying and more eloquent, so no "third business" and no
+  "secondary school student" unless he asks again. The site's words are
+  full, established sentences — never a clipped slogan ("Every lesson,
+  kept." read as machine-written to him and came out on 8 December).
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
