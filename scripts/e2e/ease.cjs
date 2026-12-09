@@ -214,7 +214,10 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
          screen (the design study, the audit): the eight are Duolingo's paper key in its warm ring, Log a lesson the deep one */
       /* and that evening, one deep key a screen: Log a lesson the deep one, the eight their functions' cloth tones again —
          Add player the olive's cloth, #B9C3A3, no rim */
-      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' light colours beside the one deep Log a lesson, no rim", board === 0 && !!add && add.bg === "rgb(185, 195, 163)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
+      /* 9 December (B, on the founder's yes): one colour family a sport — the eight are the sport's pale face in a ring of
+         its cloth, every one alike (Call off the brick's quiet key), beside the one deep Log a lesson; never eight hues */
+      const cap = await tile(page, "Capture");
+      check("(b) the home has no board of actions — they live on the plus, whose eight share the sport's one colour family (its pale face in a ring of its cloth) beside the one deep Log a lesson", board === 0 && !!add && !!cap && add.bg === cap.bg && add.bg !== "rgb(255, 255, 255)" && !/rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.bg), JSON.stringify({ board, add, cap }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
