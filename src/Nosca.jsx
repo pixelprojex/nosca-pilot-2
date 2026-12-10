@@ -12812,6 +12812,21 @@ function MediaThumb({ item, on, onPick, index }) {
    460 tall, a landscape one runs the width — so there are never black
    bars either side on a paper page. */
 const STAGE_MAX = 460;
+/* A STILL HOLDS ITS PLACE WHILE IT COMES DOWN (10 December, the bug hunt). It
+   stood at nought tall until the picture had loaded, then pushed the strip,
+   the voice notes and the note down the page under the reader's thumb; a
+   clip's stage has always held 200 under its shimmer until its shape is
+   known, and a still now does the same, then stands at its own shape */
+function StagePhoto({ url }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative flex justify-center" style={{ minHeight: shown ? 0 : 200 }}>
+      {!shown && <div className="absolute inset-0"><Bone h={200} r={16} /></div>}
+      <img src={url} alt="" className="block" decoding="async" onLoad={() => setShown(true)} onError={() => setShown(true)}
+           style={{ borderRadius: 16, maxHeight: STAGE_MAX, maxWidth: "100%", width: "auto", height: "auto", background: "#0B0F10", visibility: shown ? "visible" : "hidden" }} />
+    </div>
+  );
+}
 function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
   const t = useT();
   const ref = useRef(null);
@@ -12900,14 +12915,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
       </>
     );
   }
-  if (item.type === "photo") {
-    return (
-      <div className="flex justify-center">
-        <img key={item.url} src={item.url} alt="" className="block"
-             style={{ borderRadius: 16, maxHeight: STAGE_MAX, maxWidth: "100%", width: "auto", height: "auto", background: "#0B0F10" }} />
-      </div>
-    );
-  }
+  if (item.type === "photo") return <StagePhoto key={item.url} url={item.url} />;
   if (item.type === "audio") {
     return (
       <div className="flex flex-col items-center justify-center gap-4 px-6" style={{ borderRadius: 16, height: 150, background: t.wash }}>

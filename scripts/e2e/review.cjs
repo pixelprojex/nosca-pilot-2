@@ -323,9 +323,10 @@ const { check, results, summary } = M.checker("review");
       if (await p2.locator('button[aria-label="List"]').count()) await tap(p2, 'button[aria-label="List"]', 900);
       await p2.locator("button", { hasText: "Putting" }).first().click(); await p2.waitForTimeout(1200);
       /* since 29 November the strip is what was filmed and voice notes are a list of their own under it (lesson-voices):
-         the take (standing in for the clip it was drawn on) and the still in the strip, the coach's voice note in the list */
+         the take (standing in for the clip it was drawn on) and the still in the strip — in the order they landed, so
+         the still, sent at once, can be first on the stage while the take renders — the coach's voice note in the list */
       const strip = await p2.locator('[data-tour="lesson-clip"] button').count(), voices = await p2.locator('[data-tour="lesson-voice"]').count();
-      check("(j) the player's lesson page has three files, the take among them — the take and the still in the strip, the voice note in its own list", strip >= 2 && voices >= 1 && strip + voices >= 3 && (await p2.locator('[data-tour="lesson-clip"] video').count()) >= 1 && (await p2.locator('[data-tour="lesson-markup"]').count()) === 0, JSON.stringify({ strip, voices }));
+      check("(j) the player's lesson page has three files, the take among them — the take and the still in the strip, the voice note in its own list", strip >= 2 && voices >= 1 && strip + voices >= 3 && (await p2.locator('[data-tour="lesson-clip"] button[aria-label="Clip"]').count()) >= 1 && (await p2.locator('[data-tour="lesson-clip"] button[aria-label="Photo"]').count()) >= 1 && (await p2.locator('[data-tour="lesson-markup"]').count()) === 0, JSON.stringify({ strip, voices }));
       await shot2("10-player-lesson");
       await ctx2.close();
     }
