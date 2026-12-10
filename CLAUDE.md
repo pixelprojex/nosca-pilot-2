@@ -3740,8 +3740,10 @@ seeded data and no account.
   signed ones (`mediaMap`); a download brings its posters (the server's,
   or made from the saved copy) and its files keep their paths; the lesson
   page opens on what the lists already hold (`useLessonMedia`'s seed) and
-  the stage stands at the poster's shape at once;
-  `navigator.storage.persist()` is asked at the first download. And the
+  the stage stands at the poster's shape at once; a still holds the
+  stage's 200 under its shimmer until it has come down (`StagePhoto`, 10
+  December: it stood at nought and then pushed the page down under the
+  thumb); `navigator.storage.persist()` is asked at the first download. And the
   app is never held behind a slow first load: once the profile read or
   the first load has taken 1.2 seconds (`FIRST_WAIT_MS`), the copy from
   the last good read opens it (`AuthContext`'s cached row, the data's
