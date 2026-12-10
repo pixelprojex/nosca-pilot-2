@@ -600,13 +600,16 @@ const metaOf = (page, title) => page.evaluate((title) => {
         await tap(page, '[data-tour="today-requests"]', 1000);
         const join = await meet(page, '[data-scroll="screen"]', "join requests");
         await shot("13-join-requests");
-        /* a join request is the one person row now: its Accept · Decline are the row's
-           text actions, so no outlined control is met here; the box is the edge */
+        /* a join request is the one person row on the list's white card, and since the night of 28 November
+           (AskKeys, "a request is answered on keys") it is answered on keys: Accept the sport's deep lead on
+           its ledge, the white word; Decline the red quiet key — the paper face, the brick's word on the brick's
+           pale ring and ledge — both 40 tall (they were the row's text actions, Accept golf's colour) */
         const jr = await audit(page, '[data-scroll="screen"]', EDGE.golf);
         const jacts = await page.evaluate(() => [...document.querySelectorAll('[data-tour="request-card"] .ml-auto button')].map((b) => { const cs = getComputedStyle(b); return { label: b.textContent.trim(), bg: cs.backgroundColor, bw: cs.borderTopWidth, bs: cs.borderTopStyle, fg: cs.color, h: Math.round(b.getBoundingClientRect().height) }; }));
         const jink = await page.evaluate(() => { const n = document.querySelector('[data-tour="request-card"] [data-name]'); return n ? getComputedStyle(n).color : null; });
-        check("(s1) a join request is the one person row in a box on the card's edge — Accept · Decline its text actions, no outline and no fill, 44 tall, Accept in golf's colour (it was a card with a filled success-green Accept and an outlined Decline)",
-          fine(jr) && only(join, /^(Decline|Accept)$/).length === 0 && jacts.length >= 2 && jacts.every((a) => a.bg === "rgba(0, 0, 0, 0)" && (a.bw === "0px" || a.bs === "none") && a.h >= 44) && jacts.some((a) => a.label === "Accept" && a.fg === "rgb(40, 89, 55)"),
+        const jAcc = jacts.find((a) => a.label === "Accept"), jDec = jacts.find((a) => a.label === "Decline");
+        check("(s1) a join request is the one person row on the list's white card, answered on keys — Accept the deep lead with the white word, Decline the red quiet key with the brick's word, both 40 tall",
+          fine(jr) && jacts.length === 2 && !!jAcc && !!jDec && jAcc.bg === "rgb(40, 89, 55)" && jAcc.fg === "rgb(255, 255, 255)" && jDec.bg === "rgb(255, 255, 255)" && jDec.fg === "rgb(154, 50, 42)" && jacts.every((a) => a.h === 40),
           `${said(jr)} · ${JSON.stringify(jacts).slice(0, 200)} ink ${jink} · ${told(join).slice(0, 120)}`);
         await tap(page, '[aria-label="Today"]', 900);
         await page.locator("button", { hasText: /^Decline$/ }).first().click(); await page.waitForTimeout(900);
