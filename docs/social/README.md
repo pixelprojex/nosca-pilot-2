@@ -34,3 +34,7 @@ New:
 
 The films of the app are the website's (`website/assets/demo-log.mp4`, `feed-demo.mp4`); the photographs are Pexels (Pexels Licence), and nobody in them is a Nosca coach or player.
 
+
+### New covers for the Reels already posted (10 December 2026)
+
+So the whole profile reads as one grid, not only the newest rows, the older Reels take covers in the same style (`covers/`), in the order they sit, light and dark alternating: `nosca-cover-christmas.jpg` (the misty pasture, Pexels · Rino Adamo), `nosca-cover-three-findings.jpg`, `nosca-cover-message-us.jpg` (a rowing crew from above, Pexels · Nick Gorniok), `nosca-cover-six-sports.jpg`, `nosca-cover-nosca.jpg` ("Nosca, from nascadh, linking"). On a posted Reel: ⋯ › Edit › Edit cover › Add from camera roll. The three highlight circles are `nosca-highlight-sports.jpg`, `-pilot.jpg`, `-story.jpg`: the word in Fraunces on the deep green, no stripes. The three old picture posts (Now on Instagram, Five reasons, Every lesson, kept) cannot take a new cover; archived (not deleted) they come back whenever the founder likes. `grid-2026-12-10-whole.jpg` is the whole profile with all of it done.
