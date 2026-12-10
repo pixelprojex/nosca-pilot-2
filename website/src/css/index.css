@@ -508,39 +508,8 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
 .pi__have .link{display:inline;min-height:0;padding-block:12px;margin-block:-12px}
 
 /* ───────── on a phone or a tablet (html.tap: site.css 15e) ─────────
-   No scene is pinned: the app is its four beats down the page, each its words and its phone; the six sports are one
-   screen that plays the six by itself (part 3, "the six play as a film"); the fan stands open. Each arrives once, on its own clock, as
-   it comes up the screen (live.js marks it .is-in): a beat's words rise and its hairline draws, then its phone stands
-   up; the six names rise one after another out of their own lines, the course settles behind them and the two phones
-   stand up; the three phones of the fan open out of one stack. Nothing is tied to the scroll. */
-@keyframes tap-fan-l{from{transform:translate3d(-10%,9%,0) rotate(-1deg)}to{transform:translate3d(-95%,3%,0) rotate(-4deg)}}
-@keyframes tap-fan-r{from{transform:translate3d(10%,9%,0) rotate(1deg)}to{transform:translate3d(95%,3%,0) rotate(4deg)}}
-@keyframes tap-fan-c{from{transform:translate3d(0,6%,0) scale(.95)}to{transform:translate3d(0,0,0) scale(1)}}
-/* the app: a beat's words rise, its hairline draws */
-html.tap.glide:not(.tap-safe) .beat__copy:not(.is-in) .beat__words{opacity:0;transform:translate3d(0,28px,0)}
-html.tap.glide:not(.tap-safe) .beat__copy.is-in .beat__words{animation:tap-rise 1s var(--arrive) backwards}
-html.tap.glide:not(.tap-safe) .beat__h::before{transform-origin:0 50%}
-html.tap.glide:not(.tap-safe) .beat__copy:not(.is-in) .beat__h::before{transform:scaleX(0)}
-html.tap.glide:not(.tap-safe) .beat__copy.is-in .beat__h::before{animation:tap-hair 1.1s .15s var(--arrive) backwards}
-/* the six sports: the title and its hairline, then the names out of their own lines; the course settles behind them */
-html.tap.glide:not(.tap-safe) .sx__n{overflow:clip;padding:.06em .04em .04em;margin:-.06em -.04em -.04em}
-html.tap.glide:not(.tap-safe) .sx__copy:not(.is-in) .sx__h{opacity:0;transform:translate3d(0,28px,0)}
-html.tap.glide:not(.tap-safe) .sx__copy.is-in .sx__h{animation:tap-rise 1s var(--arrive) backwards}
-html.tap.glide:not(.tap-safe) .sx__h::before{transform-origin:0 50%}
-html.tap.glide:not(.tap-safe) .sx__copy:not(.is-in) .sx__h::before{transform:scaleX(0)}
-html.tap.glide:not(.tap-safe) .sx__copy.is-in .sx__h::before{animation:tap-hair 1.1s .15s var(--arrive) backwards}
-html.tap.glide:not(.tap-safe) .sx__copy:not(.is-in) .sx__nn{transform:translate3d(0,105%,0)}
-html.tap.glide:not(.tap-safe) .sx__copy.is-in .sx__nn{animation:tap-line 1s calc(.15s + var(--i,0) * .08s) var(--arrive) backwards}
-html.tap.glide:not(.tap-safe) .sx__bg>.bgv:not(.is-in)>.vid__in{transform:scale(1.1)}
-html.tap.glide:not(.tap-safe) .sx__bg>.bgv.is-in>.vid__in{animation:tap-settle 1.5s var(--arrive) backwards}
-html.tap .sx__phone--front{--tap-d:.12s}
-/* the fan opens out of one stack, the player's phone in front first */
-html.tap.glide:not(.tap-safe) .rl__fan:not(.is-in) .rl__ph--l{transform:translate3d(-10%,9%,0) rotate(-1deg)}
-html.tap.glide:not(.tap-safe) .rl__fan:not(.is-in) .rl__ph--r{transform:translate3d(10%,9%,0) rotate(1deg)}
-html.tap.glide:not(.tap-safe) .rl__fan:not(.is-in) .rl__ph--c{transform:translate3d(0,6%,0) scale(.95)}
-html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--l{animation:tap-fan-l 1.3s .08s var(--arrive) backwards}
-html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--r{animation:tap-fan-r 1.3s .08s var(--arrive) backwards}
-html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--c{animation:tap-fan-c 1.1s var(--arrive) backwards}
+   No scene is pinned and nothing arrives: the app is one screen that plays its four beats (part 2), the six sports one
+   screen that plays the six (part 3), the fan stands open, and every headline, phone and line is simply there. */
 
 /* 4b. MOVING FROM WHATSAPP, and the steps the pilot shares with it (7 December). The part is the roles' own
    layout (words on the left, one phone on the right from 900 wide), its headline the roles' type with the same gold
@@ -638,5 +607,3 @@ html.tap.glide:not(.tap-safe) .rl__fan.is-in .rl__ph--c{animation:tap-fan-c 1.1s
   .st__list{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--g)}
   .st__n{font-size:clamp(110px,10vw,168px)}
 }
-html.tap.glide:not(.tap-safe) .st__list:not(.is-in) .st__item{opacity:0;transform:translate3d(0,28px,0)}
-html.tap.glide:not(.tap-safe) .st__list.is-in .st__item{animation:tap-rise 1s calc(var(--i,0) * .14s) var(--arrive) backwards}

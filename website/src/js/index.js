@@ -346,9 +346,9 @@
    line and warm floor, the light mapped onto the card's own golds — drawn by the graphics card instead of once into a
    picture, so the piece turns a few degrees toward the hand and the light runs across the metal:
    - on a computer it turns toward the pointer wherever it is on the page, easing after it as a weight would;
-   - on a phone or a tablet it turns as the page scrolls past it (the light crossing the gold, as the founder asked of
-     the cards on /install on 28 November) and toward a finger moving over the name; nothing is pinned, nothing moves
-     but the piece's own light and a tilt of a few degrees, and no layout ever changes;
+   - on a phone or a tablet it stands still, drawn once at the picture's own pose (10 December: the founder found the
+     story section "jumpy and jittery" while the piece turned with the scroll and with the finger, its shadow redrawn
+     every frame); it is drawn again only when the width changes (a phone turned), never while the page scrolls;
    - the first time it comes on screen, one slow pass of light crosses it, once;
    - it is drawn only while something moves and only while it is near the screen: at rest it costs nothing.
    The approved picture (assets/mark-cast.webp) stands under it and stays wherever WebGL is missing or fails; under
@@ -506,7 +506,12 @@ void main() {
     if (pass >= 0 || Math.abs(aim.y - y) > 0.0004 || Math.abs(aim.p - p) > 0.0004) go(); else last = 0;
   }
   function go() { if (!raf && near) raf = W.requestAnimationFrame(frame); }
-  if (still) { paint(); W.addEventListener('resize', paint, { passive: true }); return; }
+  if (still || touch) {
+    paint();
+    let wide = W.innerWidth;
+    W.addEventListener('resize', () => { if (W.innerWidth !== wide) { wide = W.innerWidth; paint(); } }, { passive: true });
+    return;
+  }
   W.addEventListener('resize', () => { paint(); }, { passive: true });
   new IntersectionObserver((es) => {
     near = es[es.length - 1].isIntersecting;
