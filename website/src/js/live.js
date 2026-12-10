@@ -344,13 +344,10 @@
     if (!tap) return;
     if (!glide || reduced || !('IntersectionObserver' in W)) { H.classList.add('tap-safe'); return; }
     if (H.classList.contains('tap-safe')) return;
-    const pieces = $$('[data-lines],[data-hair],[data-light],.phone:not([data-arrive="none"]),.beat__phone,.sx__phone,figure.photo,.sx__bg>.bgv,.bcard[data-card-turn],.rl__fan,.sx__copy,.beat__copy,.st__list');
-    /* a piece arrives the moment any of it comes on the screen, so the page never rests on a piece still waiting, and
-       a callback a phone holds back through a flick has as little as possible to make up when it comes */
-    const io = new IntersectionObserver((ents) => ents.forEach((e) => {
-      if (e.isIntersecting || e.boundingClientRect.bottom <= 0) { io.unobserve(e.target); e.target.classList.add('is-in'); }
-    }));
-    pieces.forEach((p) => io.observe(p));
+    /* 10 December: nothing arrives any more. The founder found the page "jumpy and jittery and messy" as he scrolled
+       up and down, and the Premium Design Directive asks that content "simply be there" (no entrance animation on
+       ordinary content): every piece stands where it is from the first paint. This only tells the shell's fail-safe
+       that the page's script is running, so the two phone films (the app, the six sports) still play. */
     W.__tapOn = true;
   }
 

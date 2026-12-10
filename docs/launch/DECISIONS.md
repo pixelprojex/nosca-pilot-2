@@ -5,6 +5,20 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 10 December 2026
+
+- **Nosca is on Instagram only.** The founder: "I've decided not to use the Facebook page … So we're just
+  going to be on Instagram." No Facebook Page is made; posts go to @noscasports alone.
+- **The grid is designed as a grid.** The founder, of @noscasports: "It looks cheap, it looks tacky, and it
+  looks like some AI cheap work done … make it premium, make it flashy", and "you have to think about this
+  grid when you are creating the videos". From 10 December every Reel is made as a tile of the profile's 3:4
+  grid. A cover holds one large word or one sentence, in Fraunces plain cut, and nothing else: no spaced
+  capitals, no logo on the tile, no stripes, no word picked out in gold. Light tiles (a word on pale grey)
+  and dark tiles (a photograph, or the deep green with the cast gold rings) alternate. The bottom fifth of a
+  cover stays empty for Instagram's view count. A Reel's first frame is its cover, and every Reel ends on the
+  cast gold rings and "The coaching app for lessons, video and bookings." (`docs/social/README.md`; the
+  mock is `docs/social/grid-2026-12-10.jpg`.)
+
 ## 7 December 2026
 
 - **Numbers in public are reasons to use Nosca, and each is traced to its source.** The founder, of

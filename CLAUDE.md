@@ -4873,10 +4873,18 @@ seeded data and no account.
   `html.tap` (`(hover: none), (pointer: coarse)`, set in shell.html
   before the first paint) turns every scroll-driven and pinned rule off
   (they are under `html.glide:where(:not(.tap))`, no specificity added),
-  so each scene stands in its at-rest layout, and each piece plays its
-  entrance once on its own clock as it comes on screen (`arrivals()`,
-  `.is-in`, site.css 15e); `settle()` and `beats()` do nothing there,
-  and a film plays only while it is on screen. Six sports on a phone
+  so each scene stands in its at-rest layout, and **nothing arrives
+  either (10 December)**: from 6 December each piece played an entrance as
+  it came on screen, and the founder found the page "jumpy and jittery
+  and messy" scrolling up and down, worst in the story part, where the
+  cast gold turned with the scroll and the finger and redrew its shadow
+  every frame. On a phone every piece now stands where it is from the
+  first paint (site.css 15e; `arrivals()` only tells the shell the
+  script runs), and the gold is drawn once and stands still (index.js,
+  `still || touch`); measured on a simulated iPhone, the gold changed 327
+  times in six swipes and now never, and the 95th-percentile frame went
+  from 33 ms to 17. `settle()` and `beats()` do nothing there, and a film
+  plays only while it is on screen. Six sports on a phone
   plays as a film of its own (below). A computer is unchanged to the
   pixel. `website/tools/glide-check.cjs` knows the phone's mode.
   **The opening is a film one swipe plays (6 December, tried by the
