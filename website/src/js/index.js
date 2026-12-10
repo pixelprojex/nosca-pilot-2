@@ -2,8 +2,9 @@
    One continuous camera move at first light, as a real film (assets/film/open-p.mp4 on a portrait screen, open-l.mp4
    otherwise; tools/film/open-video.py), played by the visitor's own decoder: the one way a phone draws a moving
    picture smoothly. ONE SWIPE PLAYS IT THROUGH:
-   - the page opens on the still of the film's first frame, the mark and NOSCA, and Scroll; the film is asked for at once;
-   - the first move down (a swipe, a wheel or a trackpad, Space, Page Down or the down arrow, a tap on Scroll) holds the
+   - the page opens on the still of the film's first frame, the mark and NOSCA; the film is asked for at once (the
+     Scroll cue under them is gone, 10 December);
+   - the first move down (a swipe, a wheel or a trackpad, Space, Page Down or the down arrow) holds the
      page where it is and plays the film (a swipe starts it inside touchend, which is the visitor's own act, so it plays
      even in an iPhone's Low Power Mode); the proposition comes up a line at a time with it (index.css, .is-run);
    - as the film ends the page glides on by itself, by the browser's own smooth scroll, to the app (#product);
@@ -23,7 +24,7 @@
   const W = window, D = document, H = D.documentElement;
   const sec = D.querySelector('.op[data-film]');
   if (!sec || !H.classList.contains('film') || H.classList.contains('film-safe')) return;
-  const vid = sec.querySelector('[data-film-video]'), end = sec.querySelector('.fs__end'), cue = sec.querySelector('.op__cue');
+  const vid = sec.querySelector('[data-film-video]'), end = sec.querySelector('.fs__end');
   if (!vid) { H.classList.add('film-safe'); return; }
   W.__filmOn = true;
 
@@ -181,7 +182,6 @@
     if (swallow && e.repeat && MOVES(e)) { e.preventDefault(); return; }
     if (armed() && DOWN(e)) { e.preventDefault(); play('key'); }
   });
-  if (cue) cue.addEventListener('click', () => { if (armed()) play('cue'); });
 
   /* the page moved some other way (the scrollbar, a link to a part, find in page): the opening is done; and once it is
      done and off the screen, the still of the last frame stands in it and the film rests */
@@ -202,7 +202,8 @@
    - while the part holds the middle of the screen it plays (.is-run); it pauses where it is as it leaves, and while
      the page is put away; coming back, it carries on from the sport it was showing;
    - a ground that is a film plays only while that ground can be seen (live.js plays a film while it is on the screen
-     and its beat is the one showing: _beat), and the next ground's film is asked for a beat before it is wanted.
+     and its beat is the one showing: _beat), and the next ground's film is asked for a beat before it is wanted. (Since
+     10 December every ground is its sport's flat colour, so none is a film; the code stands for one that may be.)
    Nothing here reads the scroll or moves the page. Not with Reduce Motion (no html.glide), with Save-Data, or where
    live.js has not started (html.tap-safe): the part is then golf with every name. */
 (function () {

@@ -414,7 +414,7 @@ function build() {
       page, world,
       /* the home page's own parts are '#part' on it, 'index.html#part' from any other page */
       home: page === 'index' ? '' : 'index.html',
-      theme: meta.theme || (/^(dark|world|green)$/.test(meta.header || '') ? WORLD[world] : meta.header === 'rest' ? '#F2ECE0' : '#FAF7F0'),
+      theme: meta.theme || (/^(dark|world|green)$/.test(meta.header || '') ? WORLD[world] : meta.header === 'rest' ? '#F5F5F7' : '#FFFFFF'),
       worldColor: WORLD[world],
       pageCss: exists(path.join(SRC, 'css', page + '.css')) ? `<link rel="stylesheet" href="css/${page}.css">` : '',
       /* engine: gsap — the kit page alone, which still shows the old engine's film and vignette (html.old-engine scopes
@@ -432,7 +432,7 @@ function build() {
         if (pf !== f && exists(path.join(ROOT, pf))) return `<link rel="preload" as="image" href="${esc(pf)}" media="(orientation: portrait)" fetchpriority="high">\n<link rel="preload" as="image" href="${esc(f)}" media="(orientation: landscape)" fetchpriority="high">`;
         return `<link rel="preload" as="image" href="${esc(f)}" fetchpriority="high">`;
       })(),
-      /* preload: InstrumentSerif-Italic, … — a font the page's first screen sets large, fetched with the two the shell always preloads */
+      /* preload: a font the page's first screen sets large, fetched beside the one the shell always preloads (Fraunces) */
       preload: (meta.preload || '').split(',').map((n) => n.trim()).filter((n) => /^[\w-]+$/.test(n) && exists(path.join(ROOT, 'fonts', n + '.woff2')))
         .map((n) => `<link rel="preload" href="fonts/${n}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n')
     };
