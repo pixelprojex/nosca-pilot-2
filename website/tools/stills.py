@@ -45,6 +45,10 @@ STILLS = [
 # picture just below the header row turned over, blurred and darkened a little (the website draws the clock in white)
 FULL_BLEED = {"player-feed", "player-feed-tennis", "junior-home", "product-feed", "product-junior-home", "coach-import-feed"}
 
+# a sheet over the app: the bar is the app's own top row carried up (the scrim's grey), as demos.cjs lays its films'
+# bar, so a phone never shows a white band over a dimmed screen (10 December; the 5 December retake did it by hand)
+SMEAR = {"coach-plus-golf", "coach-peek", "coach-register", "coach-calloff"}
+
 # taken only when their shot is there: the import's opening page waits for feat/import-launch's redesign
 # (shoot.cjs … import-start, then this with the name)
 OPTIONAL = [("coach-import-start", "coach-import-start", LIGHT)]
@@ -62,9 +66,17 @@ def main():
             if not present and (name, src, q) not in OPTIONAL: missing.append(src)
             continue
         im = Image.open(f).convert("RGB")
+        # a shot of the whole screen (the splash, shoot.cjs): taken as it is
+        if im.size == (1170, 2532):
+            p = os.path.join(out, name + ".webp")
+            im.resize((780, 1688), Image.LANCZOS).save(p, "WEBP", quality=q, method=6)
+            done.append((name, round(os.path.getsize(p) / 1024, 1)))
+            continue
         if im.size != (1170, 2532 - BAR): raise SystemExit(f"{src}.png is {im.size[0]} x {im.size[1]}, not 1170 x {2532 - BAR} (shot at 3x, under the bar?)")
         whole = Image.new("RGB", (1170, 2532), PAPER)
         whole.paste(im, (0, BAR))
+        if src in SMEAR:
+            whole.paste(im.crop((0, 0, 1170, 1)).resize((1170, BAR)), (0, 0))
         if src in FULL_BLEED:
             piece = im.crop((0, 300, 1170, 300 + BAR)).transpose(Image.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(21))
             shade = Image.linear_gradient("L").resize(piece.size).transpose(Image.FLIP_TOP_BOTTOM).point(lambda v: int(v * 0.32))

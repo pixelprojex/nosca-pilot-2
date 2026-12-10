@@ -206,13 +206,16 @@ const GEN = {
     const m = JSON.parse(read(path.join(ROOT, 'assets', 'film', 'video.json')));
     const l = m.l, p = m.p, d = `assets/film/${a.name}`;
     if (!l || !p) throw new Error(`no film called "${a.name}" in assets/film/video.json`);
+    /* still="low": the first frame is not the first screen's picture (10 December: the opening's green stage stands over
+       it until the film plays), so it is asked for after what the stage shows. end="0": no still of the last frame
+       (the stage itself is the film's ending). */
     return `<div class="fs${a.class ? ' ' + a.class : ''}">` +
       `<picture class="fs__still"><source media="(orientation: portrait)" srcset="${d}-p.webp" width="${p.w}" height="${p.h}">` +
-      `<img src="${d}-l.webp" width="${l.w}" height="${l.h}" alt="" decoding="async" fetchpriority="high"></picture>` +
+      `<img src="${d}-l.webp" width="${l.w}" height="${l.h}" alt="" decoding="async" fetchpriority="${a.still === 'low' ? 'low' : 'high'}"></picture>` +
       `<video class="fs__vid" data-film-video muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" width="${l.w}" height="${l.h}">` +
       `<source media="(orientation: portrait)" src="${d}-p.mp4" type="video/mp4"><source src="${d}-l.mp4" type="video/mp4"></video>` +
-      `<picture class="fs__end" aria-hidden="true"><source media="(orientation: portrait)" data-srcset="${d}-p-end.webp" width="${p.w}" height="${p.h}">` +
-      `<img data-src="${d}-l-end.webp" width="${l.w}" height="${l.h}" alt="" decoding="async"></picture></div>`;
+      (a.end === '0' ? '' : `<picture class="fs__end" aria-hidden="true"><source media="(orientation: portrait)" data-srcset="${d}-p-end.webp" width="${p.w}" height="${p.h}">` +
+      `<img data-src="${d}-l-end.webp" width="${l.w}" height="${l.h}" alt="" decoding="async"></picture>`) + `</div>`;
   },
   /* <!-- @include mark class="…" --> the woven mark, two paths that can be drawn */
   mark: (a) => {
@@ -385,7 +388,7 @@ function copyDir(from, to, keep = () => true) {
   }
   return n;
 }
-const WORLD = { olive: '#4F5B29', green: '#123C30' };
+const WORLD = { olive: '#123C30', green: '#123C30' };
 
 function build() {
   const t0 = Date.now();
@@ -414,7 +417,7 @@ function build() {
       page, world,
       /* the home page's own parts are '#part' on it, 'index.html#part' from any other page */
       home: page === 'index' ? '' : 'index.html',
-      theme: meta.theme || (/^(dark|world|green)$/.test(meta.header || '') ? WORLD[world] : meta.header === 'rest' ? '#F2ECE0' : '#FAF7F0'),
+      theme: meta.theme || (/^(dark|world|green)$/.test(meta.header || '') ? WORLD[world] : meta.header === 'rest' ? '#F4F1E8' : '#F4F1E8'),
       worldColor: WORLD[world],
       pageCss: exists(path.join(SRC, 'css', page + '.css')) ? `<link rel="stylesheet" href="css/${page}.css">` : '',
       /* engine: gsap — the kit page alone, which still shows the old engine's film and vignette (html.old-engine scopes

@@ -1,27 +1,32 @@
 /* Nosca's website: the shared sheet. Tokens, type, the grounds, the chrome, every shared object and the
    layout each scroll-driven piece of the motion library stands on.
-   THE CARD IS THE ART DIRECTION (BRIEF §3): its green ground, its fine gold lines, its white back.
+   THE LOOK (10 December, the Premium Design Directive made premium, from the two directions the founder saw): the
+   opening is the watchmaker's stage, the bottle green softly lit with the cast gold rings as the one living object;
+   every part after it is editorial, warm ivory and the deep green taking turns, each with one monumental headline in
+   Fraunces (the app's own title face), full-bleed photographs, and the app's phones lit like products on a real
+   two-layer shadow. One frosted control (the header), one radius family, one ivory, one green, gold only as metal.
    The rule of the house: what is written here is the FINISHED page. Anything that hides, offsets or pins
    something is scoped under html.motion, which exists only when site.js is running and the visitor
    allows motion. See API.md.                                                                          */
 
 /* ───────────── 1. tokens ───────────── */
 :root{
-  /* Three grounds and no fourth: the card's green, white, and one quiet warm off-white for rest.
-     The green is the page's card: the olive card (#4F5B29; the print preview measures #505D27) unless
-     data-world="green" swaps in the dark card (#123C30). */
-  --ground-green:#4F5B29; --ground-green-deep:#3E4820;
-  --ground-paper:#FAF7F0; --ground-rest:#F2ECE0;
-  /* Gold is a line, a numeral, a small-caps eyebrow, a hairline. Never a fill, a gradient or a glow.
-     Measured (API.md): gold-text-on-white 5.4:1 on paper, 4.9:1 on rest; gold-text-on-green 4.8:1 on the
-     olive card, 8.0:1 on the dark one. --gold-line and --gold-pin are for lines and the mark only. */
-  --gold-line:#C2A24C; --gold-pin:#CDB065; --gold-text-on-green:#E9CF7E; --gold-text-on-white:#7A5C17;
-  --ink:#1C1C1E; --sub:#5F5F65; --faint:#6E6E73; --trace:#AEAEB2; --hair:#EBEBF0; --edge:#E2E2E7; --ledge:#D9D9DE;
-  --on-green:#F4F6F3; --on-green-2:#DADED2;
-  /* the APP's own grey, for vignettes of the app only. A section of the site rests on --ground-rest. */
+  /* Two grounds: the warm ivory (#F4F1E8) and the bottle green (#123C30), part by part; the opening's green alone is
+     lit (index.css). The olive is the second printed card's and stands only on that card. */
+  --ground-green:#123C30; --ground-green-deep:#0A231C;
+  --ground-paper:#F4F1E8; --ground-rest:#F4F1E8;
+  /* Gold is metal: the cast rings, a foil rule, the one eyebrow. Words in gold read 6.9:1 on the green
+     (--gold-text-on-green) and 5.5:1 on the ivory (--gold-text-on-white). */
+  --gold-line:#C39236; --gold-pin:#D9BE7C; --gold-text-on-green:#D9BE7C; --gold-text-on-white:#7A5C17;
+  --foil:linear-gradient(90deg,#8E6420 0%,#C39236 22%,#F2D98F 50%,#C39236 78%,#8E6420 100%);
+  /* the words on the ivory are the green's own ink: headlines #123C30 (10.8:1), body #3F5D53 (6.3:1), small #5E7169 (4.6:1) */
+  --ink:#123C30; --sub:#3F5D53; --faint:#5E7169; --trace:#AEB4AD; --hair:rgba(18,60,48,.12); --edge:rgba(18,60,48,.16); --ledge:#D8D1C0;
+  /* on the green: the ivory (13.2:1) and the ivory at .78 (7.2:1) */
+  --on-green:#F4F1E8; --on-green-2:#C2C9BF;
+  /* the APP's own grey, for vignettes of the app only */
   --wash:#F2F2F7;
   /* retired names, kept so nothing breaks; each now means the calm thing */
-  --olive:#4F5B29; --olive-deep:#3E4820; --green:#123C30; --green-deep:#0A251D;
+  --olive:#4F5B29; --olive-deep:#3E4820; --green:#123C30; --green-deep:#0A231C;
   --gold:var(--gold-line); --gold-hi:var(--gold-text-on-green); --gold-lo:var(--gold-line); --gold-deep:var(--gold-text-on-white); --pin:var(--gold-pin);
   --on-dark:var(--on-green); --on-dark-2:var(--on-green-2); --paper:var(--ground-paper); --table:var(--ground-rest);
   --world:var(--ground-green); --world-deep:var(--ground-green-deep);
@@ -29,18 +34,31 @@
   --app:var(--club-fairway); --app-tint:var(--club-fairway-tint); --app-lip:var(--club-fairway-lip); --app-ink:var(--club-fairway-ink);
   --golf:var(--club-fairway); --tennis:var(--club-court); --rowing:var(--club-river); --squash:var(--club-sienna); --padel:var(--club-aubergine); --equestrian:var(--club-claret);
   --danger:var(--club-brick);
-  --display:"Instrument Sans","Instrument Sans Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --title:"Nosca Sport","Nosca Sport Fallback","Instrument Sans Fallback",Arial,sans-serif;--title-wd:78%;--title-wt:650;
-  --serif:"Instrument Serif","Instrument Serif Fallback","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
-  --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* TWO FACES, as the app has them: Fraunces for the headlines (the app's title face, its optical sizes, the soft and
+     wonky axes at nought) and the phone's own face for every other word (SF Pro on an iPhone and a Mac) */
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --text:var(--display);
+  --title:"Fraunces","Fraunces Fallback",Georgia,"Times New Roman",serif;--title-wd:100%;--title-wt:400;
+  --serif:var(--title);
+  /* one scale (a ratio of 1.25 from the body's 17), and the monumental headline: one a part, about 64 on a phone and
+     120 to 160 on a computer */
+  --fs-small:14px; --fs-body:17px; --fs-lede:clamp(19px,1.5vw,21px); --fs-h4:clamp(24px,2vw,28px); --fs-h3:clamp(30px,2.6vw,40px);
+  --fs-mono:clamp(52px,16vw,68px);
+  /* the 8-point scale */
+  --sp1:8px; --sp2:16px; --sp3:24px; --sp4:32px; --sp5:40px; --sp6:48px; --sp8:64px; --sp10:80px; --sp12:96px; --sp16:128px; --sp20:160px;
+  --sec:clamp(80px,10vw,152px);
+  /* one radius family: 8 for a small control, 16 for a key or a card, a pill for a pill */
+  --r-sm:8px; --r-md:16px; --r-pill:999px;
   --ease:cubic-bezier(.22,1,.36,1); --ease-io:cubic-bezier(.65,0,.35,1); --ease-key:cubic-bezier(.2,.8,.2,1);
-  --gut:clamp(20px,6vw,108px); --hdr-h:56px; --r-sheet:clamp(26px,4.4vw,56px);
+  --gut:clamp(20px,6vw,108px); --hdr-h:60px; --r-sheet:0px;
   /* what a ground hands its words: paper's, until a ground says otherwise */
-  --bg:var(--ground-paper); --fg:var(--ink); --fg-2:var(--sub); --fg-3:var(--faint); --fg-dim:#8E8E93; --line:var(--edge);
+  --bg:var(--ground-paper); --fg:var(--ink); --fg-2:var(--sub); --fg-3:var(--faint); --fg-dim:#9AA59F; --line:var(--edge);
   --rule:var(--gold-line); --gold-text:var(--gold-text-on-white); --focus:var(--ink);
-  --shadow-1:0 1px 2px rgba(20,24,18,.05),0 10px 24px -14px rgba(20,24,18,.14);
-  --shadow-2:0 2px 4px rgba(20,24,18,.04),0 28px 56px -30px rgba(20,24,18,.22);
+  /* the one shadow language: a tight contact shadow and a broad ambient one */
+  --shadow-1:0 1px 2px rgba(10,35,28,.08),0 18px 36px -18px rgba(10,35,28,.22);
+  --shadow-2:0 2px 4px rgba(10,35,28,.08),0 32px 64px -28px rgba(10,35,28,.30);
 }
+@media (min-width:900px){:root{--fs-mono:clamp(96px,9.4vw,152px)}}
 /* a club colour by name: data-club="navy" sets --c (deep), --c-tint (pale), --c-lip, --c-mid, --c-ink for whatever is inside */
 :root,[data-club="fairway"]{--c:var(--club-fairway);--c-tint:var(--club-fairway-tint);--c-lip:var(--club-fairway-lip);--c-mid:var(--club-fairway-mid);--c-ink:var(--club-fairway-ink)}
 [data-club="olive"]{--c:var(--club-olive);--c-tint:var(--club-olive-tint);--c-lip:var(--club-olive-lip);--c-mid:var(--club-olive-mid);--c-ink:var(--club-olive-ink)}
@@ -62,31 +80,18 @@
 [data-club="gold"]{--c:var(--club-gold);--c-tint:var(--club-gold-tint);--c-lip:var(--club-gold-lip);--c-mid:var(--club-gold-mid);--c-ink:var(--club-gold-ink)}
 [data-club="slate"]{--c:var(--club-slate);--c-tint:var(--club-slate-tint);--c-lip:var(--club-slate-lip);--c-mid:var(--club-slate-mid);--c-ink:var(--club-slate-ink)}
 [data-club="brick"]{--c:var(--club-brick);--c-tint:var(--club-brick-tint);--c-lip:var(--club-brick-lip);--c-mid:var(--club-brick-mid);--c-ink:var(--club-brick-ink)}
-[data-world="olive"]{--ground-green:#4F5B29;--ground-green-deep:#3E4820;--world:#4F5B29;--world-deep:#3E4820}
-[data-world="green"]{--ground-green:#123C30;--ground-green-deep:#0A251D;--world:#123C30;--world-deep:#0A251D}
-@media (min-width:900px){:root{--hdr-h:64px}}
+[data-world]{--ground-green:#123C30;--ground-green-deep:#0A231C;--world:#123C30;--world-deep:#0A231C}
+@media (min-width:900px){:root{--hdr-h:72px}}
 
 /* ───────────── 2. type faces ─────────────
-   Instrument Sans is the voice; Instrument Serif (OFL, the same foundry, the same x-height) is for the few
-   editorial moments and has a true italic. Both are served from fonts/. Each has a fallback face cut from a
-   system font with size-adjust and the web font's own ascent and descent, so nothing moves when the font lands. */
-@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"Instrument Serif";src:url(../fonts/InstrumentSerif-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
-/* the sport face: Instrument Sans with its width and weight axes (OFL), set bold and narrow in capitals for every
-   headline, the way a sports brand sets its own */
-@font-face{font-family:"Nosca Sport";src:url(../fonts/InstrumentSans-Var.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Nosca Sport Fallback";src:local("Arial Narrow Bold"),local("ArialNarrow-Bold"),local("Roboto Condensed Bold"),local("RobotoCondensed-Bold"),local("AvenirNextCondensed-Bold"),local("Arial Bold"),local("Arial-BoldMT");font-weight:700}
-@font-face{font-family:"Nosca Serif";src:url(../fonts/NoscaSerif-Bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Nosca Serif";src:url(../fonts/NoscaSerif-Bold-ext.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Nosca Serif Fallback";src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Times-Bold"),local("Liberation Serif Bold");font-weight:700;size-adjust:93.6%;ascent-override:114.2%;descent-override:31.3%;line-gap-override:0%}
-@font-face{font-family:"Instrument Serif";src:url(../fonts/InstrumentSerif-Italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
-@font-face{font-family:"Instrument Sans Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Roboto");font-weight:400;size-adjust:102.5%;ascent-override:94.6%;descent-override:24.4%;line-gap-override:0%}
-@font-face{font-family:"Instrument Sans Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Roboto");font-weight:500;size-adjust:104%;ascent-override:93.3%;descent-override:24%;line-gap-override:0%}
-@font-face{font-family:"Instrument Sans Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Roboto");font-weight:600;size-adjust:105.4%;ascent-override:92%;descent-override:23.7%;line-gap-override:0%}
-@font-face{font-family:"Instrument Serif Fallback";src:local("Times New Roman"),local("Times");font-style:normal;size-adjust:84.2%;ascent-override:117.6%;descent-override:36.8%;line-gap-override:0%}
-@font-face{font-family:"Instrument Serif Fallback";src:local("Times New Roman Italic"),local("TimesNewRomanPS-ItalicMT"),local("Times Italic"),local("Times-Italic");font-style:italic;size-adjust:88.4%;ascent-override:112%;descent-override:35.1%;line-gap-override:0%}
+   Fraunces, the app's own title face (OFL, fonts/OFL-Fraunces.txt): its optical sizes and weights in one file, the
+   soft and wonky axes left at nought, so a headline at 140 takes the display cut and a line at 24 the text cut; its
+   true italic only for the Irish word. A fallback cut from Georgia at Fraunces' own measure, so nothing moves when the
+   font lands. Every other word is the phone's own face (--display): nothing to load. */
+@font-face{font-family:"Fraunces";src:url(../fonts/Fraunces-opsz.woff2) format("woff2-variations"),url(../fonts/Fraunces-opsz.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fraunces";src:url(../fonts/Fraunces-opsz-Italic.woff2) format("woff2-variations"),url(../fonts/Fraunces-opsz-Italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Fraunces Fallback";src:local("Georgia"),local("Times New Roman"),local("Liberation Serif");font-weight:100 900;font-style:normal;size-adjust:96%;ascent-override:101%;descent-override:26%;line-gap-override:0%}
+@font-face{font-family:"Fraunces Fallback";src:local("Georgia Italic"),local("Georgia-Italic"),local("Times New Roman Italic"),local("Liberation Serif Italic");font-weight:100 900;font-style:italic;size-adjust:96%;ascent-override:101%;descent-override:26%;line-gap-override:0%}
 
 /* ───────────── 3. base ───────────── */
 *,*::before,*::after{box-sizing:border-box}
@@ -147,10 +152,10 @@ html:not(.motion) .only-motion{display:none!important}
    .g-wash and .g-table are old names for rest, .g-world for green. No sport's colour is ever a ground. */
 .g-paper,.g-rest,.g-wash,.g-table,.g-green,.g-world{background:var(--bg);color:var(--fg)}
 .g-paper{--bg:var(--ground-paper)} .g-rest,.g-wash,.g-table{--bg:var(--ground-rest)}
-.g-paper,.g-rest,.g-wash,.g-table{--fg:var(--ink);--fg-2:#57554F;--fg-3:#6B6A64;--fg-dim:#9A958A;--line:#E3DCCD;--rule:var(--gold-line);--gold-text:var(--gold-text-on-white);--focus:var(--ink)}
-.g-rest,.g-wash,.g-table{--fg-dim:#958F82;--line:#D9CFBC}
-.g-olive{--bg:var(--olive);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green);background:var(--bg);color:var(--fg)}
-.g-green,.g-world{--bg:var(--ground-green);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green)}
+.g-paper,.g-rest,.g-wash,.g-table{--fg:var(--ink);--fg-2:var(--sub);--fg-3:var(--faint);--fg-dim:#9AA59F;--line:rgba(18,60,48,.16);--rule:var(--gold-line);--gold-text:var(--gold-text-on-white);--focus:var(--ink)}
+/* the olive is the second card's: a part that once stood on it stands on the green now */
+.g-olive{--bg:var(--ground-green);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,241,232,.3);--line:rgba(217,190,124,.26);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green);background:var(--bg);color:var(--fg)}
+.g-green,.g-world{--bg:var(--ground-green);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,241,232,.3);--line:rgba(217,190,124,.26);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green)}
 .c-2{color:var(--fg-2)} .c-3{color:var(--fg-3)}
 
 /* sheets: a section with round shoulders that lies over the one before it */
@@ -185,8 +190,9 @@ html.motion .sheet--over{margin-top:-100vh;margin-top:-100lvh}
 .t-quote{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.6vw,72px);line-height:1.08;letter-spacing:-.018em;font-synthesis:none;margin:0}
 .t-quote i,.t-quote em,.t-serif i,.t-serif em{font-style:italic}
 .t-numeral{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(44px,6vw,96px);line-height:.9;letter-spacing:-.02em;color:var(--gold-text);font-variant-numeric:lining-nums;font-synthesis:none;margin:0}
-/* a word in Irish: set apart as the foreign word it is, in the serif's true italic. <i lang="ga">nascadh</i> */
-i[lang="ga"],em[lang="ga"],.t-ga{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.07em;letter-spacing:0;font-synthesis:none}
+/* a word in Irish: set apart as the foreign word it is, in Fraunces' own true italic, at the weight of the words round
+   it (one family, never a second face). <i lang="ga">nascadh</i> */
+i[lang="ga"],em[lang="ga"],.t-ga{font-family:var(--title);font-style:italic;font-weight:inherit;letter-spacing:inherit;font-synthesis:none}
 .t-balance{text-wrap:balance} .t-pretty{text-wrap:pretty}
 h1,h2,h3{text-wrap:balance}
 p{text-wrap:pretty}
@@ -240,67 +246,67 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .sheen{position:absolute;inset:-30% -80%;z-index:3;pointer-events:none;opacity:0;
   background:linear-gradient(104deg,rgba(255,246,214,0) 43%,rgba(255,246,214,.16) 48%,rgba(255,250,232,.3) 50%,rgba(255,246,214,.16) 52%,rgba(255,246,214,0) 57%)}
 
-/* ───────────── 7. keys and links ───────────── */
-.key{--key-bg:var(--world);--key-fg:#fff;--key-lip:var(--world-deep);--key-ring:0 0 0 0 transparent;--lip:4px;
-  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px;padding:0 26px;margin:0 0 var(--lip);border:0;border-radius:16px;
-  font:600 16.5px/1 var(--display);letter-spacing:.005em;white-space:nowrap;text-decoration:none;color:var(--key-fg);background:var(--key-bg);cursor:pointer;
-  box-shadow:inset var(--key-ring),0 var(--lip) 0 var(--key-lip);transform:translate3d(var(--mx,0px),var(--my,0px),0);
+/* ───────────── 7. keys and links ─────────────
+   One key, the app's own: a filled face on a ledge of its own colour made deeper, which it sinks onto under the
+   finger, and a soft shadow under that (the app's finished keys of 9 December). On the ivory the green with ivory
+   words; on the green the ivory with green words (.key--paper on a green ground, and every key the green hands down).
+   The second key is the ivory one with a hairline ring. Sentence case, no arrow. */
+.key{--key-bg:var(--ground-green);--key-fg:var(--on-green);--key-lip:var(--ground-green-deep);--key-ring:0 0 0 0 transparent;--key-fall:0 14px 24px -12px rgba(10,35,28,.45);--lip:4px;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px;padding:0 28px;margin:0 0 var(--lip);border:0;border-radius:var(--r-md);
+  font:600 16.5px/1 var(--display);letter-spacing:-.005em;white-space:nowrap;text-decoration:none;color:var(--key-fg);background:var(--key-bg);cursor:pointer;
+  box-shadow:inset var(--key-ring),0 var(--lip) 0 var(--key-lip),var(--key-fall);transform:translate3d(var(--mx,0px),var(--my,0px),0);
   transition:transform .15s var(--ease-key),box-shadow .15s var(--ease-key),background-color .25s,color .25s;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-.key:active,.key.is-down{transform:translate3d(var(--mx,0px),calc(var(--my,0px) + var(--lip)),0);box-shadow:inset var(--key-ring),0 0 0 var(--key-lip)}
-.key:focus-visible{outline-offset:4px;border-radius:16px}
-.key--paper{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#D6CCB8;--key-ring:0 0 0 1px #E3DCCD}
-.key--ghost{--key-bg:transparent;--key-fg:var(--on-dark);--key-lip:rgba(0,0,0,.28);--key-ring:0 0 0 1.5px rgba(244,246,243,.46)}
-.key--sm{min-height:40px;padding:0 16px;border-radius:12px;font-size:15px;--lip:3px}
-.key--lg{min-height:58px;padding:0 32px;border-radius:18px;font-size:18px}
-.key .arrow{flex:none;transition:transform .35s var(--ease)}   /* never squeezed by its words */
-@media (hover:hover){.key:hover .arrow{transform:translateX(3px)}}
+.key:active,.key.is-down{transform:translate3d(var(--mx,0px),calc(var(--my,0px) + var(--lip)),0);box-shadow:inset var(--key-ring),0 0 0 var(--key-lip),0 4px 10px -6px rgba(10,35,28,.4)}
+.key:focus-visible{outline-offset:4px;border-radius:var(--r-md)}
+.key--paper{--key-bg:#FBF9F3;--key-fg:var(--ink);--key-lip:#D8D1C0;--key-ring:0 0 0 1px rgba(18,60,48,.14);--key-fall:0 12px 22px -14px rgba(10,35,28,.32)}
+/* a key on the green: the ivory with the green's words, on its tan ledge (the second key there is .key--ghost) */
+:is(.g-green,.g-olive,.g-world) .key:not(.key--ghost){--key-bg:var(--on-green);--key-fg:var(--ink);--key-lip:#B9AE93;--key-ring:0 0 0 0 transparent;--key-fall:0 14px 26px -10px rgba(0,0,0,.55)}
+.key--ghost{--key-bg:transparent;--key-fg:var(--on-dark);--key-lip:transparent;--key-ring:0 0 0 1px rgba(244,241,232,.46);--key-fall:0 0 0 transparent}
+.key--sm{min-height:40px;padding:0 18px;border-radius:var(--r-pill);font-size:15px;--lip:0px;--key-fall:0 0 0 transparent}
+.key--lg{min-height:56px;padding:0 32px;font-size:17.5px}
+.key .arrow{display:none}
 /* on a desk, a key rises a little toward the pointer, its ledge with it, and sinks when pressed */
-@media (hover:hover) and (pointer:fine){.key:hover:not(.is-down):not(:active){--my:-2px;box-shadow:inset var(--key-ring),0 calc(var(--lip) + 2px) 0 var(--key-lip)}}
-.keys{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-start}
+@media (hover:hover) and (pointer:fine){.key:not(.key--sm):hover:not(.is-down):not(:active){--my:-2px;box-shadow:inset var(--key-ring),0 calc(var(--lip) + 2px) 0 var(--key-lip),var(--key-fall)}}
+.keys{display:flex;flex-wrap:wrap;gap:16px 16px;align-items:center}
 .center>.keys,.keys--center{justify-content:center}
 
-.link{position:relative;display:inline-flex;align-items:center;gap:.45em;min-height:44px;font:600 17px/1.2 var(--display);letter-spacing:-.005em;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.link::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:1.5px;border-radius:2px;background:currentColor;opacity:.28;transform-origin:0 50%;transition:opacity .3s,transform .5s var(--ease)}
-.link .arrow{transition:transform .45s var(--ease)}
-@media (hover:hover){.link:hover::after{opacity:.9}.link:hover .arrow{transform:translateX(4px)}}
+.link{position:relative;display:inline-flex;align-items:center;gap:.45em;min-height:44px;font:500 17px/1.2 var(--display);letter-spacing:-.005em;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.link::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;opacity:.4;transform-origin:0 50%;transition:opacity .3s}
+.link .arrow{display:none}
+@media (hover:hover){.link:hover::after{opacity:.9}}
 .link--gold{color:var(--gold-text)}
 
 /* ───────────── 8. header and the phone menu ─────────────
-   The header is SOLID, always: the ground under it, closed by one gold hairline, as the card's back is closed
-   by its rule. It never floats see-through over content. data-header on a section says which ground it takes
-   (paper | rest | green; "light" and no attribute read the section's own ground; "dark" and "world" mean green)
-   or "none", which slides it away while a full-bleed film plays. */
-.hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--ink);--hdr-bg:var(--ground-paper);
-  transition:color .35s var(--ease),transform .55s var(--ease);view-transition-name:site-hdr}
-/* its ground is a layer of its own (so it can draw up a little once the page has left the top: 15d), closed by the hairline */
-.hdr::before{content:"";position:absolute;inset:0;z-index:0;background:var(--hdr-bg);box-shadow:0 1px 0 var(--hdr-rule,rgba(194,162,76,.46));transform-origin:50% 0;transition:background-color .35s var(--ease),box-shadow .35s var(--ease)}
+   THE ONE FROSTED CONTROL (the directive's §4.5): the header is smoked green glass laid over the page, the page
+   blurred and dimmed under it, so it reads the same over the lit green, the ivory and a photograph, and never changes
+   as the page moves. The gold mark and NOSCA on the left; on a computer the parts in sentence case; Open Nosca the
+   ivory pill; under 1100 wide, the menu. Where the browser cannot blur, the glass is the green itself, nearly solid. */
+.hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--on-green);
+  transition:transform .55s var(--ease)}
+.hdr::before{content:"";position:absolute;inset:0;z-index:0;background:rgba(10,35,28,.9);box-shadow:inset 0 -1px 0 rgba(217,190,124,.2)}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  /* on the ::before, never the header itself: a backdrop-filter makes its element the box a fixed descendant is laid
+     out in, and the menu is fixed inside the header */
+  .hdr::before{background:rgba(14,50,40,.88);-webkit-backdrop-filter:blur(24px) saturate(1.6) brightness(.6);backdrop-filter:blur(24px) saturate(1.6) brightness(.6)}
+}
 .hdr__in{height:100%;display:flex;align-items:center;gap:8px}
-.hdr__home{position:relative;display:grid;place-items:center;width:52px;height:44px;margin-left:-8px;flex:none;-webkit-tap-highlight-color:transparent}
-.hdr__mark{--mark-w:38px;color:var(--gold-line);transition:color .35s var(--ease);view-transition-name:site-mark}
-.hdr__mark path{stroke-width:3}
+.hdr__home{position:relative;display:flex;align-items:center;gap:12px;height:44px;margin-left:-4px;padding:0 4px;flex:none;color:var(--on-green);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.hdr__mark{--mark-w:38px}
+img.hdr__mark{width:38px;height:auto;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.hdr__word{font:500 13px/1 var(--display);letter-spacing:.42em;margin-right:-.42em;color:var(--on-green)}
 .hdr__nav{display:flex;align-items:center;gap:clamp(4px,1.6vw,22px);margin-left:auto;margin-right:clamp(6px,1.4vw,18px)}
-.hdr__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--hdr-quiet,#57554F);transition:color .3s}
-.hdr__nav a::after{content:"";position:absolute;left:10px;right:10px;bottom:9px;height:1.5px;border-radius:2px;background:var(--hdr-line,var(--gold-line));transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
-.hdr__nav a[aria-current="page"]{color:inherit}
+.hdr__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;font:500 15px/1 var(--display);letter-spacing:0;text-decoration:none;color:var(--on-green-2);transition:color .3s}
+.hdr__nav a::after{content:"";position:absolute;left:14px;right:14px;bottom:10px;height:1px;background:var(--gold-pin);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
+.hdr__nav a[aria-current="page"]{color:var(--on-green)}
 .hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
-@media (hover:hover){.hdr__nav a:hover{color:inherit}.hdr__nav a:hover::after{transform:scaleX(1)}}
-.hdr__key{flex:none;margin-bottom:0;top:-1.5px}
+@media (hover:hover){.hdr__nav a:hover{color:var(--on-green)}.hdr__nav a:hover::after{transform:scaleX(1)}}
+.hdr__key{flex:none;margin-bottom:0;--key-bg:var(--on-green);--key-fg:var(--ink);--key-lip:transparent;min-height:40px}
 .hdr__menu{display:none;position:relative;width:44px;height:44px;margin-right:-10px;padding:0;border:0;background:none;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
-.hdr__menu i{position:absolute;left:11px;right:11px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:currentColor;transition:transform .5s var(--ease)}
+.hdr__menu i{position:absolute;left:11px;right:11px;top:50%;height:1.5px;margin-top:-.75px;border-radius:2px;background:currentColor;transition:transform .5s var(--ease)}
 .hdr__menu i:first-child{transform:translateY(-4px)} .hdr__menu i:last-child{transform:translateY(4px)}
 .hdr__menu[aria-expanded="true"] i:first-child{transform:rotate(45deg)} .hdr__menu[aria-expanded="true"] i:last-child{transform:rotate(-45deg)}
-/* what it stands on */
-.hdr[data-theme="rest"]{--hdr-bg:var(--ground-rest)}
-.hdr[data-theme="olive"]{color:var(--on-green);--hdr-bg:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
-.hdr[data-theme="olive"] .hdr__mark{color:var(--gold-pin)}
-.hdr[data-theme="olive"] .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#3E4820}
-.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
-.hdr[data-theme="green"] .hdr__mark,.hdr[data-theme="dark"] .hdr__mark,.hdr[data-theme="world"] .hdr__mark,.hdr.is-menu .hdr__mark{color:var(--gold-pin)}
-.hdr[data-theme="green"] .hdr__key,.hdr[data-theme="dark"] .hdr__key,.hdr[data-theme="world"] .hdr__key,.hdr.is-menu .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 .hdr[data-theme="none"]:not(.is-menu),.hdr.is-away:not(.is-menu){transform:translate3d(0,-104%,0)}
 .hdr:focus-within{transform:none!important}
-@media (hover:hover){.hdr__home:hover .mark__l{animation:mark-draw 1s var(--ease) both}.hdr__home:hover .mark__r{animation:mark-draw 1s .16s var(--ease) both}}
-@keyframes mark-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
 /* EVERY PART, STRAIGHT THERE, AND OPEN NOSCA ALWAYS IN REACH. From 1100 wide the header carries every part of the
    home page and Features as words, and the key; under it, the mark, the key and the menu, which is a <details> (it
    opens and closes with no script) over the deep green: the same list, large, then the key again. */
@@ -318,43 +324,40 @@ html:has(.hdr__more[open]){overflow:hidden}
   .hdr__key{margin-left:auto}
   .hdr__more{display:block;margin-left:6px}
 }
-@media (min-width:1100px){.hdr__nav{gap:0;margin-right:14px}.hdr__nav a{padding:0 11px;font-size:12px;letter-spacing:.15em}}
+@media (max-width:899px){.hdr__word{display:none}}
+@media (min-width:1100px){.hdr__nav{position:absolute;left:50%;transform:translateX(-50%);gap:0;margin:0}.hdr__key{margin-left:auto}}
 .hdr__in{position:relative;z-index:2}
 .hdr__home,.hdr__key,.hdr__menu{position:relative;z-index:2}
-/* the header takes the deep green while the menu is open */
-.hdr:has(.hdr__more[open]){color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
-.hdr:has(.hdr__more[open]) .hdr__mark{color:var(--gold-pin)}
-.hdr:has(.hdr__more[open]) .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
+/* the header is the green itself while the menu is open */
+.hdr:has(.hdr__more[open])::before{background:var(--ground-green);-webkit-backdrop-filter:none;backdrop-filter:none}
 
-.menu{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:calc(var(--hdr-h) + 20px) 0 max(28px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:var(--ground-green);color:var(--on-green)}
-.hdr__more[open] .menu{animation:menu-in .45s var(--ease) backwards}
+.menu{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:calc(var(--hdr-h) + 28px) 0 max(28px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:var(--ground-green);color:var(--on-green)}
+.hdr__more[open] .menu{animation:menu-in .3s var(--ease) backwards}
 @keyframes menu-in{from{opacity:0}to{opacity:1}}
-.menu__pins{--pins-w:clamp(150px,50vw,320px);--pin-sw:.2;top:var(--hdr-h)}
-.menu__pins .pins__bl{display:none}
+.menu__pins{display:none}
 .menu__nav{position:relative;display:flex;flex-direction:column}
-.menu__link{display:block;padding:6px 0;font:700 clamp(34px,10.2vw,58px)/1.06 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-weight:var(--title-wt);font-synthesis:none;letter-spacing:-.003em;text-decoration:none;color:var(--on-green);overflow:hidden}
+.menu__link{display:block;padding:8px 0;font:400 clamp(36px,10.4vw,56px)/1.08 var(--title);letter-spacing:-.02em;font-synthesis:none;text-decoration:none;color:var(--on-green);border-bottom:1px solid rgba(217,190,124,.18)}
 .menu__link>span{display:block}
-.hdr__more[open] .menu__link>span{animation:line .8s var(--arrive) backwards}
-.hdr__more[open] .menu__link:nth-child(2)>span{animation-delay:.04s}.hdr__more[open] .menu__link:nth-child(3)>span{animation-delay:.08s}.hdr__more[open] .menu__link:nth-child(4)>span{animation-delay:.12s}
-.hdr__more[open] .menu__link:nth-child(5)>span{animation-delay:.16s}.hdr__more[open] .menu__link:nth-child(6)>span{animation-delay:.2s}.hdr__more[open] .menu__link:nth-child(7)>span{animation-delay:.24s}
 .menu__link[aria-current="page"]{color:var(--gold-text-on-green)}
 .menu__foot{position:relative;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.menu__line{flex:1 0 100%;margin-top:6px;font:500 15px/1.3 var(--display);color:var(--on-green-2)}
-@media (max-height:620px){.menu__link{font-size:30px;padding:3px 0}}
+.menu__line{flex:1 0 100%;margin-top:6px;font:400 15px/1.4 var(--display);color:var(--on-green-2)}
+@media (max-height:620px){.menu__link{font-size:30px;padding:4px 0}}
 
 /* ───────────── 9. footer ─────────────
-   Quiet, as the back of the card is: the mark in its seal, one row of the ways in, one line of small print. */
-.foot{position:relative;z-index:1;padding:clamp(56px,7vw,96px) 0 max(28px,env(safe-area-inset-bottom));text-align:center;box-shadow:inset 0 1px 0 rgba(205,176,101,.32)}
-.foot__in{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,2.4vw,28px)}
-.foot__lock{display:inline-flex;padding:6px;color:var(--gold-pin);text-decoration:none;-webkit-tap-highlight-color:transparent}
+   Quiet, as the back of the card is: the cast mark, one row of the ways in, one line of small print. */
+.foot{position:relative;z-index:1;padding:clamp(64px,7vw,96px) 0 max(32px,env(safe-area-inset-bottom));text-align:center;box-shadow:inset 0 1px 0 rgba(217,190,124,.2)}
+.foot__in{display:flex;flex-direction:column;align-items:center;gap:clamp(16px,2.4vw,24px)}
+.foot__lock{display:inline-flex;flex-direction:column;align-items:center;gap:14px;padding:6px;color:var(--on-green);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.foot__lock .mark--cast{width:64px;height:auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.foot__word{font:500 13px/1 var(--display);letter-spacing:.42em;margin-right:-.42em}
 .foot__seal{--seal:56px;--seal-c:var(--gold-pin)}
-.foot__nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(4px,2vw,24px)}
-.foot__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--on-green)}
-.foot__nav a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:10px;height:1px;background:var(--gold-pin);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
+.foot__nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(4px,2vw,16px)}
+.foot__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font:500 15px/1 var(--display);text-decoration:none;color:var(--on-green)}
+.foot__nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:11px;height:1px;background:var(--gold-pin);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
 @media (hover:hover){.foot__nav a:hover::after{transform:scaleX(1)}}
 .foot__small{font-size:13px;line-height:1.5;color:var(--on-green-2)}
 .foot__note::before{content:"\00a0·\00a0"}
-@media (max-width:519px){.foot__note{display:block}.foot__note::before{content:none}.foot__nav{gap:0}.foot__nav a{padding:0 7px;font-size:12px;letter-spacing:.12em}.foot__nav a::after{left:7px;right:calc(7px + .12em)}}
+@media (max-width:519px){.foot__note{display:block}.foot__note::before{content:none}.foot__nav{gap:0}.foot__nav a{padding:0 9px}.foot__nav a::after{left:9px;right:9px}}
 
 /* ───────────── 10. the film reel: what the scroll-driven pieces stand on ─────────────
    Everything here lays the FINISHED page out first (a plain column: every caption, every picture) and turns
@@ -474,13 +477,20 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 /* layers at different depths (Site.depth): the container is the reference, [data-z] children move */
 [data-depth]{position:relative}
 
-/* ───────────── 11. the phone ───────────── */
-.phone{--pw:var(--phone-w,280px);position:relative;width:var(--pw);font-size:calc(var(--pw)/100);flex:none}
-.phone__body{position:relative;padding:3em;border-radius:16.4em;background:#101113;
-  box-shadow:inset 0 0 0 .36em #2B2C30,inset 0 0 0 .8em #08090A,0 0 0 .22em #3C3D42,0 .6em 1.4em rgba(12,16,10,.18),0 5em 9em -3em rgba(12,16,10,.42),0 12em 16em -9em rgba(12,16,10,.38)}
-.phone__body::before,.phone__body::after{content:"";position:absolute;width:.9em;border-radius:.5em;background:#2B2C30}
-.phone__body::before{left:-.75em;top:27%;height:7%;box-shadow:0 11em 0 #2B2C30}
-.phone__body::after{right:-.75em;top:33%;height:12%}
+/* ───────────── 11. the phone ─────────────
+   LIT LIKE A PRODUCT (10 December): a titanium band (the light catching its edge top left, the far side in shadow),
+   the black glass round the screen, a faint reflection across the screen from the window, and under it a real
+   two-layer shadow, a tight contact shadow and a broad soft fall, and a floor shadow where it stands. The band is the
+   body's border (a gradient on the border box), so the screen keeps its place: the bar, the island and the reflection
+   are laid from inside the band (3em less the band). On the green the shadow is deeper (--phone-fall). */
+.phone{--pw:var(--phone-w,280px);--band:.85em;position:relative;width:var(--pw);font-size:calc(var(--pw)/100);flex:none}
+.phone__body{position:relative;padding:calc(3em - var(--band));border:var(--band) solid transparent;border-radius:16.4em;
+  background:linear-gradient(#050506,#050506) padding-box,linear-gradient(158deg,#B4B6BB 0%,#55575C 7%,#2A2B2F 22%,#1B1C1F 50%,#2C2D31 78%,#666870 93%,#B0B2B7 100%) border-box;
+  box-shadow:inset 0 0 0 .18em #17181B,var(--phone-fall,0 .25em .45em rgba(28,22,10,.26),0 3em 4.5em -1.6em rgba(28,22,10,.34),0 10em 15em -5em rgba(28,22,10,.30))}
+:is(.g-green,.g-olive,.g-world,.op,.sx,.cl) .phone{--phone-fall:0 .25em .45em rgba(0,0,0,.4),0 3em 4.5em -1.4em rgba(0,6,4,.6),0 10em 15em -5em rgba(0,6,4,.55)}
+.phone__body::before,.phone__body::after{content:"";position:absolute;width:.75em;border-radius:.5em;background:linear-gradient(90deg,#5A5C61,#2A2B2F)}
+.phone__body::before{left:calc(-.6em - var(--band));top:26%;height:6%;box-shadow:0 9.5em 0 #3A3B3F,0 18em 0 #3A3B3F}
+.phone__body::after{right:calc(-.6em - var(--band));top:32%;height:11%;background:linear-gradient(270deg,#5A5C61,#2A2B2F)}
 .phone__screen{position:relative;z-index:1;aspect-ratio:780/1688;border-radius:13.5em;overflow:hidden;background:#FFFFFF;isolation:isolate;transform:translateZ(0)}
 /* a still stands on its own blurred placeholder (--lqip, from build.mjs) until it is in: a phone is never a white
    screen in a black case, however soon a visitor reaches it */
@@ -488,13 +498,13 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 .phone__screen>.screen.is-on,.phone__roll>.screen.is-on{opacity:1;visibility:visible}
 .phone__roll{position:absolute;inset:0}
 .phone__screen>video.screen{object-fit:cover}
-.phone__island{position:absolute;z-index:2;top:5.5em;left:50%;width:27em;height:7.6em;margin-left:-13.5em;border-radius:4em;background:#060607}
+.phone__island{position:absolute;z-index:2;top:calc(5.5em - var(--band));left:50%;width:27em;height:7.6em;margin-left:-13.5em;border-radius:4em;background:#060607}
 /* the status bar, as an iPhone draws it (1pt of the 390-point screen is .241em of the phone): 54 points across the
    screen's top, centred on the island; the time in the left ear (17-point semibold, the phone's own face where it has
    one), the signal, the Wi-Fi and the battery in the right, in the screen's own ink. HTML over the picture (build.mjs,
    STATUS_BAR); the stills and the film carry the bar blank. The time's box is in its own ems (its font is 4.1 of the
    phone's): 8.244em is the left ear's 33.8 of the phone's. */
-.phone__bar{position:absolute;z-index:2;left:3em;right:3em;top:3em;height:12.6em;pointer-events:none;color:#000;-webkit-user-select:none;user-select:none}
+.phone__bar{position:absolute;z-index:2;left:calc(3em - var(--band));right:calc(3em - var(--band));top:calc(3em - var(--band));height:12.6em;pointer-events:none;color:#000;-webkit-user-select:none;user-select:none}
 .phone__time{position:absolute;left:0;top:0;bottom:0;width:8.244em;display:flex;align-items:center;justify-content:center;
   font:600 4.1em/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Instrument Sans",system-ui,sans-serif;letter-spacing:-.012em;font-synthesis:none;white-space:nowrap}
 .phone__sys{position:absolute;right:0;top:0;bottom:0;width:32.8em;display:flex;align-items:center;justify-content:center;gap:1.35em}
@@ -504,10 +514,12 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 .phone__sig{width:4.1em}.phone__wifi{width:3.71em}.phone__batt{width:6.15em;height:2.9em!important}
 .phone__batt-case{fill:none;stroke:currentColor;stroke-opacity:.36;stroke-width:1}
 .phone__batt-cap{opacity:.4}
-.phone__sheen{position:absolute;z-index:3;inset:3em;border-radius:13.5em;overflow:hidden;pointer-events:none}
-.phone__sheen>b{position:absolute;inset:-20% -90%;opacity:0;background:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.18) 48%,rgba(255,255,255,.32) 50%,rgba(255,255,255,.1) 53%,rgba(255,255,255,0) 58%)}
-.phone__floor{position:absolute;z-index:-1;left:4%;right:4%;bottom:-5.5%;height:9%;pointer-events:none;background:radial-gradient(closest-side,rgba(12,16,10,.3),rgba(12,16,10,.12) 55%,rgba(12,16,10,0))}
-.phone--flat .phone__body{box-shadow:inset 0 0 0 .36em #2B2C30,inset 0 0 0 .8em #08090A,0 0 0 .22em #3C3D42}
+.phone__sheen{position:absolute;z-index:3;inset:calc(3em - var(--band));border-radius:13.5em;overflow:hidden;pointer-events:none;
+  background:linear-gradient(118deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.04) 24%,rgba(255,255,255,0) 38%)}
+.phone__sheen>b{display:none}
+.phone__floor{position:absolute;z-index:-1;left:6%;right:6%;bottom:-3.2%;height:6%;pointer-events:none;background:radial-gradient(closest-side,rgba(28,22,10,.34),rgba(28,22,10,.12) 55%,rgba(28,22,10,0))}
+:is(.g-green,.g-olive,.g-world,.op,.sx,.cl) .phone__floor{background:radial-gradient(closest-side,rgba(0,6,4,.62),rgba(0,6,4,.2) 55%,rgba(0,6,4,0))}
+.phone--flat .phone__body{box-shadow:inset 0 0 0 .18em #17181B}
 .phone--light .phone__body{background:#E9E9EC;box-shadow:inset 0 0 0 .36em #F7F7F9,inset 0 0 0 .8em #D4D4D9,0 0 0 .22em #C9C9CF,0 .6em 1.4em rgba(12,16,10,.12),0 5em 9em -3em rgba(12,16,10,.32),0 12em 16em -9em rgba(12,16,10,.28)}
 .phone--light .phone__body::before,.phone--light .phone__body::after{background:#D4D4D9}
 .phone--light .phone__body::before{box-shadow:0 11em 0 #D4D4D9}
@@ -556,7 +568,8 @@ html.motion .fan[data-fan]>*{grid-area:1/1}
 }
 /* which face shows when nothing is turning it */
 .bcard.is-back .bcard__flip{transform:rotateY(180deg)}
-.bcard--shadow::before{content:"";position:absolute;inset:calc(var(--u)*1.5) var(--u) calc(var(--u)*-1);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*4) calc(var(--u)*7) calc(var(--u)*-3) rgba(22,26,12,.3),0 calc(var(--u)*1.2) calc(var(--u)*2.2) calc(var(--u)*-1) rgba(22,26,12,.22);pointer-events:none}
+/* a printed card lying on the ivory: a tight contact shadow and a broad soft fall, as a card on a desk under a window */
+.bcard--shadow::before{content:"";position:absolute;inset:calc(var(--u)*1.5) var(--u) calc(var(--u)*-1);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(28,22,10,.18),0 calc(var(--u)*6) calc(var(--u)*10) calc(var(--u)*-3) rgba(28,22,10,.26);pointer-events:none}
 
 /* ───────────── 13. frames and tiles ───────────── */
 /* the app's card: white, a fine line, a ledge under it */
@@ -787,16 +800,8 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
    - THE PAPER HAS A TOOTH: the ivory grounds carry a very fine grain (assets/grain.webp, 6 KB, dark and light specks
      at two or three in 255, a tile of 128 drawn pixel for pixel: 128 across on a plain screen, 64 on a dense one), laid
      once under everything on them. It is still; nothing about it moves. */
-.sheet{box-shadow:inset 0 1px 0 rgba(194,162,76,.42)}
-.sheet.g-green,.sheet.g-olive{box-shadow:inset 0 1px 0 rgba(205,176,101,.34)}
-.g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:128px 128px}
-@media (min-resolution:1.5dppx){.g-paper,.g-rest{background-size:64px 64px}}
-/* (the header drew up a sixth over the first 160px of the scroll until 5 December; it opened a slit between itself
-   and the Features tabs stuck under it and pressed the Open Nosca key to its edges, so it holds its height) */
-@supports (animation-timeline:view()){
-  html.glide:where(:not(.tap)) [data-hair]{view-timeline:--hair block}
-  html.glide:where(:not(.tap)) [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}
-}
+/* (10 December: a part meets the next on a straight edge, the ivory is flat with no grain, and no hairline stands
+   over a headline: the directive's restraint, where the sheets' round gold-edged shoulders and the paper's tooth were) */
 
 /* ───────────── 15e. on a phone or a tablet: nothing moves with the scroll, and nothing arrives ─────────────
    On a touch screen the page is the reader's own: html.tap (shell.html, set before the first paint wherever the main
@@ -816,6 +821,11 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 ::view-transition-old(root){animation:vt-out .3s cubic-bezier(.4,0,.2,1) both}
 ::view-transition-new(root){animation:vt-in .6s cubic-bezier(.22,1,.36,1) both}
 ::view-transition-group(site-hdr),::view-transition-group(site-mark){animation-duration:.5s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+/* the header and its mark stand still from page to page; they are named only while a page glides into the next, for
+   an element with a name is a backdrop root, and named at rest the header's glass would have none of the page under it
+   to blur (it showed the page through it, sharp) */
+html:active-view-transition .hdr{view-transition-name:site-hdr}
+html:active-view-transition .hdr__mark{view-transition-name:site-mark}
 @keyframes vt-out{to{opacity:0;transform:translate3d(0,-10px,0)}}
 @keyframes vt-in{from{opacity:0;transform:translate3d(0,18px,0)}}
 

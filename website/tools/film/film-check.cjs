@@ -5,8 +5,10 @@
      header, in many small steps (never a jump), and lets go;
    - MORE SWIPES (or wheel pushes) while it plays change nothing: the page stays held, the film plays to its end and
      the page glides on by itself;
-   - SKIP (the quiet key where Scroll was; Escape on a keyboard): every line up at once and the glide, at once;
-   - A FILM THAT WILL NOT PLAY (its file refused): the page lets go within a second and a half and glides on;
+   - ESCAPE on a keyboard: every line up at once and the glide, at once (there is no Skip key: the founder had it
+     taken off on 6 December, "messy … I don't think we need it");
+   - A FILM THAT WILL NOT PLAY (its file refused): it plays as the still film (6 December, .is-still): the page stays
+     held, every line comes up, the film is never painted, and the page glides on by itself at 8.6 s;
    - REDUCE MOTION: nothing held, the swipe scrolls the page, every line in place;
    and in every path no layout shift and no console error or warning.
    Usage: node website/tools/film/film-check.cjs <base> [outDir]   (Chrome at /usr/bin/google-chrome; CHROME= to change) */
@@ -103,29 +105,37 @@ const STATE = `(() => { const s = document.querySelector('.op'), v = s.querySele
         heldOk && !/skip/.test(ev) && maxT > (st.dur || 9) - 1.2 && Math.abs(st.productTop - st.hd) <= 3 && !st.held && st.lines > 0.99 && !s.errs.length, ev + ' ' + s.errs.slice(0, 2).join(' | '));
       await s.ctx.close();
     }
-    /* ── Skip ── */
-    for (const how of dev.touch ? ['tap'] : ['click', 'Escape']) {
+    /* ── Escape (a keyboard's; there is no Skip key since 6 December) ── */
+    for (const how of dev.touch ? [] : ['Escape']) {
       const s = await open(); const { page } = s;
       await swipe(s); await page.waitForTimeout(2600);
       const mid = await page.evaluate(STATE);
-      const key = await page.evaluate(() => { const k = document.querySelector('.op__skip'), r = k.getBoundingClientRect(), cs = getComputedStyle(k); return { w: Math.round(r.width), h: Math.round(r.height), x: r.left + r.width / 2, y: r.top + r.height / 2, o: +cs.opacity, vis: cs.visibility }; });
-      if (how === 'tap') await page.tap('.op__skip'); else if (how === 'click') await page.click('.op__skip'); else await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
       const t0 = Date.now(); let st;
       for (;;) { await page.waitForTimeout(100); st = await page.evaluate(STATE); if (Math.abs(st.productTop - st.hd) <= 3 || Date.now() - t0 > 4000) break; }
       const took = Date.now() - t0; await page.waitForTimeout(1300); st = await page.evaluate(STATE);
-      check(`${dev.tag}, Skip (${how}) 2.6 s in (the key ${key.w} x ${key.h}, showing ${key.o}): every line up and the app landed ${took} ms later, nothing held`,
-        mid.held && mid.y === 0 && key.o > 0.99 && key.vis === 'visible' && key.h >= 44 && key.w >= 44 && Math.abs(st.productTop - st.hd) <= 3 && st.lines > 0.99 && !st.held && took < 2500 && !s.errs.length,
+      check(`${dev.tag}, ${how} 2.6 s in: every line up and the app landed ${took} ms later, nothing held`,
+        mid.held && mid.y === 0 && Math.abs(st.productTop - st.hd) <= 3 && st.lines > 0.99 && !st.held && took < 2500 && !s.errs.length,
         JSON.stringify({ lines: +st.lines.toFixed(3), held: st.held }) + ' ' + st.events.map((e) => e.what).join(' > ') + ' ' + s.errs.slice(0, 2).join(' | '));
       await s.ctx.close();
     }
-    /* ── a film that will not play ── */
+    /* ── a film that will not play: the still film (6 December) ── */
     {
       const s = await open({}, true); const { page } = s;
-      await swipe(s); const t0 = Date.now(); let st;
-      for (;;) { await page.waitForTimeout(100); st = await page.evaluate(STATE); if ((Math.abs(st.productTop - st.hd) <= 3 && !st.held) || Date.now() - t0 > 5000) break; }
+      await swipe(s); const t0 = Date.now(); let st, heldOk = true, still = false, linesAt = 0;
+      for (;;) {
+        await page.waitForTimeout(100); st = await page.evaluate(STATE);
+        const glided = st.events.some((e) => e.what === 'glide');
+        if (!glided && st.y > 2) heldOk = false;
+        if (/is-still/.test(st.cls)) still = true;
+        if (!linesAt && st.lines > 0.99) linesAt = Date.now() - t0;
+        if ((glided && Math.abs(st.productTop - st.hd) <= 3 && !st.held) || Date.now() - t0 > 13000) break;
+      }
       const took = Date.now() - t0; await page.waitForTimeout(600); st = await page.evaluate(STATE);
       const errs = s.errs.filter((e) => !/Failed to load resource|ERR_FAILED/.test(e));
-      check(`${dev.tag}, the film refused: the page lets go and lands the app ${took} ms after the swipe, every line up, the film never painted`, Math.abs(st.productTop - st.hd) <= 3 && !st.held && st.lines > 0.99 && st.painted === 0 && took < 3500 && !errs.length, st.events.map((e) => e.what).join(' > ') + ' ' + errs.slice(0, 2).join(' | '));
+      check(`${dev.tag}, the film refused: the still film (${still ? 'is-still' : 'not shown'}), the page held, every line up ${linesAt} ms in, the film never painted, and the app landed ${took} ms after the swipe`,
+        still && heldOk && linesAt > 0 && Math.abs(st.productTop - st.hd) <= 3 && !st.held && st.lines > 0.99 && st.painted === 0 && took > 7500 && took < 12000 && !errs.length,
+        st.events.map((e) => e.what).join(' > ') + ' ' + errs.slice(0, 2).join(' | '));
       await s.ctx.close();
     }
     /* ── Reduce Motion ── */

@@ -4984,6 +4984,44 @@ seeded data and no account.
   "secondary school student" unless he asks again. The site's words are
   full, established sentences — never a clipped slogan ("Every lesson,
   kept." read as machine-written to him and came out on 8 December).
+  **The premium rebuild (10 December, live).** The founder, of the site,
+  after the Premium Design Directive: "absolutely no visual improvement
+  … It's not premium yet. There's no more dynamics". A restyle that only
+  took things away, with white grounds and smaller headings, was
+  rejected as bland and reverted: "you made the colors more bland … you
+  made the text smaller". Premium here means rich, not empty: the
+  directive's §4 techniques, in a mix of two mock-ups he saw
+  (scratchpad `directions/` A and B).
+  - **The opening** is a deep green stage lit from above, with the cast
+    gold rings large in their own light. On a computer they are drawn
+    live, lean toward the pointer and catch one slow pass of light. On a
+    phone they are a picture with the light done in CSS, and no WebGL
+    runs. The headline stands beside or under them, with "Open to all
+    coaches · from February 2027" at the foot. The film still plays on
+    the first move. A tap anywhere on the stage also plays it, as the
+    Scroll key did for Low Power Mode; the key is gone.
+  - **Every other part** alternates warm ivory (#F4F1E8) and the deep
+    green. Each has ONE monumental Fraunces headline in sentence case
+    (52–68px on a phone, 96–152px on a computer). Full-width photographs
+    sit behind the parts: golf mist behind the app's phone, which is the
+    page's one overlap; the riding school behind the roles; the sculler
+    behind privacy.
+  - **The phones** have a titanium edge and a two-layer shadow.
+  - **The header** is the one frosted glass.
+  - **No ornament:** no tracked capitals but "Open to all coaches", no
+    counters, arrows or gold lines over headlines. Features matches.
+  - **The app's pictures** are retaken from the app as it was on 10
+    December: 56 stills and the four films.
+  - **Checks:** glide-check passes 73 of 75; main's build passed 70.
+    film-check passes 17 of 17; its Skip and refused-film checks were
+    brought to the 6 December behaviour.
+  - **Words:** the second research line now says "in writing as well as
+    aloud", which is what the study compared, and "Januário" carries its
+    accent.
+  - **Going live:** the founder, the same night: "you don't need to do
+    preview of anything I give you permission to go live straight away
+    PR and merge". So this went live on passing checks, with no preview
+    round.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
