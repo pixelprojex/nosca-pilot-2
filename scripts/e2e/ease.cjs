@@ -27,11 +27,11 @@ const IDS = { coach: "00000000-0000-4000-8000-00000000c0ac", adult: "00000000-00
 const FAM = "fa000000-0000-4000-8000-00000000fa01";
 const TODAY = M.ymd(new Date());
 const dayFrom = (n) => { const x = new Date(`${TODAY}T12:00:00`); x.setDate(x.getDate() + n); return x; };
-const CARD = "rgb(255, 255, 255)", EDGE = "rgb(228, 224, 215)", NONE = "rgba(0, 0, 0, 0)";
+const CARD = "rgb(255, 255, 255)", EDGE = "rgb(226, 226, 231)", NONE = "rgba(0, 0, 0, 0)";
 /* the white card's warm ring and ledge (Settings' groups, CARD_WHITE) since 28 November */
-const WHITE_RING = "rgb(230, 226, 217)", WHITE_LEDGE = "rgb(218, 213, 201)";
+const WHITE_RING = "rgb(226, 226, 231)", WHITE_LEDGE = "rgb(226, 226, 231)";
 /* the white card of 28 November (the visual render): its warm line as a 1px ring of its shadow */
-const CARD_LINE_RING = "rgb(230, 223, 209) 0px 0px 0px 1.5px";
+const CARD_LINE_RING = "rgb(226, 226, 231) 0px 0px 0px 1.5px";
 
 function freshDb() {
   const db = M.emptyDb();
@@ -66,7 +66,7 @@ const rows = (page, scope) => page.evaluate((scope) => {
     /* the day's one coloured card (the lesson on now, or next — 22 November, art direction) is a box of the list and not a white row */
     const lc = getComputedStyle(el.parentElement);
     out.push({ kind: el.hasAttribute("data-next-card") ? "card" : "row", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
-               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" && lc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
                edges: ["Top", "Right", "Bottom", "Left"].map((k) => `${cs[`border${k}Width`]} ${cs[`border${k}Color`]}`) }); });
   root.querySelectorAll(".nsc-day").forEach((el) => { if (!vis(el)) return; const cs = getComputedStyle(el);
     out.push({ kind: "day", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, edges: [`${cs.borderTopWidth} ${cs.borderTopColor}`] }); });
@@ -184,7 +184,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       {
         const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const week = await page.evaluate(() => { const w = document.querySelector('[data-tour="home-week"]'); if (!w) return null; const cs = getComputedStyle(w);
-          return { card: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+          return { card: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
                    days: [...w.querySelectorAll("button[data-week-day]")].map((b) => ({ n: Number(b.getAttribute("data-count")), today: b.getAttribute("data-today") === "1",
                      ring: getComputedStyle(b.querySelector("[data-week-date]")).boxShadow, d: b.querySelector("[data-week-date]").textContent.trim(),
                      dots: b.querySelectorAll("span.rounded-full").length - 1 })) }; });
@@ -214,7 +214,10 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
          screen (the design study, the audit): the eight are Duolingo's paper key in its warm ring, Log a lesson the deep one */
       /* and that evening, one deep key a screen: Log a lesson the deep one, the eight their functions' cloth tones again —
          Add player the olive's cloth, #B9C3A3, no rim */
-      check("(b) the home has no board of actions — they live on the plus, whose eight are filled keys in their functions' light colours beside the one deep Log a lesson, no rim", board === 0 && !!add && add.bg === "rgb(185, 195, 163)" && /rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.edge), JSON.stringify({ board, add }));
+      /* 9 December (B, on the founder's yes): one colour family a sport — the eight are the sport's pale face in a ring of
+         its cloth, every one alike (Call off the brick's quiet key), beside the one deep Log a lesson; never eight hues */
+      const cap = await tile(page, "Capture");
+      check("(b) the home has no board of actions — they live on the plus, whose eight share the sport's one colour family (its pale face in a ring of its cloth) beside the one deep Log a lesson", board === 0 && !!add && !!cap && add.bg === cap.bg && add.bg !== "rgb(255, 255, 255)" && !/rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.bg), JSON.stringify({ board, add, cap }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
@@ -233,7 +236,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       const nJobs = await page.locator('[data-scroll="screen"] .nsc-ruled > [data-row-door]').count(), jobs = [];
       for (let i = 0; i < nJobs; i++) jobs.push(await M.rowLead(page, '[data-scroll="screen"] .nsc-ruled > [data-row-door]', i));
       check("(c2b) the home's Actions rows and All lessons lead with their word: no glyph before any, the chevron after, 60 tall on the box's inset",
-        jobs.length >= 3 && jobs.every((j) => M.plainRow(j) && j.h === 60 && j.inset === 16 && j.color === "rgb(29, 27, 23)") && jobs.some((j) => j.label === "Join requests") && !jobs.some((j) => j.label === "Messages") && jobs[jobs.length - 1].label === "All lessons",
+        jobs.length >= 3 && jobs.every((j) => M.plainRow(j) && j.h === 60 && j.inset === 16 && j.color === "rgb(28, 28, 30)") && jobs.some((j) => j.label === "Join requests") && !jobs.some((j) => j.label === "Messages") && jobs[jobs.length - 1].label === "All lessons",
         JSON.stringify(jobs.map((j) => j && `${j.label} lead ${j.lead} before ${j.before} [${j.glyphs}] h${j.h}`)));
       {
         /* a day with nothing booked is a card that leads somewhere, never a lone grey line (28 November, the evening) */
@@ -301,7 +304,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         srows.length >= 8 && badLead.length === 0 && srows.filter((r) => r.glyphs.length === 1).length >= 6, `${srows.length} rows · ` + JSON.stringify(badLead.slice(0, 3)));
       const valued = srows.filter((r) => r && r.value), subs = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-group [data-row] span')].filter((s) => s.children.length === 0 && s.textContent.trim() && getComputedStyle(s).fontSize === "13px").map((s) => s.textContent.trim()));
       check("(f3) a Settings row's value sits on the label's line at the right, whole, in the sub grey — Default view, the invite code, the build — and no row carries a small line under its label",
-        valued.length >= 3 && valued.every((r) => r.valueLine === "beside" && !r.valueCut && r.valueColor === "rgb(93, 89, 80)") && valued.some((r) => r.label === "Invite code" && r.value === "QW7X2M") && subs.length === 0, JSON.stringify({ valued: valued.map((r) => `${r.label}: ${r.value} ${r.valueLine} ${r.valueColor}`), subs }));
+        valued.length >= 3 && valued.every((r) => r.valueLine === "beside" && !r.valueCut && r.valueColor === "rgb(95, 95, 101)") && valued.some((r) => r.label === "Invite code" && r.value === "QW7X2M") && subs.length === 0, JSON.stringify({ valued: valued.map((r) => `${r.label}: ${r.value} ${r.valueLine} ${r.valueColor}`), subs }));
       await M.toSetting(page, "settings-view");
       const view = page.locator('[data-tour="settings-view"]');
       if (await view.count()) {
@@ -378,7 +381,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       if (await page.locator('[data-tour="sheet-settings"]').count()) await tap(page, '[data-tour="sheet-settings"]', 900);
       const rs = await settingsRows(page);
       const bad = rs.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.glyphs.length > 1 || r.glyphs.some((g) => g !== "chevron-right") || r.labelCut || r.valueCut
-        || (r.value && r.valueColor !== "rgb(93, 89, 80)") || (r.value ? (r.valueLine === "beside" ? r.h !== 56 : r.valueLine !== "under") : r.h !== 56));
+        || (r.value && r.valueColor !== "rgb(95, 95, 101)") || (r.value ? (r.valueLine === "beside" ? r.h !== 56 : r.valueLine !== "under") : r.h !== 56));
       if (width === 320) await shot(`09-settings-${role}-320`);
       check(`(l) ${role} at ${width}: every Settings row is label · value · chevron — nothing before the label, no glyph but the chevron, nothing cut`,
         rs.length >= 8 && bad.length === 0 && rs.some((r) => r.label === "Default view" && r.value === "Feed") && rs.some((r) => r.label === "Sign out"), `${rs.length} rows · ` + JSON.stringify(bad.slice(0, 3)));
@@ -452,7 +455,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       /* 28 November, the visual render: the empty tab is the business card in the page — the sport's deep ground with the
          gold pinstripes (no stock photograph inside the app), the tab's glyph in a 52px gold-ringed disc, the line in the
          serif at 30 on the card under the disc (Fraunces at 620 since the evening, the condensed serif's 700 before) — never a box of a list */
-      const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "700" && o.under && !o.boxed
+      const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "620" && o.under && !o.boxed
         && !o.photo && o.deep && o.stripes && o.lineOn;
       const c = await bootAs(E.coach);
       await tap(c.page, '[aria-label="Today"]', 900);

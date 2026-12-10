@@ -32,14 +32,14 @@ const nice = (x) => `${DAYS[x.getDay()]} ${x.getDate()} ${MON[x.getMonth()]}`;
 const DAY_FORM = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [1-9]\d? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/;
 /* EDGE(t): one light grey line, #E4E0D7, in every sport since 21 November (the sport's mark at 72% before) — and
    the theme's hairline, #ECE9E2, for a row inside a box */
-const EDGE = { golf: "rgb(228, 224, 215)", equestrian: "rgb(228, 224, 215)" };
-const HAIRLINE = { golf: "rgb(236, 233, 226)" };
+const EDGE = { golf: "rgb(226, 226, 231)", equestrian: "rgb(226, 226, 231)" };
+const HAIRLINE = { golf: "rgb(235, 235, 240)" };
 /* a Lares card's ring in golf's own family (fairway's pale ledge, #C1DAC6): a box's edge since 28 November, and the
    rule between the rows inside a card */
 const CARD_RING = { golf: "rgb(193, 218, 198)" };
 /* the white card of 28 November (the visual render): its 1px warm line, drawn as a ring of its shadow, and the warm
    rule between its rows */
-const CARD_LINE = "rgb(230, 223, 209)", ROW_RULE = "rgb(238, 232, 220)";
+const CARD_LINE = "rgb(226, 226, 231)", ROW_RULE = "rgb(235, 235, 240)";
 const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1.5px`);
 
 function freshDb() {
@@ -101,14 +101,15 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
     [...list.children].forEach((box) => {
       if (!vis(box)) return; out.boxes++;
       const cs = getComputedStyle(box);
-      /* 28 November, the visual render: a list is ONE white card — a fine warm line (#E6DFD1) as a 1px ring and a
-         soft, long shadow, 20px corners — and a row sits on it with no box of its own: no ring, no corners, no ledge,
-         a 1px warm rule (#EEE8DC) under every row but the last. It was a Lares card per row that morning, Duolingo's
+      /* a list is ONE white card — since the 22:00 release of 28 November its line #E2E2E7 as a 1.5px ring and a
+         solid 2px ledge of the same line (it was a warm line and a soft, long shadow that afternoon), 20px corners —
+         and a row sits on it with no box of its own: no ring, no corners, no ledge, the rule #EBEBF0 under every row
+         but the last. It was a Lares card per row that morning, Duolingo's
          white card per row from 21 November, the sport's wash with no edge from 14 November */
       const lcs = getComputedStyle(list), last = box === list.lastElementChild;
-      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1.5px/.test(lcs.boxShadow) && /0px 16px 34px -18px/.test(lcs.boxShadow);
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(226, 226, 231\) 0px 0px 0px 1.5px/.test(lcs.boxShadow) && /rgb\(226, 226, 231\) 0px 2px 0px 1.5px/.test(lcs.boxShadow);
       const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
-      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(238, 232, 220)");
+      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(235, 235, 240)");
       if (!card || !flat || !foot) out.bad.push(`${label(box)} · (want a row on the list's one white card: no ring, no corners, no ledge, a warm rule under all but the last) card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} ${lcs.boxShadow} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
       const bw = box.getBoundingClientRect().width;
       [box, ...box.querySelectorAll("*")].forEach((el) => {
@@ -164,7 +165,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
        on a ledge a step deeper — golf's sage, the yard's plaster — where it was the white key in every sport */
     /* PAPER KEYS (28 November, the visual render): the quiet key is the card's white on a warm ring (#E2DACB) and a
        warm ledge (#DED5C4), the same in every sport */
-    const KEYS = { paper: { face: "rgb(255, 255, 255)", ring: "rgb(226, 218, 203)", lip: "rgb(222, 213, 196)" } };
+    const KEYS = { paper: { face: "rgb(255, 255, 255)", ring: "rgb(220, 220, 225)", lip: "rgb(210, 210, 216)" } };
     const keysIn = (page, scope, re) => page.evaluate(([scope, src]) => {
       const root = scope ? document.querySelector(scope) : document; if (!root) return []; const r = new RegExp(src);
       return [...root.querySelectorAll("button")].filter((b) => { const x = b.getBoundingClientRect(); return x.width > 0 && x.height > 0 && r.test((b.getAttribute("aria-label") || b.textContent).replace(/\s+/g, " ").trim()); })
@@ -274,7 +275,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const cs = getComputedStyle(day);
         const names = rows.map((r) => [...r.querySelectorAll("span")].find((x) => /\s/.test(x.textContent) && !x.querySelector("*"))).filter(Boolean);
         return { day: true, n: rows.length, edgeW: cs.borderTopWidth, edge: cs.borderTopColor, radius: cs.borderTopLeftRadius,
-                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
                  inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`),
                  last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null,
                  cut: names.filter((x) => x.scrollWidth > x.clientWidth + 1 || /…/.test(x.textContent)).map((x) => x.textContent),
@@ -396,7 +397,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await page.locator("[data-sheet] button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const pr = await page.evaluate(() => {
         const s = document.querySelector("[data-sheet]"); const day = s && s.querySelector(".nsc-day"); if (!day) return null;
-        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
+        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
       });
       await shot("09-tip-prompts");
       check("(k3) the tip sheet's prompts are one white card with the prompts as rows inside it", !!pr && pr.n >= 2 && pr.white && pr.inner && pr.last === "none", JSON.stringify(pr));
@@ -441,7 +442,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
         return { color: getComputedStyle(box).borderTopColor, w: getComputedStyle(box).borderTopWidth };
       });
       /* a tick box is the one control whose ring is all that says where it is: the strong grey, 3.3:1 on white */
-      check("(m) an undone drill's tick box is drawn on the strong grey ring, not the hairline", !!tick && tick.color === "rgb(139, 134, 123)" && parseFloat(tick.w) >= 1, JSON.stringify(tick));
+      check("(m) an undone drill's tick box is drawn on the strong grey ring, not the hairline", !!tick && tick.color === "rgb(142, 142, 147)" && parseFloat(tick.w) >= 1, JSON.stringify(tick));
       await ctx.close();
     }
 
@@ -458,9 +459,12 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const edges = await page.evaluate(() => { const f = document.querySelector("[data-sheet] [data-row] > span.rounded-full"), l = document.querySelector('[data-sheet] [data-tour="family-rows"] [data-row-label]'); return { face: f ? Math.round(f.getBoundingClientRect().left) : null, word: l ? Math.round(l.getBoundingClientRect().left) : null }; });
       const addCoach = sw.find((x) => x && x.label === "Add a coach");
       check("(n0) the switcher's Add a coach carries the chevron, as Photos, Family, Progress and Settings beside it do — it opens the next step", !!addCoach && addCoach.glyphs.includes("chevron-right"), JSON.stringify(addCoach));
-      check("(n0b) no row of the switcher leads with a glyph: Add a coach · Photos · Family · Progress · Settings are the word on the card's inset and the chevron, 56 tall, on the faces' own left edge",
-        sw.length === 5 && sw.map((x) => x.label).join(" · ") === "Add a coach · Photos · Family · Progress · Settings" && sw.every((x) => M.plainRow(x) && x.h === 56 && x.color === "rgb(29, 27, 23)") && edges.face != null && edges.face === edges.word,
-        JSON.stringify({ rows: sw.map((x) => x && `${x.label} lead ${x.lead} before ${x.before} [${x.glyphs}] h${x.h}`), edges }));
+      /* since the 22:00 release of 28 November About Nosca is the switcher's last row too: its word, the arrow out */
+      const opens = sw.slice(0, 5), about = sw[5];
+      check("(n0b) no row of the switcher leads with a glyph: Add a coach · Photos · Family · Progress · Settings are the word on the card's inset and the chevron, then About Nosca and its arrow out, 56 tall, on the faces' own left edge",
+        sw.length === 6 && sw.map((x) => x.label).join(" · ") === "Add a coach · Photos · Family · Progress · Settings · About Nosca" && opens.every((x) => M.plainRow(x) && x.h === 56 && x.color === "rgb(28, 28, 30)")
+          && M.plainRow(about, { glyphs: ["external-link"] }) && about.h === 56 && edges.face != null && edges.face === edges.word,
+        JSON.stringify({ edges, rows: sw.map((x) => x && `${x.label} lead ${x.lead} before ${x.before} [${x.glyphs}] h${x.h} ${x.color}`) }));
       await closeSheet(page);
       await tap(page, '[aria-label="Family"]', 900);
       await page.locator("button", { hasText: "Saoirse" }).first().click(); await page.waitForTimeout(1000);
@@ -483,7 +487,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const door = await M.rowLead(page, '[data-scroll="screen"] [data-tour="kid-progress"]');
       const doorKey = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="kid-progress"]'); return b ? b.classList.contains("n-key") : null; });
       check("(n5) the child's Progress is a door — a row in a box of its own, the word on the box's inset and the chevron, no glyph before it, 60 tall, never a key",
-        !!door && door.boxed && doorKey === false && door.h === 60 && M.plainRow(door) && door.inset === 16 && door.label === "Progress" && door.color === "rgb(29, 27, 23)", JSON.stringify(door));
+        !!door && door.boxed && doorKey === false && door.h === 60 && M.plainRow(door) && door.inset === 16 && door.label === "Progress" && door.color === "rgb(28, 28, 30)", JSON.stringify(door));
       check("(n3) the child's lessons read the app's one day form", days.length === 2 && days.every((d) => DAY_FORM.test(d)) && days[0] === nice(dayFrom(-9)), JSON.stringify(days));
       /* 28 November, the render of the player's side: the child's lessons are the app's one lesson row (the
          poster or the sport's tile, what was worked on at 16/600, the day under it), and Drills a value on the
@@ -596,13 +600,16 @@ const metaOf = (page, title) => page.evaluate((title) => {
         await tap(page, '[data-tour="today-requests"]', 1000);
         const join = await meet(page, '[data-scroll="screen"]', "join requests");
         await shot("13-join-requests");
-        /* a join request is the one person row now: its Accept · Decline are the row's
-           text actions, so no outlined control is met here; the box is the edge */
+        /* a join request is the one person row on the list's white card, and since the night of 28 November
+           (AskKeys, "a request is answered on keys") it is answered on keys: Accept the sport's deep lead on
+           its ledge, the white word; Decline the red quiet key — the paper face, the brick's word on the brick's
+           pale ring and ledge — both 40 tall (they were the row's text actions, Accept golf's colour) */
         const jr = await audit(page, '[data-scroll="screen"]', EDGE.golf);
         const jacts = await page.evaluate(() => [...document.querySelectorAll('[data-tour="request-card"] .ml-auto button')].map((b) => { const cs = getComputedStyle(b); return { label: b.textContent.trim(), bg: cs.backgroundColor, bw: cs.borderTopWidth, bs: cs.borderTopStyle, fg: cs.color, h: Math.round(b.getBoundingClientRect().height) }; }));
         const jink = await page.evaluate(() => { const n = document.querySelector('[data-tour="request-card"] [data-name]'); return n ? getComputedStyle(n).color : null; });
-        check("(s1) a join request is the one person row in a box on the card's edge — Accept · Decline its text actions, no outline and no fill, 44 tall, Accept in golf's colour (it was a card with a filled success-green Accept and an outlined Decline)",
-          fine(jr) && only(join, /^(Decline|Accept)$/).length === 0 && jacts.length >= 2 && jacts.every((a) => a.bg === "rgba(0, 0, 0, 0)" && (a.bw === "0px" || a.bs === "none") && a.h >= 44) && jacts.some((a) => a.label === "Accept" && a.fg === "rgb(40, 89, 55)"),
+        const jAcc = jacts.find((a) => a.label === "Accept"), jDec = jacts.find((a) => a.label === "Decline");
+        check("(s1) a join request is the one person row on the list's white card, answered on keys — Accept the deep lead with the white word, Decline the red quiet key with the brick's word, both 40 tall",
+          fine(jr) && jacts.length === 2 && !!jAcc && !!jDec && jAcc.bg === "rgb(40, 89, 55)" && jAcc.fg === "rgb(255, 255, 255)" && jDec.bg === "rgb(255, 255, 255)" && jDec.fg === "rgb(154, 50, 42)" && jacts.every((a) => a.h === 40),
           `${said(jr)} · ${JSON.stringify(jacts).slice(0, 200)} ink ${jink} · ${told(join).slice(0, 120)}`);
         await tap(page, '[aria-label="Today"]', 900);
         await page.locator("button", { hasText: /^Decline$/ }).first().click(); await page.waitForTimeout(900);
@@ -674,8 +681,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
           return { ink: h ? getComputedStyle(h).color : null, days: pick(/^(Mo|Tu|We|Th|Fr|Sa|Su)$/), freq: pick(/^(Weekly|Fortnightly|Monthly)$/) }; });
         await shot("13-recurring-sheet");
         await closeSheet(page);
-        /* the serif heading at 24 since the evening of 28 November, Fraunces (25 in the condensed serif that afternoon, 22 before) */
-        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 24px", [sNew, sInv, sMsg, sRec].every((x) => x === "24px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
+        /* the serif heading, TYPE.head: 20 since the calm ladder of the 22:00 release of 28 November (24 that evening, 25 in the condensed serif that afternoon, 22 before) */
+        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 20px", [sNew, sInv, sMsg, sRec].every((x) => x === "20px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
         /* since 18 November the cadence is the manager's Segmented (B20): one chosen, its thumb, never the accent */
         /* the chosen day is Duolingo's chosen answer since 21 November (the ink before): golf's colour faint, the six others white keys */
         /* the evening of 28 November: the chosen answer is the paper in a ring of the lead with the lead's word, the six others paper keys */
@@ -707,7 +714,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
            Submit review under it are — it was hand-drawn at 50 on the control's 10px corner at 15px */
         const msgB = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="coach-message"]'); if (!b) return null; const cs = getComputedStyle(b);
           return { lip: b.hasAttribute("data-lip"), h: Math.round(b.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, size: cs.fontSize, weight: cs.fontWeight, glyph: !!b.querySelector("svg.lucide-message-circle") }; });
-        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/700 with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "700" && msgB.glyph, JSON.stringify(msgB));
+        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/600 (a label is 600 since the calm ladder of the 22:00 release) with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
         await tap(page, '[data-tour="coach-leave"]', 700);
         const lv = await meet(page, '[data-scroll="screen"]', "leave coach");
         await shot("13-coach-leave-stay");

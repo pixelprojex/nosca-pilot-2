@@ -32,11 +32,11 @@ const TODAY = M.ymd(new Date());
 const dayFrom = (n) => { const x = new Date(`${TODAY}T12:00:00`); x.setDate(x.getDate() + n); return x; };
 /* 21 November: every card and box stands on one light grey line, #E4E0D7, in every sport — the sport's own dark tone was the edge until then —
    and a row inside a box sits on the hairline, #ECE9E2 */
-const EDGE = { golf: "rgb(228, 224, 215)" };
-const HAIRLINE = { golf: "rgb(231, 224, 210)" };   // the warm hairline, #E7E0D2, since 28 November (#ECE9E2 before)
+const EDGE = { golf: "rgb(226, 226, 231)" };
+const HAIRLINE = { golf: "rgb(235, 235, 240)" };   // the warm hairline, #E7E0D2, since 28 November (#ECE9E2 before)
 /* 28 November, the Lares card: golf's family's ring (#C1DAC6) is a card's edge and the rule between its rows; the
    white card's warm ring (#E6E2D9) is a grouped box's (Settings', New group's people) */
-const CARD_RING = { golf: "rgb(193, 218, 198)" }, WHITE_RING = "rgb(230, 226, 217)";
+const CARD_RING = { golf: "rgb(193, 218, 198)" }, WHITE_RING = "rgb(226, 226, 231)";
 const DAY_FORM = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [1-9]\d? (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/;
 
 function freshDb() {
@@ -94,10 +94,10 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
          (#EEE8DC) under every row but the last. It was a Lares card per row that morning, Duolingo's white card per
          row from 21 November */
       const lcs = getComputedStyle(list), last = box === list.lastElementChild;
-      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(230, 223, 209\) 0px 0px 0px 1.5px/.test(lcs.boxShadow);
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(226, 226, 231\) 0px 0px 0px 1.5px/.test(lcs.boxShadow);
       const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
       /* the rule is 1.5 since the evening of 28 November (the founder's heavier lines); a phone at one device pixel a point draws it at 1 */
-      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) >= 1 && parseFloat(cs.borderBottomWidth) <= 1.5 && cs.borderBottomColor === "rgb(238, 232, 220)");
+      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) >= 1 && parseFloat(cs.borderBottomWidth) <= 1.5 && cs.borderBottomColor === "rgb(235, 235, 240)");
       if (!card || !flat || !foot) out.bad.push(`${label(box)} · card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
       const bw = box.getBoundingClientRect().width;
       [box, ...box.querySelectorAll("*")].forEach((el) => {
@@ -127,7 +127,7 @@ const rowsOf = (page, scope, js) => page.evaluate(([scope, js]) => {
     const cs = getComputedStyle(r), p = r.parentElement;
     const pc = getComputedStyle(p);
     return { text: (r.innerText || "").replace(/\s+/g, " ").slice(0, 24), parent: p.className.slice(0, 40), inList: p.classList.contains("nsc-list"), inDay: !!r.closest(".nsc-day"),
-             onCard: pc.backgroundColor === "rgb(255, 255, 255)" && pc.borderTopLeftRadius === "20px" && pc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+             onCard: pc.backgroundColor === "rgb(255, 255, 255)" && pc.borderTopLeftRadius === "20px" && pc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
              top: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`, bottom: `${cs.borderBottomWidth} ${cs.borderBottomStyle} ${cs.borderBottomColor}`, left: `${cs.borderLeftWidth} ${cs.borderLeftColor}`, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius };
   });
 }, [scope, js]);
@@ -136,11 +136,11 @@ const dayBox = (page, scope) => page.evaluate((scope) => {
   const root = document.querySelector(scope); const day = root && root.querySelector(".nsc-day"); if (!day) return null;
   const rows = [...day.children]; const cs = getComputedStyle(day);
   return { n: rows.length, edge: cs.borderTopColor, w: cs.borderTopWidth, radius: cs.borderTopLeftRadius,
-           white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+           white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
            inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`), last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null };
 }, scope);
 /* 28 November: a day box is the white card — its line a ring of its shadow, the warm rule between its rows */
-const ROW_RULE = "rgb(238, 232, 220)";
+const ROW_RULE = "rgb(235, 235, 240)";
 const dayFine = (d) => !!d && d.n >= 2 && d.white && d.radius === "20px" && d.inner.every((x) => x === `1px ${ROW_RULE}`) && d.last === "none";
 /* boxed: each row its own box in an .nsc-list on the edge, or a row inside an .nsc-day */
 /* a list row is Duolingo's card since 21 November: white on the light grey line, 14px corners (it was the sport's wash at 8px from 14 November) */
@@ -199,7 +199,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
          ringed in the pale's ledge #C1DAC6, on a ledge a step deeper */
       /* a paper key since 28 November: white, a solid 1.5px warm ring (#E2DACB), a four-point warm ledge (#DED5C4) */
       check("(aa) guard: the register's Someone not in the diary is the quiet key — the paper face, a solid 1.5px warm ring, a four-point warm ledge, its words 4.5:1 and over — never a dashed outline",
-        !!walk && walk.bg === "rgb(255, 255, 255)" && walk.style === "solid" && walk.inline === "1.5px" && walk.color === "rgb(226, 218, 203)" && /rgb\(222, 213, 196\) 0px 4px 0px/.test(walk.shadow) && wRatio(walk.fg, walk.bg) >= 4.5,
+        !!walk && walk.bg === "rgb(255, 255, 255)" && walk.style === "solid" && walk.inline === "1.5px" && walk.color === "rgb(220, 220, 225)" && /rgb\(210, 210, 216\) 0px 4px 0px/.test(walk.shadow) && wRatio(walk.fg, walk.bg) >= 4.5,
         JSON.stringify(walk));
       await closeSheet(page);
 
@@ -230,12 +230,12 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
          days as rows inside on the 1px hairline; Slots and lesson length
          above it on the same edge and corner */
       const daysC = await page.evaluate(() => { const c = document.querySelector('[data-tour="avail-days"]'); if (!c) return null; const cs = getComputedStyle(c); const rows = [...c.children];
-        return { n: rows.length, edge: cs.borderTopColor, w: cs.borderTopWidth, r: cs.borderTopLeftRadius, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).map((x) => `${getComputedStyle(x).borderBottomWidth} ${getComputedStyle(x).borderBottomColor}`) }; });
+        return { n: rows.length, edge: cs.borderTopColor, w: cs.borderTopWidth, r: cs.borderTopLeftRadius, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).map((x) => `${getComputedStyle(x).borderBottomWidth} ${getComputedStyle(x).borderBottomColor}`) }; });
       const disc = await page.evaluate(() => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => /Slots and lesson length/.test(x.textContent)); if (!b) return null; const cs = getComputedStyle(b); return { c: cs.borderTopColor, w: b.style.borderTopWidth || cs.borderTopWidth, r: cs.borderTopLeftRadius }; });
       await shot("s-hours-days");
       check("(s) guard: the hours' seven days are one white Card, the days as rows inside on its warm rule", !!daysC && daysC.n === 7 && daysC.white && daysC.inner.every((x) => x === `1px ${ROW_RULE}`), JSON.stringify(daysC));
       /* a control, so the white key (21 November): its light grey ring at the edge's width, the Card's corner */
-      check("(s2) Slots and lesson length is the quiet key — the paper key's warm ring at the edge's width, a key's corner", !!disc && disc.c === "rgb(226, 218, 203)" && disc.w === "1.5px" && disc.r === "18px", JSON.stringify(disc));
+      check("(s2) Slots and lesson length is the quiet key — the paper key's warm ring at the edge's width, a key's corner", !!disc && disc.c === "rgb(220, 220, 225)" && disc.w === "1.5px" && disc.r === "18px", JSON.stringify(disc));
       await page.locator(`${SCREEN} button`, { hasText: /Slots and lesson length/ }).first().click(); await page.waitForTimeout(500);
       await page.locator('[aria-label="Add a time"]').first().click(); await page.waitForTimeout(500);
       const addR = await page.locator('[data-tour="avail-add"] button').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).borderRadius)));
@@ -297,7 +297,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
         const rows = [...s.querySelectorAll("button[aria-pressed][aria-label]")].filter((b) => names.includes(b.getAttribute("aria-label")));
         const groups = [...new Set(rows.map((b) => b.closest(".nsc-group")).filter(Boolean))], g = groups[0], cs = g ? getComputedStyle(g) : null;
         return { n: rows.length, groups: groups.length, inList: rows.some((b) => !!b.closest(".nsc-list")), edge: cs && cs.borderTopColor, bw: cs && cs.borderTopWidth, radius: cs && cs.borderTopLeftRadius,
-                 white: !!cs && cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"),
+                 white: !!cs && cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
                  rules: g ? [...g.children].slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`) : [],
                  last: g && g.lastElementChild ? getComputedStyle(g.lastElementChild).borderBottomWidth : null, ticks: rows.filter((b) => b.querySelector("[data-tick-box]")).length };
       }, ["Cian Murphy", "Aoife Doyle", "Eoin Bermingham", "Saoirse Kelly"]);
@@ -358,7 +358,7 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       await shot("x-lesson-drills");
       check("(x) the lesson page's drills are boxed rows on the card's edge, the way the Drills tab draws them", boxedRows(ld, EDGE.golf) && ld.length === 2, rowSaid(ld));
       /* a tick box is the one control whose ring is all that says where it is: the strong grey, 3.3:1 on white */
-      check("(x2) an undone drill's tick on the lesson page is on the strong grey ring, not the hairline", tick === "rgb(139, 134, 123)", String(tick));
+      check("(x2) an undone drill's tick on the lesson page is on the strong grey ring, not the hairline", tick === "rgb(142, 142, 147)", String(tick));
       const drillPad = await page.evaluate(() => { const s = document.querySelector('[data-tour="lesson-drills"] .nsc-list'); return s ? [...s.children].map((r) => parseFloat(getComputedStyle(r).paddingTop)) : []; });
       check("(x3) a drill's box keeps air above its name, so a drill that wraps never touches the edge", drillPad.length === 2 && drillPad.every((x) => x >= 8), JSON.stringify(drillPad));
 

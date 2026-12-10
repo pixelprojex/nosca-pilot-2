@@ -81,7 +81,7 @@ const near = (x, y, tol) => Math.abs(x - y) <= tol;
       check("(a) the coach's lesson page offers Study beside Mark it up and Compare", (await study.count()) === 1 && (await compare.count()) === 1 && (await markup.count()) === 1, (await text()).slice(0, 200));
       const [bm, bc, bs] = await Promise.all([markup.boundingBox(), compare.boundingBox(), study.boundingBox()]);
       const fit = await labelsFit(page);
-      check("(a2) the three sit in one row at equal widths, and every word fits whole", !!bm && !!bc && !!bs && near(bm.y, bs.y, 1) && near(bm.width, bs.width, 2) && bs.x > bc.x && fit.length === 3 && fit.every((f) => f.fits), JSON.stringify({ bm, bc, bs, fit }));
+      check("(a2) the three sit in one row in order, each as wide as its word asks — Mark it up the widest, Study the narrowest (28 November: in equal thirds Mark it up was cut at 320) — and every word fits whole", !!bm && !!bc && !!bs && near(bm.y, bs.y, 1) && near(bm.y, bc.y, 1) && bc.x > bm.x && bs.x > bc.x && bm.width >= bc.width - 1 && bc.width >= bs.width - 1 && bm.width > bs.width + 4 && fit.length === 3 && fit.every((f) => f.fits), JSON.stringify({ bm, bc, bs, fit }));
 
       /* ---------- (b) the stage ---------- */
       await study.click(); await page.waitForTimeout(800);

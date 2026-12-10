@@ -137,7 +137,7 @@ const offenders = (page) => page.evaluate((FLOOR) => {
         /* a lesson page from the archive, and its three tools */
         await tabIf(page, "Today");
         if (await must("All lessons", '[data-tour="today-archive"]', /lessons/i)) {
-          if (await must("lesson page", '.nsc-list button', /Short game|Grip|Putting/, 1200)) {
+          if (await must("lesson page", '.nsc-list button:not(.nsc-swipe > button)', /Short game|Grip|Putting/, 1200)) {
             if (await must("Study", '[data-tour="lesson-study"]', /Loop/, 1200)) await back(page);
             if (await must("Compare", '[data-tour="lesson-compare"]', /Swap|Change|Clip/, 1200)) await back(page);
             if (await must("Mark it up", '[data-tour="lesson-markup"]', /Undo|Save|Talk/, 1200)) await back(page);
@@ -164,7 +164,7 @@ const offenders = (page) => page.evaluate((FLOOR) => {
         /* a lesson page from the list, and the two tools a player has */
         await tabIf(page, role === "parent" ? "Lessons" : "Home");
         await clickIf(page, '[aria-label="List"]', 600);
-        if (await must("lesson page", '.nsc-list button', /Short game|Grip|Putting/, 1200)) {
+        if (await must("lesson page", '.nsc-list button:not(.nsc-swipe > button)', /Short game|Grip|Putting/, 1200)) {
           if (await must("Study", '[data-tour="lesson-study"]', /Loop/, 1200)) await back(page);
           if (await must("Compare", '[data-tour="lesson-compare"]', /Swap|Change|Clip/, 1200)) await back(page);
           await back(page);

@@ -230,10 +230,10 @@ const { check, results, summary } = M.checker("narrow");
         const r = await dayRow(page, LONG);
         /* the time in the system face at 17/600 again since the evening of 28 November, tabular — Lares sets titles, heads and
            big figures in Fraunces and everything else in the phone's face (the serif at 20/700 for an afternoon) */
-        const lead = !!r && r.timeLeads && r.timeSize === "17px" && r.timeWeight === "700" && r.timeW === 74 && !r.timeCut;
+        const lead = !!r && r.timeLeads && r.timeSize === "17px" && r.timeWeight === "600" && r.timeW === 74 && !r.timeCut;
         check(width === 320
-          ? "(c7) at 320 the time leads the day's other rows at 17/700 in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
-          : "(c8) at 360 the same row keeps its face, the time leading at 17/700, the long name whole on three lines at most, no word broken",
+          ? "(c7) at 320 the time leads the day's other rows at 17/600 in its 74 column and the long name reads whole beside it — no word broken, nothing cut, Log beside it — the face giving way to the name"
+          : "(c8) at 360 the same row keeps its face, the time leading at 17/600, the long name whole on three lines at most, no word broken",
           /* the card's 18 inside (28 November, the Lares card) gives the long name its third line at 320, whole */
           lead && r.name === LONG && !r.nameCut && !r.broken && r.log && r.logBeside && (width === 320 ? (!r.face && r.lines <= 3) : (r.face && r.lines <= 3)), JSON.stringify(r));
       }
@@ -366,8 +366,10 @@ const { check, results, summary } = M.checker("narrow");
       if (await card.count()) { await card.first().dispatchEvent("click"); await page.waitForTimeout(400); }
       const opened = await page.evaluate(() => window.__opened.slice());
       await shot(`08-about-${role}`);
-      check(`(h${width}) the ${role}'s home at ${width} carries About Nosca's card, its words whole inside it, and a tap opens /about/`,
-            !!o && o.inPage && o.words.length >= 2 && o.words.every((x) => !x.cut && x.inside) && opened[opened.length - 1] === "/about/", JSON.stringify({ o, opened }));
+      /* the 22:00 release of 28 November: About Nosca is a slim row on every home and says "About Nosca" and nothing else
+         (it was the olive card with "From the Irish nascadh, linking." under the name) */
+      check(`(h${width}) the ${role}'s home at ${width} carries About Nosca's slim row, its one word whole inside it, and a tap opens /about/`,
+            !!o && o.inPage && o.words.length === 1 && o.words[0].text === "About Nosca" && o.words.every((x) => !x.cut && x.inside) && opened[opened.length - 1] === "/about/", JSON.stringify({ o, opened }));
       await ctx.close();
     }
 

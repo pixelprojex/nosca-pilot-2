@@ -104,7 +104,7 @@ const leaks = [];
   const keyFace = (page, label) => page.evaluate((label) => { const b = [...document.querySelectorAll('[data-scroll="screen"] button')].find((x) => x.textContent.replace(/\s+/g, " ").trim() === label); if (!b) return null; const cs = getComputedStyle(b); return { bg: cs.backgroundColor, ring: cs.borderTopColor, fg: cs.color }; }, label);
   /* a quiet key is the sport's pale on the pale's ledge since 23 November (the white key before): fairway's #DBEEDF, ringed #C1DAC6 */
   /* the paper key since the visual render of 28 November: white on the warm ring #E2DACB */
-  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(255, 255, 255)", RING = "rgb(226, 218, 203)";
+  const ACCENT = "rgb(40, 89, 55)", WHITE = "rgb(255, 255, 255)", RING = "rgb(220, 220, 225)";
 
   try {
     /* ---------- (a) a player withdraws the request they have out ---------- */
@@ -276,7 +276,7 @@ const leaks = [];
          it steps back to the white key, as Copy — it was the sport's colour beside Save's */
       await page.locator('[data-scroll="screen"]').getByText("Name", { exact: true }).first().click(); await page.waitForTimeout(600);
       const shareR = await faceOf(page, '[data-tour="family-share"]'), saveR = await keyFace(page, "Save"); await shot("16b-cian-renaming");
-      check("(d) renaming, Save is the one accent and Share the quiet key with the ink word", !!shareR && !!saveR && saveR.bg === ACCENT && shareR.bg === WHITE && shareR.ring === RING && shareR.fg === "rgb(29, 27, 23)", JSON.stringify({ share: shareR, save: saveR }));
+      check("(d) renaming, Save is the one accent and Share the quiet key with the ink word", !!shareR && !!saveR && saveR.bg === ACCENT && shareR.bg === WHITE && shareR.ring === RING && shareR.fg === "rgb(28, 28, 30)", JSON.stringify({ share: shareR, save: saveR }));
       await ctx.close();
     }
 
@@ -345,8 +345,8 @@ const leaks = [];
           return { n: all.length, row: el.getAttribute("data-tour"), bg: s.backgroundColor, shadow: s.boxShadow, card: lc.boxShadow, words: [...el.querySelectorAll("[data-name], [data-sub]")].map((x) => getComputedStyle(x).color) }; });
         /* since the visual render of 28 November depth is light, never a ledge under content: the row fills its list's
            card, which carries the long soft shadow */
-        check("(f) …and with one child and a lesson ahead her row is the screen's one coloured card: filled, every word 4.5:1 and over on it, on its card's long soft shadow",
-          kidLit.n === 1 && kidLit.row === "family-kid" && kidLit.bg !== "rgb(255, 255, 255)" && kidLit.bg !== "rgba(0, 0, 0, 0)" && kidLit.words.length === 2 && kidLit.words.every((w) => ratio(w, kidLit.bg) >= 4.5) && /0px 16px 34px -18px/.test(kidLit.card), JSON.stringify(kidLit));
+        check("(f) …and with one child and a lesson ahead her row is the screen's one coloured card: filled, every word 4.5:1 and over on it, on its card's solid ledge (the 22:00 release of 28 November: never a blurred shadow)",
+          kidLit.n === 1 && kidLit.row === "family-kid" && kidLit.bg !== "rgb(255, 255, 255)" && kidLit.bg !== "rgba(0, 0, 0, 0)" && kidLit.words.length === 2 && kidLit.words.every((w) => ratio(w, kidLit.bg) >= 4.5) && /rgb\(226, 226, 231\) 0px 2px 0px 1.5px/.test(kidLit.card), JSON.stringify(kidLit));
       }
       await kid.click(); await page.waitForTimeout(900);
       const kidScreen = M.norm(await M.rootText(page));

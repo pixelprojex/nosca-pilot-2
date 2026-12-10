@@ -401,8 +401,15 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
 /* ───────── 6. the name, set as the card's back ───────── */
 .nm{padding-block:var(--sec) calc(var(--sec) + var(--after,0px))}
 .nm__in{display:grid;justify-items:center;text-align:center}
-.nm__seal{--seal:clamp(96px,10vw,128px);--seal-c:var(--gold-line)}
-.nm__seal>.weave path{stroke-width:2.2}
+/* the two rings cast in gold (index.js, part 6): the picture, and the piece drawn live over it once the page can.
+   It turns a few degrees toward the hand (--gy, --gx) and its shadow moves the other way (--sx, --sy), never a layout */
+.nm__gold{position:relative;width:clamp(208px,23vw,320px);aspect-ratio:40/25;perspective:1000px}
+.nm__gold>.nm__gold-pic,.nm__gold>.nm__gold-live{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.nm__gold>.nm__gold-pic{filter:drop-shadow(0 12px 14px rgba(70,48,12,.18)) drop-shadow(0 2px 3px rgba(70,48,12,.24));transition:opacity .7s ease}
+.nm__gold>.nm__gold-live{opacity:0;transition:opacity .7s ease;transform:rotateY(var(--gy,0deg)) rotateX(var(--gx,0deg));
+  filter:drop-shadow(calc(var(--sx,0) * 1px) calc(var(--sy,12) * 1px) 14px rgba(70,48,12,.18)) drop-shadow(0 2px 3px rgba(70,48,12,.24))}
+.nm__gold.is-live>.nm__gold-live{opacity:1}
+.nm__gold.is-live>.nm__gold-pic{opacity:0}
 .nm__word{margin-top:18px;font-size:14px;letter-spacing:.42em;margin-right:-.42em;color:var(--gold-text-on-white)}
 .nm__rule{width:min(240px,50%);margin:clamp(22px,2.6vw,30px) auto 0}
 .nm__long{margin-top:clamp(26px,3vw,38px);max-width:22em;font:400 var(--t-lede)/1.55 var(--display);color:var(--fg-2);text-wrap:balance}

@@ -125,7 +125,10 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
        function key beside it is its function's cloth tone — Register the lead's, #A4C9AC — with no ring, the word in the
        hue's ink, on a three-point ledge of the same hue (the colour study's rule of 23 November), where for an afternoon
        each was its own deep colour and for an hour the white paper key */
-    check("(a) Register on the plus is a filled tile: the lead's cloth tone on the face, no ring, a three-point ledge of the same hue, the word in its ink — never a white key, never a second deep key", regTile && !!reg && reg.bg === "rgb(164, 201, 172)" && reg.border === "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && /rgb\(102, 145, 114\)/.test(reg.shadow) && reg.fg === "rgb(22, 49, 30)" && reg.w > reg.h, JSON.stringify(reg));
+    /* ONE FAMILY A SPORT (9 December, the founder's B): Register is the lead's pale on a ring of its cloth and a
+       three-point ledge of the family, the word in the lead's ink — one family with every function key beside it */
+    const cap = await look(page, '[data-tour="quick-capture"]');
+    check("(a) Register on the plus is the sport's own family: a pale face in a ring of its cloth on a three-point ledge, the word in the ink at 4.5:1 and over — never white, never a second deep key", regTile && !!reg && reg.bg !== "rgb(255, 255, 255)" && reg.bg !== ACCENT && reg.border !== "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && contrast(reg.fg, reg.bg) >= 4.5 && reg.w > reg.h && (!cap || cap.bg === reg.bg), JSON.stringify({ reg, cap: cap && cap.bg }));
     /* Call off is filled like its neighbours, in the brick's light colour with the brick's ink — #E0B1AA since the
        cloth of the reds and the blues was capped (24 November; #DAA198 before, a salmon) */
     check("(a) …Call off the red quiet key on the same paper: the brick's pale ring and ledge, the word in the brick", !!off && off.bg === "rgb(255, 255, 255)" && off.border === "rgb(234, 202, 198)" && off.fg === "rgb(154, 50, 42)" && lipOf(off.shadow) === 3 && /rgb\(224, 184, 179\)/.test(off.shadow), JSON.stringify(off));
@@ -138,8 +141,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       return { row: cb.boxShadow, rowBg: cb.backgroundColor, card: cl.boxShadow, cardBg: cl.backgroundColor, radius: cl.borderTopLeftRadius }; });
     /* 28 November, the visual render: a list is ONE white card on a fine warm line (#E6DFD1) and a soft, long shadow,
        its rows on it with no ledge of their own — the pastel card per row on a ledge read cheap */
-    check("(c) a row of the day sits on its list's one white card, with no ledge of its own: the card on a fine warm line and a soft, long shadow, 20px corners", !!row && row.row === "none" && row.rowBg === "rgba(0, 0, 0, 0)" && row.cardBg === "rgb(255, 255, 255)"
-      && /rgb\(230, 223, 209\) 0px 0px 0px 1.5px/.test(row.card) && /0px 16px 34px -18px/.test(row.card) && row.radius === "20px", JSON.stringify(row));
+    check("(c) a row of the day sits on its list's one white card, with no ledge of its own: the card on its fine line and a solid 2px ledge of it (the 22:00 release of 28 November), 20px corners", !!row && row.row === "none" && row.rowBg === "rgba(0, 0, 0, 0)" && row.cardBg === "rgb(255, 255, 255)"
+      && /rgb\(226, 226, 231\) 0px 0px 0px 1.5px/.test(row.card) && /rgb\(226, 226, 231\) 0px 2px 0px 1.5px/.test(row.card) && row.radius === "20px", JSON.stringify(row));
     const arch = page.locator('[data-tour="today-archive"]').first();
     let sink = null;
     if (await arch.count()) {
@@ -150,7 +153,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     }
     /* since 21 November a row sinks the whole of its ledge, as Duolingo's card does — it took half of it before */
     /* a row of a card darkens a shade under the finger, as a row of a card does; it no longer moves */
-    check("(c) …and a row that is one button darkens a shade under the finger", !!sink && sink.bg === "rgba(70, 54, 22, 0.055)" && ty(sink.transform) === 0, JSON.stringify(sink));
+    /* the shade is the neutral grey's since the 22:00 release of 28 November ("every neutral is neutral"; it was a warm brown) */
+    check("(c) …and a row that is one button darkens a shade under the finger", !!sink && sink.bg === "rgba(60, 60, 67, 0.06)" && ty(sink.transform) === 0, JSON.stringify(sink));
     /* (c0) THE NEXT LESSON IS THE ONE COLOURED CARD (22 November, art direction): the one action's own colour — read
        off the plus's Log a lesson, never a constant of the palette — its words 4.5:1 and over on it, 16px corners,
        a box of the day's list on a four-point ledge of its colour made deeper; exactly one on the screen, and the
@@ -228,8 +232,9 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     /* (f) the segmented thumb stands on a lip */
     await tap(page, '[aria-label="Diary"]', 1000);
     const thumb = await page.locator('[data-tour="cal-view"] span[data-lip]').first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, shadow: cs.boxShadow }; }).catch(() => null);
-    /* 28 November: the thumb is a white face lifted off the warm track by a soft shadow, iOS's, where it stood on a lip */
-    check("(f) the segmented control's thumb is a white face lifted off the warm track by a soft shadow", !!thumb && thumb.bg === "rgb(255, 255, 255)" && /0px 4px 10px -3px/.test(thumb.shadow), JSON.stringify(thumb));
+    /* the night of 28 November (c39ebb1): the thumb is a crisp key — the white face in the key's ring (#DCDCE1) on its
+       solid ledge (#D2D2D8); that afternoon it was a white face lifted by a soft shadow, before that a lip */
+    check("(f) the segmented control's thumb is a crisp key: the white face in the key's ring on its solid ledge", !!thumb && thumb.bg === "rgb(255, 255, 255)" && /rgb\(220, 220, 225\) 0px 0px 0px 1px/.test(thumb.shadow) && /rgb\(210, 210, 216\) 0px 2px 0px 1px/.test(thumb.shadow), JSON.stringify(thumb));
 
     /* (g) a text box: on the soft foot of a row */
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
@@ -240,7 +245,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     const ring1 = (await field.count()) ? await field.evaluate((el) => getComputedStyle(el.parentElement).boxShadow) : null;
     /* A FIELD IS RECESSED (28 November, the evening — the audit): the card's line inside it and a faint shadow under its
        top edge, no foot — it stood on a ledge like a key, a slab that read as something to press */
-    check("(g) a text box is recessed, typed in or not: the card's line inside it, no foot under it", /inset/.test(ring0 || "") && /rgb\(230, 223, 209\)/.test(ring0 || "") && lipOf(ring0) === 0 && lipOf(ring1) === 0, `${ring0} → ${ring1}`);
+    check("(g) a text box is recessed, typed in or not: the card's line inside it, no foot under it", /inset/.test(ring0 || "") && /rgb\(226, 226, 231\)/.test(ring0 || "") && lipOf(ring0) === 0 && lipOf(ring1) === 0, `${ring0} → ${ring1}`);
 
     /* (h) the log's Video · Photo · Voice: the icon alone, the word their name */
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
@@ -283,7 +288,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
         const faces = await plusFaces(p2);
         let close = { d: 9 };
         for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) { const d = dE(faces[i].bg, faces[j].bg); if (d < close.d) close = { d: Math.round(d * 1000) / 1000, a: faces[i].word, b: faces[j].word }; }
-        apart.push({ sport, n: faces.length, white: faces.filter((f) => f.bg === "rgb(255, 255, 255)").length, ...close });
+        apart.push({ sport, n: faces.length, white: faces.filter((f) => f.bg === "rgb(255, 255, 255)").length, faces: new Set(faces.filter((f) => f.bg !== "rgb(255, 255, 255)").map((f) => f.bg)).size, ...close });
         if (sport === "rowing") await p2.screenshot({ path: path.join(outDir, "a2-plus-rowing.png") });
         await c2.close();
       }
@@ -293,7 +298,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
          the lead's blue and Capture's met at one grey-blue (0.005 apart) — the sets were changed so every pair stays apart */
       /* the eight are their functions' cloth tones again since the evening of 28 November (deep for an afternoon), Call off
          the brick's quiet key on the paper: no two of a sport closer than the palette script's separation */
-      check("(a2) the plus sheet's eight keys are eight colours in every sport: no two closer than 0.018 in OKLab", apart.length === 6 && apart.every((x) => x.n === 8 && x.d >= 0.018), JSON.stringify(apart));
+      check("(a2) the plus sheet's eight keys are one family in every sport: every function key one face, Call off the paper key in the brick", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 1 && x.faces === 1), JSON.stringify(apart));
     }
     /* (j) A RED QUIET KEY (24 November): what cancels, where it is not the one confirm, is the brick's own pale on
        the pale's ledge with the word in the brick — never the sport's pale with a red word on it. A player's own
@@ -331,14 +336,17 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
         const mark = document.querySelector("[data-foil] svg"), rule = document.querySelector("[data-foil-rule]");
         const name = [...document.querySelectorAll("span")].find((x) => x.textContent.trim() === "NOSCA" && !x.children.length);
         const g = document.getElementById("nsc-foil");
-        return { strokes: mark ? [...mark.querySelectorAll("path")].map((p) => p.getAttribute("stroke")) : [], foil: g ? [...g.querySelectorAll("stop")].map((x) => x.getAttribute("stop-color")) : [],
+        const cast = document.querySelector('[data-foil] svg[data-mark="cast"] image');
+        return { cast: cast ? cast.getAttribute("href") : null, strokes: mark ? [...mark.querySelectorAll("path")].map((p) => p.getAttribute("stroke")) : [], foil: g ? [...g.querySelectorAll("stop")].map((x) => x.getAttribute("stop-color")) : [],
                  rule: rule ? { bg: getComputedStyle(rule).backgroundColor, metal: /linear-gradient/.test(getComputedStyle(rule).backgroundImage), w: rule.getBoundingClientRect().width, h: rule.getBoundingClientRect().height } : null,
                  name: name ? getComputedStyle(name).color : null, create: /Create account/.test(document.body.innerText) };
       });
       await p4.screenshot({ path: path.join(outDir, "l-landing.png") });
       /* since 28 November (the moments) the mark and the rule are the foil: the card's gold as a metal, its stops round #C2A24C */
-      check("(l) the sign-in page's mark is the card's foil, with one fine rule of it under the name, and the name stays the ink",
-        door.create && door.strokes.length === 2 && door.strokes.every((x) => x === "url(#nsc-foil)") && door.foil.map((x) => x.toUpperCase()).includes("#C2A24C") && !!door.rule && door.rule.bg === FOIL && door.rule.metal && door.rule.h === 1 && door.rule.w === 56 && !!door.name && door.name !== FOIL, JSON.stringify(door));
+      /* the logos' sprint of 28 November: every gold mark is the cast piece — the landing's is the splash's own picture with
+         its shadow, on the card's deep band — and NOSCA is white over the rule (the front door is the sports and the card) */
+      check("(l) the sign-in page's mark is the cast gold, with one fine rule of the foil under the name, and the name white on the deep band",
+        door.create && /splash-cast/.test(door.cast || "") && door.foil.map((x) => x.toUpperCase()).includes("#C2A24C") && !!door.rule && door.rule.bg === FOIL && door.rule.metal && door.rule.h === 1 && door.rule.w === 56 && door.name === "rgb(255, 255, 255)", JSON.stringify(door));
       await c4.close();
     }
     check("no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

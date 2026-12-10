@@ -206,10 +206,15 @@ preloadPortrait: assets/film/open-p.webp
   </div>
 </section>
 
-<!-- 6. THE NAME, set as the card's back: ivory, the woven mark in gold, NOSCA, the gold rule. -->
+<!-- 6. THE NAME, set as the card's back: ivory, the two rings cast in gold and lit live, NOSCA, the gold rule. -->
 <section class="g-paper nm sheet" id="story" data-header="paper" aria-labelledby="nm-title">
   <div class="nm__in wrap">
-    <span class="seal nm__seal"><!-- @include weave attrs="data-weave" label="Two rings, each passing through the other: the Nosca mark" --></span>
+    <!-- the cast gold, lit live (index.js, part 6): the approved picture stands here, and where the page can draw
+         the piece itself it is drawn over it, turning a few degrees toward the hand as the light runs across it -->
+    <div class="nm__gold" data-gold>
+      <!-- @include mark cast="1" class="nm__gold-pic" label="Two rings, each passing through the other: the Nosca mark, cast in gold" -->
+      <canvas class="nm__gold-live" aria-hidden="true"></canvas>
+    </div>
     <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
     <span class="rule-gold nm__rule" data-rule aria-hidden="true"></span>
     <h2 class="nm__long lit" id="nm-title" data-light>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh,</i> which means linking.</h2>

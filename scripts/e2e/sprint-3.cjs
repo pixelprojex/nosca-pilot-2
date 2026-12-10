@@ -251,7 +251,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-log"]', 900);
       await page.locator('button[aria-label]').filter({ hasText: /Maximiliano/ }).first().click(); await page.waitForTimeout(900);
-      const hero = await page.evaluate(() => { const el = [...document.querySelectorAll("span")].find((x) => /^Maximiliano Ó Súilleabháin$/.test(x.textContent.trim()) && getComputedStyle(x).fontSize === "36px"); return el ? { trunc: el.classList.contains("truncate"), h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth } : null; });
+      const hero = await page.evaluate(() => { const el = [...document.querySelectorAll("span")].find((x) => /^Maximiliano Ó Súilleabháin$/.test(x.textContent.trim()) && getComputedStyle(x).fontSize === "30px"); return el ? { trunc: el.classList.contains("truncate"), h: el.getBoundingClientRect().height, over: el.scrollWidth - el.clientWidth } : null; });
       /* TYPE.screen is the bold serif at 32/1.1 since 28 November (30 from 21 November, 24 before): two lines are 70,
          and under the last the room the clamp keeps for the serif's descent (serifRoom: 0.141em, 4.5 at 32), or the
          tails of its g's and y's were clipped — two lines are 75, three would be 110 */
@@ -293,7 +293,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await tap(page, '[aria-label="Diary"]', 1000);
       const on = page.locator('[data-tour="cal-view"] button[aria-pressed="true"]');
       if ((await on.count()) && (await on.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
-      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
+      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
       /* the white card of the visual render (28 November), as the day cards above it are */
       check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.card && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
       await shot("h-diary-foot");
@@ -308,7 +308,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-row"]').filter({ hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       await M.click(page, "Drills", 900);
       const h2 = page.locator("[data-sheet] h2", { hasText: /^Drills for Cian/ }).first();
-      check("(h) Set drills' title is the one sheet heading (Fraunces at 24 since the evening of 28 November), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "24px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
+      check("(h) Set drills' title is the one sheet heading (Fraunces, TYPE.head: 20 since the calm ladder of the 22:00 release of 28 November, 24 that evening), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "20px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
       await ctx.close();
     }
 
@@ -341,7 +341,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       check("(i) the month grid marks a coach's day with lessons with the lead's dot, 5px, as the List view's week", !!other && !!mark && mark.m === "booked" && mark.w === 5 && mark.bg === "rgb(40, 89, 55)", JSON.stringify({ other, mark }));
       if (today > 1) {
         const pastColor = await styleOf(page.locator('[data-day="1"] span').first(), "color");
-        check("(i) a day gone is the trace grey, not the 1.2:1 hairline", pastColor !== "rgb(236, 233, 226)", pastColor);
+        check("(i) a day gone is the trace grey, not the 1.2:1 hairline", pastColor !== "rgb(235, 235, 240)", pastColor);
       }
       await shot("i-month");
       /* the group page: each session is a lesson row that opens the write-up */
@@ -479,7 +479,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       /* the width off the element's own style: Chrome reads EDGE_W's 1.5px back as 1px at a scale of one, as boxes.cjs notes */
       /* the app's quiet key, since the afternoon of 21 November Duolingo's white key: its light grey ring */
       /* the paper key since the visual render of 28 November: the warm ring #E2DACB */
-      check("(k) C14: New group's weeks stepper is the app's quiet key, 44 square, the paper key's warm ring", st.length === 2 && st.every((b) => b.w === 44 && b.h === 44 && b.edge === "1.5px rgb(226, 218, 203)" && b.key), JSON.stringify(st));
+      check("(k) C14: New group's weeks stepper is the app's quiet key, 44 square, the paper key's warm ring", st.length === 2 && st.every((b) => b.w === 44 && b.h === 44 && b.edge === "1.5px rgb(220, 220, 225)" && b.key), JSON.stringify(st));
       await ctx.close();
     }
 
@@ -538,12 +538,12 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="group-sessions"] > *').first().click(); await page.waitForTimeout(1200);
       const note = await page.evaluate(() => { const p = [...document.querySelectorAll("p")].find((x) => x.textContent === "Splash, not dig."); return p ? getComputedStyle(p).fontSize : null; });
       await shot("l-lesson-note");
-      check("(l) C20: the lesson page's note is on the ladder, 20 regular since 21 November (TYPE.section's size; it was the title's 19)", note === "20px", String(note));
+      check("(l) C20: the lesson page's note is a paragraph, 17 regular at a reading line (28 November, the founder: \"the text has just gotten so big\"; it was 20 from 21 November)", note === "17px", String(note));
       /* C22: the library's Area row sits as the archive's Filter row does — on its rule until 28 November, when the
          archive's filters became one white group card (C1) and a filter on its own a group of one (FilterBox) */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await openSettings(page); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
-      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") } : null; });
+      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px") } : null; });
       await shot("l-library");
       check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on its warm line", !!area && area.group && area.white, JSON.stringify(area));
       /* C23: every wordless tile on the log is one height */
@@ -553,7 +553,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const hs = await page.evaluate(() => { const f = document.querySelector('[data-tour="wiz-focus"] button'); const d = document.querySelector('[data-tour="wiz-drills"]'); const word = (b) => { const cs = getComputedStyle(b.querySelector("span")); return `${cs.fontSize}/${cs.fontWeight}`; };
         return f && d ? { focus: Math.round(f.getBoundingClientRect().height), drills: Math.round(d.getBoundingClientRect().height), word: word(f), drillsWord: word(d) } : null; });
       /* 58 since 22 November (art direction): the areas are the page's answers — the word 17/600 on a 58 key — and Drills · Tip match them (they were 52 at 15) */
-      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/700 on both (600 before the founder asked for bolder, late on 28 November)", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/700" && hs.drillsWord === "17px/700", JSON.stringify(hs));
+      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/600 on both (a label is 600 since the calm ladder of the 22:00 release; 700 for an evening before it)", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/600" && hs.drillsWord === "17px/600", JSON.stringify(hs));
       /* a chosen area keeps the chosen answer's face and carries the tick disc on its top-right corner; an unchosen
          one carries none, and Drills · Tip never do, open or not — that corner is the count's and the dot's */
       await page.locator('[data-tour="wiz-focus"] button').first().dispatchEvent("click"); await page.waitForTimeout(600);
