@@ -5675,11 +5675,14 @@ function SwipeRow({ children, onDelete, label, deleteLabel }) {
        the coach's Today read as a bar under the one row that carries
        an action. Same defect as the list foot, one level down. */
     <div className="nsc-swipe relative overflow-hidden">
-      {/* what sits underneath */}
+      {/* what sits underneath — unseen while the row is home (10 December): the card's rounded corner clips the row
+          with a soft edge, and the red under it showed through that edge as a faint pink line down the right of every
+          swipeable row (the bell, Saved, the day's rows) at rest. It shows the moment a thumb moves the row, stays while
+          the row rests open on Remove, and goes once the row has slid home */}
       <button onClick={remove}
               className="absolute inset-y-0 right-0 flex items-center active:opacity-80"
-              style={{ width: Math.max(OPEN, -dx), background: DANGER, justifyContent: armed ? "flex-start" : "flex-end",
-                       transition: st.current ? "none" : "width 320ms cubic-bezier(.22,1,.36,1)" }}
+              style={{ width: Math.max(OPEN, -dx), background: DANGER, justifyContent: armed ? "flex-start" : "flex-end", opacity: dx === 0 ? 0 : 1,
+                       transition: st.current ? "none" : `width 320ms cubic-bezier(.22,1,.36,1), opacity 0s linear ${dx === 0 ? 320 : 0}ms` }}
               aria-label={deleteLabel || tr("Remove")}>
         <span className="flex flex-col items-center justify-center" style={{ width: OPEN, height: "100%" }}>
           {(!deleteLabel || /remove|clear|delete/i.test(deleteLabel)) && <Trash2 size={16} color="#fff" strokeWidth={1.9} />}
