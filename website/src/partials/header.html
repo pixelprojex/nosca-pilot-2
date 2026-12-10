@@ -14,15 +14,16 @@
     <details class="hdr__more">
       <summary class="hdr__menu" aria-label="Menu"><i></i><i></i></summary>
       <div class="menu g-green">
+        <!-- @include pins class="menu__pins" -->
         <nav class="menu__nav wrap" aria-label="Nosca">
-          <a class="menu__link head" href="{{home}}#product"><span>Platform</span></a>
-          <a class="menu__link head" href="{{home}}#sports"><span>Sports</span></a>
-          <a class="menu__link head" href="{{home}}#story"><span>Story</span></a>
-          <a class="menu__link head" href="{{home}}#pilot"><span>Pilot</span></a>
-          <a class="menu__link head" href="features.html"{{cur:features}}><span>Features</span></a>
+          <a class="menu__link" href="{{home}}#product"><span>Platform</span></a>
+          <a class="menu__link" href="{{home}}#sports"><span>Sports</span></a>
+          <a class="menu__link" href="{{home}}#story"><span>Story</span></a>
+          <a class="menu__link" href="{{home}}#pilot"><span>Pilot</span></a>
+          <a class="menu__link" href="features.html"{{cur:features}}><span>Features</span></a>
         </nav>
         <div class="menu__foot wrap">
-          <a class="key key--light" href="{{appUrl}}" rel="noopener">Open Nosca</a>
+          <a class="key key--paper" href="{{appUrl}}" rel="noopener">Open Nosca <!-- @include arrow --></a>
           <p class="menu__line">Open to all coaches from February 2027.</p>
         </div>
       </div>

@@ -1,32 +1,20 @@
 /* Nosca's website: the shared sheet. Tokens, type, the grounds, the chrome, every shared object and the
    layout each scroll-driven piece of the motion library stands on.
-   THE PREMIUM DESIGN DIRECTIVE (10 December): neutral grounds, one type system (Fraunces for the headlines, the
-   visitor's own system face for every other word), one accent (the deep green), three buttons, soft low shadows, no
-   ornament, and nothing that arrives as the page scrolls. The gold is the mark's alone.
+   THE CARD IS THE ART DIRECTION (BRIEF §3): its green ground, its fine gold lines, its white back.
    The rule of the house: what is written here is the FINISHED page. Anything that hides, offsets or pins
    something is scoped under html.motion, which exists only when site.js is running and the visitor
    allows motion. See API.md.                                                                          */
 
 /* ───────────── 1. tokens ───────────── */
 :root{
-  /* Three grounds and no fourth: the deep green (the opening, the six sports and the privacy part alone), white,
-     and one cool light grey for rest. Never a cream or an ivory again.
+  /* Three grounds and no fourth: the card's green, white, and one quiet warm off-white for rest.
      The green is the page's card: the olive card (#4F5B29; the print preview measures #505D27) unless
      data-world="green" swaps in the dark card (#123C30). */
   --ground-green:#4F5B29; --ground-green-deep:#3E4820;
-  --ground-paper:#FFFFFF; --ground-rest:#F5F5F7;
-  /* the one accent: the primary key's fill (the brand's deep green), a shade deeper under the pointer and the finger */
-  --accent:#123C30; --accent-hover:#0E3127; --accent-press:#0A251D;
-  /* THE TYPE SCALE: one ratio, 1.25, from the body's 17px (1.0625rem); in rem, so the reader's own text size moves
-     every step. Nothing on the site is set between two steps. */
-  --fs-sm:.85rem; --fs-md:1.0625rem; --fs-lg:1.328rem; --fs-xl:1.66rem; --fs-2xl:2.075rem; --fs-3xl:2.594rem;
-  --fs-4xl:3.242rem; --fs-5xl:4.053rem; --fs-6xl:5.066rem;
-  /* one shadow for an object that stands on the page (a phone, a printed card): a close contact and a broad soft
-     fall of light, neither above a tenth */
-  --shadow-obj:0 1px 2px rgba(0,0,0,.06),0 24px 48px -12px rgba(0,0,0,.10);
-  /* Gold is the mark's alone (the cast rings, and NOSCA under them), and the printed cards'. Never a label, a
-     numeral, a hairline, a fill, a gradient or a glow. Measured (API.md): gold-text-on-white 5.4:1 on white,
-     gold-text-on-green 8.0:1 on the deep green. */
+  --ground-paper:#FAF7F0; --ground-rest:#F2ECE0;
+  /* Gold is a line, a numeral, a small-caps eyebrow, a hairline. Never a fill, a gradient or a glow.
+     Measured (API.md): gold-text-on-white 5.4:1 on paper, 4.9:1 on rest; gold-text-on-green 4.8:1 on the
+     olive card, 8.0:1 on the dark one. --gold-line and --gold-pin are for lines and the mark only. */
   --gold-line:#C2A24C; --gold-pin:#CDB065; --gold-text-on-green:#E9CF7E; --gold-text-on-white:#7A5C17;
   --ink:#1C1C1E; --sub:#5F5F65; --faint:#6E6E73; --trace:#AEAEB2; --hair:#EBEBF0; --edge:#E2E2E7; --ledge:#D9D9DE;
   --on-green:#F4F6F3; --on-green-2:#DADED2;
@@ -41,19 +29,17 @@
   --app:var(--club-fairway); --app-tint:var(--club-fairway-tint); --app-lip:var(--club-fairway-lip); --app-ink:var(--club-fairway-ink);
   --golf:var(--club-fairway); --tennis:var(--club-court); --rowing:var(--club-river); --squash:var(--club-sienna); --padel:var(--club-aubergine); --equestrian:var(--club-claret);
   --danger:var(--club-brick);
-  /* ONE TYPE SYSTEM: every word in the visitor's own system face (San Francisco on an Apple device), the headlines
-     alone in Fraunces, the app's own display face, in its plain cut (no soft, no wonk) at --head-wt, in sentence case.
-     --display and --serif are old names, each now meaning one of the two. */
+  --display:"Instrument Sans","Instrument Sans Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --title:"Nosca Sport","Nosca Sport Fallback","Instrument Sans Fallback",Arial,sans-serif;--title-wd:78%;--title-wt:650;
+  --serif:"Instrument Serif","Instrument Serif Fallback","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
   --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --head:"Fraunces","Fraunces Fallback",Georgia,"Times New Roman",serif; --head-wt:580;
-  --display:var(--text); --title:var(--head); --title-wt:var(--head-wt); --serif:var(--head);
   --ease:cubic-bezier(.22,1,.36,1); --ease-io:cubic-bezier(.65,0,.35,1); --ease-key:cubic-bezier(.2,.8,.2,1);
-  --gut:clamp(20px,6vw,108px); --hdr-h:56px; --r-sheet:0px;
+  --gut:clamp(20px,6vw,108px); --hdr-h:56px; --r-sheet:clamp(26px,4.4vw,56px);
   /* what a ground hands its words: paper's, until a ground says otherwise */
-  --bg:var(--ground-paper); --fg:var(--ink); --fg-2:var(--sub); --fg-3:var(--faint); --fg-dim:#8E8E93; --line:rgba(0,0,0,.1);
-  --rule:var(--line); --gold-text:var(--gold-text-on-white); --focus:var(--ink);
-  --shadow-1:0 1px 2px rgba(0,0,0,.05),0 10px 24px -14px rgba(0,0,0,.08);
-  --shadow-2:var(--shadow-obj);
+  --bg:var(--ground-paper); --fg:var(--ink); --fg-2:var(--sub); --fg-3:var(--faint); --fg-dim:#8E8E93; --line:var(--edge);
+  --rule:var(--gold-line); --gold-text:var(--gold-text-on-white); --focus:var(--ink);
+  --shadow-1:0 1px 2px rgba(20,24,18,.05),0 10px 24px -14px rgba(20,24,18,.14);
+  --shadow-2:0 2px 4px rgba(20,24,18,.04),0 28px 56px -30px rgba(20,24,18,.22);
 }
 /* a club colour by name: data-club="navy" sets --c (deep), --c-tint (pale), --c-lip, --c-mid, --c-ink for whatever is inside */
 :root,[data-club="fairway"]{--c:var(--club-fairway);--c-tint:var(--club-fairway-tint);--c-lip:var(--club-fairway-lip);--c-mid:var(--club-fairway-mid);--c-ink:var(--club-fairway-ink)}
@@ -81,19 +67,33 @@
 @media (min-width:900px){:root{--hdr-h:64px}}
 
 /* ───────────── 2. type faces ─────────────
-   Fraunces is the app's own display face (fonts/fraunces-latin.woff2: the app's file, src/fonts/, with its four axes:
-   optical size, weight, soft, wonk; Copyright 2020 The Fraunces Project Authors, SIL Open Font License 1.1,
-   fonts/OFL-Fraunces.txt), preloaded by the shell. Until it lands Georgia stands in sized to it (the app's own
-   "Fraunces Fallback"), so nothing moves when it arrives. Every other word is the system face, which loads nothing. */
-@font-face{font-family:"Fraunces";src:url(../fonts/fraunces-latin.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Fraunces Fallback";src:local("Georgia Bold"),local("Georgia-Bold"),local("Georgia"),local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Liberation Serif Bold");font-weight:100 900;size-adjust:98%;ascent-override:99.8%;descent-override:26%;line-gap-override:0%}
+   Instrument Sans is the voice; Instrument Serif (OFL, the same foundry, the same x-height) is for the few
+   editorial moments and has a true italic. Both are served from fonts/. Each has a fallback face cut from a
+   system font with size-adjust and the web font's own ascent and descent, so nothing moves when the font lands. */
+@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-Medium.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(../fonts/InstrumentSans-SemiBold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Instrument Serif";src:url(../fonts/InstrumentSerif-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+/* the sport face: Instrument Sans with its width and weight axes (OFL), set bold and narrow in capitals for every
+   headline, the way a sports brand sets its own */
+@font-face{font-family:"Nosca Sport";src:url(../fonts/InstrumentSans-Var.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Nosca Sport Fallback";src:local("Arial Narrow Bold"),local("ArialNarrow-Bold"),local("Roboto Condensed Bold"),local("RobotoCondensed-Bold"),local("AvenirNextCondensed-Bold"),local("Arial Bold"),local("Arial-BoldMT");font-weight:700}
+@font-face{font-family:"Nosca Serif";src:url(../fonts/NoscaSerif-Bold.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Nosca Serif";src:url(../fonts/NoscaSerif-Bold-ext.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Nosca Serif Fallback";src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Times-Bold"),local("Liberation Serif Bold");font-weight:700;size-adjust:93.6%;ascent-override:114.2%;descent-override:31.3%;line-gap-override:0%}
+@font-face{font-family:"Instrument Serif";src:url(../fonts/InstrumentSerif-Italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Instrument Sans Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Roboto");font-weight:400;size-adjust:102.5%;ascent-override:94.6%;descent-override:24.4%;line-gap-override:0%}
+@font-face{font-family:"Instrument Sans Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Roboto");font-weight:500;size-adjust:104%;ascent-override:93.3%;descent-override:24%;line-gap-override:0%}
+@font-face{font-family:"Instrument Sans Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica"),local("Roboto");font-weight:600;size-adjust:105.4%;ascent-override:92%;descent-override:23.7%;line-gap-override:0%}
+@font-face{font-family:"Instrument Serif Fallback";src:local("Times New Roman"),local("Times");font-style:normal;size-adjust:84.2%;ascent-override:117.6%;descent-override:36.8%;line-gap-override:0%}
+@font-face{font-family:"Instrument Serif Fallback";src:local("Times New Roman Italic"),local("TimesNewRomanPS-ItalicMT"),local("Times Italic"),local("Times-Italic");font-style:italic;size-adjust:88.4%;ascent-override:112%;descent-override:35.1%;line-gap-override:0%}
 
 /* ───────────── 3. base ───────────── */
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--paper);overflow-x:clip;scroll-padding-top:var(--hdr-h)}
 html[data-top="dark"],html[data-top="green"],html[data-top="world"]{background:var(--ground-green)}
 html[data-top="rest"]{background:var(--ground-rest)}
-body{margin:0;min-height:100vh;min-height:100svh;font:400 var(--fs-md)/1.5 var(--text);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
+body{margin:0;min-height:100vh;min-height:100svh;font:400 17px/1.5 var(--display);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:clip}
 main{display:block;position:relative;overflow-x:clip;isolation:isolate}
 img,svg,video{display:block;max-width:100%}
 img,video{height:auto}
@@ -103,12 +103,12 @@ a{color:inherit}
 button{font:inherit;color:inherit}
 strong,b{font-weight:600}
 .defs{position:absolute;width:0;height:0;overflow:hidden}
-::selection{background:rgba(18,60,48,.16)}
+::selection{background:rgba(194,162,76,.3)}
 :focus{outline:0}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
 .sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 .nw{white-space:nowrap}
-.skip{position:absolute;left:12px;top:12px;z-index:200;padding:12px 16px;border-radius:12px;background:var(--ink);color:#fff;font:600 var(--fs-md)/1 var(--text);text-decoration:none;transform:translateY(-200%)}
+.skip{position:absolute;left:12px;top:12px;z-index:200;padding:12px 16px;border-radius:12px;background:var(--ink);color:#fff;font:600 15px/1 var(--display);text-decoration:none;transform:translateY(-200%)}
 .skip:focus{transform:none}
 /* a film, a scene or a rail lands flush with the top of the screen (the header stands over its stage); all else clears the header */
 html.motion .film,html.motion .scene,html.motion .rail{scroll-margin-top:calc(var(--hdr-h)*-1)}
@@ -143,56 +143,56 @@ html.motion .only-rest{display:none!important}
 html:not(.motion) .only-motion{display:none!important}
 
 /* grounds: a section says what it stands on, and its words follow. Three and no fourth:
-   .g-paper (white), .g-rest (the cool light grey), .g-green (the deep green: the opening, the six sports and the
-   privacy part alone). .g-wash and .g-table are old names for rest, .g-world for green. The greys are neutral, and
-   each reads 4.5:1 and over on both light grounds (--fg-2 5.8:1, --fg-3 4.7:1 on the rest grey). */
+   .g-paper (white), .g-rest (the warm off-white), .g-green (the card's green).
+   .g-wash and .g-table are old names for rest, .g-world for green. No sport's colour is ever a ground. */
 .g-paper,.g-rest,.g-wash,.g-table,.g-green,.g-world{background:var(--bg);color:var(--fg)}
 .g-paper{--bg:var(--ground-paper)} .g-rest,.g-wash,.g-table{--bg:var(--ground-rest)}
-.g-paper,.g-rest,.g-wash,.g-table{--fg:var(--ink);--fg-2:var(--sub);--fg-3:var(--faint);--fg-dim:#8E8E93;--line:rgba(0,0,0,.1);--rule:var(--line);--gold-text:var(--gold-text-on-white);--focus:var(--ink)}
-.g-olive{--bg:var(--olive);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--line);--gold-text:var(--gold-text-on-green);--focus:var(--on-green);background:var(--bg);color:var(--fg)}
-.g-green,.g-world{--bg:var(--ground-green);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--line);--gold-text:var(--gold-text-on-green);--focus:var(--on-green)}
+.g-paper,.g-rest,.g-wash,.g-table{--fg:var(--ink);--fg-2:#57554F;--fg-3:#6B6A64;--fg-dim:#9A958A;--line:#E3DCCD;--rule:var(--gold-line);--gold-text:var(--gold-text-on-white);--focus:var(--ink)}
+.g-rest,.g-wash,.g-table{--fg-dim:#958F82;--line:#D9CFBC}
+.g-olive{--bg:var(--olive);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green);background:var(--bg);color:var(--fg)}
+.g-green,.g-world{--bg:var(--ground-green);--fg:var(--on-green);--fg-2:var(--on-green-2);--fg-3:var(--on-green-2);--fg-dim:rgba(244,246,243,.28);--line:rgba(244,246,243,.2);--rule:var(--gold-pin);--gold-text:var(--gold-text-on-green);--focus:var(--gold-text-on-green)}
 .c-2{color:var(--fg-2)} .c-3{color:var(--fg-3)}
 
-/* sheets: a part that follows a pinned scene lies over its held stage (site.css 15c); since 10 December a sheet has
-   straight edges and no line of gold (it had round shoulders 56px across and slid over every part before it), and the
-   parts are told apart by their grounds and the space between them */
-.sheet{position:relative;z-index:1}
+/* sheets: a section with round shoulders that lies over the one before it */
+.sheet{position:relative;z-index:1;border-radius:var(--r-sheet) var(--r-sheet) 0 0;margin-top:calc(var(--r-sheet)*-1)}
+.sheet--lift{box-shadow:0 -1px 0 rgba(0,0,0,.04)}
+.section:has(+.sheet),.hold:has(+.sheet){padding-bottom:calc(clamp(96px,14vw,208px) + var(--r-sheet))}
 .sheet+.sheet{z-index:2}
 /* a sheet that slides right over the scene (or .hold) before it, which stays pinned beneath for one more screen */
 html.motion .sheet--over{margin-top:-100vh;margin-top:-100lvh}
 
 /* ───────────── 5. type ─────────────
-   ONE TYPE SYSTEM (10 December). A headline (.head) is Fraunces in its plain cut, set close (-.02em) on a line of
-   1.06, in sentence case: one style, never an italic word inside it, never capitals made by a stylesheet. Every other
-   word is the system face. Every size is a step of the scale (section 1, --fs-*); nothing is under 12px. The .t-*
-   classes are the kit's, set the same way. */
-.head,.t-mega,.t-display,.t-h1,.t-h2,.t-h3{font-family:var(--head);font-weight:var(--head-wt);font-style:normal;font-variation-settings:"SOFT" 0,"WONK" 0;font-optical-sizing:auto;font-synthesis:none;letter-spacing:-.02em;line-height:1.06;text-wrap:balance;margin:0}
-.t-mega{font-size:var(--fs-6xl)}
-.t-display{font-size:var(--fs-5xl)}
-.t-h1{font-size:var(--fs-4xl)}
-.t-h2{font-size:var(--fs-3xl);line-height:1.08}
-.t-h3{font-size:var(--fs-xl);line-height:1.1;letter-spacing:-.012em}
-.t-lede{margin:0;font:400 var(--fs-lg)/1.45 var(--text);color:var(--fg-2);max-width:30em}
-.t-body{font-size:var(--fs-md);line-height:1.5;color:var(--fg-2)}
-.t-small{font-size:var(--fs-sm);line-height:1.45;color:var(--fg-2)}
-.t-caption{font-size:var(--fs-sm);line-height:1.4;color:var(--fg-3)}
-/* a label is a word in sentence case at a size that can be read, never small capitals tracked wide */
-.eyebrow{margin:0;font:600 var(--fs-sm)/1.3 var(--text);color:var(--fg-2)}
+   Large, confident, tightly set headlines in Instrument Sans; the serif for the Irish word, a pull-quote and a
+   chapter numeral. Every size is a clamp that holds from 320 to 1920; nothing is under 12px. */
+.t-mega,.t-display,.t-h1,.t-h2,.t-h3,.t-lede,.eyebrow,.wordmark{font-family:var(--display);margin:0}
+.t-mega{font-weight:600;font-size:clamp(84px,24vw,340px);line-height:.86;letter-spacing:-.055em}
+.t-display{font-weight:600;font-size:clamp(46px,10.4vw,152px);line-height:.94;letter-spacing:-.042em}
+.t-h1{font-weight:600;font-size:clamp(40px,7.2vw,104px);line-height:.98;letter-spacing:-.036em}
+.t-h2{font-weight:600;font-size:clamp(31px,4.6vw,68px);line-height:1.03;letter-spacing:-.03em}
+.t-h3{font-weight:600;font-size:clamp(22px,2.3vw,32px);line-height:1.14;letter-spacing:-.018em}
+.t-lede{font-weight:400;font-size:clamp(19px,1.85vw,26px);line-height:1.34;letter-spacing:-.008em;color:var(--fg-2);max-width:30em}
+.t-body{font-size:17px;line-height:1.5;color:var(--fg-2)}
+.t-small{font-size:14px;line-height:1.45;color:var(--fg-2)}
+.t-caption{font-size:13px;line-height:1.4;color:var(--fg-3)}
+/* the card's small capitals, in gold: an eyebrow above a headline, a label on a rule */
+.eyebrow{font-weight:600;font-size:13px;line-height:1.2;letter-spacing:.22em;text-transform:uppercase;color:var(--gold-text)}
 .eyebrow--ink{color:var(--fg-2)}
 .eyebrow--rule{display:flex;align-items:center;gap:14px}
-.eyebrow--rule::before{content:"";flex:none;width:clamp(28px,4vw,56px);height:1px;background:var(--line)}
-/* NOSCA, the logotype under the mark, as the card prints it: its capitals are in the markup, never a stylesheet's */
-.wordmark{display:inline-block;margin:0 -.42em 0 0;font-family:var(--text);font-weight:500;letter-spacing:.42em;line-height:1}
-.t-serif{font-family:var(--head);font-weight:400;font-variation-settings:"SOFT" 0,"WONK" 0;font-synthesis:none}
-.t-quote{margin:0;font-family:var(--head);font-weight:var(--head-wt);font-variation-settings:"SOFT" 0,"WONK" 0;font-size:var(--fs-3xl);line-height:1.1;letter-spacing:-.02em;font-synthesis:none}
-.t-numeral{margin:0;font-family:var(--head);font-weight:var(--head-wt);font-variation-settings:"SOFT" 0,"WONK" 0;font-size:var(--fs-4xl);line-height:1;letter-spacing:-.02em;color:var(--fg);font-variant-numeric:tabular-nums lining-nums;font-synthesis:none}
-/* a word in Irish is marked lang="ga" for a screen reader, and set in the face of the words round it */
+.eyebrow--rule::before{content:"";flex:none;width:clamp(28px,4vw,56px);height:1px;background:var(--rule)}
+.wordmark{display:inline-block;font-weight:500;letter-spacing:.42em;margin-right:-.42em;text-transform:uppercase;line-height:1}
+/* the serif: an editorial voice used sparingly. .t-quote a pull-quote, .t-numeral a chapter numeral in gold. */
+.t-serif{font-family:var(--serif);font-weight:400;letter-spacing:-.012em;font-synthesis:none}
+.t-quote{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.6vw,72px);line-height:1.08;letter-spacing:-.018em;font-synthesis:none;margin:0}
+.t-quote i,.t-quote em,.t-serif i,.t-serif em{font-style:italic}
+.t-numeral{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(44px,6vw,96px);line-height:.9;letter-spacing:-.02em;color:var(--gold-text);font-variant-numeric:lining-nums;font-synthesis:none;margin:0}
+/* a word in Irish: set apart as the foreign word it is, in the serif's true italic. <i lang="ga">nascadh</i> */
+i[lang="ga"],em[lang="ga"],.t-ga{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.07em;letter-spacing:0;font-synthesis:none}
 .t-balance{text-wrap:balance} .t-pretty{text-wrap:pretty}
 h1,h2,h3{text-wrap:balance}
 p{text-wrap:pretty}
-/* gold type: the kit's alone (the site's gold is the mark's) */
+/* gold type: flat, as foil is one metal. Large display type, numerals and eyebrows only; it takes the ground's own gold. */
 .t-gold{color:var(--gold-text);background:none;-webkit-text-fill-color:currentColor}
-.sports{font-family:var(--text);font-size:var(--fs-sm);line-height:1.5;color:var(--fg-2);display:flex;flex-wrap:wrap;margin-left:-1.2em;clip-path:inset(-6px -6px -6px 1.2em)}
+.sports{font-family:var(--display);font-size:15px;line-height:1.5;color:var(--fg-2);display:flex;flex-wrap:wrap;margin-left:-1.2em;clip-path:inset(-6px -6px -6px 1.2em)}
 .sports>span{white-space:nowrap}
 /* the dot rides before each name and the strip left of the column is clipped, so no line ever starts (or ends) on a dot */
 .sports>span::before{content:"\00B7";display:inline-block;width:1.2em;text-align:center;opacity:.7}
@@ -240,64 +240,63 @@ html.motion [data-rule]:not(.is-set),html.old-engine.glide [data-rule]:not(.is-s
 .sheen{position:absolute;inset:-30% -80%;z-index:3;pointer-events:none;opacity:0;
   background:linear-gradient(104deg,rgba(255,246,214,0) 43%,rgba(255,246,214,.16) 48%,rgba(255,250,232,.3) 50%,rgba(255,246,214,.16) 52%,rgba(255,246,214,0) 57%)}
 
-/* ───────────── 7. keys and links ─────────────
-   THREE BUTTONS AND NO FOURTH (10 December). The PRIMARY key (.key) is filled in the deep green with white words; the
-   SECONDARY (.key--paper) is white on a fine grey line; the TERTIARY is a link in the words' own colour (.link). A key
-   is 48 tall (the header's 44), 12 round, with no ledge, no gradient and no arrow; under the pointer and the finger it
-   takes a shade deeper, and a key that cannot be pressed yet is a flat grey. On the deep green the primary key is
-   white with the green's words (.key--light, and the header's and the menu's key there). */
-.key{--key-bg:var(--accent);--key-hv:var(--accent-hover);--key-dn:var(--accent-press);--key-fg:#fff;--key-line:transparent;
-  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 22px;margin:0;border:0;border-radius:12px;
-  font:600 var(--fs-md)/1 var(--text);letter-spacing:-.005em;white-space:nowrap;text-decoration:none;color:var(--key-fg);background:var(--key-bg);box-shadow:inset 0 0 0 1px var(--key-line);cursor:pointer;
-  transition:background-color .2s ease,color .2s ease;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-@media (hover:hover){.key:hover{background:var(--key-hv)}}
-.key:active,.key.is-down{background:var(--key-dn)}
-.key:focus-visible{outline-offset:3px;border-radius:12px}
-.key:disabled,.key[aria-disabled="true"]{--key-bg:#E5E5EA;--key-hv:#E5E5EA;--key-dn:#E5E5EA;--key-fg:#6E6E73;--key-line:transparent;cursor:default;pointer-events:none}
-.key--paper{--key-bg:#fff;--key-hv:#F5F5F7;--key-dn:#EBEBF0;--key-fg:var(--ink);--key-line:rgba(0,0,0,.12)}
-.key--light,.key--ghost{--key-bg:#fff;--key-hv:#EDF1EE;--key-dn:#E1E7E3;--key-fg:var(--accent);--key-line:transparent}
-.key--sm{min-height:44px;padding:0 16px;font-size:var(--fs-sm)}
-.key--lg{min-height:48px;padding:0 24px}
-.keys{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+/* ───────────── 7. keys and links ───────────── */
+.key{--key-bg:var(--world);--key-fg:#fff;--key-lip:var(--world-deep);--key-ring:0 0 0 0 transparent;--lip:4px;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:52px;padding:0 26px;margin:0 0 var(--lip);border:0;border-radius:16px;
+  font:600 16.5px/1 var(--display);letter-spacing:.005em;white-space:nowrap;text-decoration:none;color:var(--key-fg);background:var(--key-bg);cursor:pointer;
+  box-shadow:inset var(--key-ring),0 var(--lip) 0 var(--key-lip);transform:translate3d(var(--mx,0px),var(--my,0px),0);
+  transition:transform .15s var(--ease-key),box-shadow .15s var(--ease-key),background-color .25s,color .25s;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.key:active,.key.is-down{transform:translate3d(var(--mx,0px),calc(var(--my,0px) + var(--lip)),0);box-shadow:inset var(--key-ring),0 0 0 var(--key-lip)}
+.key:focus-visible{outline-offset:4px;border-radius:16px}
+.key--paper{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#D6CCB8;--key-ring:0 0 0 1px #E3DCCD}
+.key--ghost{--key-bg:transparent;--key-fg:var(--on-dark);--key-lip:rgba(0,0,0,.28);--key-ring:0 0 0 1.5px rgba(244,246,243,.46)}
+.key--sm{min-height:40px;padding:0 16px;border-radius:12px;font-size:15px;--lip:3px}
+.key--lg{min-height:58px;padding:0 32px;border-radius:18px;font-size:18px}
+.key .arrow{flex:none;transition:transform .35s var(--ease)}   /* never squeezed by its words */
+@media (hover:hover){.key:hover .arrow{transform:translateX(3px)}}
+/* on a desk, a key rises a little toward the pointer, its ledge with it, and sinks when pressed */
+@media (hover:hover) and (pointer:fine){.key:hover:not(.is-down):not(:active){--my:-2px;box-shadow:inset var(--key-ring),0 calc(var(--lip) + 2px) 0 var(--key-lip)}}
+.keys{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-start}
 .center>.keys,.keys--center{justify-content:center}
 
-.link{position:relative;display:inline-flex;align-items:center;gap:.45em;min-height:44px;font:500 var(--fs-md)/1.2 var(--text);letter-spacing:-.005em;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.link::after{content:"";position:absolute;left:0;right:0;bottom:9px;height:1px;background:currentColor;opacity:.35;transition:opacity .2s ease}
-@media (hover:hover){.link:hover::after{opacity:.9}}
-.link--gold{color:var(--fg)}
+.link{position:relative;display:inline-flex;align-items:center;gap:.45em;min-height:44px;font:600 17px/1.2 var(--display);letter-spacing:-.005em;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.link::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:1.5px;border-radius:2px;background:currentColor;opacity:.28;transform-origin:0 50%;transition:opacity .3s,transform .5s var(--ease)}
+.link .arrow{transition:transform .45s var(--ease)}
+@media (hover:hover){.link:hover::after{opacity:.9}.link:hover .arrow{transform:translateX(4px)}}
+.link--gold{color:var(--gold-text)}
 
 /* ───────────── 8. header and the phone menu ─────────────
-   The header is SOLID, always: the ground under it, closed by one fine neutral hairline. It never floats see-through
-   over content. Its words are the system face in sentence case. data-header on a section says which ground it takes
+   The header is SOLID, always: the ground under it, closed by one gold hairline, as the card's back is closed
+   by its rule. It never floats see-through over content. data-header on a section says which ground it takes
    (paper | rest | green; "light" and no attribute read the section's own ground; "dark" and "world" mean green)
    or "none", which slides it away while a full-bleed film plays. */
 .hdr{position:fixed;inset:0 0 auto;z-index:100;height:var(--hdr-h);color:var(--ink);--hdr-bg:var(--ground-paper);
   transition:color .35s var(--ease),transform .55s var(--ease);view-transition-name:site-hdr}
-/* its ground is a layer of its own, closed by the hairline */
-.hdr::before{content:"";position:absolute;inset:0;z-index:0;background:var(--hdr-bg);box-shadow:0 1px 0 var(--hdr-rule,rgba(0,0,0,.08));transform-origin:50% 0;transition:background-color .35s var(--ease),box-shadow .35s var(--ease)}
+/* its ground is a layer of its own (so it can draw up a little once the page has left the top: 15d), closed by the hairline */
+.hdr::before{content:"";position:absolute;inset:0;z-index:0;background:var(--hdr-bg);box-shadow:0 1px 0 var(--hdr-rule,rgba(194,162,76,.46));transform-origin:50% 0;transition:background-color .35s var(--ease),box-shadow .35s var(--ease)}
 .hdr__in{height:100%;display:flex;align-items:center;gap:8px}
 .hdr__home{position:relative;display:grid;place-items:center;width:52px;height:44px;margin-left:-8px;flex:none;-webkit-tap-highlight-color:transparent}
 .hdr__mark{--mark-w:38px;color:var(--gold-line);transition:color .35s var(--ease);view-transition-name:site-mark}
 .hdr__mark path{stroke-width:3}
-.hdr__nav{display:flex;align-items:center;gap:clamp(4px,1.2vw,14px);margin-left:auto;margin-right:clamp(6px,1.4vw,18px)}
-.hdr__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:500 var(--fs-sm)/1 var(--text);letter-spacing:0;text-decoration:none;color:var(--hdr-quiet,var(--sub));transition:color .2s ease}
-.hdr__nav a::after{content:"";position:absolute;left:10px;right:10px;bottom:11px;height:1px;background:currentColor;opacity:0;transition:opacity .2s ease}
+.hdr__nav{display:flex;align-items:center;gap:clamp(4px,1.6vw,22px);margin-left:auto;margin-right:clamp(6px,1.4vw,18px)}
+.hdr__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--hdr-quiet,#57554F);transition:color .3s}
+.hdr__nav a::after{content:"";position:absolute;left:10px;right:10px;bottom:9px;height:1.5px;border-radius:2px;background:var(--hdr-line,var(--gold-line));transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
 .hdr__nav a[aria-current="page"]{color:inherit}
-.hdr__nav a[aria-current="page"]::after{opacity:.6}
-@media (hover:hover){.hdr__nav a:hover{color:inherit}}
-.hdr__key{flex:none}
+.hdr__nav a[aria-current="page"]::after{transform:scaleX(1)}
+@media (hover:hover){.hdr__nav a:hover{color:inherit}.hdr__nav a:hover::after{transform:scaleX(1)}}
+.hdr__key{flex:none;margin-bottom:0;top:-1.5px}
 .hdr__menu{display:none;position:relative;width:44px;height:44px;margin-right:-10px;padding:0;border:0;background:none;cursor:pointer;flex:none;-webkit-tap-highlight-color:transparent}
 .hdr__menu i{position:absolute;left:11px;right:11px;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:currentColor;transition:transform .5s var(--ease)}
 .hdr__menu i:first-child{transform:translateY(-4px)} .hdr__menu i:last-child{transform:translateY(4px)}
 .hdr__menu[aria-expanded="true"] i:first-child{transform:rotate(45deg)} .hdr__menu[aria-expanded="true"] i:last-child{transform:rotate(-45deg)}
-/* what it stands on (on a green, the hairline is the ground's own light, and the key is the light primary) */
+/* what it stands on */
 .hdr[data-theme="rest"]{--hdr-bg:var(--ground-rest)}
-.hdr[data-theme="olive"]{color:var(--on-green);--hdr-bg:var(--olive);--hdr-rule:rgba(255,255,255,.12);--hdr-quiet:var(--on-green-2)}
+.hdr[data-theme="olive"]{color:var(--on-green);--hdr-bg:var(--olive);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="olive"] .hdr__mark{color:var(--gold-pin)}
-.hdr[data-theme="olive"] .hdr__key{--key-bg:#fff;--key-hv:#EEF0E8;--key-dn:#E3E6DA;--key-fg:var(--olive-deep)}
-.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(255,255,255,.1);--hdr-quiet:var(--on-green-2)}
+.hdr[data-theme="olive"] .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#3E4820}
+.hdr[data-theme="green"],.hdr[data-theme="dark"],.hdr[data-theme="world"],.hdr.is-menu{color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr[data-theme="green"] .hdr__mark,.hdr[data-theme="dark"] .hdr__mark,.hdr[data-theme="world"] .hdr__mark,.hdr.is-menu .hdr__mark{color:var(--gold-pin)}
-.hdr[data-theme="green"] .hdr__key,.hdr[data-theme="dark"] .hdr__key,.hdr[data-theme="world"] .hdr__key,.hdr.is-menu .hdr__key{--key-bg:#fff;--key-hv:#EDF1EE;--key-dn:#E1E7E3;--key-fg:var(--accent)}
+.hdr[data-theme="green"] .hdr__key,.hdr[data-theme="dark"] .hdr__key,.hdr[data-theme="world"] .hdr__key,.hdr.is-menu .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 .hdr[data-theme="none"]:not(.is-menu),.hdr.is-away:not(.is-menu){transform:translate3d(0,-104%,0)}
 .hdr:focus-within{transform:none!important}
 @media (hover:hover){.hdr__home:hover .mark__l{animation:mark-draw 1s var(--ease) both}.hdr__home:hover .mark__r{animation:mark-draw 1s .16s var(--ease) both}}
@@ -319,39 +318,43 @@ html:has(.hdr__more[open]){overflow:hidden}
   .hdr__key{margin-left:auto}
   .hdr__more{display:block;margin-left:6px}
 }
-@media (min-width:1100px){.hdr__nav{gap:0;margin-right:14px}.hdr__nav a{padding:0 12px}.hdr__nav a::after{left:12px;right:12px}}
+@media (min-width:1100px){.hdr__nav{gap:0;margin-right:14px}.hdr__nav a{padding:0 11px;font-size:12px;letter-spacing:.15em}}
 .hdr__in{position:relative;z-index:2}
 .hdr__home,.hdr__key,.hdr__menu{position:relative;z-index:2}
 /* the header takes the deep green while the menu is open */
-.hdr:has(.hdr__more[open]){color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(255,255,255,.1);--hdr-quiet:var(--on-green-2)}
+.hdr:has(.hdr__more[open]){color:var(--on-green);--hdr-bg:var(--ground-green);--hdr-rule:rgba(205,176,101,.4);--hdr-quiet:var(--on-green-2);--hdr-line:var(--gold-pin)}
 .hdr:has(.hdr__more[open]) .hdr__mark{color:var(--gold-pin)}
-.hdr:has(.hdr__more[open]) .hdr__key{--key-bg:#fff;--key-fg:var(--accent)}
+.hdr:has(.hdr__more[open]) .hdr__key{--key-bg:#FFFDF8;--key-fg:var(--ink);--key-lip:#0A251D}
 
-/* the menu: the header's own green, the parts as headlines in sentence case, Open Nosca the light primary key */
 .menu{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding:calc(var(--hdr-h) + 20px) 0 max(28px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:var(--ground-green);color:var(--on-green)}
-.hdr__more[open] .menu{animation:menu-in .3s ease backwards}
+.hdr__more[open] .menu{animation:menu-in .45s var(--ease) backwards}
 @keyframes menu-in{from{opacity:0}to{opacity:1}}
+.menu__pins{--pins-w:clamp(150px,50vw,320px);--pin-sw:.2;top:var(--hdr-h)}
+.menu__pins .pins__bl{display:none}
 .menu__nav{position:relative;display:flex;flex-direction:column}
-.menu__link{display:block;padding:8px 0;font-size:var(--fs-2xl);line-height:1.1;text-decoration:none;color:var(--on-green)}
+.menu__link{display:block;padding:6px 0;font:700 clamp(34px,10.2vw,58px)/1.06 var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-weight:var(--title-wt);font-synthesis:none;letter-spacing:-.003em;text-decoration:none;color:var(--on-green);overflow:hidden}
 .menu__link>span{display:block}
-.menu__link[aria-current="page"]>span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
+.hdr__more[open] .menu__link>span{animation:line .8s var(--arrive) backwards}
+.hdr__more[open] .menu__link:nth-child(2)>span{animation-delay:.04s}.hdr__more[open] .menu__link:nth-child(3)>span{animation-delay:.08s}.hdr__more[open] .menu__link:nth-child(4)>span{animation-delay:.12s}
+.hdr__more[open] .menu__link:nth-child(5)>span{animation-delay:.16s}.hdr__more[open] .menu__link:nth-child(6)>span{animation-delay:.2s}.hdr__more[open] .menu__link:nth-child(7)>span{animation-delay:.24s}
+.menu__link[aria-current="page"]{color:var(--gold-text-on-green)}
 .menu__foot{position:relative;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.menu__line{flex:1 0 100%;margin-top:6px;font:400 var(--fs-sm)/1.4 var(--text);color:var(--on-green-2)}
-@media (max-height:620px){.menu__link{font-size:var(--fs-xl);padding:4px 0}}
+.menu__line{flex:1 0 100%;margin-top:6px;font:500 15px/1.3 var(--display);color:var(--on-green-2)}
+@media (max-height:620px){.menu__link{font-size:30px;padding:3px 0}}
 
 /* ───────────── 9. footer ─────────────
-   Quiet, on the rest grey: the mark, one row of the ways in, one line of small print. */
-.foot{position:relative;z-index:1;padding:clamp(56px,7vw,96px) 0 max(28px,env(safe-area-inset-bottom));text-align:center}
-.foot__in{display:flex;flex-direction:column;align-items:center;gap:clamp(16px,2vw,24px)}
-.foot__lock{display:inline-flex;padding:8px;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.foot__mark{--mark-w:48px}
-.foot__nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(4px,1.6vw,18px)}
-.foot__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:500 var(--fs-sm)/1 var(--text);letter-spacing:0;text-decoration:none;color:var(--fg)}
-.foot__nav a::after{content:"";position:absolute;left:10px;right:10px;bottom:12px;height:1px;background:currentColor;opacity:0;transition:opacity .2s ease}
-@media (hover:hover){.foot__nav a:hover::after{opacity:.6}}
-.foot__small{font-size:var(--fs-sm);line-height:1.5;color:var(--fg-2)}
+   Quiet, as the back of the card is: the mark in its seal, one row of the ways in, one line of small print. */
+.foot{position:relative;z-index:1;padding:clamp(56px,7vw,96px) 0 max(28px,env(safe-area-inset-bottom));text-align:center;box-shadow:inset 0 1px 0 rgba(205,176,101,.32)}
+.foot__in{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,2.4vw,28px)}
+.foot__lock{display:inline-flex;padding:6px;color:var(--gold-pin);text-decoration:none;-webkit-tap-highlight-color:transparent}
+.foot__seal{--seal:56px;--seal-c:var(--gold-pin)}
+.foot__nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 clamp(4px,2vw,24px)}
+.foot__nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--on-green)}
+.foot__nav a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:10px;height:1px;background:var(--gold-pin);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
+@media (hover:hover){.foot__nav a:hover::after{transform:scaleX(1)}}
+.foot__small{font-size:13px;line-height:1.5;color:var(--on-green-2)}
 .foot__note::before{content:"\00a0·\00a0"}
-@media (max-width:519px){.foot__note{display:block}.foot__note::before{content:none}.foot__nav{gap:0}.foot__nav a{padding:0 8px}.foot__nav a::after{left:8px;right:8px}}
+@media (max-width:519px){.foot__note{display:block}.foot__note::before{content:none}.foot__nav{gap:0}.foot__nav a{padding:0 7px;font-size:12px;letter-spacing:.12em}.foot__nav a::after{left:7px;right:calc(7px + .12em)}}
 
 /* ───────────── 10. the film reel: what the scroll-driven pieces stand on ─────────────
    Everything here lays the FINISHED page out first (a plain column: every caption, every picture) and turns
@@ -461,7 +464,7 @@ video[data-video]:not([controls])::-webkit-media-controls,video[data-video]:not(
 html.motion .film__stage>.photo--bleed,html.motion .film__stage>.vid--bleed,html.motion .scene__stage>.photo--bleed{position:absolute;inset:0;width:auto;height:auto;min-height:0}
 html:not(.motion) .film__stage>.photo--bleed,html:not(.motion) .film__stage>.vid--bleed{height:auto;min-height:0;aspect-ratio:var(--ar,3/2)}
 .vid--veil::after{content:"";position:absolute;inset:0;background:var(--ground-green-deep);opacity:var(--veil,.42);pointer-events:none}
-.photo__credit,.credit{display:block;margin-top:10px;font-size:var(--fs-sm);line-height:1.4;color:var(--fg-3)}
+.photo__credit,.credit{display:block;margin-top:10px;font-size:12px;line-height:1.4;color:var(--fg-3)}
 
 /* a headline that fills with ink line by line as the scroll passes (Site.inkFill) */
 .ink-line{position:relative;display:block}
@@ -473,9 +476,8 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 
 /* ───────────── 11. the phone ───────────── */
 .phone{--pw:var(--phone-w,280px);position:relative;width:var(--pw);font-size:calc(var(--pw)/100);flex:none}
-/* the case's own edges (the insets and the fine outer rim) and the one soft shadow of an object on the page */
 .phone__body{position:relative;padding:3em;border-radius:16.4em;background:#101113;
-  box-shadow:inset 0 0 0 .36em #2B2C30,inset 0 0 0 .8em #08090A,0 0 0 .22em #3C3D42,var(--shadow-obj)}
+  box-shadow:inset 0 0 0 .36em #2B2C30,inset 0 0 0 .8em #08090A,0 0 0 .22em #3C3D42,0 .6em 1.4em rgba(12,16,10,.18),0 5em 9em -3em rgba(12,16,10,.42),0 12em 16em -9em rgba(12,16,10,.38)}
 .phone__body::before,.phone__body::after{content:"";position:absolute;width:.9em;border-radius:.5em;background:#2B2C30}
 .phone__body::before{left:-.75em;top:27%;height:7%;box-shadow:0 11em 0 #2B2C30}
 .phone__body::after{right:-.75em;top:33%;height:12%}
@@ -494,7 +496,7 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
    phone's): 8.244em is the left ear's 33.8 of the phone's. */
 .phone__bar{position:absolute;z-index:2;left:3em;right:3em;top:3em;height:12.6em;pointer-events:none;color:#000;-webkit-user-select:none;user-select:none}
 .phone__time{position:absolute;left:0;top:0;bottom:0;width:8.244em;display:flex;align-items:center;justify-content:center;
-  font:600 4.1em/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.012em;font-synthesis:none;white-space:nowrap}
+  font:600 4.1em/1 -apple-system,BlinkMacSystemFont,"SF Pro Text","Instrument Sans",system-ui,sans-serif;letter-spacing:-.012em;font-synthesis:none;white-space:nowrap}
 .phone__sys{position:absolute;right:0;top:0;bottom:0;width:32.8em;display:flex;align-items:center;justify-content:center;gap:1.35em}
 .phone__sys svg{display:block;height:2.66em;width:auto;fill:currentColor;overflow:visible}
 /* a full-bleed feed runs under the status bar, as it does in the app: the clock and the icons in white over the picture */
@@ -504,10 +506,9 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 .phone__batt-cap{opacity:.4}
 .phone__sheen{position:absolute;z-index:3;inset:3em;border-radius:13.5em;overflow:hidden;pointer-events:none}
 .phone__sheen>b{position:absolute;inset:-20% -90%;opacity:0;background:linear-gradient(112deg,rgba(255,255,255,0) 42%,rgba(255,255,255,.18) 48%,rgba(255,255,255,.32) 50%,rgba(255,255,255,.1) 53%,rgba(255,255,255,0) 58%)}
-/* (the pool of shadow under a phone is gone with the heavy shadows: the one soft shadow above is its contact) */
-.phone__floor{display:none}
+.phone__floor{position:absolute;z-index:-1;left:4%;right:4%;bottom:-5.5%;height:9%;pointer-events:none;background:radial-gradient(closest-side,rgba(12,16,10,.3),rgba(12,16,10,.12) 55%,rgba(12,16,10,0))}
 .phone--flat .phone__body{box-shadow:inset 0 0 0 .36em #2B2C30,inset 0 0 0 .8em #08090A,0 0 0 .22em #3C3D42}
-.phone--light .phone__body{background:#E9E9EC;box-shadow:inset 0 0 0 .36em #F7F7F9,inset 0 0 0 .8em #D4D4D9,0 0 0 .22em #C9C9CF,var(--shadow-obj)}
+.phone--light .phone__body{background:#E9E9EC;box-shadow:inset 0 0 0 .36em #F7F7F9,inset 0 0 0 .8em #D4D4D9,0 0 0 .22em #C9C9CF,0 .6em 1.4em rgba(12,16,10,.12),0 5em 9em -3em rgba(12,16,10,.32),0 12em 16em -9em rgba(12,16,10,.28)}
 .phone--light .phone__body::before,.phone--light .phone__body::after{background:#D4D4D9}
 .phone--light .phone__body::before{box-shadow:0 11em 0 #D4D4D9}
 /* a stage that gives its children depth */
@@ -516,7 +517,7 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
 
 /* a screen outside the phone: a card that can fan, stack and deal */
 .shot{--sw:var(--shot-w,200px);position:relative;width:var(--sw);aspect-ratio:780/1688;flex:none;border-radius:calc(var(--sw)*.118);overflow:hidden;background:#fff;
-  box-shadow:0 0 0 1px rgba(0,0,0,.08),var(--shadow-obj)}
+  box-shadow:0 0 0 1.5px rgba(226,226,231,.95),0 2px 0 1.5px var(--ledge),0 22px 44px -30px rgba(12,16,10,.26)}
 .shot>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fan{position:relative;display:flex;justify-content:center;align-items:center;gap:clamp(10px,1.6vw,22px)}
 html.motion .fan[data-fan]{display:grid;place-items:center}
@@ -555,7 +556,7 @@ html.motion .fan[data-fan]>*{grid-area:1/1}
 }
 /* which face shows when nothing is turning it */
 .bcard.is-back .bcard__flip{transform:rotateY(180deg)}
-.bcard--shadow::before{content:"";position:absolute;inset:0;border-radius:3.6%/5.5%;box-shadow:var(--shadow-obj);pointer-events:none}
+.bcard--shadow::before{content:"";position:absolute;inset:calc(var(--u)*1.5) var(--u) calc(var(--u)*-1);border-radius:calc(var(--u)*5);box-shadow:0 calc(var(--u)*4) calc(var(--u)*7) calc(var(--u)*-3) rgba(22,26,12,.3),0 calc(var(--u)*1.2) calc(var(--u)*2.2) calc(var(--u)*-1) rgba(22,26,12,.22);pointer-events:none}
 
 /* ───────────── 13. frames and tiles ───────────── */
 /* the app's card: white, a fine line, a ledge under it */
@@ -573,8 +574,8 @@ html.motion .fan[data-fan]>*{grid-area:1/1}
 
 /* numbers */
 .stat{display:grid;gap:8px;align-content:start}
-.stat__n{font:var(--head-wt) var(--fs-4xl)/1.04 var(--head);font-variation-settings:"SOFT" 0,"WONK" 0;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.stat__l{font-size:var(--fs-sm);line-height:1.4;color:var(--fg-2);max-width:14em}
+.stat__n{font:600 clamp(40px,6vw,84px)/.95 var(--display);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.stat__l{font-size:15px;line-height:1.35;color:var(--fg-2);max-width:14em}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
 @media (max-width:799px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 20px}}
 
@@ -645,22 +646,22 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 
 /* ───────────── 15b. alive, and never waiting ─────────────
    Nothing on a page waits for a script to be seen: every piece stands whole in its place from the first paint, on
-   every device, and no class a script adds ever shows or moves one.
-   NOTHING ARRIVES AS THE PAGE SCROLLS, ON A DESK EITHER (10 December, the Premium Design Directive: content "should
-   simply be there"). Until then the desk's own scroll-driven animations brought every headline up a line at a time,
-   stood every phone up out of a tilt, settled every photograph, drew every hairline, drifted the pictures behind the
-   parts, turned the printed cards over and lit the name's statement a word at a time; all of it is gone, and every
-   piece stands where it is from the first paint. What still moves: the opening's film and its entrance as the page
-   loads (index.css), the two pinned scenes (15c: the app, the six sports), their films, and the cast gold of the name
-   on a desk (index.js). A box that clips a part or a picture clips with overflow: clip, never hidden: a box with
+   every device, and no class a script adds ever shows or moves one (on an iPhone a script's observers and frames can
+   wait until a flick has stopped, and whatever waited on them jumped into the frame then). The only movement tied to
+   the scroll is the browser's own (scroll-driven animation, which it runs on the compositor), inside @supports: a
+   piece moves only while it crosses the foot of the screen and is whole in its place whenever it is wholly on the
+   screen (the band's gold a little longer, the pictures behind the parts all the way across), so
+   nothing is left to play when the scroll stops, and where the browser cannot tie an animation to the scroll nothing
+   moves at all. Transform only, on keyframes that name every value (never `none`), eased by cubic-bezier (never
+   linear(), which takes WebKit off its compositor). The opening alone has an entrance of its own as the page loads
+   (index.css: rise, line). A box that clips a part or a picture clips with overflow: clip, never hidden: a box with
    overflow: hidden is a scroll container, and every view timeline inside it would follow that box, which never
    scrolls, instead of the page (so nothing inside it would move). */
 :root{--arrive:cubic-bezier(.16,1,.3,1);--sd-ease:cubic-bezier(.25,.6,.3,1)}
 @keyframes rise{from{opacity:0;transform:translate3d(0,56px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes line{from{transform:translate3d(0,118%,0)}to{transform:translate3d(0,0,0)}}
-/* a line of the opening's headline, in the window it comes up through as the film plays (index.css); its room below
-   holds Fraunces's descenders */
-.ln{display:block;overflow:hidden;padding:.1em .04em .24em;margin:-.1em -.04em -.24em}
+.ln{display:block;overflow:hidden;padding:.1em .04em .18em;margin:-.1em -.04em -.18em}
+[data-light] .w{display:inline-block}
 .ln>span{display:block}
 /* the deep green card's band: a still window (.band__top, .band__foot) over a moving one (.band__win) over the stripes
    (.band__lay), which move against it, so the gold is laid across the part in place */
@@ -671,6 +672,50 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
 .band__drift{width:112%;margin-left:-6%}
 .band__win{overflow:hidden;overflow:clip}
 .band path{fill:none;stroke:var(--gold-pin);stroke-opacity:.85;stroke-width:1;vector-effect:non-scaling-stroke}
+@supports (animation-timeline:view()){
+  /* a headline's lines rise out of their own line as it comes up the screen */
+  html.glide:where(:not(.tap)) [data-lines] .ln{view-timeline:--ln block}
+  html.glide:where(:not(.tap)) [data-lines] .ln>span{animation:sd-line both var(--sd-ease);animation-timeline:--ln;animation-range:entry 0% entry 100%}
+  @keyframes sd-line{from{transform:translate3d(0,105%,0)}to{transform:translate3d(0,0,0)}}
+  /* a phone comes up tilted back and stands square to the reader, and rises a little as it passes */
+  html.glide:where(:not(.tap)) .phone{view-timeline:--phone block}
+  html.glide:where(:not(.tap)) .phone:not([data-arrive="none"]) .phone__body{transform-origin:50% 100%;animation:sd-phone both var(--sd-ease);animation-timeline:--phone;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) .phone__lift{animation:sd-lift both linear;animation-timeline:--phone;animation-range:cover 0% cover 100%}
+  @keyframes sd-lift{from{transform:translate3d(0,4%,0)}to{transform:translate3d(0,-4%,0)}}
+  @keyframes sd-phone{from{transform:perspective(1600px) translate3d(0,9%,0) rotateX(20deg) rotateY(var(--turn,-10deg)) scale(.93)}to{transform:perspective(1600px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) scale(1)}}
+  /* a photograph settles in its frame (the frame stands still) */
+  html.glide:where(:not(.tap)) figure.photo:not(.plx){view-timeline:--pic block}
+  html.glide:where(:not(.tap)) figure.photo:not(.plx)>img,html.glide:where(:not(.tap)) figure.photo:not(.plx)>picture>img{animation:sd-settle both var(--sd-ease);animation-timeline:--pic;animation-range:entry 0% entry 100%}
+  @keyframes sd-settle{from{transform:scale(1.1)}to{transform:scale(1)}}
+  /* the band lays its gold from the left along the top, from the right along the foot */
+  html.glide:where(:not(.tap)) .band__top,html.glide:where(:not(.tap)) .band__foot{view-timeline:--band block}
+  html.glide:where(:not(.tap)) .band__top .band__win,html.glide:where(:not(.tap)) .band__foot .band__lay{animation:sd-from-l both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  html.glide:where(:not(.tap)) .band__top .band__lay,html.glide:where(:not(.tap)) .band__foot .band__win{animation:sd-from-r both cubic-bezier(.65,0,.35,1);animation-timeline:--band;animation-range:entry 0% cover 35%}
+  /* and once laid, its stripes drift along the band as it crosses the screen */
+  html.glide:where(:not(.tap)) .band__drift{animation:sd-drift both linear;animation-timeline:--band;animation-range:cover 0% cover 100%}
+  @keyframes sd-drift{from{transform:translate3d(-4%,0,0)}to{transform:translate3d(4%,0,0)}}
+  @keyframes sd-from-l{from{transform:translate3d(-100%,0,0)}to{transform:translate3d(0,0,0)}}
+  @keyframes sd-from-r{from{transform:translate3d(100%,0,0)}to{transform:translate3d(0,0,0)}}
+  /* the printed cards turn over once as they come up the screen, the second a little after the first */
+  html.glide:where(:not(.tap)) .bcard[data-card-turn]{view-timeline:--card block}
+  html.glide:where(:not(.tap)) .bcard[data-card-turn] .bcard__flip{animation:sd-turn both cubic-bezier(.3,.5,.2,1);animation-timeline:--card;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) .bcard[data-card-turn]+.bcard[data-card-turn] .bcard__flip,html.glide:where(:not(.tap)) .bcard--second[data-card-turn] .bcard__flip{animation-range:entry 35% entry 100%}
+  @keyframes sd-turn{from{transform:rotateX(8deg) rotateY(180deg)}to{transform:rotateX(0deg) rotateY(0deg)}}
+  /* THE HIGHLIGHT (data-light, build.mjs wraps the words): each word lights from dim to full as the page scrolls
+     through its statement, on the statement's own timeline, a step after the word before. Dim is never under 3:1 on
+     its ground: .52 of the ink on ivory (3.2:1), .56 of the light words on the olive and the deep green (3.3:1). */
+  html.glide:where(:not(.tap)) [data-light]{view-timeline:--lit block}
+  html.glide:where(:not(.tap)) [data-light] .w{animation:sd-lit both linear;animation-timeline:--lit;animation-range:cover var(--a) cover var(--b)}
+  html.glide:where(:not(.tap)) .g-olive [data-light] .w,html.glide:where(:not(.tap)) .g-green [data-light] .w{animation-name:sd-lit-light}
+  @keyframes sd-lit{from{opacity:.52}to{opacity:1}}
+  @keyframes sd-lit-light{from{opacity:.56}to{opacity:1}}
+  /* the pictures behind the parts drift a little slower than the page, all the way across the screen */
+  html.glide:where(:not(.tap)) .plx>img,html.glide:where(:not(.tap)) .plx>picture>img{animation:plx both linear;animation-timeline:view();animation-range:cover 0% cover 100%}
+  /* a loop drifts by the box round it, on its figure's timeline (the figure stands still and clips it) */
+  html.glide:where(:not(.tap)) .bgv,html.glide:where(:not(.tap)) .vid.sx__pic{view-timeline:--vid block}
+  html.glide:where(:not(.tap)) .bgv>.vid__in,html.glide:where(:not(.tap)) .sx__pic>.vid__in{animation:plx both linear;animation-timeline:--vid;animation-range:cover 0% cover 100%}
+  @keyframes plx{from{transform:translate3d(0,-6%,0) scale(1.2)}to{transform:translate3d(0,6%,0) scale(1.13)}}
+}
 
 /* ───────────── 15c. pinned scenes: the scroll plays a stage that stays put ─────────────
    Since 5 December (the founder: "It's still so choppy. There's just not enough going on, not enough dynamics, not
@@ -732,16 +777,31 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
   html.glide:where(:not(.tap)) [data-pin]>.beat__at:last-of-type{height:auto;bottom:0}
 }}
 
-/* ───────────── 15d. no ornament (10 December) ─────────────
-   Taken out under the Premium Design Directive: the short gold hairline over every part's headline (and its drawing
-   with the scroll), the line of gold along each sheet's shoulder, the sheets' round shoulders themselves (section 4),
-   and the paper's grain (assets/grain.webp), which imitated a craft the page does not have. The header holds its
-   height (it drew up a sixth over the first 160px of the scroll until 5 December). */
+/* ───────────── 15d. small things that finish it (5 December) ─────────────
+   - THE HEADER DRAWS UP once the page has left the top: its ground a sixth shorter, the mark, the words and the key a
+     few points higher and the mark a touch smaller. It is tied to the first 160px of the scroll by the browser
+     (scroll(root)); each piece moves by its own translate and scale, never the row, because the menu is fixed inside it.
+   - A PART'S SHORT GOLD HAIRLINE DRAWS from its left end as its headline comes up the screen ([data-hair] is the
+     headline; the hairline is its ::before).
+   - A SHEET'S SHOULDER carries one fine line of the ground's gold.
+   - THE PAPER HAS A TOOTH: the ivory grounds carry a very fine grain (assets/grain.webp, 6 KB, dark and light specks
+     at two or three in 255, a tile of 128 drawn pixel for pixel: 128 across on a plain screen, 64 on a dense one), laid
+     once under everything on them. It is still; nothing about it moves. */
+.sheet{box-shadow:inset 0 1px 0 rgba(194,162,76,.42)}
+.sheet.g-green,.sheet.g-olive{box-shadow:inset 0 1px 0 rgba(205,176,101,.34)}
+.g-paper,.g-rest{background-image:url(../assets/grain.webp);background-size:128px 128px}
+@media (min-resolution:1.5dppx){.g-paper,.g-rest{background-size:64px 64px}}
+/* (the header drew up a sixth over the first 160px of the scroll until 5 December; it opened a slit between itself
+   and the Features tabs stuck under it and pressed the Open Nosca key to its edges, so it holds its height) */
+@supports (animation-timeline:view()){
+  html.glide:where(:not(.tap)) [data-hair]{view-timeline:--hair block}
+  html.glide:where(:not(.tap)) [data-hair]::before{transform-origin:0 50%;animation:sd-fill both var(--sd-ease);animation-timeline:--hair;animation-range:entry 20% entry 160%}
+}
 
 /* ───────────── 15e. on a phone or a tablet: nothing moves with the scroll, and nothing arrives ─────────────
    On a touch screen the page is the reader's own: html.tap (shell.html, set before the first paint wherever the main
    pointer is a finger: (hover: none) or (pointer: coarse)), and then
-   - NO PART IS PINNED: every rule of 15c, and the scenes' own pinned rules, is the desk's alone
+   - NO PART IS PINNED: every rule of 15b, 15c and 15d, and the scenes' own pinned rules, is the desk's alone
      (html.glide:where(:not(.tap))), and each scene is its finished part at rest;
    - NOTHING MOVES WITH THE SCROLL, AND NOTHING ARRIVES (10 December). From 5 December each piece played an entrance
      once as it came on the screen (a headline's lines rose, a phone stood up, a photograph settled, a statement lit

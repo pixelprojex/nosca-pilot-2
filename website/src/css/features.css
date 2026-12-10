@@ -1,85 +1,117 @@
-/* Features: the companion page, in the home page's language. Three chapters, each opened by its headline in Fraunces
-   on the chapter's own ground (the cool light grey and white, in turn): first the films of the app in use, each a
+/* Features: the companion page, in the home page's language. Three chapters, each opened on one of the cards'
+   grounds (the deep green under its band, the olive under its wedges): first the films of the app in use, each a
    phone large enough to watch, its name and one plain line under it; then a few more functions as the app's own
-   screens, the name alone under each. No lists, no paragraphs, no ornament, and nothing that arrives as the page
-   scrolls (10 December). */
+   screens, two across, the name alone under each. No lists, no paragraphs. */
 :root{
-  --t-display:var(--fs-3xl);
-  --t-h2:var(--fs-2xl);
-  --sec:clamp(72px,9vw,128px);
+  --t-h2:clamp(46px,14.4vw,76px);
+  --t-lede:clamp(18px,1.45vw,21px);
+  --sec:clamp(64px,8.4vw,128px);
   --g:clamp(16px,2vw,28px);
 }
-@media (min-width:600px){:root{--t-display:var(--fs-5xl);--t-h2:var(--fs-3xl)}}
-@media (min-width:900px){:root{--t-display:var(--fs-6xl);--t-h2:var(--fs-4xl)}}
+@media (min-width:900px){:root{--t-h2:clamp(56px,6.4vw,90px)}}
 .fx-top,.fx-open,.fx-list,.fx-end{scroll-margin-top:var(--hdr-h)}
+.fx-h,.fx-open__h,.fx-card h3,.fx-demo h3,.fx-end__h{font-family:var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-weight:var(--title-wt);font-synthesis:none;margin:0}
 
 .fx-top{padding:calc(var(--hdr-h) + clamp(56px,8vw,120px)) 0 clamp(28px,3.6vw,48px)}
-.fx-h{font-size:var(--t-display);line-height:1.04;letter-spacing:-.022em;color:var(--ink)}
+.fx-h{margin:0;font-size:clamp(60px,18vw,150px);line-height:.92;letter-spacing:-.004em;color:var(--ink)}
 /* THE INDEX OF THE THREE. It stands under the title and then stays under the header (position: sticky: the browser
-   holds it, on the thread that scrolls), on white, closed by a fine neutral hairline. The chapter the page is in is
-   marked by a fine line in the ink under its name, drawn by that chapter's own timeline (main is the scope the three
-   timelines are named in; the inset is the header and the index, so a chapter is "the one the page is in" while it
-   crosses the line under the index). Where the browser cannot tie an animation to the scroll the index still stays,
-   with no mark. Its words are the header's: the system face in sentence case. */
+   holds it, on the thread that scrolls), on the paper, closed by a gold hairline. The chapter the page is in is marked
+   by a gold line under its name, drawn by that chapter's own timeline (main is the scope the three timelines are
+   named in; the inset is the header and the index, so a chapter is "the one the page is in" while it crosses the line
+   under the index). Where the browser cannot tie an animation to the scroll the index still stays, with no mark. */
 main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
 .fx-ch{view-timeline-axis:block;view-timeline-inset:calc(var(--hdr-h) + 52px) 0px}
-.fx-idx{position:sticky;top:calc(var(--hdr-h) - 1px);z-index:20;box-shadow:0 1px 0 rgba(0,0,0,.08)}
-.fx-idx__in{display:flex;flex-wrap:nowrap;gap:0 clamp(2px,2vw,18px);margin-inline:auto;padding-block:2px}
-.fx-idx a{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;font:500 var(--fs-sm)/1.2 var(--text);letter-spacing:0;text-decoration:none;white-space:nowrap;color:var(--fg-2)}
+.fx-idx{position:sticky;top:calc(var(--hdr-h) - 1px);z-index:20;box-shadow:0 1px 0 rgba(194,162,76,.46)}
+.fx-idx__in{display:flex;flex-wrap:nowrap;gap:0 clamp(2px,2vw,22px);margin-inline:auto;padding-block:2px}
+.fx-idx a{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:var(--ink)}
 .fx-idx a:first-child{margin-left:-10px}
-.fx-idx a::after{content:"";position:absolute;left:10px;right:10px;bottom:9px;height:1.5px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s var(--ease)}
-@media (hover:hover){.fx-idx a:hover{color:var(--ink)}.fx-idx a:hover::after{transform:scaleX(1)}}
-@media (max-width:419px){.fx-idx a{padding:0 6px}.fx-idx a:first-child{margin-left:-6px}.fx-idx a::after{left:6px;right:6px}}
-@media (max-width:359px){.fx-idx a{white-space:normal}.fx-idx a>span{display:inline-block;max-width:5.6em}}
+.fx-idx a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:9px;height:1.5px;background:var(--gold-line);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
+@media (hover:hover){.fx-idx a:hover::after{transform:scaleX(1)}}
+@media (max-width:419px){.fx-idx a{padding:0 5px;font-size:12px;letter-spacing:.04em}.fx-idx a:first-child{margin-left:-5px}.fx-idx a::after{left:5px;right:calc(5px + .04em)}}
+@media (max-width:359px){.fx-idx a>span{display:inline-block;max-width:6.2em}.fx-idx a{letter-spacing:.06em;padding:0 6px}}
 @supports (animation-timeline:view()){
   html.glide:where(:not(.tap)) .fx-idx a::after{animation:fx-here both linear;animation-timeline:var(--ch);animation-range:exit-crossing 0% exit-crossing 100%}
   @keyframes fx-here{0%{transform:scaleX(0)}1.5%{transform:scaleX(1)}98.5%{transform:scaleX(1)}100%{transform:scaleX(0)}}
 }
-/* on a phone or a tablet (html.tap: site.css 15e) the same line, set by live.js (.is-here) as the chapter crosses the
-   line under the index and drawn by its own transition, never by the scroll */
-html.tap .fx-idx a.is-here::after{transform:scaleX(1)}
 
-/* a chapter opens on its headline, on the chapter's own ground */
-.fx-open{position:relative;padding-block:var(--sec) 0;color:var(--ink)}
+/* a chapter opens on a card's ground */
+.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:var(--sec) calc(var(--sec) * .8 + var(--r-sheet));color:var(--on-green)}
 .fx-ch{scroll-margin-top:calc(var(--hdr-h) + 50px)}
+.fx-pins{--pins-w:clamp(160px,38vw,480px);--pin-sw:.2}
 .fx-open__in{position:relative}
-.fx-open__h{font-size:var(--t-h2);color:var(--ink)}
+.fx-open__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
+.fx-open__p{margin-top:clamp(16px,1.8vw,24px);max-width:24em;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
 
 /* the films: the app in use, each phone at a size its demo can be watched at (on a phone two thirds of the width),
    its heading and line centred under it; one column on a phone, three across from a tablet up, one alone centred */
 .fx-demos{display:grid;gap:clamp(48px,6vw,72px) clamp(20px,2.6vw,40px);padding-block:clamp(16px,2.4vw,32px) clamp(48px,6vw,88px)}
 .fx-demo{display:grid;justify-items:center;align-content:start;gap:clamp(22px,2.6vw,30px);text-align:center}
 .fx-demo .fx-phone{--phone-w:min(66vw,272px)}
-.fx-demo h3{font-size:var(--fs-xl);line-height:1.1;letter-spacing:-.015em;color:var(--ink)}
-.fx-demo p{margin:10px auto 0;max-width:19em;font:400 var(--fs-md)/1.5 var(--text);color:var(--fg-2);text-wrap:balance}
+.fx-demo h3{font-size:clamp(28px,7vw,36px);line-height:1;color:var(--ink)}
+.fx-demo p{margin:10px auto 0;max-width:19em;font-size:16px;line-height:1.45;color:var(--fg-2);text-wrap:balance}
 @media (min-width:900px){
   .fx-demos{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fx-demos--1{grid-template-columns:minmax(0,1fr)}
   .fx-demo .fx-phone{--phone-w:clamp(220px,21vw,290px)}
+  .fx-demo h3{font-size:clamp(28px,2.4vw,36px)}
 }
 
 /* the further functions: the app's own screens, two across on a phone at a size a screen can be read at, the name
-   alone under each, a label in the system face; on a desk as many across as the row holds (the coach's six three by
-   two, the player's four in a row, the parent's two), so no row is left short */
-.fx-list{padding-block:clamp(32px,4vw,64px) var(--sec)}
+   alone under each; on a desk as many across as the row holds (the coach's six three by two, the player's four in a
+   row, the parent's two), so no row is left short */
+.fx-list{padding-block:clamp(40px,5vw,80px) calc(var(--sec) + var(--r-sheet))}
 .fx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,4.4vw,60px) clamp(14px,2.4vw,40px)}
 .fx-card{display:grid;justify-items:center;align-content:start;gap:clamp(14px,1.6vw,20px);text-align:center}
 .fx-grid .fx-phone{--phone-w:clamp(132px,40vw,184px)}
-.fx-card h3{margin:0;font:600 var(--fs-md)/1.3 var(--text);letter-spacing:-.005em;color:var(--ink)}
+.fx-card h3{font-size:clamp(20px,5.4vw,26px);line-height:1.05;color:var(--ink)}
 @media (min-width:900px){
   .fx-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fx-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .fx-grid--2{max-width:640px;margin-inline:auto}
+  .fx-card h3{font-size:clamp(22px,1.9vw,26px)}
 }
-/* (until 10 December every phone came up tilted back and stood square as it crossed the foot of the screen, a row
-   dealt one after another, and leant up toward the pointer; the screens now simply stand in their places) */
-
+/* THE SCREENS ARRIVE WITH THE SCROLL, ONE AFTER ANOTHER ACROSS A ROW: every phone comes up tilted back and stands
+   square as it crosses the foot of the screen (site.css 15b); the second of a row a little after the first, the third
+   after that, so a row is dealt, never dropped. (Two across on a phone, three or four on a desk.) */
+@supports (animation-timeline:view()){
+  html.glide:where(:not(.tap)) .fx-grid>.fx-card:nth-child(2n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 16% entry 116%}
+  @media (min-width:900px){
+    html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(n) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
+    html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 14% entry 114%}
+    html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(3n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 28% entry 128%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+1) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 10% entry 110%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+3) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 20% entry 120%}
+    html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 30% entry 130%}
+  }
+}
+/* ON A PHONE OR A TABLET (html.tap: site.css 15e) the same, on its own clock: each phone stands up once as it comes up
+   the screen, and a row's second a little after its first (--tap-d); and the index marks the chapter the page is in
+   with the same gold line, set by live.js (.is-here, as the chapter crosses the line under the index) and drawn by
+   the line's own transition, never by the scroll. */
+html.tap .fx-grid>.fx-card:nth-child(2n){--tap-d:.12s}
+@media (min-width:900px){
+  html.tap .fx-grid>.fx-card:nth-child(n),html.tap .fx-demos>.fx-demo:nth-child(n){--tap-d:0s}
+  html.tap .fx-grid--2>.fx-card:nth-child(2n){--tap-d:.12s}
+  html.tap .fx-grid--3>.fx-card:nth-child(3n+2),html.tap .fx-demos>.fx-demo:nth-child(3n+2){--tap-d:.12s}
+  html.tap .fx-grid--3>.fx-card:nth-child(3n),html.tap .fx-demos>.fx-demo:nth-child(3n){--tap-d:.24s}
+  html.tap .fx-grid--4>.fx-card:nth-child(4n+2){--tap-d:.1s}
+  html.tap .fx-grid--4>.fx-card:nth-child(4n+3){--tap-d:.2s}
+  html.tap .fx-grid--4>.fx-card:nth-child(4n){--tap-d:.3s}
+}
+html.tap .fx-idx a.is-here::after{transform:scaleX(1)}
+/* on a desk, the screen leans up toward the pointer */
+@media (hover:hover) and (pointer:fine){
+  .fx-card .phone,.fx-demo .phone{transition:transform .7s var(--ease)}
+  .fx-card:hover .phone,.fx-demo:hover .phone{transform:translate3d(0,-6px,0)}
+}
 /* the way in */
 .fx-end{position:relative;padding-block:var(--sec)}
 .fx-end__in{display:grid;justify-items:center;text-align:center}
-.fx-end__mark{display:block}
-.fx-end__mark .mark{--mark-w:64px}
-.fx-end__h{max-width:12em;margin-top:clamp(24px,3vw,36px);font-size:var(--t-h2);color:var(--ink)}
-.fx-end__p{margin-top:16px;max-width:30em;font:400 var(--fs-md)/1.5 var(--text);color:var(--fg-2);text-wrap:balance}
-.fx-end .keys{margin-top:clamp(28px,3vw,40px);align-items:center;column-gap:clamp(20px,2.4vw,32px)}
-.fx-end__more{color:var(--fg)}
+.fx-end__seal{--seal:64px;--seal-c:var(--gold-line)}
+.fx-end__h{max-width:11em;margin-top:clamp(24px,3vw,36px);font-size:clamp(40px,8vw,84px);line-height:1;color:var(--ink);text-wrap:balance}
+.fx-end__p{margin-top:16px;font:italic 400 clamp(18px,1.6vw,22px)/1.4 var(--serif);font-synthesis:none;color:var(--fg-2)}
+.fx-end .keys{margin-top:clamp(28px,3vw,40px);align-items:center;column-gap:clamp(22px,2.4vw,32px)}
+.fx-end__more{font:500 16px/1.2 var(--display);color:var(--fg-2)}
+
+.fx-open__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-pin)}
