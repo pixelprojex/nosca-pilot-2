@@ -28,9 +28,9 @@ Re-cut in this style (the captions are unchanged; the alt text changes, see the 
 - `nosca-reel-coach-cues.mp4`: the six cues, then "Said in every lesson, and forgotten by the next." and "With Nosca, it stays in writing.", where it asked a rhetorical question.
 
 New:
-- `nosca-reel-watch-again.mp4` · cover `nosca-reel-watch-again-cover.jpg`: "Lessons your players can watch again.", the app's own feed film (demo data) on a phone.
+- `nosca-reel-watch-again.mp4` · cover `nosca-reel-watch-again-cover.jpg`: "Lessons your players can watch again.", the app's own feed film (demo data) on a phone. It opens on its cover (the feed on chipping and putting) for a second, then dissolves into the film (a full swing, then chipping).
 - `nosca-reel-gold.mp4` · cover `nosca-reel-gold-cover.jpg`: "A coaching app, made in Ireland.", the cast gold under a passing light.
-- `nosca-reel-log-a-lesson.mp4` · cover `nosca-reel-log-a-lesson-cover.jpg`: "Log a lesson in under a minute.", the app's own logging film (demo data) on a phone.
+- `nosca-reel-log-a-lesson.mp4` · cover `nosca-reel-log-a-lesson-cover.jpg`: "Log a lesson in under a minute.", the app's own logging film (demo data) on a phone. It opens on its cover (the lesson with chipping and putting ticked) for a second, then dissolves into the film (the coach's day, the plus, the player, two taps, Logged).
 
 The films of the app are the website's (`website/assets/demo-log.mp4`, `feed-demo.mp4`); the photographs are Pexels (Pexels Licence), and nobody in them is a Nosca coach or player.
 
