@@ -181,7 +181,7 @@ const { check, results, summary } = M.checker("recurring");
         const ring = cs.borderTopColor;
         /* the visual render (28 November): a row of the list's one white card — no ring, no corners of its own */
         const lc = getComputedStyle(box.parentElement);
-        const sides = lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(230, 223, 209) 0px 0px 0px 1.5px") && ["Top", "Right", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) === 0);
+        const sides = lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px") && ["Top", "Right", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) === 0);
         const bw = box.getBoundingClientRect().width; const rules = [];
         [box, ...box.querySelectorAll("*")].forEach((el) => {
           const wide = el === box || el.getBoundingClientRect().width >= 0.6 * bw;
@@ -192,7 +192,7 @@ const { check, results, summary } = M.checker("recurring");
         });
         const ok = sides && cs.borderTopLeftRadius === "0px" && rules.length === 0;
         return { label, ok, why: `${cs.borderTopWidth} ${cs.borderTopColor} r${cs.borderTopLeftRadius} rules[${rules.slice(0, 2).join(" | ")}]` };
-      }), "rgb(228, 224, 215)");
+      }), "rgb(226, 226, 231)");
       check("(a2) each Recurring row is its own row in a .nsc-list: a row of the list's white card, no box of its own, no rule inside",
         boxes.length === 3 && boxes.every((b) => b.ok), boxes.length ? boxes.map((b) => `${b.label}: ${b.ok ? "ok" : b.why}`).join(" || ") : "no cal-series rows");
 

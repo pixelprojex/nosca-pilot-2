@@ -121,8 +121,12 @@ const measure = (page, scope, sels = SELS) => page.evaluate(({ SELS, scope }) =>
     const inFeed = (m) => /\/feed$/.test(m.k);
     const sq = (m) => /Back|month|agenda-edit/.test(m.sel);
     check("(a) every header control was found and measured, as each role at 375 and 320", rows.filter(icon).length >= 40 && rows.some((m) => /Back/.test(m.sel)) && rows.some((m) => /month/.test(m.sel)) && rows.some((m) => /agenda-edit/.test(m.sel)), `${rows.length} rows`);
-    const a = fails((m) => icon(m) && !inFeed(m) && !(m.hit && m.hit[3] >= 44 && m.hit[2] >= 34));
-    check("(b) Saved, Search and Alerts answer 44 tall and 34 or more wide in a screen's header", a.length === 0, a.slice(0, 4).join(" | "));
+    /* the header's capsule (HeaderKeys) gives each glyph a stop of 33, and 30 at 400 and
+       under: on the night of 28 November the six points went to the compact title, which
+       was cut at 320 (c39ebb1). A glyph answers its whole stop at least, and 44 tall */
+    const stopOf = (m) => (parseInt(m.k, 10) <= 400 ? 30 : 33);
+    const a = fails((m) => icon(m) && !inFeed(m) && !(m.hit && m.hit[3] >= 44 && m.hit[2] >= stopOf(m)));
+    check("(b) Saved, Search and Alerts answer 44 tall and their whole stop wide in a screen's header — 33, and 30 at 400 and under so the title is never cut", a.length === 0, a.slice(0, 4).join(" | "));
     const b = fails((m) => icon(m) && inFeed(m) && !(m.hit && m.hit[3] >= 44 && m.hit[2] >= 26));
     check("(c) …and 44 tall in the feed's pill, as wide as its 2px gap allows", b.length === 0, b.slice(0, 4).join(" | "));
     const c = fails((m) => /profile-pill/.test(m.sel) && !(m.hit && m.hit[3] >= 44));

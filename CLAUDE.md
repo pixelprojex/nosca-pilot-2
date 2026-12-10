@@ -744,10 +744,14 @@ seeded data and no account.
   - **The website:** no pricing anywhere; the import on Features only; one
     opening film (the misty pasture); every film frame-true at 60; a pilot
     feedback box posting to `pilot_feedback`.
-  The suites that still read the afternoon's values (weights of 700, warm
-  greys, the keys' hues: `keys.cjs` (a2), `narrow.cjs` (h),
-  `families-requests.cjs`, parts of `boxes`, `ease`, `sprint-3`) describe
-  the old look, not a fault, and want one pass.
+  The suites read this release since 10 December (the one pass, in the
+  founder's "severe debugging" round): every warm grey they expected is its
+  neutral value here (the card's line `rgb(226, 226, 231)`, the rule
+  `rgb(235, 235, 240)`, a key's ring and ledge `rgb(220, 220, 225)` ·
+  `rgb(210, 210, 216)`, the ink, sub and `LINE_STRONG` Apple's), a card's
+  depth is its solid 2px ledge where they read a long soft shadow, a label
+  is 600 and a sheet's title 20. A suite that reads a look reads the newest
+  bullet for it, and a later decision changes the suite in the same commit.
 - **The page is white (28 November, the evening).** The founder, again:
   "I thought I told you ages ago to make the background much closer to
   white." The render had brought back an ivory ground (`#F6F2E9`); it is
@@ -5480,9 +5484,12 @@ seeded data and no account.
   So, on every root screen of both sides and over the feed's film:
   - **One capsule of glyphs** (`HeaderKeys`, `data-header-keys`): the star, the
     search and the bell inside one paper key — the white face, the warm ring,
-    the three-point ledge, 40 tall (`HEADER_KEY_H`) — each glyph a 36-wide stop
-    (34 at 350 and under) at 21 across on the bold 2.4 stroke, 44 tall to a
-    finger through `HIT_REACH` (`--hit-gap` 0 inside the capsule); **the
+    the three-point ledge, 40 tall (`HEADER_KEY_H`) — each glyph a 33-wide stop
+    (30 at 400 and under: later that night the six points went to the compact
+    title, which was cut at 320) at 21 across on the bold 2.4 stroke, 44 tall
+    to a finger through `HIT_REACH` (`--hit-gap` 0 inside the capsule) and its
+    whole stop wide — 32 at 400 and under where Apple asks 44, the trade for a
+    title that is never cut (`hit-areas.cjs` (b)); **the
     profile pill** beside it is the same height, corner, ring and ledge, the
     face 29, the name 14/700, the chevron in the ink. The mark stays left in
     its foil. On the feed the two stand on the film themselves (the white pill
