@@ -4984,31 +4984,6 @@ seeded data and no account.
   "secondary school student" unless he asks again. The site's words are
   full, established sentences — never a clipped slogan ("Every lesson,
   kept." read as machine-written to him and came out on 8 December).
-  **The Premium Design Directive, made visible (10 December, on PR
-  #199's preview for the founder's yes).** The founder: "I sent you a
-  huge document … I haven't seen a single change". So:
-  - **Grounds:** white and #F5F5F7, with no paper grain. The deep green
-    is only the opening, the six sports and the privacy part; the header
-    and its menu keep it as chrome.
-  - **Type:** every headline is Fraunces in its plain cut (SOFT 0,
-    WONK 0) at 580, sentence case. Every other word is the system face,
-    the body 17 on 1.5, on one 1.25 scale.
-  - **No uppercase anywhere:** no eyebrows, no spaced capitals, no Scroll
-    cue. NOSCA under the mark is the logotype.
-  - **No counters:** a step reads 1. 2. 3.
-  - **No ornament:** no gold hairlines, pinstripes or double rings.
-  - **Three buttons:** #123C30 filled, 48 tall, radius 12, no ledge; white
-    on a 1px line; a link. None carries an arrow.
-  - **One soft, low shadow.**
-  - **Motion on a computer:** nothing on ordinary content moves with the
-    scroll. The opening film, the two pinned scenes and the live gold are
-    as they were.
-  - **The six sports** stand on their own flat deep colours.
-  - **The "1,500 automated checks" line is out** (the audit's vanity
-    figure).
-  - **Fonts:** Instrument Sans and Serif and Nosca Serif are not shipped;
-    Fraunces is copied from `src/fonts`.
-  The audit behind it is `docs/design/AUDIT-2026-12-10.md`.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
