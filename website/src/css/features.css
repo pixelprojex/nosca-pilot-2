@@ -1,80 +1,99 @@
-/* Features: the companion page, in the home page's language. Three chapters, each opened on one of the cards'
-   grounds (the deep green under its band, the olive under its wedges): first the films of the app in use, each a
-   phone large enough to watch, its name and one plain line under it; then a few more functions as the app's own
-   screens, two across, the name alone under each. No lists, no paragraphs. */
-:root{
-  --t-h2:clamp(46px,14.4vw,76px);
-  --t-lede:clamp(18px,1.45vw,21px);
-  --sec:clamp(64px,8.4vw,128px);
-  --g:clamp(16px,2vw,28px);
-}
-@media (min-width:900px){:root{--t-h2:clamp(56px,6.4vw,90px)}}
+/* Features: the companion page, in the home page's language (10 December, the premium look). One monumental
+   headline on the warm ivory, the index of the three under it; each chapter opens on a photograph the width of the
+   screen, darkened at its foot to the bottle green, its name there in Fraunces; then the app on the ivory, the films
+   of it in use large enough to watch, a few more functions as its own screens, every phone lit on its real shadow.
+   The page's one layering is the coach's three films standing over the foot of the first photograph. It ends on the
+   watchmaker's green, the foot's cast rings under it. Sentence case throughout; no eyebrows, no counters, no arrows. */
 .fx-top,.fx-open,.fx-list,.fx-end{scroll-margin-top:var(--hdr-h)}
-.fx-h,.fx-open__h,.fx-card h3,.fx-demo h3,.fx-end__h{font-family:var(--title);font-stretch:var(--title-wd);text-transform:uppercase;font-weight:var(--title-wt);font-synthesis:none;margin:0}
+.fx-h,.fx-open__h,.fx-end__h,.fx-demo h3,.fx-card h3{font-family:var(--title);font-weight:400;font-synthesis:none;font-optical-sizing:auto;margin:0;text-wrap:balance}
 
-.fx-top{padding:calc(var(--hdr-h) + clamp(56px,8vw,120px)) 0 clamp(28px,3.6vw,48px)}
-.fx-h{margin:0;font-size:clamp(60px,18vw,150px);line-height:.92;letter-spacing:-.004em;color:var(--ink)}
+/* THE TITLE: half the screen across, the other half left empty (on a computer the headline keeps to the grid's
+   first eight columns) */
+.fx-top{padding:calc(var(--hdr-h) + clamp(48px,9vw,136px)) 0 clamp(32px,4vw,56px)}
+.fx-h{max-width:7.6em;font-size:var(--fs-mono);line-height:.98;letter-spacing:-.03em;color:var(--ink)}
+
 /* THE INDEX OF THE THREE. It stands under the title and then stays under the header (position: sticky: the browser
-   holds it, on the thread that scrolls), on the paper, closed by a gold hairline. The chapter the page is in is marked
-   by a gold line under its name, drawn by that chapter's own timeline (main is the scope the three timelines are
-   named in; the inset is the header and the index, so a chapter is "the one the page is in" while it crosses the line
-   under the index). Where the browser cannot tie an animation to the scroll the index still stays, with no mark. */
+   holds it, on the thread that scrolls), solid ivory on a fine rule (the header is the page's one glass). The chapter
+   the page is in is marked by a gold line under its name, drawn by that chapter's own timeline (main is the scope
+   the three timelines are named in; the inset is the header and the index, so a chapter is "the one the page is in"
+   while it crosses the line under the index). Where the browser cannot tie an animation to the scroll the index
+   still stays, with no mark. */
 main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
-.fx-ch{view-timeline-axis:block;view-timeline-inset:calc(var(--hdr-h) + 52px) 0px}
-.fx-idx{position:sticky;top:calc(var(--hdr-h) - 1px);z-index:20;box-shadow:0 1px 0 rgba(194,162,76,.46)}
-.fx-idx__in{display:flex;flex-wrap:nowrap;gap:0 clamp(2px,2vw,22px);margin-inline:auto;padding-block:2px}
-.fx-idx a{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:0 10px;font:600 12.5px/1 var(--display);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;white-space:nowrap;color:var(--ink)}
+.fx-ch{view-timeline-axis:block;view-timeline-inset:calc(var(--hdr-h) + 52px) 0px;scroll-margin-top:calc(var(--hdr-h) + 50px)}
+.fx-idx{position:sticky;top:calc(var(--hdr-h) - 1px);z-index:20;background:var(--ground-paper);box-shadow:0 1px 0 rgba(18,60,48,.12)}
+.fx-idx__in{display:flex;flex-wrap:nowrap;gap:0 clamp(4px,2.4vw,28px);margin-inline:auto;padding-block:2px}
+.fx-idx a{position:relative;display:inline-flex;align-items:center;min-height:48px;padding:0 10px;font:500 16px/1 var(--display);letter-spacing:-.005em;text-decoration:none;white-space:nowrap;color:var(--sub);transition:color .3s var(--ease)}
 .fx-idx a:first-child{margin-left:-10px}
-.fx-idx a::after{content:"";position:absolute;left:10px;right:calc(10px + .16em);bottom:9px;height:1.5px;background:var(--gold-line);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
-@media (hover:hover){.fx-idx a:hover::after{transform:scaleX(1)}}
-@media (max-width:419px){.fx-idx a{padding:0 5px;font-size:12px;letter-spacing:.04em}.fx-idx a:first-child{margin-left:-5px}.fx-idx a::after{left:5px;right:calc(5px + .04em)}}
-@media (max-width:359px){.fx-idx a>span{display:inline-block;max-width:6.2em}.fx-idx a{letter-spacing:.06em;padding:0 6px}}
+.fx-idx a::after{content:"";position:absolute;left:10px;right:10px;bottom:8px;height:2px;border-radius:2px;background:var(--gold-line);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s var(--ease)}
+@media (hover:hover){.fx-idx a:hover{color:var(--ink)}.fx-idx a:hover::after{transform:scaleX(1)}}
+@media (max-width:419px){.fx-idx a{padding:0 6px;font-size:15px}.fx-idx a:first-child{margin-left:-6px}.fx-idx a::after{left:6px;right:6px}}
+@media (max-width:359px){.fx-idx__in{gap:0}.fx-idx a{padding:0 5px;font-size:14px;letter-spacing:-.01em}.fx-idx a:first-child{margin-left:-5px}.fx-idx a::after{left:5px;right:5px}}
 @supports (animation-timeline:view()){
   html.glide:where(:not(.tap)) .fx-idx a::after{animation:fx-here both linear;animation-timeline:var(--ch);animation-range:exit-crossing 0% exit-crossing 100%}
   @keyframes fx-here{0%{transform:scaleX(0)}1.5%{transform:scaleX(1)}98.5%{transform:scaleX(1)}100%{transform:scaleX(0)}}
 }
+html.tap .fx-idx a.is-here{color:var(--ink)}
+html.tap .fx-idx a.is-here::after{transform:scaleX(1)}
 
-/* a chapter opens on a card's ground */
-.fx-open{position:relative;overflow:hidden;overflow:clip;padding-block:var(--sec) calc(var(--sec) * .8 + var(--r-sheet));color:var(--on-green)}
-.fx-ch{scroll-margin-top:calc(var(--hdr-h) + 50px)}
-.fx-pins{--pins-w:clamp(160px,38vw,480px);--pin-sw:.2}
-.fx-open__in{position:relative}
-.fx-open__h{font-size:var(--t-h2);line-height:.96;letter-spacing:-.003em;color:var(--on-green)}
-.fx-open__p{margin-top:clamp(16px,1.8vw,24px);max-width:24em;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2)}
+/* A CHAPTER OPENS ON A PHOTOGRAPH, the width of the screen, falling at its foot into the bottle green, the chapter's
+   name there in ivory */
+.fx-open{position:relative;display:flex;align-items:flex-end;min-height:clamp(420px,112vw,540px);overflow:hidden;overflow:clip;padding-block:var(--sp12) clamp(36px,7vw,56px);background:var(--ground-green-deep);color:var(--on-green)}
+.fx-open>.photo{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;--focus:50% 40%}
+.fx-open::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0E2F25 0%,rgba(14,47,37,.86) 20%,rgba(12,40,32,.42) 46%,rgba(10,30,24,0) 70%),linear-gradient(180deg,rgba(10,30,24,.42),rgba(10,30,24,0) 28%)}
+.fx-open__in{position:relative;z-index:2;width:100%}
+.fx-open__h{max-width:8em;font-size:var(--fs-mono);line-height:.98;letter-spacing:-.03em;color:var(--on-green)}
+#player .fx-open>.photo{--focus:56% 42%}
+#parent .fx-open>.photo{--focus:38% 50%}
+@media (min-width:900px){
+  .fx-open{min-height:clamp(560px,52vw,760px);padding-bottom:clamp(56px,5.6vw,88px)}
+  .fx-open__h{max-width:9em}
+  #player .fx-open>.photo{--focus:50% 46%}
+}
+/* THE PAGE'S ONE LAYERING: the coach's films stand up out of the foot of the first photograph. The photograph keeps
+   their height's worth of room under its name (--lift) and the films are drawn back up over it. */
+.fx-open--lift{--lift:clamp(150px,44vw,190px);padding-bottom:calc(var(--lift) + clamp(28px,6vw,48px))}
+/* its name stands higher on the photograph, so the green comes further up under it */
+.fx-open--lift::after{background:linear-gradient(0deg,#0E2F25 0%,rgba(14,47,37,.9) 30%,rgba(12,40,32,.66) 58%,rgba(10,30,24,0) 86%),linear-gradient(180deg,rgba(10,30,24,.42),rgba(10,30,24,0) 28%)}
+.fx-list--lift>.wrap>.fx-demos:first-child{margin-top:calc(var(--lift-up,clamp(150px,44vw,190px)) * -1);position:relative;z-index:3}
+@media (min-width:900px){
+  .fx-open--lift{--lift:clamp(200px,17vw,250px)}
+  .fx-list--lift>.wrap>.fx-demos:first-child{--lift-up:clamp(200px,17vw,250px)}
+}
 
-/* the films: the app in use, each phone at a size its demo can be watched at (on a phone two thirds of the width),
-   its heading and line centred under it; one column on a phone, three across from a tablet up, one alone centred */
-.fx-demos{display:grid;gap:clamp(48px,6vw,72px) clamp(20px,2.6vw,40px);padding-block:clamp(16px,2.4vw,32px) clamp(48px,6vw,88px)}
-.fx-demo{display:grid;justify-items:center;align-content:start;gap:clamp(22px,2.6vw,30px);text-align:center}
-.fx-demo .fx-phone{--phone-w:min(66vw,272px)}
-.fx-demo h3{font-size:clamp(28px,7vw,36px);line-height:1;color:var(--ink)}
-.fx-demo p{margin:10px auto 0;max-width:19em;font-size:16px;line-height:1.45;color:var(--fg-2);text-wrap:balance}
+/* THE FILMS: the app in use, each phone at a size its demo can be watched at (on a phone two thirds of the width),
+   its name and its line centred under it; one column on a phone, three across from a computer, one alone centred */
+.fx-demos{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp10) clamp(20px,2.6vw,40px);padding-block:var(--sp4) var(--sp12)}
+.fx-demo{display:grid;justify-items:center;align-content:start;gap:var(--sp4);text-align:center}
+.fx-demo .fx-phone{--phone-w:min(66vw,280px)}
+.fx-demo h3{font-size:clamp(32px,8.6vw,40px);line-height:1.02;letter-spacing:-.022em;color:var(--ink)}
+.fx-demo p{margin:var(--sp2) auto 0;max-width:19em;font-size:17px;line-height:1.5;color:var(--sub);text-wrap:pretty}
 @media (min-width:900px){
   .fx-demos{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fx-demos--1{grid-template-columns:minmax(0,1fr)}
-  .fx-demo .fx-phone{--phone-w:clamp(220px,21vw,290px)}
-  .fx-demo h3{font-size:clamp(28px,2.4vw,36px)}
+  .fx-demo .fx-phone{--phone-w:clamp(230px,21vw,300px)}
+  .fx-demo h3{font-size:clamp(32px,2.6vw,40px)}
 }
 
-/* the further functions: the app's own screens, two across on a phone at a size a screen can be read at, the name
-   alone under each; on a desk as many across as the row holds (the coach's six three by two, the player's four in a
-   row, the parent's two), so no row is left short */
-.fx-list{padding-block:clamp(40px,5vw,80px) calc(var(--sec) + var(--r-sheet))}
-.fx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,4.4vw,60px) clamp(14px,2.4vw,40px)}
-.fx-card{display:grid;justify-items:center;align-content:start;gap:clamp(14px,1.6vw,20px);text-align:center}
+/* THE FURTHER FUNCTIONS: the app's own screens, two across on a phone at a size a screen can be read at, the name
+   alone under each; on a computer as many across as the row holds (the coach's six three by two, the player's four
+   in a row, the parent's two), so no row is left short */
+.fx-list{padding-block:var(--sp8) var(--sec)}
+.fx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp8) clamp(14px,2.4vw,40px)}
+.fx-card{display:grid;justify-items:center;align-content:start;gap:var(--sp3);text-align:center}
 .fx-grid .fx-phone{--phone-w:clamp(132px,40vw,184px)}
-.fx-card h3{font-size:clamp(20px,5.4vw,26px);line-height:1.05;color:var(--ink)}
+.fx-card h3{font-size:clamp(22px,5.8vw,26px);line-height:1.08;letter-spacing:-.015em;color:var(--ink)}
 @media (min-width:900px){
+  .fx-grid{row-gap:var(--sp10)}
   .fx-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
   .fx-grid--4{grid-template-columns:repeat(4,minmax(0,1fr))}
   .fx-grid--2{max-width:640px;margin-inline:auto}
-  .fx-card h3{font-size:clamp(22px,1.9vw,26px)}
+  .fx-card h3{font-size:clamp(24px,2vw,28px)}
 }
-/* THE SCREENS ARRIVE WITH THE SCROLL, ONE AFTER ANOTHER ACROSS A ROW: every phone comes up tilted back and stands
-   square as it crosses the foot of the screen (site.css 15b); the second of a row a little after the first, the third
-   after that, so a row is dealt, never dropped. (Two across on a phone, three or four on a desk.) */
+/* THE SCREENS ARRIVE WITH THE SCROLL ON A COMPUTER, ONE AFTER ANOTHER ACROSS A ROW: every phone comes up tilted back
+   and stands square as it crosses the foot of the screen (site.css 15b); the second of a row a little after the
+   first, the third after that, so a row is dealt, never dropped. On a phone or a tablet nothing moves with the
+   scroll: every phone stands where it is from the first paint (site.css 15e). */
 @supports (animation-timeline:view()){
-  html.glide:where(:not(.tap)) .fx-grid>.fx-card:nth-child(2n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 16% entry 116%}
   @media (min-width:900px){
     html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(n) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 0% entry 100%}
     html.glide:where(:not(.tap)) .fx-grid--3>.fx-card:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body,html.glide:where(:not(.tap)) .fx-demos>.fx-demo:nth-child(3n+2) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 14% entry 114%}
@@ -84,34 +103,24 @@ main{timeline-scope:--ch-coach,--ch-player,--ch-parent}
     html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n+3) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 20% entry 120%}
     html.glide:where(:not(.tap)) .fx-grid--4>.fx-card:nth-child(4n) .phone:not([data-arrive="none"]) .phone__body{animation-range:entry 30% entry 130%}
   }
+  /* the films that stand over the photograph are in sight as the chapter opens: they stand from the first frame */
+  html.glide:where(:not(.tap)) .fx-list--lift .fx-demos .phone .phone__body{animation:none}
 }
-/* ON A PHONE OR A TABLET (html.tap: site.css 15e) the same, on its own clock: each phone stands up once as it comes up
-   the screen, and a row's second a little after its first (--tap-d); and the index marks the chapter the page is in
-   with the same gold line, set by live.js (.is-here, as the chapter crosses the line under the index) and drawn by
-   the line's own transition, never by the scroll. */
-html.tap .fx-grid>.fx-card:nth-child(2n){--tap-d:.12s}
-@media (min-width:900px){
-  html.tap .fx-grid>.fx-card:nth-child(n),html.tap .fx-demos>.fx-demo:nth-child(n){--tap-d:0s}
-  html.tap .fx-grid--2>.fx-card:nth-child(2n){--tap-d:.12s}
-  html.tap .fx-grid--3>.fx-card:nth-child(3n+2),html.tap .fx-demos>.fx-demo:nth-child(3n+2){--tap-d:.12s}
-  html.tap .fx-grid--3>.fx-card:nth-child(3n),html.tap .fx-demos>.fx-demo:nth-child(3n){--tap-d:.24s}
-  html.tap .fx-grid--4>.fx-card:nth-child(4n+2){--tap-d:.1s}
-  html.tap .fx-grid--4>.fx-card:nth-child(4n+3){--tap-d:.2s}
-  html.tap .fx-grid--4>.fx-card:nth-child(4n){--tap-d:.3s}
-}
-html.tap .fx-idx a.is-here::after{transform:scaleX(1)}
-/* on a desk, the screen leans up toward the pointer */
+/* on a computer, the screen leans up toward the pointer */
 @media (hover:hover) and (pointer:fine){
   .fx-card .phone,.fx-demo .phone{transition:transform .7s var(--ease)}
   .fx-card:hover .phone,.fx-demo:hover .phone{transform:translate3d(0,-6px,0)}
 }
-/* the way in */
-.fx-end{position:relative;padding-block:var(--sec)}
-.fx-end__in{display:grid;justify-items:center;text-align:center}
-.fx-end__seal{--seal:64px;--seal-c:var(--gold-line)}
-.fx-end__h{max-width:11em;margin-top:clamp(24px,3vw,36px);font-size:clamp(40px,8vw,84px);line-height:1;color:var(--ink);text-wrap:balance}
-.fx-end__p{margin-top:16px;font:italic 400 clamp(18px,1.6vw,22px)/1.4 var(--serif);font-synthesis:none;color:var(--fg-2)}
-.fx-end .keys{margin-top:clamp(28px,3vw,40px);align-items:center;column-gap:clamp(22px,2.4vw,32px)}
-.fx-end__more{font:500 16px/1.2 var(--display);color:var(--fg-2)}
 
-.fx-open__h::before{content:"";display:block;width:44px;height:1px;margin-bottom:clamp(22px,2.4vw,30px);background:var(--gold-pin)}
+/* THE WAY IN: the watchmaker's green, the one line and the way in, a fine rule of the gold before the foot (which
+   carries the cast rings, so the part carries none of its own) */
+.fx-end{position:relative;padding-block:var(--sec);color:var(--on-green);box-shadow:inset 0 -1px 0 rgba(217,190,124,.18)}
+.fx-end__in{display:grid;justify-items:center;text-align:center}
+.fx-end__h{max-width:10em;font-size:clamp(44px,12.4vw,60px);line-height:1;letter-spacing:-.028em;color:var(--on-green)}
+.fx-end__p{margin-top:var(--sp3);max-width:24em;font:400 17px/1.5 var(--display);color:var(--on-green-2);text-wrap:balance}
+.fx-end .keys{margin-top:var(--sp6);align-items:center;column-gap:var(--sp4);row-gap:var(--sp3)}
+.fx-end__more{font:500 16px/1.2 var(--display);color:var(--on-green)}
+@media (min-width:900px){
+  .fx-end__h{font-size:clamp(64px,6.4vw,104px)}
+  .fx-end__p{font-size:19px}
+}

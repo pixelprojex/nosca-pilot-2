@@ -271,9 +271,12 @@ const MARKUP = JSON.parse(fs.readFileSync(path.join(__dirname, "markup-plan.json
       await ctx.close(); return errors;
     });
     await step("splash-" + sport, async () => {
-      const { ctx, page, errors } = await boot(L.D.buildDb(sport), "coach", { settle: false });
+      /* FULL SCREEN (10 December): the splash is the card's ground under the status bar too, as a phone draws it, so it
+         is shot on the whole 390 x 844 (1170 x 2532 at 3x; stills.py takes it as it is), never under a white band */
+      const { ctx, page, errors } = await boot(L.D.buildDb(sport), "coach", { settle: false, bar: 0 });
       /* at rest: everything landed, before the lift at 4 s */
-      await L.wait(page, 3350); await shot(page, `splash-${sport}`);
+      await L.wait(page, 3350);
+      await page.screenshot({ path: path.join(outDir, `splash-${sport}.png`) });
       await ctx.close(); return errors;
     });
   }

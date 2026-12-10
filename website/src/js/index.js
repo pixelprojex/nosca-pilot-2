@@ -43,8 +43,10 @@
   }
   function showEnd() {
     askEnd();
-    const im = end && end.querySelector('img'); if (!im) return;
     const on = () => { sec.classList.add('is-end'); if (!vid.paused) vid.pause(); };
+    /* (10 December) where the opening has no still of the last frame, its green stage is the film's ending (index.css,
+       .is-end): the film is simply put to rest */
+    const im = end && end.querySelector('img'); if (!im) { on(); return; }
     if (im.complete && im.naturalWidth) on(); else im.addEventListener('load', on, { once: true });
   }
   /* (where a scrollbar takes room, its room is kept while it is hidden, so nothing on the page moves) */
@@ -281,9 +283,9 @@
   const names = Array.prototype.slice.call(sec.querySelectorAll('.bar__names > b'));
   const vids = beats.map((b) => b.querySelector('video[data-video]'));
   const N = beats.length; if (N < 2) return;
-  /* the films are 13.7, 31.6, 15.9 and 16.5 seconds long since they were filmed at a person's pace (9 December: a
-     look before each tap, a finger you can see); the feed's beat shows its first twelve seconds */
-  const DWELL = [14300, 12000, 16500, 17100].slice(0, N);
+  /* the films are 13.7, 31.3, 15.5 and 16.1 seconds long (taken again from the app of 10 December, at a person's pace:
+     a look before each tap, a finger you can see); the feed's beat shows its first twelve seconds */
+  const DWELL = [14300, 12000, 16100, 16700].slice(0, N);
   while (DWELL.length < N) DWELL.push(8000);
   let k = 0, run = false, inBand = false, t0 = 0, left = DWELL[0], fresh = true, timer = 0;
   const film = (v) => { if (v && W.Site && W.Site.film) W.Site.film(v); };
@@ -339,25 +341,28 @@
   }
 })();
 
-/* THE CAST GOLD, LIT LIVE (index.html, part 6, the name; 9 December, a preview). From the founder's Reel: "a statue
-   follows your mouse … that's the stuff that makes a website feel super expensive". The two rings over the name are
-   the very piece scripts/cast-mark.py casts — two rings of 8.6 about 14 and 26 on 12.5, poured as one shape with a
-   fillet where they meet, the face rounded, every pixel lit from its own normal under the same window, room, horizon
-   line and warm floor, the light mapped onto the card's own golds — drawn by the graphics card instead of once into a
-   picture, so the piece turns a few degrees toward the hand and the light runs across the metal:
+/* THE CAST GOLD, LIT LIVE: THE OPENING'S ONE LIVING OBJECT (index.html, part 1; 10 December). The two rings on the
+   opening's green stage are the very piece scripts/cast-mark.py casts — two rings of 8.6 about 14 and 26 on 12.5,
+   poured as one shape with a fillet where they meet, the face rounded, every pixel lit from its own normal under the
+   same window, room, horizon line and warm floor, the light mapped onto the card's own golds — here lit by the stage
+   it stands on (the host's data-room, data-tint and data-key: tools/gold-stage.cjs renders the picture under it with
+   the same three) and drawn by the graphics card, so on a computer the piece turns a few degrees toward the hand and,
+   the first time it is seen, one slow pass of light runs across the metal. From the founder's Reel: "a statue follows
+   your mouse … that's the stuff that makes a website feel super expensive".
    - on a computer it turns toward the pointer wherever it is on the page, easing after it as a weight would;
-   - on a phone or a tablet it stands still, drawn once at the picture's own pose (10 December: the founder found the
-     story section "jumpy and jittery" while the piece turned with the scroll and with the finger, its shadow redrawn
-     every frame); it is drawn again only when the width changes (a phone turned), never while the page scrolls;
-   - the first time it comes on screen, one slow pass of light crosses it, once;
-   - it is drawn only while something moves and only while it is near the screen: at rest it costs nothing.
-   The approved picture (assets/mark-cast.webp) stands under it and stays wherever WebGL is missing or fails; under
-   Reduce Motion (no html.glide) the piece is drawn once, still, at the picture's own pose. */
+   - it is drawn only while something moves and only while it is near the screen: at rest it costs nothing;
+   - on a phone or a tablet no graphics context is made at all: the picture of the same piece stands, and its one pass
+     of light is the page's own (index.css, .op__glint: a band of light moved by transform, seen through the picture),
+     never tied to the scroll or the finger (10 December: the founder found the page "jumpy and jittery" while the
+     piece turned with the scroll, its shadow redrawn every frame);
+   - under Reduce Motion the picture stands, still; wherever WebGL is missing, fails or is drawn in software, the
+     picture stands with its one pass of light (index.css, .is-glint), as on a phone. */
 (function () {
   'use strict';
   const W = window, D = document, C = D.documentElement.classList;
   const host = D.querySelector('[data-gold]'); if (!host) return;
   const cv = host.querySelector('canvas'); if (!cv || !('IntersectionObserver' in W)) return;
+  if (!C.contains('glide') || C.contains('tap') || (W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const FRAG = `
 precision highp float;
@@ -366,6 +371,7 @@ uniform vec4 uBox;      // x0 y0 x1 y1 in the mark's units
 uniform vec2 uTurn;     // yaw, pitch in radians: the piece turned toward the hand
 uniform float uPpu;     // device pixels a unit
 uniform float uA;       // half the ring's weight
+uniform vec3 uLight;    // the stage's light: the room (1 on the ivory), the green the far faces take back, the window
 const float LX = 14.0, RX = 26.0, CY = 12.5, R = 8.6, FIL = 0.6, CROWN = 0.84, PW = 2.3;
 float sdf(vec2 q) {
   float s1 = abs(length(q - vec2(LX, CY)) - R) - uA;
@@ -410,12 +416,15 @@ vec4 shade(vec2 q) {
   float flo = 0.31 + 0.20 * lobe(r, vec3(0.55, 0.60, -0.58), 3.);
   float bl = clamp(up / 0.12 * 0.5 + 0.5, 0., 1.);
   float d = (up - 0.10) / 0.14;
-  float room = mix(flo, sky, bl) * (1. - 0.40 * exp(-d * d));
+  float room = mix(flo, sky, bl) * (1. - 0.40 * exp(-d * d)) * uLight.x;
   vec3 key = vec3(-0.36, -0.47, 0.80);
-  float light = room + 0.56 * lobe(r, key, 5.) + 1.05 * lobe(r, key, 90.) + 0.45 * lobe(r, vec3(0.34, -0.50, 0.80), 140.) + 0.16 * lobe(r, vec3(0.50, 0.52, 0.69), 26.);
+  float light = room + 0.56 * uLight.z * lobe(r, key, 5.) + 1.05 * uLight.z * lobe(r, key, 90.) + 0.45 * lobe(r, vec3(0.34, -0.50, 0.80), 140.) + 0.16 * lobe(r, vec3(0.50, 0.52, 0.69), 26.);
   float across = clamp(((q.x - 4.) / 32. + (q.y - 2.) / 21.) / 2., 0., 1.);
   light *= 1.24 - 0.52 * across;
-  return vec4(ramp(light) * al, al);
+  vec3 col = ramp(light);
+  float side = clamp(1.0 - bl, 0.0, 1.0) * (1.0 - clamp(light - 0.6, 0.0, 1.0));
+  col = mix(col, col * vec3(0.58, 0.80, 0.66), uLight.y * side);   // the far faces take the green back
+  return vec4(col * al, al);
 }
 void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -439,6 +448,12 @@ void main() {
     const box = o.box || [-1.6, -1.6, 41.6, 26.6], weight = o.weight || 2.6;
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: !!o.keep });
     if (!gl) throw new Error("no webgl");
+    /* graphics drawn in software (no graphics card the browser may use: SwiftShader, llvmpipe, a basic driver) would
+       draw every pixel four times over on the processor while the film plays: the picture and its pass of light
+       stand instead */
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const who = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || "");
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(who)) { const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); throw new Error("software"); }
     const pr = gl.createProgram();
     gl.attachShader(pr, make(gl, gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, make(gl, gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(pr);
@@ -448,8 +463,9 @@ void main() {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = (n) => gl.getUniformLocation(pr, n);
-    const uRes = U("uRes"), uBox = U("uBox"), uTurn = U("uTurn"), uPpu = U("uPpu"), uA = U("uA");
+    const uRes = U("uRes"), uBox = U("uBox"), uTurn = U("uTurn"), uPpu = U("uPpu"), uA = U("uA"), uLight = U("uLight");
     gl.uniform4f(uBox, box[0], box[1], box[2], box[3]); gl.uniform1f(uA, weight / 2);
+    gl.uniform3f(uLight, o.room === undefined ? 1 : o.room, o.tint || 0, o.key === undefined ? 1 : o.key);
     let W = 0, H = 0;
     function size() {
       const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, o.maxDpr || 2);
@@ -465,85 +481,55 @@ void main() {
     this.lost = () => gl.isContextLost();
   }
 
+  const num = (k, d) => { const v = parseFloat(host.dataset[k]); return isFinite(v) ? v : d; };
   let L;
-  try { L = new CastLight(cv, { box: [0, 0, 40, 25], weight: 2.6 }); } catch (e) { return; }   // the picture stays
-  const still = !C.contains('glide') || (W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const touch = C.contains('tap');
+  try { L = new CastLight(cv, { box: [0, 0, 40, 25], weight: 2.6, room: num('room', 1), tint: num('tint', 0), key: num('key', 1) }); } catch (e) { host.classList.add('is-glint'); return; }   // the picture stays, and its pass of light (index.css)
   const MY = 0.42, MP = 0.30;          // how far the light turns: yaw, pitch (radians)
   const TY = 0.30, TP = 0.30;          // how much of that the piece itself leans, in the page
-  let y = 0, p = 0, raf = 0, last = 0, near = false, lit = false;
-  const aim = { y: 0, p: 0 }, hand = { y: 0, p: 0 }, roll = { y: 0, p: 0 };
+  const REST_Y = num('yaw', -0.1), REST_P = num('pitch', 0.05);   // the picture's own pose, where the piece rests
+  let y = REST_Y, p = REST_P, raf = 0, last = 0, near = false, lit = false;
+  const aim = { y: 0, p: 0 }, hand = { y: 0, p: 0 };
   let pass = -1;                       // the first pass of light: its start time, -1 before, -2 after
   function paint() {
     try { L.draw(y, p); } catch (e) { host.classList.remove('is-live'); return false; }
-    host.style.setProperty('--gy', (y * TY * 57.3).toFixed(2) + 'deg');
-    host.style.setProperty('--gx', (p * TP * 57.3).toFixed(2) + 'deg');
-    host.style.setProperty('--sx', (-y * 14).toFixed(1));
-    host.style.setProperty('--sy', (12 - p * 10).toFixed(1));
+    host.style.setProperty('--gy', ((y - REST_Y) * TY * 57.3).toFixed(2) + 'deg');
+    host.style.setProperty('--gx', ((p - REST_P) * TP * 57.3).toFixed(2) + 'deg');
     if (!lit) { lit = true; host.classList.add('is-live'); }
     return true;
-  }
-  function scrollAim() {
-    if (!touch) return;
-    const r = host.getBoundingClientRect(), mid = r.top + r.height / 2, vh = W.innerHeight || 800;
-    const s = Math.max(-1, Math.min(1, (mid - vh / 2) / (vh / 2)));
-    roll.y = -0.55 * s * MY; roll.p = 0.45 * s * MP;
   }
   function frame(t) {
     raf = 0;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 1 / 60; last = t;
     let sy = 0, sp = 0;
-    if (pass >= 0) {
-      /* one smooth sweep: the piece leans one way and then the other, so the light runs across the metal once */
-      const k = Math.min(1, (t - pass) / 1900), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    if (pass >= 0 && t >= pass) {
+      /* one slow sweep: the piece leans one way and then the other, so the light runs across the metal once */
+      const k = Math.min(1, (t - pass) / 2800), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       sy = -Math.sin(2 * Math.PI * e) * 0.85 * MY; sp = -Math.sin(Math.PI * e) * 0.4 * MP;
       if (k >= 1) pass = -2;
     }
-    aim.y = hand.y + roll.y + sy; aim.p = hand.p + roll.p + sp;
+    aim.y = REST_Y + hand.y + sy; aim.p = REST_P + hand.p + sp;
     const f = 1 - Math.exp(-dt * (pass >= 0 ? 9 : 5.5));
     y += (aim.y - y) * f; p += (aim.p - p) * f;
     if (!paint()) return;
     if (pass >= 0 || Math.abs(aim.y - y) > 0.0004 || Math.abs(aim.p - p) > 0.0004) go(); else last = 0;
   }
   function go() { if (!raf && near) raf = W.requestAnimationFrame(frame); }
-  if (still || touch) {
-    paint();
-    let wide = W.innerWidth;
-    W.addEventListener('resize', () => { if (W.innerWidth !== wide) { wide = W.innerWidth; paint(); } }, { passive: true });
-    return;
-  }
   W.addEventListener('resize', () => { paint(); }, { passive: true });
   new IntersectionObserver((es) => {
     near = es[es.length - 1].isIntersecting;
-    if (near) { scrollAim(); go(); }
+    if (near) go();
   }, { rootMargin: '25% 0px 25% 0px' }).observe(host);
   new IntersectionObserver((es, io) => {
-    if (es[es.length - 1].isIntersecting) { io.disconnect(); pass = performance.now(); go(); }
+    if (es[es.length - 1].isIntersecting) { io.disconnect(); pass = performance.now() + 500; go(); }
   }, { threshold: 0.6 }).observe(host);
   paint();
-  if (!touch) {
-    W.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-      const r = host.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / ((W.innerWidth || 1200) / 2)));
-      const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / ((W.innerHeight || 800) / 2)));
-      hand.y = dx * MY; hand.p = -dy * MP; go();
-    }, { passive: true });
-    D.documentElement.addEventListener('pointerleave', () => { hand.y = 0; hand.p = 0; go(); });
-  } else {
-    const sec = host.closest('section') || host;
-    let off = 0;
-    const move = (e) => {
-      const t0 = e.touches && e.touches[0]; if (!t0) return;
-      const r = host.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      hand.y = Math.max(-1, Math.min(1, (t0.clientX - cx) / (r.width * 0.9))) * MY;
-      hand.p = -Math.max(-1, Math.min(1, (t0.clientY - cy) / (r.height * 1.6))) * MP;
-      W.clearTimeout(off); go();
-    };
-    sec.addEventListener('touchstart', move, { passive: true });
-    sec.addEventListener('touchmove', move, { passive: true });
-    sec.addEventListener('touchend', () => { off = W.setTimeout(() => { hand.y = 0; hand.p = 0; go(); }, 500); }, { passive: true });
-  }
-  W.addEventListener('scroll', () => { if (near) { scrollAim(); go(); } }, { passive: true });
+  W.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    const r = host.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const dx = Math.max(-1, Math.min(1, (e.clientX - cx) / ((W.innerWidth || 1200) / 2)));
+    const dy = Math.max(-1, Math.min(1, (e.clientY - cy) / ((W.innerHeight || 800) / 2)));
+    hand.y = dx * MY; hand.p = -dy * MP; go();
+  }, { passive: true });
+  D.documentElement.addEventListener('pointerleave', () => { hand.y = 0; hand.p = 0; go(); });
   cv.addEventListener('webglcontextlost', () => { host.classList.remove('is-live'); near = false; });
 })();

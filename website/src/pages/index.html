@@ -3,74 +3,85 @@ title: Nosca · The coaching app for lessons, video and bookings
 description: Nosca brings lesson notes, video, drills and bookings into one app for coaches, players and parents, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland and open to all coaches from February 2027.
 world: green
 header: green
-preloadImage: assets/film/open-l.webp
-preloadPortrait: assets/film/open-p.webp
+preloadImage: assets/gold/stage.webp
+preloadPortrait: assets/gold/stage-960.webp
 -->
 
-<!-- ONE PAGE THAT BUILDS: what Nosca is (and the month it opens), the app in the hand, the six sports, who it is
-     for, the name and the why, whose the record is, and how to start. Light and dark grounds take turns, each part
-     sliding over the one before as a sheet with round shoulders; the card's language (the olive and the deep green,
-     the gold pinstripes, the gold rule, the cast mark) carries the moments.
-     Three parts are PINNED SCENES (site.css 15c): their stage stays on the screen while the scroll plays it. The pin is
-     position: sticky and every movement the browser's own scroll-driven animation of a transform or an opacity, so no
-     script runs on the scroll and nothing waits on a script to be seen; at rest (no script, Reduce Motion, a browser
-     that cannot tie an animation to the scroll) every part is a finished part of the page. -->
+<!-- ONE PAGE THAT BUILDS (10 December, the premium look): the watchmaker's stage, then the editorial parts, warm ivory
+     and the bottle green taking turns, each with one monumental headline in Fraunces. The app is shown as the product
+     it is, its phones lit on a real shadow. Two parts are PINNED SCENES on a computer (site.css 15c): their stage stays
+     on the screen while the scroll plays it, by the browser's own scroll-driven animation, so no script runs on the
+     scroll; on a phone or a tablet each is one screen that plays by itself, like a film, and nothing at all moves with
+     the scroll. At rest (no script, Reduce Motion) every part is a finished part of the page. -->
 
-<!-- 1. WHAT IT IS: ONE SWIPE PLAYS A FILM (6 December, a preview). One continuous camera move at first light: low over a
-     dark field, on through the mist towards a row of trees with the sun behind them, up over the trees and out over the
-     misty country as the sun clears the horizon (tools/film/open-video.py: Matthias Groeneveld's clip, graded to the
-     card's deep green and its gold; the sun is the one thing that glows). The page opens on the film's first frame, the
-     cast-gold mark and NOSCA. The first swipe down (or a wheel, a key, a tap on Scroll) holds the page and plays the
-     film by the visitor's own decoder, the proposition coming up a line at a time with it; as it ends, the page glides
-     on by itself to the app. No scroll skips it while it plays (Escape does, on a keyboard); there is no Skip key: the founder found it messy. Once played, the opening is its last frame and every
-     word. AT REST (no script, Reduce Motion, Save-Data): its first frame, every word, and the page scrolls as ever. -->
+<!-- 1. THE STAGE, AND THE FILM ONE SWIPE PLAYS. The first screen is the watchmaker's stage: the bottle green lit softly
+     from above, the cast gold rings standing in their own pool of light (the page's one living object: on a computer
+     the piece turns toward the hand and one slow pass of light crosses it; on a phone one pass of light crosses the
+     picture of it), the proposition and the month. The first move down (a swipe, a wheel, a key) holds the page and
+     plays the film (js/index.js, as it always has): the stage dissolves into one continuous camera move at first light
+     (Matthias Groeneveld's clip, graded to the card's green and gold), the line under the proposition comes up with
+     it, and as the film comes to its end the page glides on to the app; once the opening is off the screen the stage
+     stands again over it, the rings and every word. No scroll skips it while it plays (Escape does, on a keyboard).
+     AT REST (no script, Reduce Motion, Save-Data, a page opened part way down): the stage and every word. -->
 <section class="g-green op" id="top" data-header="green" data-film aria-labelledby="op-title">
   <div class="op__stage">
-    <!-- @include film name="open" class="op__film" -->
+    <!-- @include film name="open" class="op__film" still="low" end="0" -->
     <i class="op__veil" aria-hidden="true"></i>
+    <i class="op__lit" aria-hidden="true"></i>
     <div class="op__in wrap">
-      <p class="op__sig" aria-hidden="true"><span class="op__gold"><img class="op__mark" src="assets/rings/mark-480.webp" srcset="assets/rings/mark-480.webp 480w, assets/rings/mark.webp 1440w" sizes="(min-width:900px) 250px, 160px" width="1440" height="1035" alt="" decoding="async" fetchpriority="high"></span><span class="wordmark op__word">Nosca</span></p>
-      <div class="op__copy">
-        <h1 class="op__h" id="op-title"><span class="ln" data-line style="--at:1.3s;--i:0"><span>Lessons, video</span></span> <span class="ln" data-line style="--at:2.2s;--i:1"><span>and bookings</span></span> <span class="ln" data-line style="--at:3.1s;--i:2"><span>in one app</span></span></h1>
-        <p class="op__p" data-line style="--at:4.4s;--i:3">Notes, clips, drills and the diary, shared between coach, player and parent.</p>
+      <div class="op__sig" aria-hidden="true">
+        <div class="op__gold" data-gold data-room=".82" data-tint=".55" data-key="1.08" data-yaw="-.1" data-pitch=".05">
+          <img class="op__gold-shadow" src="assets/gold/shadow.webp" width="700" height="513" alt="" decoding="async">
+          <picture class="op__gold-pic"><source media="(orientation: portrait)" srcset="assets/gold/stage-960.webp"><img src="assets/gold/stage.webp" width="2000" height="1250" alt="" decoding="async" fetchpriority="high"></picture>
+          <canvas class="op__gold-live"></canvas>
+          <i class="op__glint"><b></b></i>
+        </div>
+        <p class="wordmark op__word">Nosca</p>
       </div>
-      <p class="op__when" data-line style="--at:5.5s;--i:4"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
+      <div class="op__copy">
+        <h1 class="op__h" id="op-title">Lessons, video and bookings in one&nbsp;app</h1>
+        <p class="op__p" data-line style="--at:1.4s;--i:0">Notes, clips, drills and the diary, shared between coach, player and parent.</p>
+      </div>
+      <div class="op__when">
+        <p class="op__date"><span class="op__wk">Open to all coaches</span> <span class="op__wd">from February&nbsp;2027</span></p>
+        <p class="op__made">Made in Ireland</p>
+      </div>
     </div>
-    <button class="op__cue" type="button"><span>Scroll</span></button>
   </div>
 </section>
 
-<!-- 2. ONE PLATFORM: THE APP IN THE HAND. One phone stays put and the scroll turns four beats through it, the words
-     beside it changing with it: log a lesson, the player's feed, a clip marked up, the diary. The scroll chooses the
-     beat (the browser's own scroll-driven animation: site.css 15c); inside a beat the film of the app plays by itself
-     (website/tools/demos.cjs and feed-demo.cjs: the real app on a mock build, used at a person's pace). At rest
-     (no script, Reduce Motion, a browser that cannot tie an animation to the scroll) it is four phones down the page,
-     each with its words. product.html's old address lands here; #coach and #feed are its first two beats. -->
-<section class="g-rest app sheet" id="product" data-pin data-header="rest" style="--len:3.2;--n:4" aria-label="The app">
+<!-- 2. THE APP IN THE HAND, on the ivory. One phone, lit like the product it is, stands in a band of misty fairway (the
+     page's one layering: the phone in front of the picture's edge); on a computer the scroll turns four beats through
+     it, the words beside it changing with it: log a lesson, the player's feed, a clip marked up, the diary (the scroll
+     chooses the beat, the browser's own scroll-driven animation: site.css 15c); inside a beat the film of the app plays
+     by itself, at a person's pace (tools/demos.cjs and feed-demo.cjs: the real app on a mock build). On a phone or a
+     tablet it is one screen that plays the four as a film (index.js). At rest it is four phones down the page.
+     product.html's old address lands here; #coach and #feed are its first two beats. -->
+<section class="g-rest app" id="product" data-pin data-header="rest" style="--len:3.2;--n:4" aria-label="The app">
   <div class="pin">
+    <div class="app__band" aria-hidden="true"><!-- @include photo name="golf-mist-2" class="app__pic" sizes="100vw" alt="" --></div>
     <div class="pin__in app__in wrap">
       <p class="bar" data-n="4" aria-hidden="true">
-        <span class="bar__count"><span class="bar__roll sd"><b>01</b><b>02</b><b>03</b><b>04</b></span></span><span class="bar__of">/ 04</span>
-        <span class="bar__line"><i class="sd"></i><span class="bar__names"><b>Log</b><b>Feed</b><b>Mark-up</b><b>Diary</b></span></span>
+        <span class="bar__line"><i class="sd"></i><span class="bar__names"><b class="sd" style="--i:0">Log</b><b class="sd" style="--i:1">Feed</b><b class="sd" style="--i:2">Mark-up</b><b class="sd" style="--i:3">Diary</b></span></span>
       </p>
       <div class="app__beats">
         <article class="beat" data-beat id="coach" style="--i:0">
           <div class="beat__copy"><div class="beat__words sd">
-            <h2 class="beat__h"><span class="bl">Log a lesson</span> <span class="bl">in seconds</span></h2>
+            <h2 class="beat__h">Log a lesson in&nbsp;seconds</h2>
             <p class="beat__p">Choose the player, select what you worked on and save.</p>
           </div></div>
           <div class="beat__dev"><!-- @include phone film="demo-log" alt="A coach logging a lesson in Nosca: the plus, Log a lesson, Cian, Chipping and Putting, Log it, Logged" class="beat__phone" attrs="data-arrive='none'" --></div>
         </article>
         <article class="beat" data-beat id="feed" style="--i:1">
           <div class="beat__copy"><div class="beat__words sd">
-            <h2 class="beat__h"><span class="bl">Shared with</span> <span class="bl">your player</span></h2>
+            <h2 class="beat__h">Shared with your&nbsp;player</h2>
             <p class="beat__p">Notes and clips reach the player’s phone the moment the lesson is saved.</p>
           </div></div>
           <div class="beat__dev sd"><!-- @include phone film="feed-demo" alt="A player's lessons in Nosca: a swing playing, slowed to half speed, starred, a swipe across to the lesson's photo and its next clip, then up to the next lessons" class="beat__phone" attrs="data-arrive='none'" --></div>
         </article>
         <article class="beat" data-beat id="markup" style="--i:2">
           <div class="beat__copy"><div class="beat__words sd">
-            <h2 class="beat__h">Draw on the video</h2>
+            <h2 class="beat__h">Draw on the&nbsp;video</h2>
             <p class="beat__p">Add lines and angles to a clip, talk it through, and send the recording to your player.</p>
           </div></div>
           <div class="beat__dev sd"><!-- @include phone film="demo-markup" alt="Marking up a swing in Nosca: the spine's angle, the shaft plane and a ring round the hands drawn on the clip" class="beat__phone" attrs="data-arrive='none'" --></div>
@@ -88,13 +99,14 @@ preloadPortrait: assets/film/open-p.webp
   <i class="beat__at" data-for="coach" style="--i:0"></i><i class="beat__at" data-for="feed" style="--i:1"></i><i class="beat__at" data-for="markup" style="--i:2"></i><i class="beat__at" data-for="diary" style="--i:3"></i>
 </section>
 
-<!-- 3. THE SIX SPORTS. One stage, six beats: as each name comes up, its own place comes up behind it (a course from the
-     air, a clay rally, a four on dark water, a squash floor, a padel court in low sun, two riders on a beach; the loops
-     where there is one) and the app in that sport's own colour and its own words comes up in the phones: the front door
-     behind, the log page in front. The sport's colour shows inside its screens and as the dot beside its name, nowhere
-     else. At rest it is the six names over the course from the air, and the app in golf. On a phone or a tablet it is
-     one screen that plays the six by itself, like a film, never with the scroll (index.css and index.js, 6 December). -->
-<section class="g-green sx sheet" id="sports" data-pin data-header="green" style="--len:6;--n:6" aria-labelledby="sx-title">
+<!-- 3. THE SIX SPORTS, on the green. One stage, six beats: as each name lights, its own place comes up behind it (a
+     course from the air, a clay rally, a four on dark water, a squash floor, a padel court in low sun, two riders on a
+     beach; the loops where there is one) under the green's veil, and the app in that sport's own colour and its own
+     words comes up in the phones: the opening behind, the log page in front. The sport's colour shows inside its
+     screens and as the dot beside its name, nowhere else. At rest it is the six names over the course from the air,
+     and the app in golf. On a phone or a tablet it is one screen that plays the six by itself, like a film, never with
+     the scroll (index.css and index.js, 6 December). -->
+<section class="g-green sx" id="sports" data-pin data-header="green" style="--len:6;--n:6" aria-labelledby="sx-title">
   <div class="pin">
     <div class="sx__bgs" aria-hidden="true">
       <div class="sx__bg" data-beat style="--i:0"><!-- @include loop name="loop-golf-air-1" class="bgv" alt="" bg="1" --></div>
@@ -105,12 +117,9 @@ preloadPortrait: assets/film/open-p.webp
       <div class="sx__bg sd" data-beat style="--i:5"><!-- @include loop name="loop-ride-beach-1" class="bgv" alt="" bg="1" --></div>
     </div>
     <div class="pin__in sx__in wrap">
-      <p class="bar" data-n="6" aria-hidden="true">
-        <span class="bar__count"><span class="bar__roll sd"><b>01</b><b>02</b><b>03</b><b>04</b><b>05</b><b>06</b></span></span><span class="bar__of">/ 06</span>
-        <span class="bar__line"><i class="sd"></i></span>
-      </p>
+      <p class="bar" data-n="6" aria-hidden="true"><span class="bar__line"><i class="sd"></i></span></p>
       <div class="sx__copy">
-        <h2 class="sx__h" id="sx-title">Built for six&nbsp;sports</h2>
+        <h2 class="sx__h" id="sx-title">Built for six sports</h2>
         <ol class="sx__names">
           <li class="sx__n" style="--i:0"><span class="sx__nn sd">Golf<i class="sport-dot" data-sport="golf"></i></span></li>
           <li class="sx__n" style="--i:1"><span class="sx__nn sd">Tennis<i class="sport-dot" data-sport="tennis"></i></span></li>
@@ -130,70 +139,70 @@ preloadPortrait: assets/film/open-p.webp
 </section>
 
 <!-- 3b. WHY IT MATTERS (7 December, the founder: "actual statistics and facts that will encourage people to use our own
-     platform", and of participation figures: "doesn't really encourage people to use our product"). Three published
-     findings, each beside the part of Nosca it speaks to, each named under it; none tested Nosca, so nothing here says
-     it did. Januario et al. 2016 (J Hum Kinet 51:235–241): 342 players aged 10–18, mean feedback retention 57.0%, asked
-     straight after the feedback. Schneiders et al. 1998 (Manual Therapy 3:147–152): 96 patients, home exercises given in
-     writing and aloud followed at 77.4% against 38.1% aloud only. Smith et al. 2022 (Sports Innovation Journal 1:61–81):
-     14 professional footballers, set-piece information recalled 24 hours later at 86.86% with drawings on the clips
-     against 48.00% without. On a phone the three rise in once as they come up. -->
-<section class="g-rest st sheet" id="why" data-header="rest" aria-labelledby="st-title">
+     platform"). Three published findings, each under the part of Nosca it speaks to, its figure set large in Fraunces
+     with tabular figures, the finding in one sentence that says what the study compared, and its source; none tested
+     Nosca, so nothing here says it did. Januário et al. 2016 (J Hum Kinet 51:235–241): 342 players aged 10–18, mean
+     feedback retention 57.0%, asked straight after the feedback. Schneiders et al. 1998 (Manual Therapy 3:147–152): 96
+     patients, home exercises given in writing as well as aloud followed at 77.4%, against 38.1% aloud only. Smith et al.
+     2022 (Sports Innovation Journal 1:61–81): 14 professional footballers, set-piece information recalled 24 hours
+     later at 86.86% with drawings on the clips against 48.00% without. -->
+<section class="g-rest st" id="why" data-header="rest" aria-labelledby="st-title">
   <div class="wrap st__in">
-    <h2 class="st__h" id="st-title" data-lines data-hair><span class="ln" style="--li:0"><span>What the</span></span> <span class="ln" style="--li:1"><span>research shows</span></span></h2>
+    <h2 class="st__h" id="st-title">What the research shows</h2>
     <div class="st__list">
-      <div class="st__item" style="--i:0">
+      <div class="st__item">
         <p class="st__k">Feedback</p>
         <p class="st__n">57%</p>
         <p class="st__t">On average, young footballers kept 57% of their coach’s feedback, asked straight afterwards.</p>
-        <p class="st__s">Januario et al., Journal of Human Kinetics, 2016 · <span class="nw">342 players</span></p>
+        <p class="st__s">Januário et al., Journal of Human Kinetics, 2016 <span class="nw">· 342 players</span></p>
       </div>
-      <div class="st__item" style="--i:1">
+      <div class="st__item">
         <p class="st__k">Written drills</p>
         <p class="st__n">2×</p>
-        <p class="st__t">Exercises given in writing were done twice as consistently as ones only explained aloud: 77% against 38%.</p>
-        <p class="st__s">Schneiders et al., Manual Therapy, 1998 · <span class="nw">96 patients</span></p>
+        <p class="st__t">Exercises given in writing as well as aloud were done twice as consistently as ones only explained aloud: 77% against 38%.</p>
+        <p class="st__s">Schneiders et al., Manual Therapy, 1998 <span class="nw">· 96 patients</span></p>
       </div>
-      <div class="st__item" style="--i:2">
+      <div class="st__item">
         <p class="st__k">Video analysis</p>
         <p class="st__n">87%</p>
         <p class="st__t">Players shown clips with drawings on them recalled 87% of set-piece information a day later, against 48% without.</p>
-        <p class="st__s">Smith et al., Sports Innovation Journal, 2022 · <span class="nw">14 professional footballers</span></p>
+        <p class="st__s">Smith et al., Sports Innovation Journal, 2022 <span class="nw">· 14 professional footballers</span></p>
       </div>
     </div>
     <p class="st__end">Nosca is built around these findings: a written record of each lesson, drills set in writing, and video you can annotate.</p>
   </div>
 </section>
 
-<!-- 4. WHO IT IS FOR: three phones fan out as the part arrives, the coach's day, the player's feed and a parent's
-     family, with one line for each. The line over them is the brand's own. -->
-<section class="g-paper rl sheet" id="roles" data-header="paper" aria-labelledby="rl-title">
+<!-- 4. WHO IT IS FOR, on the green: a full-bleed photograph of a riding school's arena with the headline laid on its
+     foot, then the three phones, lit, side by side (the coach's day, the player's feed, a parent's family), and one
+     line for each of the three. -->
+<section class="g-green rl" id="roles" data-header="green" aria-labelledby="rl-title">
+  <div class="rl__band">
+    <!-- @include photo name="equestrian-school-2" class="rl__pic plx" sizes="100vw" alt="" -->
+    <div class="rl__head wrap"><h2 class="rl__h" id="rl-title">Coaches, players and parents</h2></div>
+  </div>
   <div class="wrap rl__in">
-    <div class="rl__copy">
-      <h2 class="rl__h" id="rl-title" data-lines data-hair><span class="ln" style="--li:0"><span>Coaches, players</span></span> <span class="ln" style="--li:1"><span>and parents</span></span></h2>
-      <dl class="rl__roles">
-        <div class="rl__role"><dt>Coach</dt><dd>Log lessons, manage your diary, take registers and message players, all in one place.</dd></div>
-        <div class="rl__role"><dt>Player</dt><dd>Every lesson, clip and drill from your coach in one place, and lesson times requested directly.</dd></div>
-        <div class="rl__role"><dt>Parent</dt><dd>Follow your child’s progress lesson by lesson, and book on their behalf.</dd></div>
-      </dl>
-    </div>
     <div class="rl__fan">
       <div class="rl__ph rl__ph--l"><!-- @include phone screens="coach-today-golf" alts="A coach's day in Nosca: the lesson on now at the top, then the day's lessons" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
       <div class="rl__ph rl__ph--r"><!-- @include phone screens="parent-family" alts="A parent's family in Nosca: who is up next, the children, and what is coming up" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
       <div class="rl__ph rl__ph--c"><!-- @include phone screens="player-feed" alts="A player's feed in Nosca: a lesson's clip filling the screen, the coach's note under it" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
     </div>
+    <dl class="rl__roles">
+      <div class="rl__role"><dt>Coach</dt><dd>Log lessons, manage your diary, take registers and message players, all in one place.</dd></div>
+      <div class="rl__role"><dt>Player</dt><dd>Every lesson, clip and drill from your coach in one place, and lesson times requested directly.</dd></div>
+      <div class="rl__role"><dt>Parent</dt><dd>Follow your child’s progress lesson by lesson, and book on their behalf.</dd></div>
+    </dl>
   </div>
 </section>
 
-<!-- 4b. MOVING FROM WHATSAPP (7 December, the founder's refinement brief: "Introduce or improve a section titled: Moving
-     from WhatsApp to Nosca"). The problem in one line, the import's own three steps (Import's first page in the app says
-     them in the same words) and how the chat is kept safe, only what the app's own Privacy and Security lines say
-     (importSafe in Nosca.jsx: read on the phone; only the coach's words go to the AI, names, numbers and links out first;
-     no video or photo sent; voice notes written down by a speech service; nothing added until ticked). One phone: that
-     first page. Nothing here says how the sorting works. -->
-<section class="g-rest wa sheet" id="whatsapp" data-header="rest" aria-labelledby="wa-title">
+<!-- 4b. MOVING FROM WHATSAPP (7 December, the founder's refinement brief), on the ivory: the problem in one line, the
+     import's own three steps (Import's first page in the app says them in the same words) and how the chat is kept
+     safe, only what the app's own Privacy and Security lines say (importSafe in Nosca.jsx). One phone: that first page.
+     Nothing here says how the sorting works. -->
+<section class="g-rest wa" id="whatsapp" data-header="rest" aria-labelledby="wa-title">
   <div class="wrap wa__in">
     <div class="wa__copy">
-      <h2 class="wa__h" id="wa-title" data-lines data-hair><span class="ln" style="--li:0"><span>Moving over</span></span> <span class="ln" style="--li:1"><span>from WhatsApp</span></span></h2>
+      <h2 class="wa__h" id="wa-title">Moving over from WhatsApp</h2>
       <p class="wa__p">Much of today’s coaching happens over WhatsApp, where notes and videos are difficult to find again. Nosca can import an existing chat and arrange it into lessons.</p>
       <ol class="steps">
         <li><span>Export the chat from WhatsApp, including its media.</span></li>
@@ -206,53 +215,49 @@ preloadPortrait: assets/film/open-p.webp
   </div>
 </section>
 
-<!-- 6. THE NAME, set as the card's back: ivory, the two rings cast in gold and lit live, NOSCA, the gold rule. -->
-<section class="g-paper nm sheet" id="story" data-header="paper" aria-labelledby="nm-title">
+<!-- 6. THE NAME, on the green: the cast mark small, NOSCA, and the name's own line set monumental ("From the Irish
+     nascadh, linking.", the Irish word in Fraunces' own italic), the long form under it lighting word by word as the
+     page passes on a computer, and who made it, in one modest clause. -->
+<section class="g-green nm" id="story" data-header="green" aria-labelledby="nm-title">
   <div class="nm__in wrap">
-    <!-- the cast gold, lit live (index.js, part 6): the approved picture stands here, and where the page can draw
-         the piece itself it is drawn over it, turning a few degrees toward the hand as the light runs across it -->
-    <div class="nm__gold" data-gold>
-      <!-- @include mark cast="1" class="nm__gold-pic" label="Two rings, each passing through the other: the Nosca mark, cast in gold" -->
-      <canvas class="nm__gold-live" aria-hidden="true"></canvas>
-    </div>
+    <div class="nm__seal" aria-hidden="true"><!-- @include mark cast="1" class="nm__mark" --></div>
     <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
-    <span class="rule-gold nm__rule" data-rule aria-hidden="true"></span>
-    <h2 class="nm__long lit" id="nm-title" data-light>Nosca is an anglicised spelling of the Irish word <i lang="ga">nascadh,</i> which means linking.</h2>
+    <h2 class="nm__h" id="nm-title">From the Irish <span class="nw"><i lang="ga">nascadh</i>,</span> linking.</h2>
+    <p class="nm__long lit" data-light>Nosca is an anglicised spelling of the Irish word <span class="nw"><i lang="ga">nascadh</i>,</span> which means linking.</p>
     <p class="nm__more">The name reflects the idea behind the app: connecting coaches, players and families through a shared record of each lesson. Nosca was founded in 2026 by Fionn Breathnach, at fifteen, alongside his studies.</p>
     <p class="nm__made">Designed and built in Ireland. Every release is tested against more than 1,500 automated checks.</p>
   </div>
 </section>
 
-<!-- 7. THE RECORD IS THE PLAYER'S, over a lone sculler. Only what the app's own Privacy and "Your sporting record"
-     pages say: it belongs to the player; a lesson downloads to the phone; an export or an erasure on request at any
-     time; lesson media and messages seen only by the coach, the player and, for a parent-managed profile, the parent. -->
-<section class="g-green cl sheet" data-header="green" aria-labelledby="cl-title">
-  <!-- @include photo name="rowing-sculler-3" class="cl__pic plx photo--veil" sizes="100vw" -->
+<!-- 7. THE RECORD IS THE PLAYER'S, over a lone sculler on the river, full bleed. Only what the app's own Privacy and
+     "Your sporting record" pages say: it belongs to the player; a lesson downloads to the phone; an export or an erasure
+     on request at any time; lesson media and messages seen only by the coach, the player and, for a parent-managed
+     profile, the parent. -->
+<section class="cl" data-header="green" aria-labelledby="cl-title">
+  <!-- @include photo name="rowing-sculler-3" class="cl__pic plx" sizes="100vw" alt="" -->
   <div class="cl__in wrap">
-    <h2 class="cl__h" id="cl-title" data-hair>Privacy and control</h2>
+    <h2 class="cl__h" id="cl-title">Privacy and control</h2>
     <p class="cl__p">Players can download, export or delete their lessons at any time. Lessons are visible only to the coach, the player and, for under-18s, their parents.</p>
   </div>
 </section>
 
-<!-- 8. THE DOOR, the finale: the two cards laid on the ivory paper, as /install lays them, and the way in as the
+<!-- 8. THE DOOR, the finale, on the ivory: the two printed cards laid on it under a soft light, and the way in as the
      launch post gives it: Nosca is in pilot in Ireland; a coach who wants to take part messages @noscasports on
      Instagram with their name, sport and club and is sent an access code. Open Nosca stays for whoever already has a
      code or a coach. How to start is three steps, and who pays is only what docs/launch/DECISIONS.md has decided
-     (28 November: coaches pay, players and parents use Nosca free); no price appears here until the founder sets
-     one, and the founding coaches' price (that a pilot coach keeps their first price) is left off until he says to
-     keep it (7 December: he did not recognise it). -->
-<section class="g-paper pi sheet" id="pilot" data-header="paper" aria-labelledby="pi-title">
+     (28 November: coaches pay, players and parents use Nosca free); no price appears here. -->
+<section class="g-paper pi" id="pilot" data-header="paper" aria-labelledby="pi-title">
   <div class="wrap pi__in">
     <div class="pi__copy">
-      <h2 class="pi__h" id="pi-title" data-lines data-hair><span class="ln" style="--li:0"><span>Now in pilot</span></span> <span class="ln" style="--li:1"><span>in&nbsp;Ireland</span></span></h2>
+      <h2 class="pi__h" id="pi-title">Now in pilot in&nbsp;Ireland</h2>
       <p class="pi__p">Coaches can join the pilot with an access code.</p>
       <ol class="steps pi__steps">
         <li><span>Message <span class="nw">@noscasports</span> with your name, sport and club.</span></li>
         <li><span>Sign up using the access code we send you.</span></li>
         <li><span>Share your coach code with your players. They request to join, and you approve them.</span></li>
       </ol>
-      <div class="keys pi__keys" data-rise>
-        <a class="key key--lg" href="{{instagramUrl}}" target="_blank" rel="noopener">Message @noscasports <!-- @include arrow --></a>
+      <div class="keys pi__keys">
+        <a class="key key--lg" href="{{instagramUrl}}" target="_blank" rel="noopener">Message @noscasports</a>
         <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca</a>
       </div>
       <div class="pi__pay">
@@ -268,7 +273,7 @@ preloadPortrait: assets/film/open-p.webp
       </details>
       <!-- @if contactEmail --><p class="pi__contact">To reach us: <a href="mailto:{{contactEmail}}">{{contactEmail}}</a></p><!-- @endif -->
     </div>
-    <figure class="pi__cards" data-arrive>
+    <figure class="pi__cards">
       <div class="pi__stack">
         <!-- @include bcard world="olive" class="bcard--shadow pi__olive" -->
         <!-- @include bcard world="green" class="bcard--shadow pi__green" attrs="data-card-turn" -->
