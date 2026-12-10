@@ -2,8 +2,9 @@
    One continuous camera move at first light, as a real film (assets/film/open-p.mp4 on a portrait screen, open-l.mp4
    otherwise; tools/film/open-video.py), played by the visitor's own decoder: the one way a phone draws a moving
    picture smoothly. ONE SWIPE PLAYS IT THROUGH:
-   - the page opens on the still of the film's first frame, the mark and NOSCA, and Scroll; the film is asked for at once;
-   - the first move down (a swipe, a wheel or a trackpad, Space, Page Down or the down arrow, a tap on Scroll) holds the
+   - the page opens on the stage (10 December: the cast rings on the lit green, the proposition and the month), the
+     film's first frame under it; the film is asked for at once;
+   - the first move down (a swipe, a wheel or a trackpad, Space, Page Down or the down arrow, a tap on the stage) holds the
      page where it is and plays the film (a swipe starts it inside touchend, which is the visitor's own act, so it plays
      even in an iPhone's Low Power Mode); the proposition comes up a line at a time with it (index.css, .is-run);
    - as the film ends the page glides on by itself, by the browser's own smooth scroll, to the app (#product);
@@ -184,6 +185,9 @@
     if (armed() && DOWN(e)) { e.preventDefault(); play('key'); }
   });
   if (cue) cue.addEventListener('click', () => { if (armed()) play('cue'); });
+  /* a tap on the stage plays it too, as the Scroll key under it did before the stage of 10 December: a tap is the
+     visitor's own act, so the real film plays even where an iPhone's Low Power Mode refuses one a swipe started */
+  sec.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a,button,summary,input,textarea')) return; if (armed()) play('tap'); });
 
   /* the page moved some other way (the scrollbar, a link to a part, find in page): the opening is done; and once it is
      done and off the screen, the still of the last frame stands in it and the film rests */
