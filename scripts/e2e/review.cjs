@@ -172,8 +172,11 @@ const { check, results, summary } = M.checker("review");
     const stored = added && db.files.media[added.storage_path];
     check("(f) the file itself reached storage under the lesson's folder", !!stored && added.storage_path.startsWith(`${IDS.coach}/${LESSON.old}/`), JSON.stringify(stored));
     const t3 = await text();
+    /* since 10 December the clip stands on the stage across the top of the page and its ways (Mark it up · Study) are
+       the first keys on the paper under the title (`lesson-ways`), where they were under the clip inside it */
+    const clipKeys = '[data-tour="lesson-clip"] button, [data-tour="lesson-ways"] button';
     check("(g) back on the lesson, the take is its clip", /Putting/.test(t3) && !/Mark it up · /.test(t3) && (await page.locator('[data-tour="lesson-clip"] video').count()) >= 1
-      && (await page.locator('[data-tour="lesson-clip"] button').count()) >= 2, `${t3.slice(0, 120)} · buttons ${await page.locator('[data-tour="lesson-clip"] button').count()}`);
+      && (await page.locator(clipKeys).count()) >= 2, `${t3.slice(0, 120)} · buttons ${await page.locator(clipKeys).count()}`);
     await shot("06-lesson-after");
     const note = db.notifications.find((n) => n.user_id === IDS.adult && /New clip on Putting/.test(n.title));
     check("(h) the player is told: New clip on Putting, from the coach, opening the lesson", !!note && note.body === "Niamh Byrne" && note.data && note.data.screen === "lesson" && note.data.id === LESSON.old, JSON.stringify(note));
@@ -325,8 +328,11 @@ const { check, results, summary } = M.checker("review");
       /* since 29 November the strip is what was filmed and voice notes are a list of their own under it (lesson-voices):
          the take (standing in for the clip it was drawn on) and the still in the strip — in the order they landed, so
          the still, sent at once, can be first on the stage while the take renders — the coach's voice note in the list */
-      const strip = await p2.locator('[data-tour="lesson-clip"] button').count(), voices = await p2.locator('[data-tour="lesson-voice"]').count();
-      check("(j) the player's lesson page has three files, the take among them — the take and the still in the strip, the voice note in its own list", strip >= 2 && voices >= 1 && strip + voices >= 3 && (await p2.locator('[data-tour="lesson-clip"] button[aria-label="Clip"]').count()) >= 1 && (await p2.locator('[data-tour="lesson-clip"] button[aria-label="Photo"]').count()) >= 1 && (await p2.locator('[data-tour="lesson-markup"]').count()) === 0, JSON.stringify({ strip, voices }));
+      /* since 10 December the clip stands on the stage across the top of the page and the strip under the ways on the
+         paper (`data-stage-strip`); where the page is paper it is still under the clip */
+      const inStrip = (q) => `[data-tour="lesson-clip"] ${q}, [data-stage-strip] ${q}`;
+      const strip = await p2.locator(inStrip("button[aria-pressed]")).count(), voices = await p2.locator('[data-tour="lesson-voice"]').count();
+      check("(j) the player's lesson page has three files, the take among them — the take and the still in the strip, the voice note in its own list", strip >= 2 && voices >= 1 && strip + voices >= 3 && (await p2.locator(inStrip('button[aria-label="Clip"]')).count()) >= 1 && (await p2.locator(inStrip('button[aria-label="Photo"]')).count()) >= 1 && (await p2.locator('[data-tour="lesson-markup"]').count()) === 0, JSON.stringify({ strip, voices }));
       await shot2("10-player-lesson");
       await ctx2.close();
     }

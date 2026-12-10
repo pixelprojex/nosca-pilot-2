@@ -176,7 +176,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       /* the list for the sitting, scrolled, kept through a lesson and a tab away */
       await tap(page, 'button[aria-label="List"]', 1000);
       const s1 = await scrollTo(page, 300); await page.waitForTimeout(200);
-      await page.locator('.nsc-list button', { hasText: "Wedges" }).first().click(); await page.waitForTimeout(1000);
+      /* tapped where it stands (10 December): Playwright's own click scrolls a row half under the tab bar into view
+         before it taps — 24 on from 300 before, inside the 30 of slack; since the screen's title became the monument
+         the row sits 25 lower and the click took the list on by 49, so it was left at 349 and Back put it back there.
+         The app was right; the suite read the scroll before its own click moved it. A dispatched tap moves nothing */
+      await page.locator('.nsc-list button', { hasText: "Wedges" }).first().dispatchEvent("click"); await page.waitForTimeout(1000);
       await tap(page, '[aria-label="Back"]', 1000);
       const s2 = await scrollOf(page);
       check("(p) Back from a lesson lands on the list where it was", (await page.locator('[data-tour="log-view"] button[aria-label="List"]').getAttribute("aria-pressed")) === "true" && s2 != null && near(s2, s1, 30), `${s2} vs ${s1}`);
