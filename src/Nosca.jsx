@@ -1247,7 +1247,7 @@ export const SPORTS = {
       { id: "orange", label: "Orange ball · U9" },
       { id: "green", label: "Green ball · U10" },
       { id: "yellow", label: "Yellow ball" },
-      { id: "wtn", label: "WTN", input: true, tag: "WTN", hint: "40 beginner → 1" },
+      { id: "wtn", label: "WTN", input: true, tag: "WTN", hint: "40 for a beginner, to 1" },
     ],
     extras: [
       { id: "level", label: "Tournament level", options: ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Level 7"] },
@@ -21256,7 +21256,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
   const CHOICES = [["instant", tr("As they happen"), null],
                    ["digest",  tr("Once a day"),     tr("One summary each morning")],
                    ["quiet",   tr("Only urgent"),    tr("Cancellations, bookings, requests and messages")]];
-  const why = support === "ios-home-screen" ? tr("On an iPhone, add Nosca to your Home Screen first (Share → Add to Home Screen) and open it from there.")
+  const why = support === "ios-home-screen" ? tr("On an iPhone, add Nosca to your Home Screen first, then open it from there. Settings › Add to Home Screen shows how.")
     : support === "denied" ? (isNative() ? tr("Notifications are off for Nosca in the phone's Settings. Turn them on there, then come back.") : tr("Notifications are blocked for this site in your browser's settings. Allow them there, then come back."))
     : support === "unsupported" ? (isNative() ? tr("Notifications aren't set up in this build of the app yet.") : tr("This browser can't receive notifications while the app is closed."))
     : null;
