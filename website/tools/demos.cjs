@@ -74,7 +74,6 @@ async function phone(browser, db, role, scale = SCALE) {
   await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, bottom: 34, left: 0, right: 0 } });
   await page.clock.setFixedTime(new Date(D.FIXED));
   await page.addInitScript(WARP);
-  await page.addInitScript(L.TOUCH);
   L.realMedia(db, "golf");   /* the coach's real clips (fixtures/): the putt under Mark it up, never the suite's drawn ball */
   await M.attach(page, db);
   await L.serveReal(page);
@@ -89,7 +88,8 @@ async function phone(browser, db, role, scale = SCALE) {
 }
 
 /* the hand: a touch where the control stands on the screen now, held for a beat so the key sinks as it does under a
-   finger; a stroke of the pen; a thumb's flick */
+   finger; a stroke of the pen; a thumb's flick. Nothing is drawn where it touches (lib.cjs: no finger, 11 December):
+   only its pace, a breath before each press and one after it, says a person is there */
 function hand(page, cdp) {
   const hold = (s) => page.waitForTimeout(s * 1000 * SLOW);
   const tap = async (loc, label, { wait } = {}) => {
@@ -101,33 +101,26 @@ function hand(page, cdp) {
     /* the finger lands on the control itself, never on what lies over it (the tab bar over a row at the foot) */
     if (!(await el.evaluate((node, [x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && (node === hit || node.contains(hit)); }, [pt[0].x, pt[0].y])))
       throw new Error(`${label}: something lies over it at ${Math.round(pt[0].x)}, ${Math.round(pt[0].y)}`);
-    /* the finger comes down where the control is, a breath before the press, so the eye is there first */
-    await page.evaluate(([x, y]) => window.__touch && window.__touch.down(x, y), [pt[0].x, pt[0].y]);
+    /* a breath before the press, as a hand comes to the control, so the eye is there first */
     await page.waitForTimeout(170 * SLOW);
     /* held a beat of the page's time, never as long as the browser's own long press in real time */
-    await page.evaluate(() => window.__touch && window.__touch.press(true));
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await page.waitForTimeout(Math.min(95 * SLOW, 320));
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.evaluate(() => window.__touch && window.__touch.press(false));
-    /* and lifts away after the key has come back up */
+    /* and a breath after it, while the key comes back up */
     await page.waitForTimeout(120 * SLOW);
-    await page.evaluate(() => window.__touch && window.__touch.up());
     if (wait) await page.locator(wait).first().waitFor({ state: "visible", timeout: 30000 }).catch(() => { throw new Error(`${label}: ${wait} did not come`); });
     console.log(`  tap ${label}`);
   };
   const flick = async (dy, { x = W * 0.5, y = H * 0.62, ms = 520 } = {}) => {
     const n = 32, ease = (k) => 0.5 * k + 0.5 * k * k;   /* a step every film frame or less, so the page moves on every one */
-    await page.evaluate(([a, b]) => window.__touch && window.__touch.down(a, b), [x, y]); await page.waitForTimeout(140 * SLOW);
+    await page.waitForTimeout(140 * SLOW);   /* a breath as the thumb comes to the glass */
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let i = 1; i <= n; i++) {
-      const yy = y + dy * ease(i / n);
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: yy }] });
-      await page.evaluate(([a, b]) => window.__touch && window.__touch.move(a, b), [x, yy]);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy * ease(i / n) }] });
       await page.waitForTimeout(ms * SLOW / n);
     }
     await page.waitForTimeout(60 * SLOW);   /* a slow drag that comes to rest, not a fling */
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.evaluate(() => window.__touch && window.__touch.up());
   };
   return { hold, tap, flick };
 }
@@ -184,7 +177,7 @@ function encode(name, frames, until) {
 const FILMS = {
   /* the plus, Log a lesson, the face on now, two areas, Log it, Logged; a tap on the burst puts the day back */
   log: { role: "coach", db: () => D.buildDb("golf"), play: async (page, h) => {
-    /* a person's pace (9 December): a look at each screen before the finger moves, a longer one on what it brought */
+    /* a person's pace (9 December): a look at each screen before the hand moves, a longer one on what it brought */
     await h.hold(1.1);
     await h.tap('[data-tour="quick"]', "the plus", { wait: '[data-tour="quick-log"]' }); await h.hold(1.3);
     await h.tap('[data-tour="quick-log"]', "Log a lesson", { wait: '[data-tour="wiz-who"]' }); await h.hold(1.5);
@@ -248,13 +241,13 @@ const FILMS = {
       /* the ink only when it changes: a hand does not pick the colour it already holds */
       if (s.ink !== ink) { await h.tap(page.locator('[aria-label="Colour"]').nth(s.ink), "ink " + s.ink); await h.hold(0.55); ink = s.ink; }
       /* a stroke of three quarters of a second, eased at both ends as a hand draws, with a point every frame, so the
-         line grows on every one of the film's frames — and the finger on it the whole way */
+         line grows on every one of the film's frames; a breath before the pen comes down and one after it lifts */
       const pts = s.pts || Array.from({ length: 45 }, (_, i) => { const k = i / 44, e = k * k * (3 - 2 * k); return [s.from[0] + (s.to[0] - s.from[0]) * e, s.from[1] + (s.to[1] - s.from[1]) * e]; });
       const [x0, y0] = at(pts[0]);
-      await page.evaluate(([x, y]) => window.__touch && window.__touch.down(x, y), [x0, y0]); await page.waitForTimeout(160 * SLOW);
+      await page.waitForTimeout(160 * SLOW);
       await page.mouse.move(x0, y0); await page.mouse.down();
-      for (const p of pts.slice(1)) { const [x, y] = at(p); await page.mouse.move(x, y); await page.evaluate(([a, b]) => window.__touch && window.__touch.move(a, b), [x, y]); await page.waitForTimeout(16.5 * SLOW); }
-      await page.mouse.up(); await page.waitForTimeout(90 * SLOW); await page.evaluate(() => window.__touch && window.__touch.up());
+      for (const p of pts.slice(1)) { const [x, y] = at(p); await page.mouse.move(x, y); await page.waitForTimeout(16.5 * SLOW); }
+      await page.mouse.up(); await page.waitForTimeout(90 * SLOW);
       await h.hold(0.85);
     }
     await h.hold(1.8);

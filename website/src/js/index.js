@@ -287,9 +287,10 @@
   const names = Array.prototype.slice.call(sec.querySelectorAll('.bar__names > b'));
   const vids = beats.map((b) => b.querySelector('video[data-video]'));
   const N = beats.length; if (N < 2) return;
-  /* the films are 13.7, 31.3, 15.5 and 16.1 seconds long (taken again from the app of 10 December, at a person's pace:
-     a look before each tap, a finger you can see); the feed's beat shows its first twelve seconds */
-  const DWELL = [14300, 12000, 16100, 16700].slice(0, N);
+  /* the films are 13.7, 30.3, 15.5 and 16.0 seconds long (taken again from the app of 11 December, at a person's pace:
+     a look before each tap, a breath before and after it, and no finger drawn), and each beat holds its film and six
+     tenths more; the feed's beat shows its first twelve seconds */
+  const DWELL = [14300, 12000, 16100, 16600].slice(0, N);
   while (DWELL.length < N) DWELL.push(8000);
   let k = 0, run = false, inBand = false, t0 = 0, left = DWELL[0], fresh = true, timer = 0;
   const film = (v) => { if (v && W.Site && W.Site.film) W.Site.film(v); };
