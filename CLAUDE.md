@@ -5141,17 +5141,19 @@ seeded data and no account.
   the phone to move on, a link to a beat landing on the part with it
   showing), as the six sports do; the founder found the four phones down
   the page "jumpy and messy … a bit hard to follow". A desk is unchanged.
-  **The app's films are played at a person's pace, with a finger you can
-  see (9 December).** The founder: "things are clicked in a very robotic
-  manner and it is very orderly, and things are also clicked very, very,
-  very fast". A tap lasted three hundredths of a second with no hand and
-  under a second between taps. Now `TOUCH` (website/tools/lib.cjs) draws
-  a soft disc where a finger comes down, held through the press, lifting
-  away, following a stroke of the pen or a thumb's drag; demos.cjs and
-  feed-demo.cjs use it, the hand looks at each screen before it taps
-  (1 to 1.5 s) and longer at what the tap brought, and a pen stroke takes
-  three quarters of a second. The phone's film (`DWELL` in index.js)
-  follows the films' lengths: refilm, then set it. **The story names the
+  **The app's films are played at a person's pace, and no finger is drawn
+  (9 and 11 December).** The founder, 9 December: "things are clicked in
+  a very robotic manner and it is very orderly, and things are also
+  clicked very, very, very fast". A tap lasted three hundredths of a
+  second, with under a second between taps. So the hand looks at each
+  screen before it taps (1 to 1.5 s) and longer at what the tap brought,
+  and a pen stroke takes three quarters of a second (demos.cjs,
+  feed-demo.cjs). For two days a soft disc (`TOUCH`) showed where the
+  finger came down; the founder, 11 December: "I don't really like that
+  you can see a shadow of where the finger is pointing. It just looks
+  tacky and cheap." It is gone, and the four films were taken again from
+  that day's app. The phone's film (`DWELL` in index.js) follows the
+  films' lengths: refilm, then set it. **The story names the
   founder in one modest clause** ("founded in 2026 by Fionn Breathnach,
   at fifteen, alongside his studies"): he asked for it less
   self-glorifying and more eloquent, so no "third business" and no
@@ -5166,14 +5168,25 @@ seeded data and no account.
   made the text smaller". Premium here means rich, not empty: the
   directive's §4 techniques, in a mix of two mock-ups he saw
   (scratchpad `directions/` A and B).
-  - **The opening** is a deep green stage lit from above, with the cast
-    gold rings large in their own light. On a computer they are drawn
-    live, lean toward the pointer and catch one slow pass of light. On a
-    phone they are a picture with the light done in CSS, and no WebGL
-    runs. The headline stands beside or under them, with "Open to all
-    coaches · from February 2027" at the foot. The film still plays on
-    the first move. A tap anywhere on the stage also plays it, as the
-    Scroll key did for Low Power Mode; the key is gone.
+  - **The opening is the film of 6 December again (11 December).** For a
+    day it was a deep green stage with the cast gold rings large and lit
+    (WebGL on a computer). The founder: "The huge rings, I'm not sure I'm
+    loving it", then "I actually really liked the first section of the
+    old about page. Maybe just bring that whole thing back exactly as it
+    was. It was much more fluid, more dynamic and it even had a scroll
+    note so people knew to scroll."
+    - Section 1 (`#top`, `.op`) is 5b0d7b3's to the rule: the film's
+      first frame, with the small cast-gold mark over NOSCA.
+    - The lines come at 1.3, 2.2 and 3.1 s, the line under them at
+      4.4 s, the month at 5.5 s, and the Scroll note (`op__cue`) stands
+      at its foot.
+    - The first move down, or a tap on Scroll or anywhere on the stage,
+      plays the film and glides on to #product.
+    - Only its type is the page's: Fraunces in sentence case at the old
+      sizes, Scroll in sentence case, and the spaced capitals calmer
+      (.24em, the wordmark .42em).
+    - The lit stage's pictures and `tools/gold-stage.cjs` are gone.
+      film-check's Scroll checks (19) hold it.
   - **Every other part** alternates warm ivory (#F4F1E8) and the deep
     green. Each has ONE monumental Fraunces headline in sentence case
     (52–68px on a phone, 96–152px on a computer). Full-width photographs
