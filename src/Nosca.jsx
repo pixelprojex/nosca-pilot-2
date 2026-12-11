@@ -81,7 +81,7 @@ import {
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
   ListChecks, Download, Palette, PenLine, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon } from "lucide-react";
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon, UserMinus } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -16223,6 +16223,10 @@ const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];   // getDay(
 /* "Wed 23 Sep" — the locale gives "Sept" for September in en-IE while
    every table in the file says "Sep"; one spelling, from one table */
 const fmtWeekDay = (d) => `${DAY_ABBR[d.getDay()]} ${d.getDate()} ${WIZ_MONTHS[d.getMonth()]}`;
+/* the day a coaching ended, off the ended link's moment — "Fri 11 Dec" (parting ways, 11 December) — and a past
+   player's line under the name: "Left Fri 11 Dec", "Removed Fri 11 Dec" */
+const endedDay = (ts) => { if (!ts) return null; const d = new Date(ts); return Number.isNaN(d.getTime()) ? null : fmtWeekDay(d); };
+const pastLine = (p) => [p && p.byCoach ? tr("Removed") : tr("Left"), endedDay(p && p.endedAt)].filter(Boolean).join(" ");
 /* ---- IMPORTED LESSONS (docs/import/SPEC.md): the groundwork every surface reads ---- */
 /* A LESSON'S DAY, WITH ITS YEAR WHEN IT IS NOT THIS ONE. An imported chat
    reaches back years, and "Sat 14 Jun" alone reads as this June. Takes a
@@ -17726,7 +17730,9 @@ function JuvenileJoin({ sport, onDone, onBack }) {
 const NOTIF_ICON = { booking: CalendarDays, request: UserPlus, message: MessageCircle, lesson: FileText,
                      weather: CloudRain, comp: Trophy, drill: ListChecks, tip: Lightbulb, family: Users, rating: Star, clip: VideoIcon, practice: ListChecks,
                      /* a request answered ("Niamh Byrne accepted you", "… can't take you on") carries the request's glyph */
-                     accepted: UserPlus, declined: UserPlus };
+                     accepted: UserPlus, declined: UserPlus,
+                     /* coaching ended, either side ("Cian Murphy left", "Niamh Byrne ended your coaching", 11 December) */
+                     ended: UserMinus };
 
 /* Everything a coach has ever logged, searchable. Fifty players over a
    season is a lot of lessons to scroll, so search and filters carry it. */
@@ -20338,6 +20344,202 @@ function ClipReplyBody({ who, focus, say, close, onSend }) {
     </>
   );
 }
+/* PARTING WAYS (11 December): either side ends a coaching at once, alone — the player leaves (an adult for a
+   junior), the coach removes a player, behind the coach's password because it cancels lessons. Nobody may be held,
+   and nothing is lost. The sheet says what ending does before it does it, as values on Settings' own card: the
+   lessons ahead cancelled, the recurring ones ended, the lessons kept, the drills taken off the list, the thread
+   kept and read only; then who is told. The database does all of it in one transaction and tells each side once
+   (part_ways), and the code joins them again with everything as it was. */
+function PartingBody({ title, line, facts = [], told, actionLabel, stayLabel, verify, detail, onConfirm, close }) {
+  const t = useT();
+  const [stage, setStage] = useState("facts");   // facts | password
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const said = (r) => (r && r.error ? (typeof r.error === "string" ? r.error : r.error.message || tr("That didn't go through.")) : null);
+  const go = async () => {
+    if (busy) return;
+    if (verify) { hapticWarn(); setStage("password"); return; }
+    hapticWarn(); setBusy(true); setErr("");
+    const r = await onConfirm();
+    setBusy(false);
+    if (said(r)) { decline(); setErr(said(r)); return; }
+    close();
+  };
+  if (stage === "password") return (
+    <div data-tour="part-sheet" data-part-stage="password">
+      <ConfirmPassword title={title} detail={detail || told} actionLabel={actionLabel} closeLabel={tr("Back")}
+                       onConfirm={async (pw) => { const c = await verify(pw); if (said(c)) return { error: said(c) };
+                         const r = await onConfirm(); if (said(r)) return { error: said(r) }; close(); return { next: true }; }}
+                       close={() => setStage("facts")} />
+    </div>
+  );
+  return (
+    <div data-tour="part-sheet" data-part-stage="facts">
+      <h2 className={line ? "mb-1" : "mb-5"} style={{ ...TYPE.head, color: t.ink, overflowWrap: "break-word" }}>{title}</h2>
+      {line && <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{line}</p>}
+      {/* what it does, as values: the word and its value on one line while both fit, the value whole on the line under
+          it where they do not — never cut (Settings' own rule) */}
+      {facts.length > 0 && (
+        <div className="nsc-group" data-tour="part-facts" style={{ marginBottom: SPACE.row }}>
+          {facts.map((f) => (
+            <div key={f.id} data-part-fact={f.id} className="flex flex-wrap items-baseline justify-between" style={{ columnGap: 14, minHeight: 52, paddingTop: 14, paddingBottom: 14 }}>
+              <span style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{f.label}</span>
+              <span style={{ ...TYPE.body, color: f.tone || t.sub, overflowWrap: "break-word" }}>{f.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {told && <p data-tour="part-told" style={{ ...TYPE.small, color: t.sub, marginBottom: SPACE.block }}>{told}</p>}
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {/* the one destructive confirm is the brick's own key; where the password comes next it is the red quiet key
+          and the password step's own red key says the same words */}
+      <Button tone={verify ? "dangerQuiet" : "danger"} tour="part-go" disabled={busy} onClick={go}>{busy ? "…" : actionLabel}</Button>
+      <div style={{ marginTop: SPACE.tight }}>
+        <Button tone="quiet" tour="part-stay" onClick={close}>{stayLabel}</Button>
+      </div>
+    </div>
+  );
+}
+
+/* EARLIER LESSONS, SHARED WITH A COACH (11 December): share, never move. A player's own lessons with other coaches,
+   grouped by the coach who taught them, every one ticked — untick any — and Share. The coach shared with reads them,
+   read only, as Earlier lessons on the player's file, each under "Earlier coach", never the old coach's name; the
+   old coach is neither asked nor told, and their own notes on the player and the old thread never travel. Stop
+   sharing takes every one back. An adult shares a junior's (`forName`). */
+function ShareLessonsBody({ coachName, forName, groups = [], sharedIds = [], onSave, onStop, close }) {
+  const t = useT();
+  const all = groups.flatMap((g) => g.lessons.map((l) => String(l.id)));
+  const was = new Set(sharedIds.map(String).filter((id) => all.includes(id)));
+  const [picked, setPicked] = useState(() => new Set(was.size ? [...was] : all));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const n = picked.size;
+  const changed = n !== was.size || [...picked].some((id) => !was.has(id));
+  const toggle = (id) => setPicked((p) => { const x = new Set(p); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const said = (r) => (r && r.error ? (r.error.message || tr("That didn't go through.")) : null);
+  const save = async () => {
+    if (busy || !n || !changed) return;
+    setBusy(true); setErr(""); hapticCommit();
+    const r = await onSave([...picked], [...was].filter((id) => !picked.has(id)));
+    setBusy(false);
+    if (said(r)) { hapticWarn(); setErr(said(r)); return; }
+    close();
+  };
+  const stop = async () => {
+    if (busy) return;
+    setBusy(true); setErr(""); hapticWarn();
+    const r = await onStop();
+    setBusy(false);
+    if (said(r)) { setErr(said(r)); return; }
+    close();
+  };
+  const dayOf = (l) => (l.iso ? fmtDayYear(l.iso) : l.date || "");
+  return (
+    <div data-tour="share-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Earlier lessons")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>
+        {[forName ? `${tr("For")} ${forName}` : null, `${firstOfName(coachName) || tr("The coach")} ${tr("reads the ones ticked")}`].filter(Boolean).join(" · ")}
+      </p>
+      {groups.map((g) => (
+        <div key={g.key} data-share-group="" style={{ marginBottom: SPACE.block }}>
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{g.label}</div>
+          <div className="nsc-group">
+            {g.lessons.map((l) => {
+              const on = picked.has(String(l.id));
+              return (
+                <button key={l.id} data-tour="share-row" aria-pressed={on} onClick={() => { haptic(7); soft(); toggle(String(l.id)); }}
+                        className="w-full flex items-center gap-3 text-left" style={{ minHeight: 60, paddingTop: 9, paddingBottom: 9 }}>
+                  <span className="flex-1 min-w-0">
+                    <Facts parts={String(l.focus || tr("Lesson")).split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                    <span className="block mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{dayOf(l)}</span>
+                  </span>
+                  <TickBox on={on} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <Button tour="share-go" disabled={busy || !n || !changed} onClick={save}>
+        {busy ? "…" : !changed && was.size ? `${tr("Shared")} · ${nOf(was.size, "lesson", "lessons")}` : n ? `${tr("Share")} ${nOf(n, "lesson", "lessons")}` : tr("Share")}
+      </Button>
+      {was.size > 0 && (
+        <div style={{ marginTop: SPACE.tight }}>
+          <Button tone="dangerQuiet" tour="share-stop" disabled={busy} onClick={stop}>{tr("Stop sharing")}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* NO COACH, AND THE HISTORY STAYS (11 December, parting ways): a player who has parted from every coach keeps every
+   lesson, so Home is their lessons with the code entry above them — never the code screen alone. The six boxes and
+   Ask to join, as the code screen's; asked, the request waiting and its Withdraw. */
+function CoachCodeBlock({ onJoin, pending, onWithdraw, juvenile, initialCode = "" }) {
+  const t = useT();
+  const [code, setCode] = useState(initialCode || "");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy || code.trim().length < 4) return;
+    setBusy(true); setErr("");
+    hapticCommit();
+    const res = await onJoin(code);
+    setBusy(false);
+    if (res && res.error) { hapticWarn(); setErr(res.error.message || tr("Couldn't send that.")); }
+    else { hapticSuccess(); soft(); setCode(""); }
+  };
+  const withdraw = async () => {
+    if (busy || !onWithdraw) return;
+    setBusy(true); setErr("");
+    const r = await onWithdraw();
+    setBusy(false);
+    if (r && r.error) setErr(r.error.message || tr("Couldn't withdraw it."));
+  };
+  return (
+    <div className="px-6" data-tour="lessons-add-coach" style={{ marginBottom: SPACE.section }}>
+      {pending ? (<>
+        <RowHead>{tr("Request sent")}</RowHead>
+        <p style={{ ...TYPE.body, color: t.sub, marginBottom: SPACE.block }}>{`${pending.coachName} ${tr("accepts from their app")}`}</p>
+        {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <Button tone="quiet" tour="lessons-withdraw" disabled={busy} onClick={withdraw}>{busy ? "…" : tr("Withdraw the request")}</Button>
+      </>) : (<>
+        <RowHead>{juvenile ? tr("Join your coach") : tr("Add your coach")}</RowHead>
+        <p style={{ ...TYPE.body, color: t.sub, marginBottom: SPACE.block }}>{tr("Six characters from your coach")}</p>
+        <div data-tour="lessons-code"><CodeBoxes value={code} onChange={(v) => { setCode(v); setErr(""); }} bad={!!err} /></div>
+        {err && <p className="mt-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <div style={{ marginTop: SPACE.block }}>
+          <Button tone="ink" tour="lessons-ask" disabled={busy || code.trim().length < 4} onClick={submit}>{busy ? "…" : tr("Ask to join")}</Button>
+        </div>
+      </>)}
+    </div>
+  );
+}
+
+/* PAST PLAYERS (11 December, parting ways): everyone the coach has parted from, the door at the foot of the roster
+   — each with the day it ended and how, opening a file that reads and writes nothing: the lessons, Progress, the
+   thread; no Log, Message, Tip or Drills */
+function PastPlayers({ list = [], pop, onOpen }) {
+  const t = useT();
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Past players")} onBack={pop}>
+        <div className="px-6 pb-6">
+          {list.length === 0 ? <EmptyLine tour="past-empty">{tr("Nobody yet")}</EmptyLine> : (
+            <div className="nsc-list" data-tour="past-players">
+              {list.map((p, i) => (
+                <PersonRow key={p.id} tour={i === 0 ? "past-row" : undefined} attrs={{ "data-past-player": p.id }}
+                           onTap={() => { haptic(6); onOpen(p); }} face={<Avatar name={p.name} size={PERSON_FACE} />} name={p.name}
+                           sub={pastLine(p)} chevron />
+              ))}
+            </div>
+          )}
+        </div>
+      </Screen>
+    </SwipeBack>
+  );
+}
 /* A COACH'S OWN NOTE ON A PLAYER: one field with dictation and Save; the
    whole note, read and written in one place. Private — the sub says so
    in one word, and nothing of it ever reaches the player's side. */
@@ -22530,7 +22732,9 @@ function PushPrompt({ userId, say }) {
    then for an evening the sport's one colour.) */
 const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, accepted: HUE.teal, declined: HUE.teal, family: HUE.teal,
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
-                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue };
+                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue,
+                    /* coaching ended: the people role's own, as a request and its answer are — an ending is not an alarm */
+                    ended: HUE.teal };
 /* the face of a row of the bell, and how many rows are drawn at a time */
 const BELL_FACE = 40, BELL_SHOWN = 30;
 /* the day a notice landed, as the bell heads it: Today, Yesterday, then

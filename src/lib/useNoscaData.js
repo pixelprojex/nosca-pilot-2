@@ -213,7 +213,7 @@ const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia"
   "callOffBookings", "moveBooking", "askMove", "addCompetition", "removeCompetition", "addRecurring", "updateRecurring", "removeRecurring", "linkSeries", "setGroupAbsence",
   "savePrefs", "saveAvailability", "saveGroups", "setReminderTime", "setPlayerImports", "updateProfile", "uploadAvatar", "removeAvatar", "changePassword", "sendMessage", "broadcast",
   "markRead", "submitReview", "joinCoach", "respondToRequest", "cancelRequest", "leaveCoach", "createFamily", "joinFamily", "renameFamily", "leaveFamily", "verifyPassword",
-  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications"];
+  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications", "endCoaching", "shareLessons", "unshareLessons"];
 
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
@@ -317,6 +317,15 @@ export function useNoscaData(profile) {
   const [hoursByCoach, setHoursByCoach] = useState({});
   const [busyByCoach, setBusyByCoach] = useState({});
   const [coachedIds, setCoachedIds] = useState(null);
+  /* PARTING WAYS (11 December). Either side ends a link and nothing is lost: `pastPeople` is everyone this person
+     (or a junior they look after) has parted from — past_people(): { id, name, avatarPath, sport, endedAt, byMe,
+     byCoach, playerId, coachId } — so a lesson, a booking and a thread between them still carry the name and the
+     face; `canPart` says the project carries it (a project whose SQL has not been re-run has neither the function
+     nor the tables, and keeps Leave as it was); `shares` the earlier lessons shared with a coach (lesson_shares:
+     { lesson_id, coach_id, shared_by }). */
+  const [pastPeople, setPastPeople] = useState([]);
+  const [canPart, setCanPart] = useState(false);
+  const [shares, setShares] = useState([]);
   const coachKey = profile ? `nosca.coach.${profile.id}` : null;
   const [activeCoach, setActiveCoachState] = useState(() => { try { return (coachKey && localStorage.getItem(coachKey)) || null; } catch (e) { return null; } });
   const activeCoachRef = useRef(activeCoach); activeCoachRef.current = activeCoach;
@@ -349,6 +358,7 @@ export function useNoscaData(profile) {
     setLinks(d.links || null);
     setMultiCoach(!!d.multiCoach); setCoaches(d.coaches || []); setHoursByCoach(d.hoursByCoach || {}); setBusyByCoach(d.busyByCoach || {});
     setCoachedIds(d.coachedIds || null);
+    setPastPeople(d.pastPeople || []); setCanPart(!!d.canPart); setShares(d.shares || []);
   };
   const mediaCache = useRef(new Map());          // lesson id -> { at, count, items }
   const mediaFlight = useRef(new Map());         // lesson id -> the request in the air
@@ -459,7 +469,7 @@ export function useNoscaData(profile) {
     try {
       /* Everything in parallel — these are independent queries and the
          database applies the same security to each regardless of order. */
-      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes] = await Promise.all([
+      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes, ppRes, shRes] = await Promise.all([
         supabase.from("profiles").select("id, name, role, sport, invite_code, family_id, coach_id, account_type, date_of_birth, avatar_path, bio, club, created_at"),
         lessonPages(),
         supabase.from("drills").select("*").order("created_at", { ascending: false }),
@@ -494,6 +504,10 @@ export function useNoscaData(profile) {
         /* every coach of this person, of the juniors they look after, and every player they coach (11 December);
            a project without the table answers an error that is not the network's, and has the one coach */
         supabase.from("player_coaches").select("player_id, coach_id, created_at").then((r) => r, () => ({ data: null, error: true })),
+        /* parting ways (11 December): the people parted from, and the earlier lessons shared — a project whose SQL
+           has not been re-run answers an error for both, and nothing of it is drawn */
+        supabase.rpc("past_people").then((r) => r, () => ({ data: null, error: true })),
+        supabase.from("lesson_shares").select("lesson_id, coach_id, shared_by").then((r) => r, () => ({ data: null, error: true })),
       ]);
       answered = true;
 
@@ -522,7 +536,20 @@ export function useNoscaData(profile) {
       setOffline(false);
 
       const people = pRes.data || [];
-      const personOf = (id) => people.find((x) => x.id === id) || null;
+      /* THE PEOPLE PARTED FROM (11 December): their rows are no longer the reader's to read, so past_people() hands
+         back the name, the picture and the sport the lessons between them carry. They name a lesson, a booking or a
+         thread like anybody else, marked `former`, and never join a roster or a family. */
+      const pastRows = ppRes && !ppRes.error && Array.isArray(ppRes.data) ? ppRes.data : null;
+      setCanPart(!!pastRows);
+      const formerPeople = [];
+      { const known = new Set(people.map((x) => x.id));
+        (pastRows || []).forEach((r) => { if (!r || !r.id || known.has(r.id)) return; known.add(r.id);
+          formerPeople.push({ id: r.id, name: r.name || "", role: r.id === r.coach_id ? "coach" : "player", sport: r.sport || null, avatar_path: r.avatar_path || null, former: true }); }); }
+      setPastPeople((pastRows || []).map((r) => ({ id: r.id, name: r.name || "", avatarPath: r.avatar_path || null, sport: r.sport || null, endedAt: r.ended_at || null,
+        byMe: !!r.by_me, byCoach: !!r.by_coach, playerId: r.player_id, coachId: r.coach_id })));
+      const shareRows = shRes && !shRes.error && Array.isArray(shRes.data) ? shRes.data : [];
+      setShares(shareRows);
+      const personOf = (id) => people.find((x) => x.id === id) || formerPeople.find((x) => x.id === id) || null;
 
       /* the import's probe, the first time: anything but PGRST202 is yes, and the two reads follow at once */
       let ibRes = ibRes0;
@@ -609,6 +636,10 @@ export function useNoscaData(profile) {
         members: members.sort((a, b) => (a.junior === b.junior ? a.name.localeCompare(b.name) : a.junior ? 1 : -1)),
       } : null);
       const kids = !iAmJunior ? members.filter((m) => m.junior && !m.me) : [];
+      /* every coach a junior has now, for the adult's way to leave one for them, or to share their earlier lessons
+         with one (parting ways, 11 December): the child's screen → the coach → Leave */
+      kids.forEach((k) => { k.coaches = coachIdsOf(k.id, k.coachId).map((cid) => { const c = personOf(cid) || {};
+        return { id: cid, name: c.name || null, sport: c.sport || null, club: c.club || null, avatarPath: c.avatar_path || null }; }); });
       setDependants(kids);
 
       /* The hours a player can book into are their coach's, and the
@@ -655,7 +686,11 @@ export function useNoscaData(profile) {
       setCoachSport(theCoach?.sport || null);
       setCoach(theCoach ? { id: theCoach.id, name: theCoach.name, sport: theCoach.sport || null, avatarPath: theCoach.avatar_path || null, bio: theCoach.bio || null, club: theCoach.club || null } : null);
       /* `coached`: this person is coached by the account now — a player on the roster, or a coach who takes lessons */
-      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: coachedSet.has(x.id) })));
+      setPeople([...people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: coachedSet.has(x.id) })),
+                 ...formerPeople.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path, coached: false, former: true }))]);
+      /* every coach a player (this person, or a junior they look after) has now — a drill, a thread line or a lesson
+         from anybody else is from a coach they have parted from */
+      const coachesNowOf = (pid) => coachIdsOf(pid, pid === profile.id ? (mine ? mine.coach_id : null) : ((personOf(pid) || {}).coach_id || null));
 
       /* Requests: the ones waiting on this coach, with who is asking;
          or, for a player, the one they have out, with who they asked. */
@@ -690,13 +725,21 @@ export function useNoscaData(profile) {
           : [],
         /* their private lessons AND the group sessions they were marked
            at — the coach's count and the player's own must agree */
-        lessons: (lRes.data || []).filter((l) => wasAt(l, p.id)).length,
-        lastLesson: (lRes.data || []).filter((l) => wasAt(l, p.id)).map((l) => l.lesson_date).sort().pop() || null,
+        /* a coach counts the lessons they taught: an earlier lesson a player shared (11 December) is read, never counted */
+        lessons: (lRes.data || []).filter((l) => wasAt(l, p.id) && (!isCoach || l.coach_id === profile.id)).length,
+        lastLesson: (lRes.data || []).filter((l) => wasAt(l, p.id) && (!isCoach || l.coach_id === profile.id)).map((l) => l.lesson_date).sort().pop() || null,
         since: (() => { const d = new Date(p.created_at); return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; })(),
       })));
 
+      /* EARLIER LESSONS (11 December): a lesson a player shared with this coach — taught by somebody else, read only —
+         is `earlier`; a lesson of this person's own (or a junior's) carries the coaches it is shared with */
+      const sharedToMe = new Set(shareRows.filter((s) => s.coach_id === profile.id).map((s) => s.lesson_id));
+      const sharedBy = {};
+      shareRows.forEach((s) => { (sharedBy[s.lesson_id] = sharedBy[s.lesson_id] || []).push(s.coach_id); });
       setLessons((lRes.data || []).map((r) => {
         const l = toLesson(r, attendeesBy[r.id] || []);
+        if (sharedToMe.has(r.id) && r.coach_id !== profile.id) l.earlier = true;
+        if (sharedBy[r.id]) l.sharedWith = sharedBy[r.id];
         /* who imported it, where it was not the coach: the provenance line
            ("Imported by Orla") every surface prints for a player's or a
            parent's import. sent_by is the importer on a lesson day; a
@@ -707,7 +750,10 @@ export function useNoscaData(profile) {
         }
         return l;
       }));
-      setDrills((dRes.data || []).map((d) => ({ id: d.id, t: d.title, done: d.done, playerId: d.player_id, coachId: d.coach_id, createdAt: d.created_at, due: d.due || null })));
+      /* a drill from a coach the player has parted from leaves the to-do list (All drills keeps it, and its reminder
+         stops in the database): `ended`. Only where the project carries parting — an older one knows nothing of it */
+      setDrills((dRes.data || []).map((d) => ({ id: d.id, t: d.title, done: d.done, playerId: d.player_id, coachId: d.coach_id, createdAt: d.created_at, due: d.due || null,
+        ...(pastRows && !isCoach && d.coach_id !== profile.id && !coachesNowOf(d.player_id).includes(d.coach_id) ? { ended: true } : {}) })));
       /* does this project's drills table carry a day yet? One probe a
          session; a project whose SQL has not been re-run answers 42703
          and the app sets no day rather than failing the whole write */
@@ -797,7 +843,8 @@ export function useNoscaData(profile) {
       }
 
       /* ---- diary, competitions, recurring, preferences ---- */
-      const nameOf = Object.fromEntries(people.map((p) => [p.id, p.name]));
+      /* somebody parted from keeps their name on a booking and a thread (11 December) */
+      const nameOf = Object.fromEntries([...formerPeople, ...people].map((p) => [p.id, p.name]));
 
       /* The diary is keyed "month-day" to match how the agenda looks it
          up, which carries no year — so only the rolling window the diary
@@ -897,9 +944,19 @@ export function useNoscaData(profile) {
 
       /* One thread per player, newest last, so a screen can render it
          as a conversation without further work. */
+      /* A THREAD WITH SOMEBODY PARTED FROM IS CLOSED, AND STAYS READABLE (11 December). On the player's side (their
+         own thread, or a junior's they look after) the lines with a coach they no longer have are a thread of their
+         own, keyed "<player>~<coach>" — they mixed into the thread with the coach the player has now and read as that
+         coach's — and on the coach's side the thread with a player who has gone is closed where it stands. A closed
+         thread carries how it ended (the ended link: when, and who) and takes no new line. */
+      const kidIds = new Set(kids.map((k) => k.id));
+      const endedRow = (pid, cid) => (pastRows || []).find((r) => r.player_id === pid && r.coach_id === cid) || null;
+      const closedOf = (pid, cid) => { const r = endedRow(pid, cid); return { playerId: pid, coachId: cid, endedAt: r ? r.ended_at : null, byCoach: !!(r && r.by_coach), byMe: !!(r && r.by_me) }; };
+      const keyOf = (msg) => (pastRows && msg.coach_id !== profile.id && (msg.player_id === profile.id || kidIds.has(msg.player_id))
+        && !coachesNowOf(msg.player_id).includes(msg.coach_id) ? `${msg.player_id}~${msg.coach_id}` : msg.player_id);
       const byPlayer = {};
       (mRes.data || []).forEach((msg) => {
-        (byPlayer[msg.player_id] = byPlayer[msg.player_id] || []).push({
+        (byPlayer[keyOf(msg)] = byPlayer[keyOf(msg)] || []).push({
           id: msg.id,
           body: msg.body,
           mine: msg.sender_id === profile.id,
@@ -922,18 +979,27 @@ export function useNoscaData(profile) {
           readAt: msg.read_at || null,
         });
       });
-      setThreads(Object.entries(byPlayer).map(([pid, msgs]) => ({
-        playerId: pid,
-        coachId: (mRes.data || []).find((m) => m.player_id === pid)?.coach_id || null,
-        who: nameOf[pid] || "—",
-        messages: msgs,
-        unread: msgs.filter((x) => x.unread).length,
-        last: msgs[msgs.length - 1]?.body || "",
-        /* when the last thing was said. The Chat list rendered an empty
-           string here, so every real conversation sat with no time
-           against it. */
-        when: msgs.length ? relTime(msgs[msgs.length - 1].iso) : "",
-      })));
+      setThreads(Object.entries(byPlayer).map(([key, msgs]) => {
+        const [pid, apart] = key.split("~");
+        const cid = apart || (mRes.data || []).find((m) => m.player_id === pid)?.coach_id || null;
+        /* closed: a former coach's lines on the player's side, or the coach's thread with a player who has gone */
+        const closed = apart ? closedOf(pid, apart) : (pastRows && isCoach && pid !== profile.id && !coachedSet.has(pid) ? closedOf(pid, profile.id) : null);
+        return {
+          key,
+          playerId: pid,
+          coachId: cid,
+          who: nameOf[pid] || "—",
+          coachName: cid ? (nameOf[cid] || null) : null,
+          closed,
+          messages: msgs,
+          unread: msgs.filter((x) => x.unread).length,
+          last: msgs[msgs.length - 1]?.body || "",
+          /* when the last thing was said. The Chat list rendered an empty
+             string here, so every real conversation sat with no time
+             against it. */
+          when: msgs.length ? relTime(msgs[msgs.length - 1].iso) : "",
+        };
+      }));
 
       setPrefs(prRes.data || null);
 
@@ -993,7 +1059,8 @@ export function useNoscaData(profile) {
     if (!goodAt || offline || !profile) return;
     putSnapshot(profile.id, { roster, lessons, drills, tips, registers, bookings, competitions, recurring, prefs, inviteCode, coachName, coachSport, coach, people,
                               family, dependants, hoursByPlayer, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
-                              coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds }).catch(() => {});
+                              coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds,
+                              pastPeople, canPart, shares }).catch(() => {});
   }, [goodAt]);
   /* BACK TO THE FRONT: LOAD AGAIN. A phone that was put away kept no
      socket — the browser throttles the heartbeat in the background and
@@ -1998,18 +2065,25 @@ export function useNoscaData(profile) {
   /* Everything the other side sent in this thread, marked read. Local
      state is updated straight away so the badge clears as the thread
      opens; the database write follows. */
-  const markRead = async (playerId) => {
-    const th = threads.find((t) => t.playerId === playerId);
+  /* opening a thread is reading it: the thread's own key (a closed thread with a former coach is "<player>~<coach>",
+     11 December), or the player's id for the thread with the coaches they have now. The lines marked are that
+     thread's own, by id — a former coach's unread lines are not read by opening the thread with the coach now */
+  const markRead = async (key) => {
+    const th = threads.find((t) => t.key === key) || threads.find((t) => t.playerId === key && !t.closed) || null;
     if (!th || !th.unread) return {};
-    setThreads((v) => v.map((t) => (t.playerId === playerId
+    const ids = th.messages.filter((m) => m.unread && m.id).map((m) => m.id);
+    setThreads((v) => v.map((t) => ((t.key || t.playerId) === (th.key || th.playerId)
       ? { ...t, unread: 0, messages: t.messages.map((m) => ({ ...m, unread: false })) }
       : t)));
-    const { error } = await supabase.from("messages")
-      .update({ read_at: new Date().toISOString() })
-      .eq("player_id", playerId)
-      .neq("sender_id", profile.id)
-      .is("read_at", null)
-      .select("id");
+    let error = null;
+    for (let i = 0; i < ids.length && !error; i += 100) {
+      ({ error } = await supabase.from("messages")
+        .update({ read_at: new Date().toISOString() })
+        .in("id", ids.slice(i, i + 100))
+        .neq("sender_id", profile.id)
+        .is("read_at", null)
+        .select("id"));
+    }
     if (error) await load();
     return { error };
   };
@@ -2265,6 +2339,21 @@ export function useNoscaData(profile) {
     } catch (e) { channel = null; }
     return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
   }, [profile?.id, multiCoach, load]);
+  /* an ended link and a shared lesson, live, on a channel of their own once a load has found them (11 December): a
+     coach removed on one phone, or lessons shared and stopped, reach the other — and a channel naming the tables on a
+     project whose SQL has not been re-run would be refused whole */
+  useEffect(() => {
+    if (!profile?.id || !canPart || typeof supabase.channel !== "function") return;
+    let channel;
+    try {
+      const later = () => { if (reloadTimer.current) clearTimeout(reloadTimer.current); reloadTimer.current = setTimeout(() => { reloadTimer.current = null; load(); }, 800); };
+      channel = supabase.channel(`parting:${profile.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "former_links" }, later)
+        .on("postgres_changes", { event: "*", schema: "public", table: "lesson_shares" }, later)
+        .subscribe();
+    } catch (e) { channel = null; }
+    return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
+  }, [profile?.id, canPart, load]);
   /* an import's batches on a channel of their own, opened once the probe has found the table — the table is
      in the publication only once the founder re-runs the SQL, and a channel naming it before then is refused whole */
   useEffect(() => {
@@ -2303,12 +2392,39 @@ export function useNoscaData(profile) {
     return {};
   };
 
-  /* leave a coach: the one named where the project carries more than one (11 December), else the one */
-  const leaveCoach = async (coachId) => {
-    const { error } = await supabase.rpc("leave_coach", multiCoach && coachId ? { p_coach: coachId } : {});
+  /* LEAVE A COACH: the one named where the project carries more than one (11 December), else the one — for
+     yourself, or (parting ways, the same day) for a junior you look after (`playerId`). The database cancels the
+     lessons ahead between the two, ends their standing arrangements, keeps everything else, and tells the other
+     side once; `count` is how many lessons ahead it cancelled. Named arguments, so an older project's
+     leave_coach(p_coach) still answers a call for yourself. */
+  const leaveCoach = async (coachId, playerId = null) => {
+    const args = { ...(multiCoach && coachId ? { p_coach: coachId } : {}), ...(playerId && playerId !== profile.id ? { p_player: playerId, p_coach: coachId || null } : {}) };
+    const { data: n, error } = await supabase.rpc("leave_coach", args);
     if (error) return { error: { message: rpcMessage(error, "Couldn't leave. Please try again.") } };
     await load();
-    return {};
+    return { count: typeof n === "number" ? n : 0 };
+  };
+  /* THE COACH REMOVES A PLAYER from their roster (11 December): behind the coach's password, which the caller asks
+     first (verifyPassword). The same ending as a player leaving; `count` the lessons ahead it cancelled. */
+  const endCoaching = async (playerId) => {
+    const { data: n, error } = await supabase.rpc("end_coaching", { p_player: playerId });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't remove them. Please try again.") } };
+    await load();
+    return { count: typeof n === "number" ? n : 0 };
+  };
+  /* EARLIER LESSONS SHARED WITH A COACH, AND STOPPED (11 December): the player's own lessons with other coaches,
+     all of them (no list) or the ones ticked, for themselves or a junior they look after. `count`: how many. */
+  const shareLessons = async (coachId, lessonIds = null, playerId = null) => {
+    const { data: n, error } = await supabase.rpc("share_lessons", { p_coach: coachId, p_lessons: lessonIds && lessonIds.length ? lessonIds : null, p_player: playerId && playerId !== profile.id ? playerId : null });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't share those lessons.") } };
+    await load();
+    return { count: typeof n === "number" ? n : 0 };
+  };
+  const unshareLessons = async (coachId, lessonIds = null, playerId = null) => {
+    const { data: n, error } = await supabase.rpc("unshare_lessons", { p_coach: coachId, p_lessons: lessonIds && lessonIds.length ? lessonIds : null, p_player: playerId && playerId !== profile.id ? playerId : null });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't stop sharing.") } };
+    await load();
+    return { count: typeof n === "number" ? n : 0 };
   };
 
   const leaveFamily = async () => {
@@ -2609,7 +2725,16 @@ export function useNoscaData(profile) {
      coach's own lessons and diary, and a junior's whom an adult looks after, are never narrowed. */
   const scopeTo = multiCoach && links && Array.isArray(links.coaches) && links.coaches.length > 1 ? (activeCoach || links.coach) : null;
   const meNow = profile ? profile.id : null;
-  const otherCoach = (cid) => !!scopeTo && !!cid && cid !== scopeTo && cid !== meNow;
+  /* A FORMER COACH'S LESSONS STAY IN VIEW (11 December): narrowed only between the coaches a player has now, they
+     go with the coach of the same sport, else the first — never out of sight behind the swap */
+  const homeOf = (cid) => {
+    if (!scopeTo || !cid || (links.coaches || []).includes(cid)) return cid;
+    const was = pastPeople.find((x) => x.id === cid && x.coachId === cid && x.playerId === meNow);
+    if (!was) return cid;
+    const same = coaches.find((c) => c.sport && was.sport && c.sport === was.sport);
+    return same ? same.id : (links.coach || cid);
+  };
+  const otherCoach = (cid) => !!scopeTo && !!cid && homeOf(cid) !== scopeTo && cid !== meNow;
   const shownLessons = scopeTo ? lessons.filter((l) => !(otherCoach(l.coachId) && (l.playerId === meNow || l.playerId == null))) : lessons;
   const shownDrills = scopeTo ? drills.filter((d) => !(d.playerId === meNow && otherCoach(d.coachId))) : drills;
   const shownTips = scopeTo ? tips.filter((t) => !(t.playerId === meNow && otherCoach(t.coachId))) : tips;
@@ -2618,7 +2743,8 @@ export function useNoscaData(profile) {
     .map(([k, day]) => [k, (day || []).filter((b) => !(otherCoach(b.coachId) && (b.playerId === meNow || b.playerId == null)))])
     .filter(([, day]) => day.length)) : bookings;
   const shownThreads = scopeTo ? threads.map((th) => {
-    if (th.playerId !== meNow) return th;
+    /* a closed thread with a former coach is its own, whoever is in use */
+    if (th.playerId !== meNow || th.closed) return th;
     const msgs = th.messages.filter((m) => !otherCoach(m.coachId));
     if (!msgs.length) return null;
     return { ...th, coachId: scopeTo, messages: msgs, unread: msgs.filter((x) => x.unread).length, last: msgs[msgs.length - 1].body || "", when: relTime(msgs[msgs.length - 1].iso) };
@@ -2626,7 +2752,7 @@ export function useNoscaData(profile) {
   const activeInfo = scopeTo ? (coaches.find((c) => c.id === scopeTo) || null) : null;
   /* what waits with each of the other coaches, for the swap to say */
   const waitingByCoach = {};
-  if (scopeTo) threads.forEach((th) => { if (th.playerId === meNow) th.messages.forEach((m) => { if (m.unread && otherCoach(m.coachId)) waitingByCoach[m.coachId] = (waitingByCoach[m.coachId] || 0) + 1; }); });
+  if (scopeTo) threads.forEach((th) => { if (th.playerId === meNow && !th.closed) th.messages.forEach((m) => { if (m.unread && otherCoach(m.coachId)) waitingByCoach[m.coachId] = (waitingByCoach[m.coachId] || 0) + 1; }); });
   /* the swap: instant for what is on the phone, and a load behind it for the rest (the review, the summary) */
   const setActiveCoach = (id) => {
     if (!id || id === activeCoachRef.current || !(links && (links.coaches || []).includes(id))) return false;
@@ -2670,6 +2796,8 @@ export function useNoscaData(profile) {
     addRecurring, removeRecurring,
     savePrefs, saveAvailability, saveGroups, updateProfile, changePassword, sendMessage, broadcast, markRead, submitReview, setLessonExtras,
     joinCoach, respondToRequest, cancelRequest, leaveCoach,
+    /* parting ways (11 December): who has been parted from, whether the project carries it, the shares, and the calls */
+    pastPeople, canPart, shares, endCoaching, shareLessons, unshareLessons,
     createFamily, joinFamily, renameFamily, leaveFamily,
     verifyPassword, deleteAccount, lookupCode,
     /* the pilot's door, for the founder's own account */

@@ -70,6 +70,11 @@ function emptyDb() {
     /* player_coaches (11 December): every coach a player has; db.oneCoach plays a project whose SQL has not
        been re-run — no such table, a second coach refused, a yes the one coach */
     links: [], oneCoach: false,
+    /* PARTING WAYS (11 December, nosca.sql sections 1 and 8): the ended links (former_links: player, coach, when,
+       who ended it) and the earlier lessons a player shared with a coach they have now (lesson_shares). db.noParting
+       plays a project whose SQL has not been re-run: no such tables, leave_coach as it was, no end_coaching,
+       past_people or sharing (db.oneCoach implies it — that project has none of 11 December) */
+    formerLinks: [], shares: [], noParting: false,
     users: {},            // email -> { id, email, password, meta }
     profiles: {},         // id -> row
     families: {},         // id -> { id, code, name, created_by, created_at }
@@ -142,6 +147,19 @@ function dropLink(db, playerId, coachId) {
   db.links = db.links.filter((l) => !(l.player_id === playerId && l.coach_id === coachId));
   const pl = db.profiles[playerId];
   if (pl && (pl.coach_id === coachId || !pl.coach_id)) { const next = db.links.filter((l) => l.player_id === playerId).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0]; pl.coach_id = next ? next.coach_id : null; }
+}
+/* the project carries parting ways (nosca.sql 11 December); a project whose SQL has not been re-run does not */
+const partingOn = (db) => !db.oneCoach && !db.noParting;
+/* an ended link, as part_ways() keeps it — a fixture's way to say two people have parted */
+function addFormerLink(db, { playerId, coachId, endedBy = null, endedAt = null }) {
+  db.formerLinks = db.formerLinks.filter((f) => !(f.player_id === playerId && f.coach_id === coachId));
+  const row = { player_id: playerId, coach_id: coachId, ended_at: endedAt || nowIso(db), ended_by: endedBy };
+  db.formerLinks.push(row); return row;
+}
+/* a lesson shared with a coach, as share_lessons() writes it */
+function addShare(db, { lessonId, coachId, sharedBy = null }) {
+  if (db.shares.some((s) => s.lesson_id === lessonId && s.coach_id === coachId)) return null;
+  const row = { lesson_id: lessonId, coach_id: coachId, shared_by: sharedBy, created_at: nowIso(db) }; db.shares.push(row); return row;
 }
 function addProfile(db, { id, role, name, sport = "golf", type = null, coachId = null, familyId = null, inviteCode = null, dob = null, phone = null, club = null, avatar = null, bio = null, createdAt = null, established = true, admin = false }) {
   /* `admin`: the pilot's own account (profiles.is_admin), set in the SQL editor and nowhere else */
@@ -284,10 +302,18 @@ function onMediaInsert(db, m) {
     adultsFor(db, p).forEach((a) => notify(db, a, "lesson", `${what} for ${firstOf(db, p)}`, nameOf(db, l.coach_id), { screen: "family", id: l.id }));
   });
 }
-function onRequestInsert(db, r) { notify(db, r.coach_id, "request", `${nameOf(db, r.player_id)} asked to join`, null, { screen: "requests", id: r.id }); }
+/* trg_requests_notify: the coach is told of an ask, the player of the answer — and since 11 December a junior's
+   adults of both, on the child's own screen (parting ways §2.7) */
+function onRequestInsert(db, r) {
+  notify(db, r.coach_id, "request", `${nameOf(db, r.player_id)} asked to join`, null, { screen: "requests", id: r.id });
+  if (partingOn(db)) adultsFor(db, r.player_id).forEach((a) => notify(db, a, "request", `${firstOf(db, r.player_id)} asked to join ${nameOf(db, r.coach_id)}`, null, { screen: "family", id: r.player_id }));
+}
 function onRequestDecided(db, r) {
-  if (r.status === "accepted") notify(db, r.player_id, "accepted", `${nameOf(db, r.coach_id)} accepted you`, null, { screen: "home", id: r.id });
-  else if (r.status === "declined") notify(db, r.player_id, "declined", `${nameOf(db, r.coach_id)} can't take you on`, null, { screen: "home", id: r.id });
+  const kids = partingOn(db) ? adultsFor(db, r.player_id) : [];
+  if (r.status === "accepted") { notify(db, r.player_id, "accepted", `${nameOf(db, r.coach_id)} accepted you`, null, { screen: "home", id: r.id });
+    kids.forEach((a) => notify(db, a, "accepted", `${nameOf(db, r.coach_id)} accepted ${firstOf(db, r.player_id)}`, null, { screen: "family", id: r.player_id })); }
+  else if (r.status === "declined") { notify(db, r.player_id, "declined", `${nameOf(db, r.coach_id)} can't take you on`, null, { screen: "home", id: r.id });
+    kids.forEach((a) => notify(db, a, "declined", `${nameOf(db, r.coach_id)} can't take ${firstOf(db, r.player_id)} on`, null, { screen: "family", id: r.player_id })); }
   /* trg_requests_notify: a request that closed with nobody acting on it takes the coach's "asked to join" with it */
   else if (r.status === "cancelled") db.notifications = db.notifications.filter((n) => !(n.user_id === r.coach_id && n.kind === "request" && n.data && n.data.id === r.id));
 }
@@ -451,6 +477,57 @@ function onTipInsert(db, t) {
   adultsFor(db, t.player_id).forEach((a) => notify(db, a, "tip", `${firstOf(db, t.player_id)} has something to work on`, t.title, { screen: "family", id: t.player_id }));
 }
 function onFamilyJoin(db, p) { if (!p.family_id) return; Object.values(db.profiles).filter((m) => m.family_id === p.family_id && m.id !== p.id).forEach((m) => notify(db, m.id, "family", `${p.name} joined your family`, null, { screen: "family" })); }
+
+/* ---------------------------------------------------------------- parting ways (nosca.sql section 8, 11 December) */
+// BEGIN STUB manages_self_of (part 1 replaces)
+/* manages_self_of(): anybody who is not a junior (and, once part 1 lands, a junior whose 16 step an adult allowed) */
+const managesSelfOf = (db, id) => !juniorRow(db.profiles[id], db.now());
+// END STUB manages_self_of
+/* "9:00 am" as minutes of the day, or null where it cannot be read (an unreadable start counts as the day's end) */
+const startMins = (t) => { const m = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(String(t || "").trim()); if (!m) return null; let h = Number(m[1]) % 12; if (m[3].toLowerCase() === "pm") h += 12; return h * 60 + Number(m[2]); };
+/* cancel_ahead(): every booking still ahead — asked for or confirmed, not begun — between a player and a coach
+   (both), every one of a coach's, groups too (no player), or every one of a player's (no coach); cancelled with the
+   reason, quietly: the booking triggers tell nobody (nosca.quiet), whoever called this says it once */
+function cancelAhead(db, playerId, coachId, reason) {
+  if (!playerId && !coachId) return 0;
+  const now = new Date(db.now()), today = ymd(now), mins = now.getHours() * 60 + now.getMinutes();
+  const ahead = db.bookings.filter((b) => ["requested", "confirmed"].includes(b.status) && b.booking_date >= today
+    && (!playerId || b.player_id === playerId) && (!coachId || b.coach_id === coachId)
+    && !(b.booking_date === today && (startMins(b.start_time) == null ? 23 * 60 + 59 : startMins(b.start_time)) <= mins));
+  ahead.forEach((b) => { b.status = "cancelled"; b.cancel_reason = String(reason || "").trim().slice(0, 120) || null; });
+  return ahead.length;
+}
+/* part_ways(): the lessons ahead cancelled with "Coaching ended", their standing arrangements ended, an ask left
+   open closed (its "asked to join" with it), the link gone (the next coach the first), the ended link kept, and one
+   notice a side in the trigger's own words — never one a lesson */
+function partWays(db, playerId, coachId, byId) {
+  if (!playerId || !coachId) return 0;
+  const n = cancelAhead(db, playerId, coachId, "Coaching ended");
+  db.recurring = db.recurring.filter((r) => !(r.coach_id === coachId && r.player_id === playerId));
+  db.requests.filter((r) => r.player_id === playerId && r.coach_id === coachId && r.status === "pending").forEach((r) => { r.status = "cancelled"; r.decided_at = nowIso(db); onRequestDecided(db, r); });
+  dropLink(db, playerId, coachId);
+  addFormerLink(db, { playerId, coachId, endedBy: byId });
+  const body = n === 0 ? null : n === 1 ? "1 lesson ahead cancelled" : `${n} lessons ahead cancelled`;
+  const dt = { screen: "ended", id: playerId, coach: coachId };
+  const adults = adultsFor(db, playerId);
+  if (byId === coachId) {
+    notify(db, playerId, "ended", `${nameOf(db, coachId)} ended your coaching`, body, dt);
+    adults.forEach((a) => notify(db, a, "ended", `${nameOf(db, coachId)} ended ${firstOf(db, playerId)}'s coaching`, body, dt));
+  } else {
+    notify(db, coachId, "ended", `${nameOf(db, playerId)} left`, body, dt);
+    if (byId === playerId) adults.forEach((a) => notify(db, a, "ended", `${firstOf(db, playerId)} left ${nameOf(db, coachId)}`, body, dt));
+    else {
+      notify(db, playerId, "ended", `${firstOf(db, byId)} ended coaching with ${nameOf(db, coachId)}`, body, dt);
+      adults.filter((a) => a !== byId).forEach((a) => notify(db, a, "ended", `${firstOf(db, byId)} ended ${firstOf(db, playerId)}'s coaching with ${nameOf(db, coachId)}`, body, dt));
+    }
+  }
+  return n;
+}
+/* a name kept after parting: somebody the reader, or a junior they look after, has parted from (past_name_of) */
+const pastNameOf = (db, meId, looked, id) => (id && db.formerLinks.some((f) => (f.coach_id === id && (f.player_id === meId || looked.includes(f.player_id))) || (f.player_id === id && f.coach_id === meId))
+  ? ((db.profiles[id] || {}).name || null) : null);
+/* the lessons shared with this coach, while they coach the player (my_shared_lesson_ids) */
+const sharedWith = (db, meId, l) => !!l && !l.deleted_at && !!l.player_id && db.shares.some((s) => s.lesson_id === l.id && s.coach_id === meId) && isCoachOf(db, l.player_id, meId);
 
 /* ---------------------------------------------------------------- section 10c: importing a chat */
 const IMPORT_PATH = (b) => new RegExp(`^import/${b}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(mp4|m4v|mov|3gp|jpg|jpeg|png|webp|opus|ogg|m4a|mp3|aac)$`);
@@ -691,9 +768,12 @@ function scopeFor(db, meId) {
   /* the restrictive policy: a lesson whose import is still filling is read by its importer alone */
   /* "lessons: yours, your family's, and the group lessons you were at" (5 December): a coach's group lesson is no
      longer every one of their players' to read — only the people marked at it, and a junior's adults */
+  /* …and an earlier lesson a player shared with you, their coach now (11 December; my_shared_lesson_ids) */
   const lessonVisible = (l) => !importHeld(db, l, meId) && (l.coach_id === meId || playerScope(l.player_id)
-    || attendedIds.includes(l.id));
-  return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible };
+    || attendedIds.includes(l.id) || (partingOn(db) && sharedWith(db, meId, l)));
+  /* past_name_of(): the name of somebody the reader, or a junior they look after, has parted from */
+  const pastName = (id) => (partingOn(db) && mine ? pastNameOf(db, meId, looked, id) : null);
+  return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible, pastName };
 }
 
 /* THE VIEW'S OWN COLUMNS, READ FROM nosca.sql (5 December). The app reads
@@ -1055,15 +1135,72 @@ async function attach(page, db, opts = {}) {
             player.coach_id = meId;
             db.requests.filter((x) => x.player_id === r.player_id && x.status === "pending" && x.id !== r.id).forEach((x) => { x.status = "cancelled"; x.decided_at = nowIso(db); onRequestDecided(db, x); });
           } else addLink(db, { playerId: player.id, coachId: meId });
+          /* the two linked again: the ended link goes, and everything between them is theirs again */
+          db.formerLinks = db.formerLinks.filter((f) => !(f.player_id === player.id && f.coach_id === meId));
         }
         onRequestDecided(db, r); return json(204, undefined);
       }
       if (fn === "cancel_request") { const r = db.requests.find((x) => x.id === args.p_id && x.player_id === meId && x.status === "pending"); if (r) { r.status = "cancelled"; r.decided_at = nowIso(db); onRequestDecided(db, r); } return json(204, undefined); }
-      /* leave_coach(p_coach): the coach named, or the first; the next of them becomes the first. db.oneCoach: the one */
+      /* PARTING WAYS (11 December). leave_coach(p_coach, p_player): the player leaves the coach named (or the first) —
+         for themselves when they manage themselves, or for a junior they look after — through part_ways(); answers
+         how many lessons ahead it cancelled. On a project whose SQL has not been re-run it is the old one: the link
+         alone, the player themselves, and a call naming a player is no function at all */
+      const noFn = (name) => json(404, { code: "PGRST202", message: `Could not find the function public.${name} in the schema cache` });
       if (fn === "leave_coach") {
-        if (db.oneCoach) { mine.coach_id = null; return json(204, undefined); }
-        const who = args.p_coach || mine.coach_id; if (who) dropLink(db, meId, who);
-        return json(204, undefined);
+        if (!partingOn(db)) {
+          if (args.p_player) return noFn("leave_coach(p_coach, p_player)");
+          if (db.oneCoach) { mine.coach_id = null; return json(204, undefined); }
+          const who = args.p_coach || mine.coach_id; if (who) dropLink(db, meId, who);
+          return json(204, undefined);
+        }
+        const pid = args.p_player || meId;
+        if (pid === meId) { if (!managesSelfOf(db, meId)) return human("A parent ends coaching for a junior."); }
+        else if (!S.looked.includes(pid)) return human("Only the player or their parent can end that.");
+        const cid = args.p_coach || (db.profiles[pid] || {}).coach_id || null;
+        if (!cid || !isCoachOf(db, pid, cid)) return json(200, 0);
+        return json(200, partWays(db, pid, cid, meId));
+      }
+      /* end_coaching(p_player): the coach removes a player from their roster (the app asks the password first) */
+      if (fn === "end_coaching") {
+        if (!partingOn(db)) return noFn("end_coaching");
+        if (!args.p_player || !S.isCoach) return human("Only the player's coach can do that.");
+        if (!isCoachOf(db, args.p_player, meId)) return human("That player isn't on your roster.");
+        return json(200, partWays(db, args.p_player, meId, meId));
+      }
+      /* past_people(): the people the caller (or a junior they look after) has parted from, and who ended it */
+      if (fn === "past_people") {
+        if (!partingOn(db)) return noFn("past_people");
+        const row = (f, who) => { const p = db.profiles[who] || {}; return { id: who, name: p.name || null, avatar_path: p.avatar_path || null, sport: p.sport || null, ended_at: f.ended_at,
+          by_me: f.ended_by === meId, by_coach: f.ended_by === f.coach_id, player_id: f.player_id, coach_id: f.coach_id }; };
+        const out = [];
+        db.formerLinks.forEach((f) => {
+          if (isCoachOf(db, f.player_id, f.coach_id)) return;
+          if (f.coach_id === meId && db.profiles[f.player_id]) out.push(row(f, f.player_id));
+          if ((f.player_id === meId || S.looked.includes(f.player_id)) && db.profiles[f.coach_id]) out.push(row(f, f.coach_id));
+        });
+        return json(200, out);
+      }
+      /* share_lessons(p_coach, p_lessons, p_player) and unshare_lessons(…): the player (an adult for a junior) shares
+         their own lessons with other coaches — private, practices, sent clips; never a group's or one deleted — with a
+         coach they have now, who is told once; and stops at any time, telling nobody */
+      if (fn === "share_lessons" || fn === "unshare_lessons") {
+        if (!partingOn(db)) return noFn(fn);
+        const pid = args.p_player || meId;
+        if (pid === meId) { if (!managesSelfOf(db, meId)) return human("A parent shares a junior's lessons."); }
+        else if (!S.looked.includes(pid)) return human("Only the player or their parent can share those lessons.");
+        const named = Array.isArray(args.p_lessons) ? args.p_lessons.map(String) : null;
+        if (fn === "unshare_lessons") {
+          const before = db.shares.length;
+          db.shares = db.shares.filter((s) => !(s.coach_id === args.p_coach && db.lessons.some((l) => l.id === s.lesson_id && l.player_id === pid) && (!named || named.includes(String(s.lesson_id)))));
+          return json(200, before - db.shares.length);
+        }
+        if (!args.p_coach || !isCoachOf(db, pid, args.p_coach)) return human("Lessons are shared with a coach the player has now.");
+        let n = 0;
+        db.lessons.filter((l) => l.player_id === pid && l.coach_id !== args.p_coach && !l.deleted_at && ["private", "practice"].includes(l.kind)
+          && !importHeld(db, l, null) && (!named || named.includes(String(l.id)))).forEach((l) => { if (addShare(db, { lessonId: l.id, coachId: args.p_coach, sharedBy: meId })) n += 1; });
+        if (n > 0) notify(db, args.p_coach, "lesson", pid === meId ? `${nameOf(db, pid)} shared ${n} ${n === 1 ? "earlier lesson" : "earlier lessons"}` : `${firstOf(db, meId)} shared ${n} of ${firstOf(db, pid)}'s earlier lessons`,
+          null, { screen: "player", id: pid });
+        return json(200, n);
       }
       if (fn === "create_family") {
         if (mine.family_id) return human("You're in a family already. Leave it first to start another.");
@@ -1233,8 +1370,10 @@ async function attach(page, db, opts = {}) {
       /* the view is security_invoker: its two names are joined off profiles under the reader's own policy, so the
          name of somebody the reader is no longer linked to — a player who has left, the coach they left — comes
          back null (it was handed over whatever the link, which no project does) */
+      /* …and since 11 December the view falls back to past_name_of(): a lesson between two who have parted keeps
+         both names for both of them, and a coach shared an earlier lesson reads no name for the coach who taught it */
       lessons_view: { rows: () => lessonsView(db).map((v) => { const pl = db.profiles[v.player_id], co = db.profiles[v.coach_id];
-        return { ...v, who: v.kind === "group" ? (v.group_name || null) : (pl && S.profileVisible(pl) ? pl.name : null), coach_name: co && S.profileVisible(co) ? co.name : null }; }), see: (x) => S.lessonVisible(x) },
+        return { ...v, who: v.kind === "group" ? (v.group_name || null) : (pl && S.profileVisible(pl) ? pl.name : S.pastName(v.player_id)), coach_name: co && S.profileVisible(co) ? co.name : S.pastName(v.coach_id) }; }), see: (x) => S.lessonVisible(x) },
       lessons: { rows: () => db.lessons, see: (x) => S.lessonVisible(x) },
       lesson_media: { rows: () => db.media, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
       lesson_attendees: { rows: () => db.attendees, see: (x) => { const l = db.lessons.find((y) => y.id === x.lesson_id); return !!l && S.lessonVisible(l); } },
@@ -1255,6 +1394,13 @@ async function attach(page, db, opts = {}) {
         return out; }, see: (x) => x.player_id === meId || x.coach_id === meId || S.looked.includes(x.player_id) } }),
       /* "lesson_imports: the people it concerns": the coach, the player, an adult who looks after them now */
       ...(db.noImport ? {} : { lesson_imports: { rows: () => db.imports, see: (x) => x.coach_id === meId || x.player_id === meId || S.looked.includes(x.player_id) } }),
+      /* PARTING WAYS (11 December): an ended link, read by the two who parted and a junior's adults; a shared lesson,
+         by the coach it is shared with, whoever shared it, and the lesson's player and their adults */
+      ...(partingOn(db) ? {
+        former_links: { rows: () => db.formerLinks, see: (x) => x.player_id === meId || x.coach_id === meId || S.looked.includes(x.player_id) },
+        lesson_shares: { rows: () => db.shares, see: (x) => x.coach_id === meId || x.shared_by === meId
+          || db.lessons.some((l) => l.id === x.lesson_id && (l.player_id === meId || S.looked.includes(l.player_id))) },
+      } : {}),
     };
     const st = stores[table];
     /* the door's own tables and the settings beside them: row-level security on, no policy, no grant */
@@ -1279,6 +1425,8 @@ async function attach(page, db, opts = {}) {
     /* group_absences is read only: written through set_group_absence(); lesson_imports through section 10c's functions */
     if (table === "group_absences" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table group_absences" });
     if (table === "lesson_imports" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table lesson_imports" });
+    /* an ended link and a share are written only through section 8's functions */
+    if ((table === "former_links" || table === "lesson_shares") && method !== "GET") return json(403, { code: "42501", message: `permission denied for table ${table}` });
     if (!mine) return json(401, { message: "JWT expired" });
     const visible = () => applyQuery(st.rows().filter(st.see), url);
     /* a project whose SQL has not been re-run answers a select naming a
@@ -1726,6 +1874,7 @@ const SEEDED = ["Ray Doyle", "ray@hollowbrook", "+353 87 123 4567", "Marcus Tran
 module.exports = {
   SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow,
   emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
+  addFormerLink, addShare, partWays, cancelAhead,
   session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,

@@ -1896,12 +1896,16 @@ select (:'err_x' = '' and :'err_y' = ''
     and exists (select 1 from public.player_coaches where player_id = :'gp' and coach_id = :'gx')
     and exists (select 1 from public.player_coaches where player_id = :'gj' and coach_id = :'gy')) as ok \gset
 \if :ok \echo PASS the first yes makes the first coach, and the other request stays open for that coach to answer (10d) \else \echo FAIL the first yes: py=:req_py jx=:req_jx err_x=:err_x err_y=:err_y (10d) \endif
+-- a junior's adults are told of the junior's asks and of each answer, on the child's screen (11 December,
+-- parting ways §2.7): Fionn asked both coaches (at sign-up and from the app), and Yvonne said yes
 select ((select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1
     and (select count(*) from public.notifications where user_id = :'gj' and kind = 'accepted') = 1
-    and (select count(*) from public.notifications where user_id = :'gm' and kind in ('accepted', 'declined', 'request')) = 0
+    and (select count(*) from public.notifications where user_id = :'gm' and kind = 'request' and title like 'Fionn asked to join %' and data->>'id' = :'gj') = 2
+    and (select count(*) from public.notifications where user_id = :'gm' and kind = 'accepted' and title = 'Yvonne Coach accepted Fionn' and data->>'screen' = 'family') = 1
+    and (select count(*) from public.notifications where user_id = :'gm' and kind in ('accepted', 'declined', 'request')) = 3
     and (select count(*) from public.notifications where user_id = :'gy' and kind = 'request' and data->>'id' = :'req_py') = 1
     and (select count(*) from public.notifications where user_id = :'gx' and kind = 'request' and data->>'id' = :'req_jx') = 1) as ok \gset
-\if :ok \echo PASS each yes tells the player once and the parent nothing, and the coach still to answer keeps the ask on their bell (10d) \else \echo FAIL the first yes told the wrong people, or took the other coach s ask away (10d) \endif
+\if :ok \echo PASS each yes tells the player once, a junior s parent is told of the junior s asks and the yes, and the coach still to answer keeps the ask on their bell (10d) \else \echo FAIL the first yes told the wrong people, or took the other coach s ask away (10d) \endif
 
 -- Y, on a screen loaded before X said yes, accepts Gráinne; X does the same for Fionn
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'gy'), true) \gset _
@@ -2029,12 +2033,16 @@ begin
       and (select coach_id from public.profiles where id = gp) = gx and e = 'That player isn''t on your roster.' and n = 0,
     'leaving one coach keeps the other: the coach left writes nothing more for her and no longer reads her row',
     format('refusal %s row %s first %s', coalesce(e, '-'), n, (select coach_id from public.profiles where id = gp)));
-  -- Fionn's mother has no say over it; Fionn leaves his first coach, Y: X becomes his first
+  -- Fionn is thirteen and may not end it alone (11 December, parting ways: a junior leaves only with the 16
+  -- step, manages_self_of); his mother leaves his first coach, Y, for him: X becomes his first
   perform pg_temp.as_user(gj::text);
-  perform public.leave_coach();
+  e := null; begin perform public.leave_coach(); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(gm::text);
+  perform public.leave_coach(gy, gj);
   perform pg_temp.as_owner();
-  perform pg_temp.say10d((select coach_id from public.profiles where id = gj) = gx and not public.is_coach_of(gj, gy),
-    'leaving the first coach makes the next of them the first', format('first now %s', (select coach_id from public.profiles where id = gj)));
+  perform pg_temp.say10d(e = 'A parent ends coaching for a junior.' and (select coach_id from public.profiles where id = gj) = gx and not public.is_coach_of(gj, gy),
+    'a junior of thirteen may not leave alone; an adult of the family leaves for them, and the next coach becomes the first',
+    format('refusal %s first now %s', coalesce(e, '-'), (select coach_id from public.profiles where id = gj)));
   -- the last coach's row taken away leaves nobody
   delete from public.player_coaches where player_id = gj and coach_id = gx;
   perform pg_temp.say10d((select coach_id from public.profiles where id = gj) is null,
@@ -2156,8 +2164,11 @@ commit;
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'wa'), true) \gset _
 insert into public.lessons (coach_id, player_id, kind, focus, sent_by) values (:'wf', :'wa', 'private', 'My swing', :'wa') returning id as old_sent \gset
 insert into public.lesson_media (lesson_id, kind, storage_path) values (:'old_sent', 'video', :'wa' || '/' || :'old_sent' || '/1-swing.mp4');
-select public.leave_coach();
 commit;
+-- …and Ava is no longer his. Leaving through the app cancels the lessons ahead between them (part_ways, 11
+-- December; section 15); this section is about the lessons an older project, or a link moved in the SQL
+-- editor, leaves in the diary with somebody who has gone, so the link goes as the SQL editor takes it
+delete from public.player_coaches where player_id = :'wa' and coach_id = :'wf';
 update public.profiles set coach_id = :'wc' where id in (:'wa', :'wk');
 insert into public.coach_requests (player_id, coach_id, status, decided_at) values (:'wk', :'wf', 'declined', now());
 select set_config('test.old_les', :'old_les', false) \gset _
@@ -2799,4 +2810,340 @@ select current_setting('test.shut') as shut, current_setting('test.shut2') as sh
 select (:'shut' = '5' and :'shut2' = '1' and :'kept' = 'too long' and (select count(*) from public.pilot_feedback) = 101) as ok \gset
 \if :ok \echo PASS nobody reads, changes or removes the feedback through the API, a post carries its words and nothing else, and 2,000 characters is still the most (14) \else \echo FAIL the feedback box is readable or writable past its words: shut=:shut of 5, signed-in=:shut2, long=:kept (14) \endif
 delete from public.pilot_feedback;
+
+\echo === 15. parting ways: either side ends it, nothing is lost, earlier lessons are shared (11 December)
+-- Petra and Quinn coach golf, Rory tennis. Ciara is an adult player of Petra (her first) and Quinn. Sorcha is
+-- thirteen, in Orla's family with Dara; Rory coaches her. Xan is a stranger to all of them. Every part runs as
+-- the person who would do it (pg_temp.as_user, section 8i) and writes its lines to t_15, printed at the end.
+insert into public.access_codes (code, label) values ('PRTA22', 'Parting · Petra'), ('PRTB33', 'Parting · Quinn'), ('PRTC44', 'Parting · Rory');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('15a15a15-0000-4000-8000-0000000000a1', 'petra@example.ie', '{"role":"coach","name":"Petra Coach","sport":"golf","account_type":"coach","access_code":"PRTA22"}'),
+ ('15a15a15-0000-4000-8000-0000000000a2', 'quinn@example.ie', '{"role":"coach","name":"Quinn Coach","sport":"golf","account_type":"coach","access_code":"PRTB33"}'),
+ ('15a15a15-0000-4000-8000-0000000000a3', 'rory@example.ie', '{"role":"coach","name":"Rory Coach","sport":"tennis","account_type":"coach","access_code":"PRTC44"}'),
+ ('15b15b15-0000-4000-8000-0000000000b1', 'ciara@example.ie', '{"role":"player","name":"Ciara Moss","sport":"golf","account_type":"adult","date_of_birth":"1994-04-04"}'),
+ ('15b15b15-0000-4000-8000-0000000000b2', 'orla@example.ie', '{"role":"player","name":"Orla Pike","sport":"golf","account_type":"parent","date_of_birth":"1981-01-01"}'),
+ ('15b15b15-0000-4000-8000-0000000000b5', 'xan@example.ie', '{"role":"player","name":"Xan Stranger","sport":"golf","account_type":"adult","date_of_birth":"1990-01-01"}');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('15b15b15-0000-4000-8000-0000000000b4', 'sorcha@example.ie', jsonb_build_object('role','player','name','Sorcha Pike','sport','tennis','account_type','junior',
+   'date_of_birth', ((now() at time zone 'Europe/Dublin')::date - interval '13 years')::date::text,
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = '15b15b15-0000-4000-8000-0000000000b2'))),
+ ('15b15b15-0000-4000-8000-0000000000b3', 'dara@example.ie', jsonb_build_object('role','player','name','Dara Pike','sport','golf','account_type','adult','date_of_birth','1980-02-02',
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = '15b15b15-0000-4000-8000-0000000000b2')));
+create temp table t_15 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_15 to authenticated;
+create or replace function pg_temp.say15(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_15 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (15)' else 'FAIL ' || fail || ' (15)' end); end $f$;
+-- the notices one person has of one kind, or of every kind
+create or replace function pg_temp.n15(u uuid, k text default null) returns int language sql as $f$
+  select count(*)::int from public.notifications where user_id = u and (k is null or kind = k) $f$;
+
+do $t$
+declare
+  p uuid := '15a15a15-0000-4000-8000-0000000000a1'; q uuid := '15a15a15-0000-4000-8000-0000000000a2'; r uuid := '15a15a15-0000-4000-8000-0000000000a3';
+  c uuid := '15b15b15-0000-4000-8000-0000000000b1'; o uuid := '15b15b15-0000-4000-8000-0000000000b2'; d uuid := '15b15b15-0000-4000-8000-0000000000b3';
+  s uuid := '15b15b15-0000-4000-8000-0000000000b4'; x uuid := '15b15b15-0000-4000-8000-0000000000b5';
+  today date := (now() at time zone 'Europe/Dublin')::date;
+  e text; n int; m int; k int; b1 uuid; b2 uuid; b3 uuid; bpast uuid; bq uuid; bgrp uuid; les1 uuid; les2 uuid; les3 uuid; lgrp uuid; ldel uuid; lsent uuid; lprac uuid;
+  dr uuid; drq uuid; rq uuid; nb_p int; nb_c int; nb_q int; v text; w text; row1 record;
+  pcode text := (select invite_code from public.profiles where id = '15a15a15-0000-4000-8000-0000000000a1');
+  qcode text := (select invite_code from public.profiles where id = '15a15a15-0000-4000-8000-0000000000a2');
+begin
+  -- ---- the setting: Petra is Ciara's first coach and Quinn her second; Rory coaches Sorcha ----
+  update public.profiles set coach_id = p where id = c;
+  insert into public.player_coaches (player_id, coach_id) values (c, q) on conflict do nothing;
+  update public.profiles set coach_id = r where id = s;
+  insert into public.preferences (id, groups) values (p, jsonb_build_array(jsonb_build_object('id', 'g1', 'name', 'Petra squad', 'memberIds', jsonb_build_array(c))))
+    on conflict (id) do update set groups = excluded.groups;
+  insert into public.lessons (coach_id, player_id, kind, focus, notes, lesson_date) values (p, c, 'private', 'Putting', 'Steady head', today - 30) returning id into les1;
+  insert into public.lessons (coach_id, player_id, kind, focus, notes, lesson_date) values (p, c, 'private', 'Chipping', 'Soft hands', today - 20) returning id into les2;
+  insert into public.lessons (coach_id, player_id, kind, focus, notes, lesson_date) values (p, c, 'private', 'Bunker play', 'Deleted by her', today - 15) returning id into ldel;
+  update public.lessons set deleted_at = now(), deleted_by = c where id = ldel;
+  insert into public.lessons (coach_id, player_id, kind, focus, sent_by, lesson_date) values (p, c, 'private', 'My swing', c, today - 12) returning id into lsent;
+  insert into public.lessons (coach_id, player_id, kind, focus, sent_by, lesson_date) values (p, c, 'practice', 'Putting', c, today - 10) returning id into lprac;
+  insert into public.lessons (coach_id, group_name, kind, focus, lesson_date) values (p, 'Petra squad', 'group', 'Driving', today - 9) returning id into lgrp;
+  insert into public.lesson_attendees (lesson_id, player_id) values (lgrp, c);
+  insert into public.lessons (coach_id, player_id, kind, focus, lesson_date) values (q, c, 'private', 'Full swing', today - 5) returning id into les3;
+  insert into public.lesson_media (lesson_id, kind, storage_path) values (les1, 'video', p || '/' || les1 || '/1-putt.mp4');
+  insert into public.lessons (coach_id, player_id, kind, focus, lesson_date) values (r, s, 'private', 'Serve', today - 7);
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today + 3, '9:00 am', 'confirmed') returning id into b1;
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today + 10, '9:00 am', 'confirmed') returning id into b2;
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today + 12, '10:00 am', 'requested') returning id into b3;
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today - 2, '9:00 am', 'confirmed') returning id into bpast;
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (q, c, today + 4, '11:00 am', 'confirmed') returning id into bq;
+  insert into public.bookings (coach_id, group_name, kind, booking_date, start_time, duration, status) values (p, 'Petra squad', 'group', today + 6, '4:00 pm', 60, 'confirmed') returning id into bgrp;
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (r, s, today + 5, '5:00 pm', 'confirmed'), (r, s, today + 8, '5:00 pm', 'requested');
+  insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (p, c, 3, '9:00 am', 'weekly');
+  insert into public.recurring (coach_id, player_id, weekday, start_time, cadence) values (q, c, 4, '11:00 am', 'weekly');
+  insert into public.coach_requests (player_id, coach_id) values (c, p) on conflict do nothing;   -- an ask left open, as an older app could
+  insert into public.messages (coach_id, player_id, sender_id, body) values (p, c, p, 'See you Thursday'), (p, c, c, 'Grand');
+  insert into public.messages (coach_id, player_id, sender_id, body) values (r, s, r, 'Bring your racket');
+  insert into public.drills (coach_id, player_id, title, due) values (p, c, 'Gate drill', today) returning id into dr;
+  insert into public.drills (coach_id, player_id, title, due) values (q, c, 'Ladder drill', today) returning id into drq;
+  perform set_config('t15.les1', les1::text, false); perform set_config('t15.les2', les2::text, false); perform set_config('t15.ldel', ldel::text, false);
+  perform set_config('t15.lsent', lsent::text, false); perform set_config('t15.lprac', lprac::text, false); perform set_config('t15.lgrp', lgrp::text, false);
+  perform set_config('t15.les3', les3::text, false); perform set_config('t15.bgrp', bgrp::text, false); perform set_config('t15.bq', bq::text, false);
+
+  -- ---- (a) the player leaves: one transaction, one notice to the coach, nothing per lesson ----
+  -- the coach's notices but the ask the ending closes (its "asked to join" goes with it, as a withdrawal's does)
+  nb_p := (select count(*) from public.notifications where user_id = p and kind <> 'request'); nb_c := pg_temp.n15(c); nb_q := pg_temp.n15(q);
+  perform pg_temp.as_user(c::text);
+  n := public.leave_coach(p);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 3
+      and (select count(*) from public.bookings where id in (b1, b2, b3) and status = 'cancelled' and cancel_reason = 'Coaching ended') = 3
+      and (select status from public.bookings where id = bpast) = 'confirmed'
+      and (select status from public.bookings where id = bq) = 'confirmed'
+      and (select status from public.bookings where id = bgrp) = 'confirmed',
+    'a player leaving cancels the lessons ahead between the two — asked for or confirmed — with the reason Coaching ended, and nothing else: not a past one, not another coach s, not the coach s group',
+    format('cancelled %s; past %s, other coach %s, group %s', n, (select status from public.bookings where id = bpast), (select status from public.bookings where id = bq), (select status from public.bookings where id = bgrp)));
+  perform pg_temp.say15(not exists (select 1 from public.recurring where coach_id = p and player_id = c)
+      and exists (select 1 from public.recurring where coach_id = q and player_id = c)
+      and (select count(*) from public.coach_requests where player_id = c and coach_id = p and status = 'pending') = 0,
+    'their standing arrangements end and the ask left open between them closes; another coach s arrangement stays', 'recurring or the request survived');
+  perform pg_temp.say15(not public.is_coach_of(c, p) and public.is_coach_of(c, q) and (select coach_id from public.profiles where id = c) = q
+      and (select ended_by from public.former_links where player_id = c and coach_id = p) = c,
+    'the link goes, the next coach becomes the first, and the ended link is kept with who ended it', format('first now %s', (select coach_id from public.profiles where id = c)));
+  perform pg_temp.say15((select count(*) from public.notifications where user_id = p and kind <> 'request') = nb_p + 1
+      and not exists (select 1 from public.notifications where user_id = p and kind = 'request' and title = 'Ciara Moss asked to join')
+      and pg_temp.n15(c) = nb_c and pg_temp.n15(q) = nb_q
+      and exists (select 1 from public.notifications where user_id = p and kind = 'ended' and title = 'Ciara Moss left' and body = '3 lessons ahead cancelled'
+                  and data->>'screen' = 'ended' and data->>'id' = c::text and data->>'coach' = p::text),
+    'the coach is told once ("Ciara Moss left" · "3 lessons ahead cancelled") and the ask it closed leaves the bell; the player, who did it, and the other coach are told nothing, and nobody once a lesson',
+    format('coach +%s, player +%s, other coach +%s', (select count(*) from public.notifications where user_id = p and kind <> 'request') - nb_p, pg_temp.n15(c) - nb_c, pg_temp.n15(q) - nb_q));
+  perform pg_temp.say15(coalesce(current_setting('nosca.quiet', true), '') = '', 'the quiet switch is off again once the lessons are cancelled', 'nosca.quiet was left on');
+
+  -- ---- (b) what each side keeps reading: the lessons, with names; the thread, read-only ----
+  perform pg_temp.as_user(c::text);
+  select count(*) into n from public.lessons_view where coach_id = p and player_id = c and coach_name = 'Petra Coach';
+  select count(*) into m from public.messages where coach_id = p and player_id = c;
+  select count(*) into k from public.profiles where id = p;
+  e := null; begin insert into public.messages (coach_id, player_id, sender_id, body) values (p, c, c, 'One more'); exception when others then e := sqlstate; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 5 and m = 2 and k = 0 and e = '42501',
+    'the player still reads every lesson with the coach they left, named, and the thread, and writes in it no more — the coach s own row is not hers to read',
+    format('named lessons %s, messages %s, profile rows %s, a new line %s', n, m, k, coalesce(e, 'written')));
+  perform pg_temp.as_user(p::text);
+  select count(*) into n from public.lessons_view where coach_id = p and player_id = c and who = 'Ciara Moss';
+  select count(*) into m from public.messages where coach_id = p and player_id = c;
+  e := null; begin insert into public.messages (coach_id, player_id, sender_id, body) values (p, c, p, 'Come back'); exception when others then e := sqlstate; end;
+  v := null; begin insert into public.lessons (coach_id, player_id, focus) values (p, c, 'Another'); exception when others then v := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 5 and m = 2 and e = '42501' and v = 'That player isn''t on your roster.',
+    'the coach still reads every lesson with the player who left, named, and the thread, and writes nothing new to her',
+    format('named %s, messages %s, a line %s, a lesson %s', n, m, coalesce(e, 'written'), coalesce(v, 'written')));
+  perform pg_temp.as_user(x::text);
+  select count(*) into n from public.lessons_view where player_id = c;
+  w := public.past_name_of(c);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 0 and w is null, 'a stranger reads none of it, and no name', format('lessons %s, name %s', n, coalesce(w, 'null')));
+
+  -- ---- (c) the drills she was set are not reminded once she has left, the other coach s are ----
+  perform public.remind_due_drills(coalesce(extract(hour from (select reminder_time from public.preferences where id = c))::int, 8));
+  perform pg_temp.say15(not exists (select 1 from public.notifications where user_id = c and data->>'drill' = dr::text)
+      and exists (select 1 from public.notifications where user_id = c and data->>'drill' = drq::text),
+    'a drill due today from the coach she left is not reminded; one from her coach is', 'the drill reminders went to the wrong drill');
+  -- a lesson left in the diary between the two (an older project, the SQL editor) is not reminded the evening before
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today + 1, '9:00 am', 'confirmed');
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (q, c, today + 1, '2:00 pm', 'confirmed');
+  delete from public.notifications where user_id in (p, q, c) and data ? 'remind' or (user_id in (p, q) and data ? 'remind_day');
+  perform public.remind_bookings(18);
+  perform pg_temp.say15((select count(*) from public.notifications where user_id = c and data ? 'remind' and title like 'Lesson tomorrow%') = 1
+      and not exists (select 1 from public.notifications where user_id = p and data ? 'remind_day')
+      and exists (select 1 from public.notifications where user_id = q and data ? 'remind_day'),
+    'the evening before, a lesson left between a pair who parted reminds neither; her coach s lesson reminds both', 'the lesson reminders reached a pair who had parted');
+  update public.bookings set status = 'cancelled' where coach_id in (p, q) and player_id = c and booking_date = today + 1;
+
+  -- ---- (d) the people each side has parted from ----
+  perform pg_temp.as_user(p::text);
+  select * into row1 from public.past_people() where id = c;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(row1.name = 'Ciara Moss' and not row1.by_me and not row1.by_coach and row1.player_id = c and row1.coach_id = p,
+    'the coach s past people: the player who left, by name, ended by her side', format('%s', row1));
+  perform pg_temp.as_user(c::text);
+  select * into row1 from public.past_people() where id = p;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(row1.name = 'Petra Coach' and row1.by_me and not row1.by_coach and row1.sport = 'golf',
+    'the player s past people: the coach she left, by name and sport, ended by her', format('%s', row1));
+
+  -- ---- (e) the coach removes a junior: the junior and each adult told once; the adults keep reading ----
+  nb_p := pg_temp.n15(s); nb_c := pg_temp.n15(o); nb_q := pg_temp.n15(d); k := pg_temp.n15(r);
+  perform pg_temp.as_user(x::text);
+  e := null; begin perform public.end_coaching(s); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(q::text);
+  v := null; begin perform public.end_coaching(s); exception when others then v := sqlerrm; end;
+  perform pg_temp.as_user(r::text);
+  n := public.end_coaching(s);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(e = 'Only the player''s coach can do that.' and v = 'That player isn''t on your roster.' and n = 2 and not public.is_coach_of(s, r)
+      and (select coach_id from public.profiles where id = s) is null
+      and (select ended_by from public.former_links where player_id = s and coach_id = r) = r,
+    'only the player s coach removes them — a player and another coach are refused in words — and removing cancels the lessons ahead', format('player %s · other coach %s · cancelled %s', coalesce(e, '-'), coalesce(v, '-'), n));
+  perform pg_temp.say15(pg_temp.n15(s) = nb_p + 1 and pg_temp.n15(o) = nb_c + 1 and pg_temp.n15(d) = nb_q + 1 and pg_temp.n15(r) = k
+      and exists (select 1 from public.notifications where user_id = s and kind = 'ended' and title = 'Rory Coach ended your coaching' and body = '2 lessons ahead cancelled')
+      and exists (select 1 from public.notifications where user_id = o and kind = 'ended' and title = 'Rory Coach ended Sorcha''s coaching' and body = '2 lessons ahead cancelled')
+      and exists (select 1 from public.notifications where user_id = d and kind = 'ended' and title = 'Rory Coach ended Sorcha''s coaching'),
+    'the junior and each adult are told once ("Rory Coach ended your coaching", "… ended Sorcha s coaching" · "2 lessons ahead cancelled"); the coach nothing',
+    format('junior +%s, Orla +%s, Dara +%s, coach +%s', pg_temp.n15(s) - nb_p, pg_temp.n15(o) - nb_c, pg_temp.n15(d) - nb_q, pg_temp.n15(r) - k));
+  perform pg_temp.as_user(o::text);
+  select count(*) into n from public.lessons_view where player_id = s and coach_id = r and coach_name = 'Rory Coach';
+  select count(*) into m from public.messages where player_id = s and coach_id = r;
+  select count(*) into k from public.past_people() where id = r and player_id = s and by_coach;
+  e := null; begin insert into public.messages (coach_id, player_id, sender_id, body) values (r, s, o, 'Why?'); exception when others then e := sqlstate; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 1 and m = 1 and k = 1 and e = '42501',
+    'the junior s adult keeps reading the junior s lessons with the coach, named, and the closed thread, and writes in it no more',
+    format('named %s, messages %s, past %s, a line %s', n, m, k, coalesce(e, 'written')));
+
+  -- ---- (f) a junior s adults are told of the junior s ask and the answers; a yes relinks and the ended link goes ----
+  nb_c := pg_temp.n15(o); nb_q := pg_temp.n15(d);
+  perform pg_temp.as_user(s::text);
+  perform public.join_coach(pcode);
+  perform public.join_coach(qcode);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15((select count(*) from public.notifications where user_id = o and kind = 'request' and data->>'screen' = 'family' and data->>'id' = s::text
+                         and title in ('Sorcha asked to join Petra Coach', 'Sorcha asked to join Quinn Coach')) = 2
+      and pg_temp.n15(d) = nb_q + 2,
+    'each adult is told when the junior asks a coach ("Sorcha asked to join Petra Coach"), landing on the child', format('Orla +%s, Dara +%s', pg_temp.n15(o) - nb_c, pg_temp.n15(d) - nb_q));
+  select id into rq from public.coach_requests where player_id = s and coach_id = p and status = 'pending';
+  perform pg_temp.as_user(p::text);
+  perform public.respond_to_request(rq, true);
+  perform pg_temp.as_owner();
+  select id into rq from public.coach_requests where player_id = s and coach_id = q and status = 'pending';
+  perform pg_temp.as_user(q::text);
+  perform public.respond_to_request(rq, false);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(exists (select 1 from public.notifications where user_id = o and kind = 'accepted' and title = 'Petra Coach accepted Sorcha' and data->>'id' = s::text)
+      and exists (select 1 from public.notifications where user_id = d and kind = 'declined' and title = 'Quinn Coach can''t take Sorcha on')
+      and public.is_coach_of(s, p),
+    'each adult is told of the coach s answer ("Petra Coach accepted Sorcha", "Quinn Coach can t take Sorcha on")', 'the adults were not told of the answers');
+
+  -- ---- (g) a junior of thirteen may not leave alone; an adult leaves for them, and every side is told once ----
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, s, today + 9, '3:00 pm', 'confirmed');
+  perform pg_temp.as_user(s::text);
+  e := null; begin perform public.leave_coach(p); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(x::text);
+  v := null; begin perform public.leave_coach(p, s); exception when others then v := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(e = 'A parent ends coaching for a junior.' and v = 'Only the player or their parent can end that.' and public.is_coach_of(s, p),
+    'a junior who does not manage themselves may not leave, nor may somebody who is not their adult — each refused in words',
+    format('junior %s · stranger %s', coalesce(e, '-'), coalesce(v, '-')));
+  nb_p := pg_temp.n15(p); nb_c := pg_temp.n15(s); nb_q := pg_temp.n15(d); k := pg_temp.n15(o);
+  perform pg_temp.as_user(o::text);
+  n := public.leave_coach(p, s);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 1 and not public.is_coach_of(s, p)
+      and exists (select 1 from public.notifications where user_id = p and kind = 'ended' and title = 'Sorcha Pike left' and body = '1 lesson ahead cancelled')
+      and exists (select 1 from public.notifications where user_id = s and kind = 'ended' and title = 'Orla ended coaching with Petra Coach')
+      and exists (select 1 from public.notifications where user_id = d and kind = 'ended' and title = 'Orla ended Sorcha''s coaching with Petra Coach')
+      and pg_temp.n15(p) = nb_p + 1 and pg_temp.n15(s) = nb_c + 1 and pg_temp.n15(d) = nb_q + 1 and pg_temp.n15(o) = k,
+    'an adult leaves a coach for the junior: the coach ("Sorcha Pike left"), the junior ("Orla ended coaching with Petra Coach") and the other adult told once each; the adult who did it nothing',
+    format('cancelled %s; coach +%s junior +%s Dara +%s Orla +%s', n, pg_temp.n15(p) - nb_p, pg_temp.n15(s) - nb_c, pg_temp.n15(d) - nb_q, pg_temp.n15(o) - k));
+  -- a junior who manages themselves leaving alone (the 16 step is part 1's): each adult is told by the junior's name
+  update public.profiles set coach_id = r where id = s;
+  nb_c := pg_temp.n15(o);
+  perform public.part_ways(s, r, s);
+  perform pg_temp.say15(exists (select 1 from public.notifications where user_id = o and kind = 'ended' and title = 'Sorcha left Rory Coach')
+      and exists (select 1 from public.notifications where user_id = r and kind = 'ended' and title = 'Sorcha Pike left'),
+    'a junior leaving alone: the coach is told and each adult ("Sorcha left Rory Coach")', 'a junior leaving alone told the wrong people');
+
+  -- ---- (h) sharing earlier lessons with a coach she has now, read-only; the old coach never told ----
+  nb_p := pg_temp.n15(p); nb_q := pg_temp.n15(q);
+  perform pg_temp.as_user(c::text);
+  e := null; begin perform public.share_lessons(p); exception when others then e := sqlerrm; end;
+  n := public.share_lessons(q);
+  m := public.share_lessons(q);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(e = 'Lessons are shared with a coach the player has now.' and n = 4 and m = 0
+      and (select count(*) from public.lesson_shares where coach_id = q) = 4
+      and not exists (select 1 from public.lesson_shares where lesson_id in (ldel, lgrp, les3))
+      and pg_temp.n15(q) = nb_q + 1 and pg_temp.n15(p) = nb_p
+      and exists (select 1 from public.notifications where user_id = q and kind = 'lesson' and title = 'Ciara Moss shared 4 earlier lessons'
+                  and data->>'screen' = 'player' and data->>'id' = c::text),
+    'she shares her earlier lessons with a coach she has now — her private lessons, a sent clip and a practice; never a group s, a deleted one or that coach s own — and that coach is told once ("Ciara Moss shared 4 earlier lessons"); the old coach is not told, and a coach she has left is refused',
+    format('refusal %s; shared %s then %s; new coach +%s old +%s', coalesce(e, '-'), n, m, pg_temp.n15(q) - nb_q, pg_temp.n15(p) - nb_p));
+  perform pg_temp.as_user(q::text);
+  select count(*) into n from public.lessons_view where player_id = c and coach_id = p;
+  select count(*) into m from public.lessons_view where player_id = c and coach_id = p and coach_name is not null;
+  select count(*) into k from public.lesson_media where lesson_id = les1;
+  -- the storage policy reads a file by its lesson_media row, under the reader's own policies (section 13)
+  w := (exists (select 1 from public.lesson_media lm where lm.storage_path = p || '/' || les1 || '/1-putt.mp4'))::text;
+  e := null; begin insert into public.lesson_media (lesson_id, kind, storage_path) values (les1, 'video', q || '/' || les1 || '/2-mine.mp4'); exception when others then e := sqlstate; end;
+  update public.lessons set notes = 'Rewritten', rating_requested = true where id = les1;
+  delete from public.lessons where id = les2;
+  v := null; begin perform public.lesson_delete_ask(les2); exception when others then v := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 4 and m = 0 and k = 1 and w = 'true',
+    'the new coach reads the shared lessons and their files, and never the old coach s name', format('lessons %s, named %s, files %s, the clip %s', n, m, k, w));
+  perform pg_temp.say15(e = '42501' and (select notes from public.lessons where id = les1) = 'Steady head' and not (select rating_requested from public.lessons where id = les1)
+      and exists (select 1 from public.lessons where id = les2) and v = 'Only the lesson''s coach can ask for that.',
+    'the new coach writes nothing on a shared lesson: no file, no new words, no rating asked, no delete and no ask to delete', format('file %s, ask %s', coalesce(e, 'written'), coalesce(v, 'asked')));
+  -- stop sharing one, then all; the old coach still has every lesson
+  perform pg_temp.as_user(c::text);
+  n := public.unshare_lessons(q, array[les1]);
+  m := public.unshare_lessons(q);
+  k := public.share_lessons(q, array[les2]);
+  perform pg_temp.as_user(q::text);
+  select count(*) into nb_c from public.lessons_view where player_id = c and coach_id = p;
+  perform pg_temp.as_user(p::text);
+  select count(*) into nb_p from public.lessons_view where player_id = c and coach_id = p;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 1 and m = 3 and k = 1 and nb_c = 1 and nb_p = 5,
+    'stop sharing takes one or all away at once, sharing one shares one, and the old coach keeps every lesson', format('stopped %s then %s, shared %s, new coach reads %s, old %s', n, m, k, nb_c, nb_p));
+  -- a junior who does not manage themselves does not share; their adult does, with a coach the junior has now
+  update public.profiles set coach_id = q where id = s;
+  perform pg_temp.as_user(s::text);
+  e := null; begin perform public.share_lessons(q); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(o::text);
+  n := public.share_lessons(q, null, s);
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(e = 'A parent shares a junior''s lessons.' and n = 1
+      and exists (select 1 from public.notifications where user_id = q and title = 'Orla shared 1 of Sorcha''s earlier lessons'),
+    'a junior who does not manage themselves shares nothing; their adult shares for them ("Orla shared 1 of Sorcha s earlier lessons")', format('junior %s, shared %s', coalesce(e, '-'), n));
+  -- once she leaves that coach, the coach reads her shared lessons no more
+  perform pg_temp.as_user(c::text);
+  perform public.leave_coach(q);
+  perform pg_temp.as_user(q::text);
+  select count(*) into n from public.lessons_view where player_id = c and coach_id = p;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(n = 0, 'a coach she has left reads none of what she had shared with them', format('still reads %s', n));
+
+  -- ---- (i) linking again restores everything: the yes takes the ended link away ----
+  perform pg_temp.as_user(c::text);
+  perform public.join_coach(pcode);
+  perform pg_temp.as_owner();
+  select id into rq from public.coach_requests where player_id = c and coach_id = p and status = 'pending';
+  perform pg_temp.as_user(p::text);
+  perform public.respond_to_request(rq, true);
+  e := null; begin insert into public.lessons (coach_id, player_id, focus) values (p, c, 'Welcome back'); exception when others then e := sqlerrm; end;
+  select count(*) into n from public.past_people() where id = c;
+  select count(*) into m from public.profiles where id = c;
+  perform pg_temp.as_user(c::text);
+  v := null; begin insert into public.messages (coach_id, player_id, sender_id, body) values (p, c, c, 'Back again'); exception when others then v := sqlstate; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(e is null and v is null and n = 0 and m = 1 and public.is_coach_of(c, p)
+      and not exists (select 1 from public.former_links where player_id = c and coach_id = p),
+    'linking again restores everything: the coach writes for her and reads her row, she writes in the thread, and she is nobody s past player', format('lesson %s, line %s, past %s', coalesce(e, 'ok'), coalesce(v, 'ok'), n));
+
+  -- ---- (j) cancel_ahead on its own: a coach s whole diary, group lessons too, quietly ----
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today + 7, '9:00 am', 'confirmed');
+  nb_c := pg_temp.n15(c);
+  n := public.cancel_ahead(null, p, 'Coach left Nosca');
+  perform pg_temp.say15(n >= 2 and (select status from public.bookings where id = bgrp) = 'cancelled' and pg_temp.n15(c) = nb_c
+      and not exists (select 1 from public.bookings where coach_id = p and status in ('requested', 'confirmed') and booking_date > today)
+      and coalesce(current_setting('nosca.quiet', true), '') = '',
+    'cancel_ahead with no player cancels every lesson ahead of a coach, a group s too, and tells nobody', format('cancelled %s', n));
+  perform pg_temp.say15(not has_function_privilege('authenticated', 'public.cancel_ahead(uuid, uuid, text)', 'execute')
+      and not has_function_privilege('authenticated', 'public.part_ways(uuid, uuid, uuid)', 'execute')
+      and has_function_privilege('authenticated', 'public.leave_coach(uuid, uuid)', 'execute')
+      and has_function_privilege('authenticated', 'public.end_coaching(uuid)', 'execute')
+      and not exists (select 1 from pg_proc where proname = 'leave_coach' and pronargs = 1),
+    'cancel_ahead and part_ways are the database s own; leave_coach (two arguments, the old one gone) and end_coaching are callable signed in', 'the functions are callable by the wrong people');
+  -- and nobody writes the two tables through the API
+  perform pg_temp.as_user(c::text);
+  e := null; begin insert into public.former_links (player_id, coach_id) values (c, q); exception when others then e := sqlstate; end;
+  v := null; begin insert into public.lesson_shares (lesson_id, coach_id) values (les1, x); exception when others then v := sqlstate; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say15(e = '42501' and v = '42501', 'nobody writes an ended link or a share through the API', format('former %s share %s', coalesce(e, 'written'), coalesce(v, 'written')));
+end $t$;
+select line from t_15 order by at;
 \echo === done
