@@ -104,6 +104,10 @@ seeded data and no account.
   the seed, and a real one found there comes out the same day. The
   founder's own name stays where he put it, on his business card
   (`scripts/business-card.py`, the website's card).
+  **Nor a real club (11 December).** The demo's coaches stood at real
+  clubs (Neptune RC, Commercial RC, Fitzwilliam LTC, Sutton Squash, Padel
+  Dublin, Sandyford Padel). Their clubs are invented now, and the suites'
+  Portmarnock is the demo's Heronsford.
 - **The harness names no price and sells nothing (5 December).**
   `docs/launch/DECISIONS.md`, 28 November: "no price appears on the
   website or in the app" — and the harness is the app, public at
@@ -560,6 +564,36 @@ seeded data and no account.
   player an import: a squad's chat is imported once for each player it
   is wanted for; a group's lessons written once for the whole group is
   not built. `import.cjs` (u1)–(u10), `import-parse.mjs`.
+- **The account sheet opens on two keys (11 December).** The founder, of the
+  sheet the profile pill opens: "As soon as you open it up, there should be
+  an easy way to add a code or join a family. Add a coach … You have
+  created a very, very confusing system." What a later session keeps:
+  - **Under the person's own row** (`sheet-account`) stand two keys
+    (`sheet-keys`): **Add a coach** (`sheet-add-coach`) and **Join a
+    family** (`sheet-family`), which reads **Your family** once they are in
+    one and then opens the family's screen.
+  - **Each key opens a page of the sheet** (`sheet-coach-page`,
+    `sheet-family-page`) with the six boxes sign-up uses (`CodeBoxes`). The
+    code is looked up as it is typed (`lookupCode`), so the page names the
+    coach and their sport, or the family and how many are in it, before
+    anything is asked. A wrong code reads "No coach with that code" in red;
+    the coach they already have reads "Already your coach" and offers no key.
+  - **The key says what it does:** "Ask Niamh"; "Join Orla's family", which
+    raises Joined and opens the family; "Start a family instead" under the
+    family's key opens the Family screen.
+  - **Until a player can have more than one coach**, a player with one reads
+    "You're with Niamh Byrne. A player has one coach on Nosca for now." The
+    key is the red quiet one and says both halves ("Leave Niamh and ask
+    Sinéad"): `leave_coach`, then `join_coach`.
+  - **A request out** reads under Your coach (`sheet-pending`, "Asked ·
+    waiting for them to accept"), and its page withdraws it.
+  - **Then** the coach, then Progress · Tips · Settings · About Nosca.
+    Photos is gone from a real account: it was the harness's tint picker and
+    stored nothing (the photo is on Account).
+  This supersedes, where they say otherwise, "Add a coach is offered only
+  while there is none" and the sheet's Family row ("Family reads 'Start or
+  join'") in the bullet below. `account-sheet.cjs` (28); `boxes.cjs` (n0),
+  (n0b); `families-requests.cjs` (c); `diary.cjs` (j).
 - **A player's sheet opens on the player, and a family is reached from
   the first screen (29 November).** The founder: "I can't find 'add
   coach' or 'join family' on the players view" and "It still shows up
@@ -619,11 +653,13 @@ seeded data and no account.
     `messaging` pages are gone; they described group threads, deleting a
     message for everyone and reporting one. **A line that stops being true
     comes off in the same commit as the code that changed it.**
-  - **The contact** is `PRIVACY_CONTACT`: the support address the site sets
-    (`VITE_SUPPORT_EMAIL`), else privacy@nosca.app, which appears nowhere
-    else. Still the founder's to confirm, and not invented here: "Nosca is
-    an Irish company", "Registered in Ireland", and who the data controller
-    is.
+  - **The contact** is `PRIVACY_CONTACT`, which is `SUPPORT_EMAIL`: the
+    address the site sets (`VITE_SUPPORT_EMAIL`), else info@nosca.ie, the
+    public address in DECISIONS.md (7 December). Contact us and Email support
+    use the same address. Until 11 December the fallback was privacy@nosca.app,
+    which nothing showed existed. Still the founder's to confirm, and not
+    invented here: "Nosca is an Irish company", "Registered in Ireland", and
+    who the data controller is.
   - **One reader** (`LegalText`): the app's 16px body in the ink at a line of
     1.5, a measure of 34em, each section under `TYPE.head`. It was 14.5px
     grey.
@@ -2548,6 +2584,17 @@ seeded data and no account.
   founder wanted it back immediately. The loader was the brand green
   with a grey ring, then paper with a ring, then paper with the mark;
   the founder wanted it gone, not redesigned.
+- **One voice under the splash's mark (11 December).** The founder: "all of
+  the different fonts and typography on the splash page … very chunky and
+  not very classy or professional".
+  - **NOSCA** is the business card's own: 22px at 500, tracked 0.42em
+    (`WORD`, `WORD_WEIGHT`, `WORD_TRACK`; `scripts/business-card.py` and the
+    website's `.wordmark`). It was 23 at 600, tracked 0.34em.
+  - **The two lines under the rule** are the app's serif at 400, in sentence
+    case and untracked: "Coaching that carries" (or "Golf · Player") at 17
+    (`data-splash="line"`), and Made in Ireland at the foot at 13
+    (`data-splash="foot"`). They were bold tracked capitals.
+  The motion, the timing and the gold are untouched. `splash.cjs` (e).
 - **The splash's rings are larger and bolder, and its animation is
   exactly as it was (23 November).** The founder, of the opening: "I
   love the animation, but I think you might need to enlarge the rings a

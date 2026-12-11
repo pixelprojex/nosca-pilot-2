@@ -105,9 +105,11 @@ export const openAbout = () => {
   if (isNative()) { openExternal(PUBLIC_ORIGIN + ABOUT_URL); return; }
   try { window.open(ABOUT_URL, "_blank", "noopener"); } catch { /* a browser with no window.open has no second tab to give */ }
 };
-/* Where "Email support" goes. Unset in a build, and the help rows are
-   not shown — nothing offers a route that leads nowhere. */
-const SUPPORT_EMAIL = (import.meta.env && import.meta.env.VITE_SUPPORT_EMAIL) || "";
+/* Where "Email support" goes: the site's VITE_SUPPORT_EMAIL, else the public address the founder chose
+   (docs/launch/DECISIONS.md, 7 December: "info@nosca.ie, an alias of it shown as 'Nosca', is the public address
+   (website, Instagram, App Store support)"). It was empty while the variable was unset on both live sites, so
+   Contact us was not drawn and the Privacy Policy named an address nobody reads (11 December). */
+const SUPPORT_EMAIL = (import.meta.env && import.meta.env.VITE_SUPPORT_EMAIL) || "info@nosca.ie";
 /* when this bundle was built — Settings › Version, so a phone can say
    which build it is running before anyone chases a fix that "did not
    come through" */
@@ -1734,9 +1736,9 @@ const TIP_PROMPTS = {
 const COACHES = {
   golf:       [{ name: "Ray Doyle", club: "" }, { name: "Anna Vance", club: "Deerfield GC" }],
   tennis:     [{ name: "Luca Ferri", club: "Westside Courts" }, { name: "Nina Park", club: "Riverbank LTC" }],
-  rowing:     [{ name: "Cormac Bell", club: "Neptune RC" }, { name: "Ida Sørensen", club: "Commercial RC" }],
-  squash:     [{ name: "Rory Nolan", club: "Fitzwilliam LTC" }, { name: "Mei Chen", club: "Sutton Squash" }],
-  padel:      [{ name: "Sofía Márquez", club: "Padel Dublin" }, { name: "Jack Whelan", club: "Sandyford Padel" }],
+  rowing:     [{ name: "Cormac Bell", club: "Marlwood RC" }, { name: "Ida Sørensen", club: "Quayside RC" }],
+  squash:     [{ name: "Rory Nolan", club: "Kestrel LTC" }, { name: "Mei Chen", club: "Larchfield Squash" }],
+  padel:      [{ name: "Sofía Márquez", club: "Glenmere Padel" }, { name: "Jack Whelan", club: "Ashgrove Padel" }],
   equestrian: [{ name: "Aoife Kearns", club: "Bracken Hill" }, { name: "Piet van Dam", club: "Ashfield Equestrian" }],
 };
 
@@ -2584,7 +2586,7 @@ const REPLIES = {
    to confirm (docs/cycles/2026-12-11.md): the contact is the support address the site sets, and the
    privacy@ address only where it sets none. Read in the app (Settings), from sign-up's line, and signed out
    at /terms and /privacy (`LegalText` here, `LegalReader` in Auth.jsx, the gate in App.jsx). */
-const PRIVACY_CONTACT = SUPPORT_EMAIL || "privacy@nosca.app";
+const PRIVACY_CONTACT = SUPPORT_EMAIL;
 const LEGAL = {
   terms: { title: "Terms of Service", updated: "Last updated 11 December 2026", body: [
     ["Agreement", "These terms govern your use of Nosca. By creating an account you agree to them. If you use Nosca on behalf of a club or academy, you confirm you may bind that organisation."],
@@ -3124,7 +3126,12 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
      lift at 3.0 s. */
   const castHref = SPLASH_CAST;
   const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19;
-  const WORD = 23, WORD_WEIGHT = 600, RULE = 64, RULE_H = 2;
+  /* ONE VOICE UNDER THE MARK (11 December; the founder: "all of the different fonts and typography on the splash page
+     is kind of putting me off, and they are all very chunky and not very classy or professional"). Three treatments
+     stood under the gold: NOSCA at 600 tracked 0.34em, the line in bold tracked capitals, the foot in tracked capitals
+     again. Now NOSCA is the business card's own, medium and tracked 0.42em (scripts/business-card.py, the website's
+     .wordmark), and the two lines under the rule are the app's one serif, regular, in sentence case and untracked. */
+  const WORD = 22, WORD_WEIGHT = 500, WORD_TRACK = 0.42, RULE = 64, RULE_H = 2;
   const run = (name, ms, dur, ease = "cubic-bezier(.22,1,.36,1)") => (still ? "none" : `${name} ${dur}ms ${ease} ${ms}ms both`);
 
   /* the card's two wedges, a corner each, refined: 36% of the width (190 at
@@ -3214,19 +3221,19 @@ function Splash({ onDone, replayKey, sport, roleLabel, calm = false }) {
       </div>
 
       <div data-splash="word" style={{ position: "relative", fontFamily: display, fontSize: WORD, fontWeight: WORD_WEIGHT, color: IVORY, marginTop: 40,
-                    letterSpacing: "0.34em", paddingLeft: "0.34em", opacity: still ? 1 : 0, animation: run("fadeIn", T.word, T.rise, "ease") }}>{BRAND}</div>
+                    letterSpacing: `${WORD_TRACK}em`, paddingLeft: `${WORD_TRACK}em`, opacity: still ? 1 : 0, animation: run("fadeIn", T.word, T.rise, "ease") }}>{BRAND}</div>
 
       {/* the rule in the foil, its light in the middle, as the card's back carries it */}
       <div data-splash="rule" style={{ position: "relative", width: RULE, height: RULE_H, borderRadius: 1, background: foilCss(FOIL_STOPS, 90), marginTop: 28,
                     opacity: still ? 1 : 0, animation: run("fadeIn", T.rule, T.rise, "ease") }} />
 
-      <div style={{ position: "relative", marginTop: 24, fontFamily: ui, fontSize: 12, fontWeight: 600, letterSpacing: "0.3em",
-                    textTransform: "uppercase", color: "rgba(243,236,219,0.82)", opacity: still ? 1 : 0, animation: run("fadeIn", T.sub, T.rise, "ease") }}>
+      <div data-splash="line" style={{ position: "relative", marginTop: 22, fontFamily: serif, fontSize: 17, fontWeight: 400, lineHeight: 1.3, letterSpacing: "0",
+                    color: "rgba(243,236,219,0.8)", opacity: still ? 1 : 0, animation: run("fadeIn", T.sub, T.rise, "ease") }}>
         {branded ? "Coaching that carries" : `${cfg.label} · ${roleLabel}`}
       </div>
 
-      <div className="absolute" style={{ bottom: 46, fontFamily: ui, fontSize: 12, letterSpacing: "0.26em",
-                    textTransform: "uppercase", color: "rgba(243,236,219,0.36)", opacity: still ? 1 : 0, animation: run("fadeIn", T.foot, T.rise, "ease") }}>{tr("Made in Ireland")}</div>
+      <div data-splash="foot" className="absolute" style={{ bottom: 46, fontFamily: serif, fontSize: 13, fontWeight: 400, letterSpacing: "0",
+                    color: "rgba(243,236,219,0.46)", opacity: still ? 1 : 0, animation: run("fadeIn", T.foot, T.rise, "ease") }}>{tr("Made in Ireland")}</div>
     </button>
   );
 }
@@ -12148,12 +12155,33 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
   );
 }
 
-function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null }) {
+function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, done, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null,
+                       lookup = null, onJoinFamily = null, onLeaveCoach = null, coachId = null, coachName = null, familyId = null, pending = null, onWithdraw = null }) {
   const t = useT();
-  /* a real account joins a coach through the database (join_coach); the
-     harness's pretend lookup below is never reached with `live` */
-  const [joinErr, setJoinErr] = useState(null); const [joining, setJoining] = useState(false);
-  const [stage, setStage] = useState("root");   // root | child | childSport | childCode | sport | code
+  const [stage, setStage] = useState("root");   // root | coachCode | famCode (a real account) · child | childSport | childCode | sport | code (the harness)
+  /* A CODE IS TYPED IN THE SHEET ITSELF (11 December; the founder, of this sheet: "As soon as you open it up, there
+     should be an easy way to add a code or join a family. Add a coach … You have created a very, very confusing
+     system"). Add a coach and Join a family are the two keys under the person's own row, and each opens a page of the
+     sheet with the six boxes sign-up uses; the code is looked up as it is typed, so the page says whose it is before
+     anything is asked. Joining goes through the same calls as the home's code boxes and the Family screen. */
+  const [cc, setCc] = useState("");             // the code on a live page
+  const [look, setLook] = useState(undefined);  // undefined: not looked up yet · null: nobody has it · the coach or the family
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const codeKind = stage === "famCode" ? "family" : stage === "coachCode" ? "coach" : null;
+  useEffect(() => {
+    if (!live || !codeKind) return;
+    setLook(undefined);
+    if (cc.length !== 6 || !lookup) return;
+    let alive = true;
+    const x = setTimeout(() => {
+      Promise.resolve(lookup(codeKind, cc))
+        .then((r) => { if (!alive) return; setLook((r && r.found) || null); if (r && r.error) setErr(r.error.message); })
+        .catch(() => { if (alive) setLook(null); });
+    }, 200);
+    return () => { alive = false; clearTimeout(x); };
+  }, [cc, codeKind, live]);
+  const openCode = (s) => { setCc(""); setLook(undefined); setErr(""); setBusy(false); setStage(s); };
   const [childName, setChildName] = useState("");
   const [cd, setCd] = useState(""); const [cm, setCm] = useState(""); const [cy, setCy] = useState("");
   const cmRef = useRef(null), cyRef = useRef(null);
@@ -12262,32 +12290,93 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
   if (stage === "sport") return <SportListPick t={t} title={tr("Sport")} onBack={() => setStage("root")}
     onPick={(id) => { setNewSport(id); setCode(""); setFound(null); setStage("code"); }} />;
 
-  if (stage === "code" && live) return (
-    <>
-      <div className="flex items-center gap-1 mb-1 -ml-2"><button onClick={() => setStage("root")} className="p-2 active:opacity-40" aria-label={tr("Back")}><ChevronLeft size={22} color={t.ink} /></button>
-        <h2 style={{ ...TYPE.head, color: t.ink }}>{tr("Coach code")}</h2></div>
-      <p className="mb-3 px-1" style={{ fontFamily: ui, fontSize: 13, color: t.sub }}>{tr("Six characters from the coach")}</p>
-      {/* typed, not tapped: a real code is six letters and digits */}
-      <input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6)); setJoinErr(null); }}
-             placeholder="ABC123" autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoFocus aria-label={tr("Coach code")}
-             className="w-full outline-none text-center mb-2"
-             style={{ minHeight: 54, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2), fontFamily: display, fontSize: 24, letterSpacing: "0.18em", color: t.ink, border: "none" }} />
-      <div className="mb-4" style={{ minHeight: 44 }}>
-        {joinErr && <p className="text-center pt-3" style={{ ...TYPE.small, color: DANGER }}>{joinErr}</p>}
+  if (live && codeKind) {
+    const fam = codeKind === "family";
+    const firstOf = (n) => String(n || "").split(" ")[0];
+    const already = !!look && (fam ? !!familyId && look.id === familyId : !!coachId && look.id === coachId);
+    /* A PLAYER HAS ONE COACH (until more than one can be added): with a coach already, the page says so plainly and the
+       one key changes coach in one step, leaving the coach they have and asking the new one, in words that say both */
+    const changing = !fam && hasCoach && !!look && !already;
+    const waiting = !fam && !hasCoach && pending;
+    const head = fam ? tr("Join a family") : tr("Add a coach");
+    const line = fam ? tr("Six characters from someone in the family.")
+      : waiting ? `${tr("You've asked")} ${pending.coachName}. ${tr("They accept from their app.")}`
+      : hasCoach && coachName ? `${tr("You're with")} ${coachName}. ${tr("A player has one coach on Nosca for now.")}`
+      : tr("Six characters from your coach.");
+    const key = !look ? (fam ? tr("Join") : tr("Ask to join"))
+      : fam ? `${tr("Join")} ${look.name}`
+      : changing ? `${tr("Leave")} ${firstOf(coachName) || tr("your coach")} ${tr("and ask")} ${firstOf(look.name)}`
+      : `${tr("Ask")} ${firstOf(look.name)}`;
+    const go = async () => {
+      if (!look || already || busy) return;
+      setBusy(true); setErr("");
+      if (changing && onLeaveCoach) {
+        const l = await onLeaveCoach();
+        if (l && l.error) { setBusy(false); hapticWarn(); setErr(l.error.message); return; }
+      }
+      const res = fam ? await (onJoinFamily ? onJoinFamily(cc) : null) : await (onJoinCode ? onJoinCode(cc) : null);
+      setBusy(false);
+      if (!res || res.error) { hapticWarn(); setErr((res && res.error && res.error.message) || tr("Couldn't join.")); return; }
+      close();
+      /* the family's own handler raises Joined and opens the family; a coach is asked, so the line says who answers */
+      if (!fam) { if (done) done(tr("Asked"), `${look.name} ${tr("accepts from their app")}`); else if (say) say(`${tr("Asked")} ${look.name}`); }
+    };
+    return (
+      <div data-tour={fam ? "sheet-family-page" : "sheet-coach-page"}>
+        <div className="flex items-center gap-1 mb-1 -ml-2">
+          <button data-tour="sheet-code-back" onClick={() => { haptic(6); setStage("root"); }} className="relative p-2 active:opacity-40" aria-label={tr("Back")}>
+            <span aria-hidden="true" className="absolute" style={{ inset: -1.5 }} />
+            <ChevronLeft size={22} color={t.ink} strokeWidth={2.2} />
+          </button>
+          <h2 style={{ ...TYPE.head, color: t.ink }}>{head}</h2>
+        </div>
+        <p data-tour="sheet-code-line" className="mb-5" style={{ ...TYPE.body, lineHeight: 1.5, color: t.sub }}>{line}</p>
+        {waiting ? (
+          <>
+            {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+            <Button tone="dangerQuiet" tour="sheet-code-withdraw" disabled={busy} onClick={async () => {
+              setBusy(true); setErr("");
+              const r = onWithdraw ? await onWithdraw() : null;
+              setBusy(false);
+              if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+            }}>{busy ? "…" : tr("Withdraw the request")}</Button>
+          </>
+        ) : (
+          <>
+            <div data-tour="sheet-code-boxes"><CodeBoxes value={cc} onChange={(v) => { setCc(v); setErr(""); }} bad={!!err || (cc.length === 6 && look === null)} /></div>
+            {/* whose code it is, said before anything is asked (InviteOffer's own words) */}
+            <div className="mt-4 mb-4" style={{ minHeight: 52 }} aria-live="polite">
+              {look ? (
+                <div data-tour="sheet-code-found" className="flex items-center gap-3">
+                  <Avatar name={look.name} size={44} group={fam} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block" style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, color: t.ink, overflowWrap: "anywhere" }}>{look.name}</span>
+                    <span className="block" style={{ ...TYPE.small, color: t.sub }}>
+                      {already ? (fam ? tr("You're already in this family") : tr("Already your coach"))
+                        : fam ? (look.members ? `${look.members} ${look.members === 1 ? tr("person") : tr("people")}` : tr("Family"))
+                        : (SPORTS[look.sport] ? `${SPORTS[look.sport].label} ${tr("coach")}` : tr("Coach"))}
+                    </span>
+                  </span>
+                  <Check size={20} color={t.accent} strokeWidth={2.4} />
+                </div>
+              ) : cc.length === 6 && look === null ? (
+                <p data-tour="sheet-code-none" className="pt-2" style={{ ...TYPE.small, color: DANGER }}>{fam ? tr("No family with that code") : tr("No coach with that code")}</p>
+              ) : null}
+              {err && <p className="pt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+            </div>
+            {!already && (
+              <Button tour="sheet-code-go" tone={changing ? "dangerQuiet" : "accent"} disabled={!look || busy} onClick={go}>{busy ? "…" : key}</Button>
+            )}
+            {/* a family is also started, not only joined: the Family screen is where (Start, and its code to hand out) */}
+            {fam && onFamily && (
+              <button data-tour="sheet-family-start" onClick={() => { haptic(6); close(); onFamily(); }} className="w-full mt-2 active:opacity-50"
+                      style={{ ...TYPE.small, fontWeight: 600, color: t.sub, minHeight: 44 }}>{tr("Start a family instead")}</button>
+            )}
+          </>
+        )}
       </div>
-      {/* the Button buzzes on the tap; a commit pattern on top read as two beats */}
-      <Button disabled={code.length !== 6 || joining} onClick={async () => {
-        if (!onJoinCode) return;
-        setJoining(true);
-        const res = await onJoinCode(code);
-        setJoining(false);
-        if (res && res.error) { hapticWarn(); setJoinErr(res.error.message || tr("Couldn't join that coach.")); return; }
-        chime();
-        say && say(`${tr("Asked")} ${(res && res.coach && res.coach.name) || tr("the coach")} — ${tr("they accept from their app")}`);
-        close();
-      }}>{joining ? tr("Asking…") : tr("Ask to join")}</Button>
-    </>
-  );
+    );
+  }
 
   if (stage === "code") return (
     <CoachCodeStep t={t} newSport={newSport} code={code} setCode={setCode} found={found}
@@ -12305,11 +12394,24 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
           is you — your photo, whole name and address — and it opens Account, where the name, the photo, the password
           and Sign out are. The sheet led with Your coaches: the one person on it who was not the one who tapped. */}
       {live && me && (
-        <Card className="mb-4">
+        <Card className="mb-3">
           <Row tour="sheet-account" label={me.name} sub={me.email || null} chevron last
                icon={<Avatar name={me.name} size={44} src={me.avatar} />}
                onToggle={() => { close(); onAccount && onAccount(); }} />
         </Card>
+      )}
+      {/* THE TWO KEYS (11 December): the two things a person comes to this sheet to do and could not find (29 November,
+          and again today), as keys under their own row: Add a coach and Join a family, or Your family once they are in
+          one. Each opens its page of the sheet, above, with the code boxes. Before, Add a coach was a row that left the
+          sheet once a coach was there, and Family a row among Photos and Settings that opened another screen. */}
+      {live && (
+        <div className="mb-5" data-tour="sheet-keys">
+          <TileGrid cols={2}>
+            <ActTile tour="sheet-add-coach" h={60} wrap Icon={UserPlus} label={tr("Add a coach")} onTap={() => openCode("coachCode")} />
+            <ActTile tour="sheet-family" h={60} wrap Icon={Users} label={familyName ? tr("Your family") : tr("Join a family")}
+                     onTap={() => { if (familyName) { close(); onFamily && onFamily(); } else openCode("famCode"); }} />
+          </TileGrid>
+        </div>
       )}
       {kids.length > 0 && (
         <Card className="mb-4">
@@ -12325,7 +12427,15 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
         </Card>
       )}
 
-      {/* with no coach there is no list to head: Add a coach, below, is the first row */}
+      {/* with no coach there is no list to head: Add a coach, above, is the way to one; a request out reads under the
+          heading, and the key's page is where it is withdrawn */}
+      {live && pending && !myConns.length && (<>
+        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Your coach")}</div>
+        <Card className="mb-5">
+          <Row tour="sheet-pending" label={pending.coachName} sub={tr("Asked · waiting for them to accept")} chevron last
+               icon={<Avatar name={pending.coachName} size={38} />} onToggle={() => openCode("coachCode")} />
+        </Card>
+      </>)}
       {myConns.length > 0 && (<>
         {/* the label stands on the card's own left edge, as the title over it
             does (Eyebrow's own 24 in was a second inset inside the sheet's) */}
@@ -12366,11 +12476,12 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
           <Row label={tr("Your groups")} sub={tr("Sessions you train with others")} chevron
                onToggle={() => { close(); onViewGroups && onViewGroups(); }} />
         )}
-        {/* it opens the next step, so it carries the chevron Photos, Family, Progress and Settings do */}
-        {!(live && hasCoach) && <Row label={tr("Add a coach")} chevron onToggle={() => setStage(live ? "code" : "sport")} />}
-        <Row label={tr("Photos")}  chevron onToggle={() => { close(); setTimeout(() => onPhoto && onPhoto(), 220); }} />
-        {/* the row says what is behind it while there is no family: people could not find where a family is joined */}
-        <Row label={tr("Family")} sub={live ? (familyName || tr("Start or join")) : undefined} chevron onToggle={() => { close(); onFamily && onFamily(); }} />
+        {/* A real account's Add a coach and Family are the keys at the top (11 December); the harness keeps its rows.
+            Photos is the harness's too: it picks a tint and stores nothing, so on a real account it was a control that
+            pretended (the photo is changed on Account, the first row of this sheet) */}
+        {!live && <Row label={tr("Add a coach")} chevron onToggle={() => setStage("sport")} />}
+        {!live && <Row label={tr("Photos")}  chevron onToggle={() => { close(); setTimeout(() => onPhoto && onPhoto(), 220); }} />}
+        {!live && <Row label={tr("Family")} chevron onToggle={() => { close(); onFamily && onFamily(); }} />}
         {/* the journey so far, read off the lessons — the player's own
             Progress, the same screen the coach has on their file */}
         {onProgress && <Row label={tr("Progress")} tour="sheet-progress" chevron onToggle={() => { close(); onProgress(); }} />}
@@ -27781,7 +27892,18 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
             : sheet === "family" ? <FamilySheet profiles={profiles} activeProfileId={activeProfileId} onSwitchProfile={switchProfile} onAddChild={addChild} conns={conns} activeConnId={activeId} onProgress={() => push("progress")} onTips={myTips && myTips.length ? () => push("tips") : null} onPickConn={(id) => { setActiveId(id); go("home"); }} onAddConn={addConn} onViewGroups={() => push("groups")} onFamily={() => push("familyCode")} onSettings={() => push("you")} onPhoto={() => setSheet("photo")}
                                             me={data ? { name: myName, email: account && account.email, avatar: myAvatar } : null} onAccount={() => push("profile")} onCoach={() => push("coachProfile")}
                                             familyName={data && data.family ? data.family.displayName : null}
-                                            live={!!data} hasCoach={data ? !!data.hasCoach : false} onJoinCode={onJoinCoach}
+                                            live={!!data} hasCoach={data ? !!data.hasCoach : false}
+                                            onJoinCode={data ? (c) => (onJoinCoach ? onJoinCoach(c) : data.joinCoach(c)) : null}
+                                            lookup={data ? data.lookupCode : null} coachId={data ? data.coachId : null} coachName={data ? data.coachName : null}
+                                            familyId={data ? data.familyId : null} pending={data ? data.myRequest : null}
+                                            onWithdraw={data ? () => data.cancelRequest() : null}
+                                            onLeaveCoach={data ? async () => { const r = await data.leaveCoach(); if (!(r && r.error) && onProfileChanged) await onProfileChanged(); return r; } : null}
+                                            onJoinFamily={data ? async (c) => {
+                                              const r = await data.joinFamily(c);
+                                              if (r && !r.error) { setCeleb({ label: tr("Joined"), sub: (r.family && r.family.name) || tr("your family") }); go("family"); }
+                                              return r;
+                                            } : null}
+                                            done={done}
                                             mySports={[...new Set(conns.filter((c) => c.profileId === activeProfileId).map((c) => c.sport))]}
                                             main={mainSport[activeProfileId]}
                                             onSetMain={(sp) => { setMainSport((v) => ({ ...v, [activeProfileId]: sp })); setCoachSport(sp); }}

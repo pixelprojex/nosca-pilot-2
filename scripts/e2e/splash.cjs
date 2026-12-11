@@ -36,7 +36,9 @@ const KEYFRAMES = [
 const SEQUENCE = ["sketchGuide:350:1900:1:both", "draw:500:1250:1:both", "draw:640:1250:1:both",
   ...Array(22).fill("pourRun:1150:1350:1:both"), ...Array(22).fill("pourRun:1290:1350:1:both"), "pourLift:2650:320:1:both", "pourLift:2650:320:1:both",
   "castGlint:2700:850:1:both", "fadeIn:2850:500:1:both", "fadeIn:2910:500:1:both", "fadeIn:2970:500:1:both", "fadeIn:2970:500:1:both"].sort();
-const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19, WORD = 23, WORD_WEIGHT = "600", RULE = 64, RULE_H = 2, GUTTER = 16;
+/* 11 December: NOSCA is the card's own, 500 tracked 0.42em (it was 23 at 600 tracked 0.34em), and the lines under the
+   rule the app's one serif, regular, in sentence case (they were bold tracked capitals) */
+const MARK_W = 192, WEIGHT = 2.6, SKETCH = 0.19, WORD = 22, WORD_WEIGHT = "500", WORD_TRACK = 0.42, RULE = 64, RULE_H = 2, GUTTER = 16;
 
 const { check, summary } = M.checker("splash");
 const near = (a, b, tol = 0.6) => Math.abs(a - b) <= tol;
@@ -62,6 +64,7 @@ const IN_PAGE = () => {
       shine: !!mark.querySelector('[data-splash="glint"]'),
       word: window.__box(word), wordSize: cs(word).fontSize, wordWeight: cs(word).fontWeight, wordSpace: cs(word).letterSpacing, wordOpacity: cs(word).opacity, wordColour: cs(word).color,
       rule: window.__box(rule), sub: window.__box(sub), subOpacity: cs(sub).opacity, subText: sub.textContent, foot: fb, footText: foot.textContent,
+      lines: [sub, foot].map((el) => ({ family: cs(el).fontFamily, weight: cs(el).fontWeight, track: cs(el).letterSpacing, caps: cs(el).textTransform })),
       spans: kids.filter((k) => k.tagName === "SPAN").length, orbit: !!s.querySelector("svg[aria-hidden]"), bg: cs(s).backgroundColor,
       wedges: wedges.length, corners: wedges.map((w) => w.at).join(","), clear: fb.l - edgeX, leaving: s.style.animation.includes("splashOut"),
     };
@@ -119,7 +122,8 @@ const NO_HOLD = () => { const st = window.setTimeout; window.setTimeout = functi
       /* (d) nothing in the background: no ripple, no orbit, no pool */
       check(`(d) ${tag}: no ripple, no orbit and no pool behind the mark`, f.spans === 0 && !f.orbit, `spans ${f.spans} orbit ${f.orbit}`);
       /* (e) the word and the rule */
-      check(`(e) ${tag}: the wordmark is ${WORD}px at ${WORD_WEIGHT}, tracked 0.34em, narrower than the piece over it`, f.wordSize === `${WORD}px` && f.wordWeight === WORD_WEIGHT && near(parseFloat(f.wordSpace), WORD * 0.34, 0.05) && f.wordOpacity === "1" && f.word.w < ink.r - ink.l, `${f.wordSize} ${f.wordWeight} ${f.wordSpace} · ${f.word.w.toFixed(1)}`);
+      check(`(e) ${tag}: the wordmark is ${WORD}px at ${WORD_WEIGHT}, tracked ${WORD_TRACK}em as the card's, narrower than the piece over it`, f.wordSize === `${WORD}px` && f.wordWeight === WORD_WEIGHT && near(parseFloat(f.wordSpace), WORD * WORD_TRACK, 0.05) && f.wordOpacity === "1" && f.word.w < ink.r - ink.l, `${f.wordSize} ${f.wordWeight} ${f.wordSpace} · ${f.word.w.toFixed(1)}`);
+      check(`(e) ${tag}: the line under the rule and the foot are the app's serif at 400, in sentence case and untracked`, f.lines.every((x) => /Fraunces/.test(x.family) && x.weight === "400" && x.caps === "none" && (x.track === "normal" || x.track === "0px")), JSON.stringify(f.lines));
       check(`(e) ${tag}: the rule is ${RULE} by ${RULE_H}, centred under the word`, near(f.rule.w, RULE) && near(f.rule.h, RULE_H, 0.2) && near((f.rule.l + f.rule.r) / 2, f.vw / 2, 1), `${f.rule.w} × ${f.rule.h}`);
       /* (f) nothing crowds */
       const order = f.mark.b < f.word.t && f.word.b + 8 <= f.rule.t && f.rule.b + 8 <= f.sub.t && f.sub.b + 24 <= f.foot.t && f.foot.b <= f.vh - 16;

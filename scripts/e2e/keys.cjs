@@ -33,7 +33,7 @@ void tintOf;
 function freshDb(sport = "golf") {
   const db = M.emptyDb();
   const person = (id, email, prof) => { M.addUser(db, { id, email }); return M.addProfile(db, { id, sport, ...prof }); };
-  person(IDS.coach, "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M", club: "Portmarnock" });
+  person(IDS.coach, "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M", club: "Heronsford" });
   person(IDS.adult, "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04" });
   /* a second player with the day's first lesson: since 22 November (art direction) the lesson next is the home's
      one coloured card (c0), and Cian's, after it, stays the white row of the day that (c) and the peek read */

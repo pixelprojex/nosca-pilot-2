@@ -228,7 +228,8 @@ const leaks = [];
       await M.back(page, 900);
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t1b = await leak("eoin switcher"); await shot("12b-eoin-switcher");
-      check("(c) …and the switcher names the coach", t1b.includes("Your coach") && t1b.includes("Niamh Byrne") && !t1b.includes("Add a coach"), t1b.slice(0, 200));
+      /* 11 December: Add a coach stays on the sheet once a coach is there, as a key (the founder could not find it) */
+      check("(c) …and the switcher names the coach, with Add a coach still a key", t1b.includes("Your coach") && t1b.includes("Niamh Byrne") && (await page.locator('[data-sheet] [data-tour="sheet-add-coach"]').count()) === 1, t1b.slice(0, 200));
       await ctx.close();
     }
     {
