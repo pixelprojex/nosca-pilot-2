@@ -719,10 +719,11 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const msgB = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="coach-message"]'); if (!b) return null; const cs = getComputedStyle(b);
           return { lip: b.hasAttribute("data-lip"), h: Math.round(b.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, size: cs.fontSize, weight: cs.fontWeight, glyph: !!b.querySelector("svg.lucide-message-circle") }; });
         check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/600 (a label is 600 since the calm ladder of the 22:00 release) with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
+        /* since 11 December (parting ways) Leave opens the one sheet that says what leaving does, Stay under it */
         await tap(page, '[data-tour="coach-leave"]', 700);
-        const lv = await meet(page, '[data-scroll="screen"]', "leave coach");
+        const lv = await meet(page, '[data-sheet]', "leave coach");
         await shot("13-coach-leave-stay");
-        const stayK = await keysIn(page, '[data-scroll="screen"]', /^Stay$/);
+        const stayK = await keysIn(page, '[data-sheet]', /^Stay$/);
         check("(s6) Stay beside the red Leave is the white key", stayK.length === 1 && isStone(stayK), toldK(stayK).slice(0, 300));
         await ctx.close();
       }

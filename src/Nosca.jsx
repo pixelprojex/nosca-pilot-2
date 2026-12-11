@@ -2591,7 +2591,7 @@ const LEGAL = {
   terms: { title: "Terms of Service", updated: "Last updated 11 December 2026", body: [
     ["Agreement", "These terms govern your use of Nosca. By creating an account you agree to them. If you use Nosca on behalf of a club or academy, you confirm you may bind that organisation."],
     ["Accounts", "Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them. While Nosca is in its pilot, a coach's account may need an access code from us. Keep your password to yourself."],
-    ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes."],
+    ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes. Either side can end the coaching at any time in the app, and a junior's parent or guardian can end it for them: the lessons booked ahead between them are cancelled, and both keep the lessons and messages they shared."],
     ["Coaches", "A coach is responsible for what they write about a player. Record what the coaching needs, keep it confidential, and keep injury and medical details to what the coaching needs."],
     ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it and show it to the people you share it with."],
     ["Money", "Nosca does not process lesson fees. What a coach charges, and how they collect it, stays between them and their players."],
@@ -2601,10 +2601,10 @@ const LEGAL = {
   privacy: { title: "Privacy Policy", updated: "Last updated 11 December 2026", body: [
     ["Who we are", `Nosca is an Irish company and the data controller for the information described here. Reach our data protection contact at ${PRIVACY_CONTACT}.`],
     ["What we collect", "Your name and email address; your date of birth if you join as a player; your mobile number if you give it; the lessons, video, photos, voice notes, drills, tips, notes and messages you and your coach add; your bookings and your settings; and, if you turn notifications on, the address your phone or browser gives us for sending them. Our hosting providers keep short technical logs, such as IP addresses, to keep the service secure."],
-    ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, and by the adults in a junior's family, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
+    ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, by the adults in a junior's family, and by any coach the player shares it with, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
     ["Coaches' responsibilities", "A coach who records health information about a player is a controller of that information in their own right. Our terms ask coaches to record only what the coaching needs and to keep it confidential. We provide the tools; the coach remains responsible for what they write."],
     ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them. A coach sees that a player is under 18 when they ask to join."],
-    ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, and, for a group lesson, by the people who were at it. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. Everything is encrypted in transit and at rest."],
+    ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, for a group lesson by the people who were at it, and by any coach the player (or a junior's parent or guardian) shares it with, until they stop sharing. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. When coaching ends, both sides keep reading the lessons and messages between them, and the thread takes no new message. Everything is encrypted in transit and at rest."],
     ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Download my data, in Settings under Privacy, saves a copy of everything Nosca holds about you as one file. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
     ["Retention", "We keep your content while your account is open. When you delete it, your account and what is only yours are removed at once, and the files no longer part of any lesson within two days, unless we must keep records for tax or legal reasons. A lesson a coach taught stays with the player it was for, as the player's record, under Former coach; what a parent sent for a child stays the child's; and your name comes off your coach's notes and groups."],
     ["Complaints", "If you are unhappy with how we handle your data, you can complain to the Data Protection Commission (dataprotection.ie)."],
@@ -7848,16 +7848,13 @@ export const ratingLine = (sum) => {
   if (sum.count < 3) return `${sum.count} ${sum.count === 1 ? tr("review") : tr("reviews")}`;
   return `${tr("Rated")} ${sum.average.toFixed(1)} ${tr("out of 5 by")} ${sum.count} ${tr("players")}`;
 };
-function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeaveCoach, juvenile, pop }) {
+function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeave, onEarlier, earlierValue, juvenile, pop, title, meta, review = true }) {
   const t = useT();
   const [rating, setRating] = useState(myReview?.rating || 0);
   const [comment, setComment] = useState(myReview?.comment || "");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [leaveBusy, setLeaveBusy] = useState(false);
-  const [leaveErr, setLeaveErr] = useState("");
-  const [leaving, setLeaving] = useState(false);
   const first = (coachName || "").split(" ")[0] || tr("your coach");
 
   /* "Saved" only once the row is actually there. The Button buzzes on the
@@ -7874,10 +7871,10 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Your coach")} onBack={pop}
+      <Screen title={title || tr("Your coach")} onBack={pop}
               /* a rating says its scale and who gave it, and an average only from three reviews (11 December; the
                  directive's §12: "4.6 ★" was a pictograph and a bare figure, and one review's 5.0 read as a verdict) */
-              meta={ratingLine(reviewSummary)}>
+              meta={meta !== undefined ? meta : ratingLine(reviewSummary)}>
         <div className="px-6">
           {/* THE COACH IS A CARD (28 November, the render of the player's
               side): the business card's deep ground, its gold pinstripes in
@@ -7913,7 +7910,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
               glyph and the word, one key family with Submit review under it
               (it was hand-drawn at 50 on the control's corner over the 52-tall
               Button); the Button buzzes, so the handler does not */}
-          {!juvenile && (
+          {!juvenile && onMessage && (
             <div style={{ marginBottom: SPACE.section }}>
               <Button tone="quiet" tour="coach-message" onClick={() => { soft(); onMessage(); }}>
                 <span className="inline-flex items-center justify-center gap-2"><MessageCircle size={18} color={t.ink} strokeWidth={1.9} />{tr("Message")}</span>
@@ -7921,7 +7918,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
             </div>
           )}
 
-          {!juvenile && (
+          {!juvenile && review && (
             /* whitespace is the separator (the study's 13): no rule across the
                page between the coach, the review and the way out; the review
                is a section, so it is a heading on the page's one left edge */
@@ -7949,28 +7946,20 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
             </div>
           )}
 
+          {/* EARLIER LESSONS (11 December, parting ways): the player's lessons with other coaches, shared with this one
+              to read — share, never move; the sheet ticks every one and stops sharing at any time */}
+          {onEarlier && (
+            <div className="nsc-list" style={{ marginTop: SPACE.section - 16 }}>
+              <HomeRow boxed tour="coach-earlier" label={tr("Earlier lessons")} value={earlierValue || ""} onPress={onEarlier} />
+            </div>
+          )}
           {/* The way out. Without it a wrong six-character code bonded a
-              player to a coach for the life of the account. */}
-          {!juvenile && onLeaveCoach && (
-            <div style={{ marginTop: SPACE.section - 16, paddingBottom: SPACE.block }}>
-              {leaving ? (
-                <div className="py-4">
-                  <p className="mb-3" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>
-                    {tr("Your lessons stay with them. You can join another coach after.")}
-                  </p>
-                  {leaveErr && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{leaveErr}</p>}
-                  <div className="flex gap-2">
-                    <button onClick={() => { haptic(6); setLeaving(false); }} className="flex-1 n-key"
-                            style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Stay")}</button>
-                    <button onClick={async () => { hapticWarn(); setLeaveBusy(true); const r = await onLeaveCoach(); setLeaveBusy(false); if (r && r.error) { setLeaveErr(r.error.message); return; } }}
-                            className="flex-1 n-key"
-                            style={{ "--key-lip": LIP(DANGER), minHeight: 46, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" }}>{leaveBusy ? "…" : `${tr("Leave")} ${first}`}</button>
-                  </div>
-                </div>
-              ) : (
-                <button data-tour="coach-leave" onClick={() => { haptic(8); setLeaving(true); }} className="w-full text-left py-4 active:opacity-50"
-                        style={{ ...TYPE.body, color: DANGER }}>{tr("Leave")} {first}</button>
-              )}
+              player to a coach for the life of the account. It opens the sheet that says what leaving does (11
+              December): the lessons ahead cancelled, everything else kept */}
+          {!juvenile && onLeave && (
+            <div style={{ marginTop: onEarlier ? SPACE.row : SPACE.section - 16, paddingBottom: SPACE.block }}>
+              <button data-tour="coach-leave" onClick={() => { haptic(8); onLeave(); }} className="w-full text-left py-4 active:opacity-50"
+                      style={{ ...TYPE.body, color: DANGER, minHeight: 44 }}>{tr("Leave")} {first}</button>
             </div>
           )}
         </div>
@@ -8899,7 +8888,7 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
   );
 }
 
-function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop }) {
+function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop, onCoach = null }) {
   const t = useT();
   if (!kid) return null;
   const first = (n) => (n || "").split(" ")[0];
@@ -8955,6 +8944,11 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
                 <span className="shrink-0" style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{lbl}</span>
                 <span className="min-w-0 text-right" style={{ ...TYPE.body, color: quiet ? t.faint : t.sub }}>{val}</span>
               </div>
+            ))}
+            {/* THE CHILD'S COACH IS A DOOR (11 December, parting ways): an adult leaves a coach for a junior, and shares
+                the junior's earlier lessons with one, from that coach's page */}
+            {onCoach && (kid.coaches || []).filter((c) => c.name).map((c) => (
+              <HomeRow key={c.id} boxed tour="kid-coach" label={tr("Coach")} value={c.name} onPress={() => onCoach(c)} />
             ))}
           </div>
 
@@ -15414,7 +15408,7 @@ const compareable = (lesson, items, lessons, known) => {
   });
 };
 
-function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live, mediaFor, onDuplicate, onDownload, drills, tips, attendance, onEdit, onDelete, onRemoveMedia, banner, compareLessons, knownMedia, replies, onReply }) {
+function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live, mediaFor, onDuplicate, onDownload, drills, tips, attendance, onEdit, onDelete, onRemoveMedia, banner, compareLessons, knownMedia, replies, onReply, readOnly = false }) {
   const count = lesson.media ?? lesson.videos ?? 0;
   const media = useLessonMedia(live ? lesson.id : null, mediaFor, count, knownMedia);
   const items = live ? (media || []) : cfg.angles.slice(0, lesson.videos || 1).map((angle) => ({ type: "sim", angle }));
@@ -15422,23 +15416,25 @@ function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live
   return (
     <LessonDetail banner={banner} lesson={live ? lesson : { ...lesson, note: lesson.note || cfg.transcript }} role="coach" live={live} cfg={cfg} playerName={name} items={items}
                   loading={live && media === null && count > 0} drills={drills || []} tips={tips || []} attendance={attendance} groupLesson={lesson.type === "Group"}
-                  onSetDrills={() => assignDrills(lesson.playerId || name, lesson.focusId)}
+                  /* READ ONLY (11 December, parting ways): an earlier lesson a player shared, or one with a player who has
+                     gone, is read and studied and nothing more — no drills, message, log, edit, mark-up or reply */
+                  onSetDrills={readOnly ? null : () => assignDrills(lesson.playerId || name, lesson.focusId)}
                   /* A GROUP'S SEVERAL PEOPLE ARE NOT ONE CONVERSATION. This
                      pushed thread:<the group's name>, which matches nobody, so
                      Message on a group lesson opened a composer that could not
                      send. Writing to a whole group is the broadcast, and that
                      lives on the picker. The tile is simply not there. */
-                  onMessage={live && !lesson.playerId ? null : () => push("thread:" + (lesson.playerId || name))}
-                  onLogAnother={() => { if (onDuplicate) onDuplicate(lesson); else say("Duplicated — edit and publish"); }}
+                  onMessage={readOnly || (live && !lesson.playerId) ? null : () => push("thread:" + (lesson.playerId || name))}
+                  onLogAnother={readOnly ? null : () => { if (onDuplicate) onDuplicate(lesson); else say("Duplicated — edit and publish"); }}
                   onDownload={live && onDownload ? (its) => onDownload(lesson, its) : null}
-                  onEdit={live && onEdit ? () => onEdit(lesson) : null}
-                  onDelete={live && onDelete ? () => onDelete(lesson) : null}
-                  onRemoveMedia={live && onRemoveMedia ? (item) => onRemoveMedia(lesson, item) : null}
-                  onAnnotate={live ? (it) => push(`review:${lesson.id}:${it.id}`) : (it) => push("annotate:" + it.angle)}
-                  onCompare={canCompare ? (it) => push(`compare:${lesson.id}:${it.id}`) : null}
+                  onEdit={live && onEdit && !readOnly ? () => onEdit(lesson) : null}
+                  onDelete={live && onDelete && !readOnly ? () => onDelete(lesson) : null}
+                  onRemoveMedia={live && onRemoveMedia && !readOnly ? (item) => onRemoveMedia(lesson, item) : null}
+                  onAnnotate={readOnly ? null : live ? (it) => push(`review:${lesson.id}:${it.id}`) : (it) => push("annotate:" + it.angle)}
+                  onCompare={canCompare && !readOnly ? (it) => push(`compare:${lesson.id}:${it.id}`) : null}
                   onStudy={live ? (it) => push(`study:${lesson.id}:${it.id}`) : null}
                   /* a clip the player sent: the coach's words back, from this page */
-                  replies={replies || []} onReply={live && onReply && sentByPlayer(lesson) && lesson.playerId ? () => onReply(lesson) : null} pop={pop} />
+                  replies={replies || []} onReply={live && onReply && !readOnly && sentByPlayer(lesson) && lesson.playerId ? () => onReply(lesson) : null} pop={pop} />
   );
 }
 
@@ -16455,6 +16451,10 @@ const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];   // getDay(
 /* "Wed 23 Sep" — the locale gives "Sept" for September in en-IE while
    every table in the file says "Sep"; one spelling, from one table */
 const fmtWeekDay = (d) => `${DAY_ABBR[d.getDay()]} ${d.getDate()} ${WIZ_MONTHS[d.getMonth()]}`;
+/* the day a coaching ended, off the ended link's moment — "Fri 11 Dec" (parting ways, 11 December) — and a past
+   player's line under the name: "Left Fri 11 Dec", "Removed Fri 11 Dec" */
+const endedDay = (ts) => { if (!ts) return null; const d = new Date(ts); return Number.isNaN(d.getTime()) ? null : fmtWeekDay(d); };
+const pastLine = (p) => [p && p.byCoach ? tr("Removed") : tr("Left"), endedDay(p && p.endedAt)].filter(Boolean).join(" ");
 /* ---- IMPORTED LESSONS (docs/import/SPEC.md): the groundwork every surface reads ---- */
 /* A LESSON'S DAY, WITH ITS YEAR WHEN IT IS NOT THIS ONE. An imported chat
    reaches back years, and "Sat 14 Jun" alone reads as this June. Takes a
@@ -16485,7 +16485,7 @@ const markFor = (l, pid, byDay, regs) => {
 const importLineFor = (l, meId) => {
   if (!l || !l.imported) return null;
   const by = l.importedBy || l.coachId;
-  const name = l.importedBy ? l.importedByName : l.coach;
+  const name = l.importedBy ? l.importedByName : l.earlier ? null : l.coach;   // an earlier lesson never names its coach (11 December)
   return by && meId && by === meId ? tr("Imported") : name ? `${tr("Imported by")} ${name}` : tr("Imported");
 };
 const importedByLine = (l, whole = false) => (l && l.imported && l.importedByName ? `${tr("Imported by")} ${whole ? l.importedByName : l.importedByName.split(" ")[0]}` : null);
@@ -17303,7 +17303,7 @@ const levelOnRow = (t, name, stage, standing, narrow) => {
   }
   return { sub: standing, meta: <span data-level="" style={{ ...TYPE.small, color: t.sub, whiteSpace: "nowrap" }}>{stage}</span> };
 };
-function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 0, stageFor, standingFor = null }) {
+function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 0, stageFor, standingFor = null, pastCount = 0 }) {
   const t = useT(); const L = useL();
   const nounTitle = nouns ? nouns.charAt(0).toUpperCase() + nouns.slice(1) : "Players";
   const [tab, setTab] = useKept("tab", nounTitle); const [q, setQ] = useKept("q", "");
@@ -17370,9 +17370,11 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
           {/* the door every All lessons is — the home's own HomeRow, 60 tall,
               the count in the sub grey (it was drawn here by hand at 56 with
               the count a step fainter) */}
-          {lessonCount > 0 && (
+          {(lessonCount > 0 || pastCount > 0) && (
             <div className="nsc-list" style={{ marginTop: SPACE.block }}>
-              <HomeRow boxed tour="roster-archive" label={tr("All lessons")} value={String(lessonCount)} hue={HUE.gold} onPress={() => push("archive")} />
+              {lessonCount > 0 && <HomeRow boxed tour="roster-archive" label={tr("All lessons")} value={String(lessonCount)} hue={HUE.gold} onPress={() => push("archive")} />}
+              {/* everyone parted from, read only (11 December) */}
+              {pastCount > 0 && <HomeRow boxed tour="roster-past" label={tr("Past players")} value={String(pastCount)} onPress={() => push("pastPlayers")} />}
             </div>
           )}
         </>) : (<>
@@ -17698,7 +17700,8 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
 /* the file's band runs the width under the header's row, 92 tall; the face 96 across, half of it over the band's
    foot; the compact name comes into the bar once the large one has gone under it */
 const PLAYER_BAND = 92, PLAYER_FACE = 96, PLAYER_TITLE_AT = 176;
-function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop, push, say, assignDrills, assignTip, onLog, live, lessons, player, onOpenLesson, onAllLessons, cfg, liveMedia, onNeedMedia, sport, onDownload, note, onNote, onImport = null, importValue = null }) {
+function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop, push, say, assignDrills, assignTip, onLog, live, lessons, player, onOpenLesson, onAllLessons, cfg, liveMedia, onNeedMedia, sport, onDownload, note, onNote, onImport = null, importValue = null,
+                        readOnly = false, endedLine = null, onMessages = null, onRemove = null, earlier = null, onOpenEarlier = null }) {
   const t = useT();
   const seeded = !useLive();
   /* `live` is the real roster. With it, everything on this screen is
@@ -17779,6 +17782,8 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 36, height: 2, borderRadius: 1, background: FOIL, marginTop: 14,
                        transformOrigin: "left", animation: `ruleIn 520ms ${MOTION.curve} 120ms backwards` }} />
           {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: 12 }}>{meta}</span>}
+          {/* a past player (11 December): the day it ended and how, and nothing on the file writes */}
+          {endedLine && <span className="block" data-tour="player-ended" style={{ ...TYPE.body, color: t.sub, marginTop: 10 }}>{endedLine}</span>}
         </div>
       </div>
     </div>
@@ -17798,14 +17803,14 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
 
           {/* the four things a coach opened this file to do, before
               anything they have to read */}
-          <div data-tour="player-actions" style={{ marginBottom: SPACE.block }}>
+          {!readOnly && <div data-tour="player-actions" style={{ marginBottom: SPACE.block }}>
             <TileGrid cols={4}>
               <ActTile h={82} Icon={MessageCircle} hue={HUE.green} label={tr("Message")} onTap={() => push("thread:" + (r.id || name))} />
               <ActTile h={82} Icon={Lightbulb} hue={HUE.gold} label={tr("Tip")} onTap={() => assignTip(r.id ? r : name, null)} />
               <ActTile h={82} Icon={ListChecks} hue={HUE.purple} label={tr("Drills")} onTap={() => assignDrills(r.id ? r : name, null)} />
               <ActTile h={82} Icon={Plus} label={tr("Log")} tone="accent" onTap={() => onLog && onLog(r.id ? r : { name })} />
             </TileGrid>
-          </div>
+          </div>}
 
           {/* who looks after a junior — the adult the coach writes to */}
           {live && r.junior && (
@@ -17817,7 +17822,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
 
           {/* your own note, first, because it is the thing you wrote to
               remember and it is useless anywhere else */}
-          {f.note && (
+          {f.note && !readOnly && (
             <div className="pl-4" style={{ borderLeft: `2px solid ${t.accent}`, marginBottom: SPACE.block }}>
               <p style={{ ...TYPE.subhead, color: t.ink }}>{f.note}</p>
             </div>
@@ -17859,8 +17864,22 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
               lessons is on the home and the roster — it was a button */}
 
 
+          {/* EARLIER LESSONS (11 December, parting ways): what the player shared from their lessons with other coaches —
+              read only, each under "Earlier coach", never that coach's name; counted in Progress, never in All lessons */}
+          {earlier && earlier.length > 0 && (
+            <div data-tour="player-earlier" style={{ marginBottom: SPACE.block }}>
+              <RowHead>{tr("Earlier lessons")}</RowHead>
+              <div className="nsc-list">
+                {earlier.map((l, i) => (
+                  <LessonRow key={l.id || i} lesson={l} index={i} first={false} poster={posterFor(l)} need={needFor(l)} sport={sport}
+                             facts={[tr("Earlier coach"), l.iso ? fmtDayYear(l.iso) : `${l.d} ${l.m}`]} onOpen={onOpenEarlier || openLesson} />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* what is live right now — three lines, no cards */}
-          {f.tip && (
+          {f.tip && !readOnly && (
             <div className="nsc-list" style={{ marginBottom: SPACE.block, ...cardOf(t, HUE.gold) }}>
               <div className="flex items-center gap-3 py-3" style={{ minHeight: 56 }}>
                 <span style={{ ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Tip")}</span>
@@ -17876,14 +17895,16 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {/* the file's doors, sky (28 November) */}
           <div className="nsc-list" style={cardOf(t, HUE.blue)}>
             {[[tr("Progress"), () => push("progress:" + (r.id || name)), null],
+              /* a past player's thread, read only (11 December) */
+              ...(readOnly && onMessages ? [[tr("Messages"), onMessages, null]] : []),
               /* the coach's own note on this player — the first line as the
                  row's value, the whole of it one tap away; theirs alone */
-              ...(onNote ? [[tr("Notes"), onNote, note ? String(note).split("\n")[0] : null]] : []),
+              ...(onNote && !readOnly ? [[tr("Notes"), onNote, note ? String(note).split("\n")[0] : null]] : []),
               /* the coach's import for this player (docs/import/SPEC.md) — its value every lesson imported so far.
                  It says what it brings in (28 November): the row read "Import", and the founder, as a coach,
                  could not see how to reach the WhatsApp import */
-              ...(onImport ? [[tr("Import from WhatsApp"), onImport, importValue || null]] : []),
-              [tr("Recurring lessons"), () => onRecurring(name), seriesFor ? `${DAY_NAMES[seriesFor.day].slice(0, 3)} ${seriesFor.time}` : null],
+              ...(onImport && !readOnly ? [[tr("Import from WhatsApp"), onImport, importValue || null]] : []),
+              ...(readOnly ? [] : [[tr("Recurring lessons"), () => onRecurring(name), seriesFor ? `${DAY_NAMES[seriesFor.day].slice(0, 3)} ${seriesFor.time}` : null]]),
               ...(live ? [] : [[sportTool ? sportTool.label : tr("Sport record"), () => push("tool"), null]])].map(([lbl, act, val]) => {
               /* the word, its value, the chevron — no glyph (23 November) — and
                  the door's own 60, as All lessons above them (they stood 56 with
@@ -17892,7 +17913,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
                  preview of words, as the phone's own lists cut one */
               const preview = lbl === tr("Notes");
               return (
-              <button key={lbl} data-row-door="" data-tour={lbl === tr("Progress") ? "player-progress" : lbl === tr("Notes") ? "player-notes" : lbl === tr("Import from WhatsApp") ? "player-import" : lbl === tr("Recurring lessons") ? "player-recurring" : undefined} onClick={() => { haptic(6); soft(); act(); }} className="w-full flex items-center gap-3.5 text-left active:opacity-50"
+              <button key={lbl} data-row-door="" data-tour={lbl === tr("Progress") ? "player-progress" : lbl === tr("Notes") ? "player-notes" : lbl === tr("Import from WhatsApp") ? "player-import" : lbl === tr("Recurring lessons") ? "player-recurring" : lbl === tr("Messages") ? "player-messages" : undefined} onClick={() => { haptic(6); soft(); act(); }} className="w-full flex items-center gap-3.5 text-left active:opacity-50"
                       style={{ minHeight: 60 }}>
                 {/* THE VALUE IS NEVER CUT (24 November), as Settings' Row: on the
                     label's line at the right while both fit, whole on the line
@@ -17908,6 +17929,12 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
               );
             })}
           </div>
+          {/* PARTING WAYS (11 December): the coach ends it, behind the password — the red quiet key at the foot */}
+          {onRemove && (
+            <div style={{ marginTop: SPACE.block }}>
+              <Button tone="dangerQuiet" tour="player-remove" onClick={onRemove}>{tr("Remove from roster")}</Button>
+            </div>
+          )}
           <div style={{ height: 26 }} />
         </div>
       </Screen>
@@ -17960,7 +17987,9 @@ const NOTIF_ICON = { booking: CalendarDays, request: UserPlus, message: MessageC
                      /* a request answered ("Niamh Byrne accepted you", "… can't take you on") carries the request's glyph */
                      accepted: UserPlus, declined: UserPlus,
                      /* an account gone from Nosca ("Niamh Byrne left Nosca", "Saoirse's account was deleted", 11 December) */
-                     gone: UserMinus };
+                     gone: UserMinus ,
+                     /* coaching ended, either side ("Cian Murphy left", "Niamh Byrne ended your coaching", 11 December) */
+                     ended: UserMinus };
 
 /* Everything a coach has ever logged, searchable. Fifty players over a
    season is a lot of lessons to scroll, so search and filters carry it. */
@@ -19172,7 +19201,7 @@ function DrillRow({ x, todayIso, onToggle, tour, delay = 0 }) {
   );
 }
 
-function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLogPractice }) {
+function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLogPractice, allCount = null }) {
   const t = useT();
   const calendar = useCalendar();
   const todayIso = isoDay(progressToday(calendar));
@@ -19193,7 +19222,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
   useEffect(() => { if (allDone) { hapticCommit(); swell(); } }, [allDone]);
   return (
     <Screen monument title={tr("Drills")} right={right}>
-      {items.length === 0 ? (
+      {items.length === 0 && !(allCount > 0) ? (
         <EmptyHero className="px-6" Icon={ListChecks} tour="drills-empty">{tr("No drills yet")}</EmptyHero>
       ) : (
         <>
@@ -19218,7 +19247,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
             {/* every drill ever set, by the day it was set — the door, in
                 words, the list's last row (24: one card, not a stack of
                 single-row cards on uneven gaps) */}
-            {onAll && <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(items.length)} hue={HUE.gold} onPress={onAll} />}
+            {onAll && <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(allCount != null ? allCount : items.length)} hue={HUE.gold} onPress={onAll} />}
           </div></div>
         </>
       )}
@@ -20416,11 +20445,11 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
   const t = useT();
   const preview = (id) => { const r = id ? readMsg(id) : null; return r ? r.text : ""; };
   const list = threads
-    ? threads.map((th) => ({ id: th.playerId, name: th.who, sub: th.sub, unread: th.unread, when: th.when || "", lastId: null, last: th.last, kind: th.kind }))
+    ? threads.map((th) => ({ id: th.key || th.playerId, name: th.who, sub: th.sub, unread: th.unread, when: th.when || "", lastId: null, last: th.last, kind: th.kind, closed: !!th.closed }))
     : empty ? [] : THREADS[role];
   /* the + starts a conversation: always for a coach; for anyone else
      only when there is more than one person they could write to */
-  const canStart = role === "coach" || !threads || list.length > 1;
+  const canStart = role === "coach" || !threads || list.filter((c) => !c.closed).length > 1;   // a closed thread takes nobody new (11 December)
   /* A PARENT'S OWN CONVERSATION AND THEIR CHILDREN'S ARE TWO LISTS.
      `For Saoirse · ` used to be jammed onto the front of the preview,
      so the preview was half label and a child's thread read exactly
@@ -20570,6 +20599,202 @@ function ClipReplyBody({ who, focus, say, close, onSend }) {
       <div className="mb-6"><VoiceArea value={text} onChange={setText} rows={4} ph={tr("Reply")} /></div>
       <Button disabled={busy || !text.trim()} onClick={send} tour="clip-reply-send">{busy ? tr("Sending…") : tr("Send")}</Button>
     </>
+  );
+}
+/* PARTING WAYS (11 December): either side ends a coaching at once, alone — the player leaves (an adult for a
+   junior), the coach removes a player, behind the coach's password because it cancels lessons. Nobody may be held,
+   and nothing is lost. The sheet says what ending does before it does it, as values on Settings' own card: the
+   lessons ahead cancelled, the recurring ones ended, the lessons kept, the drills taken off the list, the thread
+   kept and read only; then who is told. The database does all of it in one transaction and tells each side once
+   (part_ways), and the code joins them again with everything as it was. */
+function PartingBody({ title, line, facts = [], told, actionLabel, stayLabel, verify, detail, onConfirm, close }) {
+  const t = useT();
+  const [stage, setStage] = useState("facts");   // facts | password
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const said = (r) => (r && r.error ? (typeof r.error === "string" ? r.error : r.error.message || tr("That didn't go through.")) : null);
+  const go = async () => {
+    if (busy) return;
+    if (verify) { hapticWarn(); setStage("password"); return; }
+    hapticWarn(); setBusy(true); setErr("");
+    const r = await onConfirm();
+    setBusy(false);
+    if (said(r)) { decline(); setErr(said(r)); return; }
+    close();
+  };
+  if (stage === "password") return (
+    <div data-tour="part-sheet" data-part-stage="password">
+      <ConfirmPassword title={title} detail={detail || told} actionLabel={actionLabel} closeLabel={tr("Back")}
+                       onConfirm={async (pw) => { const c = await verify(pw); if (said(c)) return { error: said(c) };
+                         const r = await onConfirm(); if (said(r)) return { error: said(r) }; close(); return { next: true }; }}
+                       close={() => setStage("facts")} />
+    </div>
+  );
+  return (
+    <div data-tour="part-sheet" data-part-stage="facts">
+      <h2 className={line ? "mb-1" : "mb-5"} style={{ ...TYPE.head, color: t.ink, overflowWrap: "break-word" }}>{title}</h2>
+      {line && <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{line}</p>}
+      {/* what it does, as values: the word and its value on one line while both fit, the value whole on the line under
+          it where they do not — never cut (Settings' own rule) */}
+      {facts.length > 0 && (
+        <div className="nsc-group" data-tour="part-facts" style={{ marginBottom: SPACE.row }}>
+          {facts.map((f) => (
+            <div key={f.id} data-part-fact={f.id} className="flex flex-wrap items-baseline justify-between" style={{ columnGap: 14, minHeight: 52, paddingTop: 14, paddingBottom: 14 }}>
+              <span style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{f.label}</span>
+              <span style={{ ...TYPE.body, color: f.tone || t.sub, overflowWrap: "break-word" }}>{f.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {told && <p data-tour="part-told" style={{ ...TYPE.small, color: t.sub, marginBottom: SPACE.block }}>{told}</p>}
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {/* the one destructive confirm is the brick's own key; where the password comes next it is the red quiet key
+          and the password step's own red key says the same words */}
+      <Button tone={verify ? "dangerQuiet" : "danger"} tour="part-go" disabled={busy} onClick={go}>{busy ? "…" : actionLabel}</Button>
+      <div style={{ marginTop: SPACE.tight }}>
+        <Button tone="quiet" tour="part-stay" onClick={close}>{stayLabel}</Button>
+      </div>
+    </div>
+  );
+}
+
+/* EARLIER LESSONS, SHARED WITH A COACH (11 December): share, never move. A player's own lessons with other coaches,
+   grouped by the coach who taught them, every one ticked — untick any — and Share. The coach shared with reads them,
+   read only, as Earlier lessons on the player's file, each under "Earlier coach", never the old coach's name; the
+   old coach is neither asked nor told, and their own notes on the player and the old thread never travel. Stop
+   sharing takes every one back. An adult shares a junior's (`forName`). */
+function ShareLessonsBody({ coachName, forName, groups = [], sharedIds = [], onSave, onStop, close }) {
+  const t = useT();
+  const all = groups.flatMap((g) => g.lessons.map((l) => String(l.id)));
+  const was = new Set(sharedIds.map(String).filter((id) => all.includes(id)));
+  const [picked, setPicked] = useState(() => new Set(was.size ? [...was] : all));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const n = picked.size;
+  const changed = n !== was.size || [...picked].some((id) => !was.has(id));
+  const toggle = (id) => setPicked((p) => { const x = new Set(p); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const said = (r) => (r && r.error ? (r.error.message || tr("That didn't go through.")) : null);
+  const save = async () => {
+    if (busy || !n || !changed) return;
+    setBusy(true); setErr(""); hapticCommit();
+    const r = await onSave([...picked], [...was].filter((id) => !picked.has(id)));
+    setBusy(false);
+    if (said(r)) { hapticWarn(); setErr(said(r)); return; }
+    close();
+  };
+  const stop = async () => {
+    if (busy) return;
+    setBusy(true); setErr(""); hapticWarn();
+    const r = await onStop();
+    setBusy(false);
+    if (said(r)) { setErr(said(r)); return; }
+    close();
+  };
+  const dayOf = (l) => (l.iso ? fmtDayYear(l.iso) : l.date || "");
+  return (
+    <div data-tour="share-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Earlier lessons")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>
+        {[forName ? `${tr("For")} ${forName}` : null, `${firstOfName(coachName) || tr("The coach")} ${tr("reads the ones ticked")}`].filter(Boolean).join(" · ")}
+      </p>
+      {groups.map((g) => (
+        <div key={g.key} data-share-group="" style={{ marginBottom: SPACE.block }}>
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{g.label}</div>
+          <div className="nsc-group">
+            {g.lessons.map((l) => {
+              const on = picked.has(String(l.id));
+              return (
+                <button key={l.id} data-tour="share-row" aria-pressed={on} onClick={() => { haptic(7); soft(); toggle(String(l.id)); }}
+                        className="w-full flex items-center gap-3 text-left" style={{ minHeight: 60, paddingTop: 9, paddingBottom: 9 }}>
+                  <span className="flex-1 min-w-0">
+                    <Facts parts={String(l.focus || tr("Lesson")).split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                    <span className="block mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{dayOf(l)}</span>
+                  </span>
+                  <TickBox on={on} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <Button tour="share-go" disabled={busy || !n || !changed} onClick={save}>
+        {busy ? "…" : !changed && was.size ? `${tr("Shared")} · ${nOf(was.size, "lesson", "lessons")}` : n ? `${tr("Share")} ${nOf(n, "lesson", "lessons")}` : tr("Share")}
+      </Button>
+      {was.size > 0 && (
+        <div style={{ marginTop: SPACE.tight }}>
+          <Button tone="dangerQuiet" tour="share-stop" disabled={busy} onClick={stop}>{tr("Stop sharing")}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* NO COACH, AND THE HISTORY STAYS (11 December, parting ways): a player who has parted from every coach keeps every
+   lesson, so Home is their lessons with the code entry above them — never the code screen alone. The six boxes and
+   Ask to join, as the code screen's; asked, the request waiting and its Withdraw. */
+function CoachCodeBlock({ onJoin, pending, onWithdraw, juvenile, initialCode = "" }) {
+  const t = useT();
+  const [code, setCode] = useState(initialCode || "");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy || code.trim().length < 4) return;
+    setBusy(true); setErr("");
+    hapticCommit();
+    const res = await onJoin(code);
+    setBusy(false);
+    if (res && res.error) { hapticWarn(); setErr(res.error.message || tr("Couldn't send that.")); }
+    else { hapticSuccess(); soft(); setCode(""); }
+  };
+  const withdraw = async () => {
+    if (busy || !onWithdraw) return;
+    setBusy(true); setErr("");
+    const r = await onWithdraw();
+    setBusy(false);
+    if (r && r.error) setErr(r.error.message || tr("Couldn't withdraw it."));
+  };
+  return (
+    <div className="px-6" data-tour="lessons-add-coach" style={{ marginBottom: SPACE.section }}>
+      {pending ? (<>
+        <RowHead>{tr("Request sent")}</RowHead>
+        <p style={{ ...TYPE.body, color: t.sub, marginBottom: SPACE.block }}>{`${pending.coachName} ${tr("accepts from their app")}`}</p>
+        {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <Button tone="quiet" tour="lessons-withdraw" disabled={busy} onClick={withdraw}>{busy ? "…" : tr("Withdraw the request")}</Button>
+      </>) : (<>
+        <RowHead>{juvenile ? tr("Join your coach") : tr("Add your coach")}</RowHead>
+        <p style={{ ...TYPE.body, color: t.sub, marginBottom: SPACE.block }}>{tr("Six characters from your coach")}</p>
+        <div data-tour="lessons-code"><CodeBoxes value={code} onChange={(v) => { setCode(v); setErr(""); }} bad={!!err} /></div>
+        {err && <p className="mt-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <div style={{ marginTop: SPACE.block }}>
+          <Button tone="ink" tour="lessons-ask" disabled={busy || code.trim().length < 4} onClick={submit}>{busy ? "…" : tr("Ask to join")}</Button>
+        </div>
+      </>)}
+    </div>
+  );
+}
+
+/* PAST PLAYERS (11 December, parting ways): everyone the coach has parted from, the door at the foot of the roster
+   — each with the day it ended and how, opening a file that reads and writes nothing: the lessons, Progress, the
+   thread; no Log, Message, Tip or Drills */
+function PastPlayers({ list = [], pop, onOpen }) {
+  const t = useT();
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Past players")} onBack={pop}>
+        <div className="px-6 pb-6">
+          {list.length === 0 ? <EmptyLine tour="past-empty">{tr("Nobody yet")}</EmptyLine> : (
+            <div className="nsc-list" data-tour="past-players">
+              {list.map((p, i) => (
+                <PersonRow key={p.id} tour={i === 0 ? "past-row" : undefined} attrs={{ "data-past-player": p.id }}
+                           onTap={() => { haptic(6); onOpen(p); }} face={<Avatar name={p.name} size={PERSON_FACE} />} name={p.name}
+                           sub={pastLine(p)} chevron />
+              ))}
+            </div>
+          )}
+        </div>
+      </Screen>
+    </SwipeBack>
   );
 }
 /* A COACH'S OWN NOTE ON A PLAYER: one field with dictation and Save; the
@@ -20780,7 +21005,7 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
           {(() => {
             const inner = (<>
               <Avatar name={name} size={32} group={group} />
-              <span className="flex-1 ml-2.5 min-w-0 text-left"><span className="block truncate" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span><span className="block" style={{ ...TYPE.caption, color: t.faint }}>{group ? tr("Group") : live && live.sub ? live.sub : role === "coach" ? "" : tr("Your coach")}</span></span>
+              <span className="flex-1 ml-2.5 min-w-0 text-left"><span className="block truncate" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span><span className="block" style={{ ...TYPE.caption, color: t.faint }}>{group ? tr("Group") : live && live.sub ? live.sub : role === "coach" || (live && live.closed) ? "" : tr("Your coach")}</span></span>
             </>);
             /* a coach taps the name to open the player's file; nobody else has anywhere to go */
             return live && live.onDetails
@@ -20802,11 +21027,17 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
               <ThreadBubble m={m} mine={m.from === role} end={runs[i].end} live={live} />
             </React.Fragment>
           ))}
+          {/* A THREAD THAT HAS ENDED (11 December, parting ways): read only, ending on one line — "Cian Murphy left · Fri
+              11 Dec", "Removed from your roster · …", "You left · …", "Niamh Byrne ended coaching · …" */}
+          {live && live.closed && (
+            <p data-tour="thread-closed" className="text-center mt-4 mb-2" style={{ ...TYPE.small, color: t.sub }}>{live.closed}</p>
+          )}
           {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, borderBottomLeftRadius: 8 }}>
             {[0, 1, 2].map((i) => (<span key={i} className="rounded-full" style={{ width: 6, height: 6, background: t.faint, animation: `bl 1.2s ${i * 0.16}s infinite` }} />))}</div></div>)}
         </div>
         {/* the dock is the page's own paper (28 November, the evening): a white strip on the ivory read as a second surface under the thread */}
         {/* nothing hairline: the header's line and the dock's are the row's own rule, 1.5 (they were 1px of the hair) */}
+        {live && live.closed ? <div className="shrink-0" style={{ height: "max(16px, env(safe-area-inset-bottom, 16px))" }} /> : (
         <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.page, borderTop: `1.5px solid ${ROW_RULE}` }}>
           {/* ONE SIZE, LEVEL (28 November, the final hour — the founder, of the chat's microphones: "really tiny … tacky"): the camera,
               the microphone and Send are each a 40 disc with a glyph of 22 in the app's bold stroke, level with one another and with
@@ -20834,6 +21065,7 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
             <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: draft.trim() && !sending ? t.accent : TINT_LIP(t), transition: "background 160ms" }} aria-label={tr("Send")}><Send size={22} color={t.onAccent} strokeWidth={2.2} /></button>
           </div>
         </div>
+        )}
       </div>
     </SwipeBack>
   );
@@ -22769,7 +23001,9 @@ const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, ac
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
                     drill: HUE.purple, practice: HUE.purple, clip: HUE.blue,
                     /* an account gone: the system's own word, never a colour that reads as a function */
-                    gone: HUE.slate };
+                    gone: HUE.slate ,
+                    /* coaching ended: the people role's own, as a request and its answer are — an ending is not an alarm */
+                    ended: HUE.teal };
 /* the face of a row of the bell, and how many rows are drawn at a time */
 const BELL_FACE = 40, BELL_SHOWN = 30;
 /* the day a notice landed, as the bell heads it: Today, Yesterday, then
@@ -22976,7 +23210,7 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
      a screenful there is nothing to narrow and the control is clutter. */
   const BUCKET = { lesson: "Lessons", tip: "Lessons", drill: "Lessons", rating: "Lessons", clip: "Lessons", practice: "Lessons",
                    message: "Messages",
-                   booking: "Diary", request: "Diary", weather: "Diary", comp: "Diary", family: "Diary" };
+                   booking: "Diary", request: "Diary", weather: "Diary", comp: "Diary", family: "Diary", ended: "Diary" };
   const [only, setOnly] = useKept("only", tr("Everything"));
   const kinds = [...new Set(list.map((n) => BUCKET[n.kind]).filter(Boolean))];
   const canFilter = list.length > 8 && kinds.length > 1;
@@ -24712,6 +24946,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const [clipFile, setClipFile] = useState(null);
   const [replyFor, setReplyFor] = useState(null);   // the sent clip the coach is replying to
   const [noteFor, setNoteFor] = useState(null);     // the player whose note the coach is writing
+  const [partSheet, setPartSheet] = useState(null);  // the parting and the sharing sheets (11 December)
   useEffect(() => {
     if (!data || sc) return;
     /* the service worker opens the app at ?open=<screen>, or tells an open app */
@@ -25819,7 +26054,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const tipRow = d0 ? ((d0.tips || []).find((x) => x.playerId && x.playerId === l.playerId && near(x)) || null) : null;
     const tip = tipRow ? { title: tipRow.title, body: tipRow.body || null, createdAt: tipRow.createdAt, playerId: tipRow.playerId } : null;
     const attendance = d0 ? markFor(l, l.playerId, d0.registersByDay, d0.registers) : null;
-    return { who: l.who || null, coach: role === "coach" ? (coachName || null) : (l.coach || coachName || null), tip, drills, attendance, importedBy: importedByLine(l, true) };
+    return { who: l.who || null, coach: role === "coach" ? (l.earlier ? null : (coachName || null)) : (l.coach || coachName || null), tip, drills, attendance, importedBy: importedByLine(l, true) };
   };
   const startDownload = async (l) => {
     if (!downloads.supported) { say(tr("Downloads aren't available in this browser")); return; }
@@ -25843,7 +26078,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const rec = downloads.record(l.id);
     const online = typeof navigator === "undefined" || navigator.onLine !== false;
     const media = data && online ? await data.lessonMedia(l.id, (l.media ?? l.videos)).catch(() => []) : [];
-    downloadLessonLog({ lesson: l, coach: rec && rec.coach ? rec.coach : (role === "coach" ? coachName : (l.coach || coachName)),
+    downloadLessonLog({ lesson: l, coach: rec && rec.coach ? rec.coach : (role === "coach" ? (l.earlier ? null : coachName) : (l.coach || coachName)),
                         who: role === "coach" || l.type === "Group" ? l.who : null, media, drills: rec ? rec.drills : [],
                         tip: rec && rec.tip ? [rec.tip.title, rec.tip.body].filter(Boolean).join(" — ") : null, say });
   };
@@ -26039,6 +26274,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   };
   const openImportSheet = (el) => { setImportSheet(el); setSheet("chatImportSheet"); };
   const closeImportSheet = () => setSheet(null);
+  const openPartSheet = (el) => { setPartSheet(el); setSheet("parting"); };
   const importLanded = (pid, kid) => {
     dropDeeperMemory(1);
     if (role === "coach") { IMPORT_FEED_FOR = pid; setStack(["roster", `player:${pid}`]); return; }
@@ -26085,6 +26321,108 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } : {};
   const defaultView = (prefs && prefs.defaultView) || viewPref || (role === "coach" ? "list" : "feed");
   const homeViewNow = homeView || defaultView;
+  /* PARTING WAYS (11 December). What ending a coaching does, counted off what the phone holds — the lessons ahead
+     between the two (requested or confirmed, not begun), the recurring ones, the lessons kept, the drills still to
+     do, the thread — for the sheet that says it before it is done; the database does the same in one transaction
+     (part_ways) and tells each side once. A project whose SQL has not been re-run keeps the old leave, and the sheet
+     says only what it always said. */
+  const partingOf = (pid, cid) => {
+    if (!data || !data.canPart || !pid || !cid) return { facts: [], ahead: 0 };
+    const today = isoOf(todayMD.m, todayMD.d);
+    const ahead = Object.values(data.bookingsAll || {}).flat().filter((b) => b && b.playerId === pid && b.coachId === cid
+      && (b.status === "confirmed" || b.status === "requested") && (b.date > today || (b.date === today && (parseTime(b.time) ?? 0) > nowMins))).length;
+    const series = (data.recurring || []).filter((r) => r.playerId === pid && r.coachId === cid).length;
+    const kept = (data.lessonsAll || []).filter((l) => l.coachId === cid && (l.playerId === pid || (l.attendeeIds || []).includes(pid)) && !l.deletedAt).length;
+    const todo = (data.drillsAll || []).filter((d) => d.playerId === pid && d.coachId === cid && !d.done).length;
+    const talk = (data.threads || []).some((th) => th.playerId === pid && (th.messages || []).some((m) => m.coachId === cid));
+    return { ahead, facts: [
+      { id: "ahead", label: tr("Lessons ahead"), value: ahead ? `${ahead} ${tr("cancelled")}` : tr("None"), tone: ahead ? DANGER : null },
+      series ? { id: "recurring", label: tr("Recurring lessons"), value: series === 1 ? tr("1 ends") : `${series} ${tr("end")}` } : null,
+      kept ? { id: "kept", label: tr("Lessons"), value: `${kept} ${tr("kept")}` } : null,
+      todo ? { id: "drills", label: tr("Drills to do"), value: `${todo} ${tr("off the list")}` } : null,
+      talk ? { id: "messages", label: tr("Messages"), value: tr("Read only") } : null,
+    ].filter(Boolean) };
+  };
+  /* the player's Leave, or an adult's for a junior they look after: the sheet, then the database */
+  const openLeave = (coachId, cname, kid = null) => {
+    if (!data || !account) return;
+    const pid = kid ? kid.id : account.id;
+    const cfirst = firstOfName(cname) || tr("your coach");
+    const kfirst = kid ? firstOfName(kid.name) : null;
+    const { facts } = partingOf(pid, coachId);
+    openPartSheet(<PartingBody key={`leave:${pid}:${coachId}`} title={`${tr("Leave")} ${cname || tr("your coach")}`} line={kid ? `${tr("For")} ${kfirst}` : null}
+      facts={facts}
+      told={!data.canPart ? tr("Your lessons stay with them. You can join another coach after.") : kid ? `${cfirst} ${tr("and")} ${kfirst} ${tr("are told")}` : `${cfirst} ${tr("is told")}`}
+      actionLabel={`${tr("Leave")} ${cfirst}`} stayLabel={tr("Stay")}
+      onConfirm={async () => {
+        const r = await data.leaveCoach(coachId, kid ? kid.id : null);
+        if (r && r.error) return r;
+        pop(); done(tr("Left"), kid ? `${kfirst} · ${cname}` : cname, DANGER);
+        if (!kid && onProfileChanged) await onProfileChanged();
+        return {};
+      }} close={() => setSheet(null)} />);
+  };
+  /* the coach's Remove from roster: the sheet, the coach's password, then the database */
+  const openRemove = (pl) => {
+    if (!data || !account || !pl || !data.canPart) return;
+    const first = firstOfName(pl.name);
+    const { facts, ahead } = partingOf(pl.id, account.id);
+    const told = pl.junior ? `${first} ${tr("and the family are told")}` : `${first} ${tr("is told")}`;
+    const detail = [ahead === 1 ? tr("1 lesson ahead is cancelled") : ahead ? `${ahead} ${tr("lessons ahead are cancelled")}` : null, told].filter(Boolean).join(". ");
+    openPartSheet(<PartingBody key={`remove:${pl.id}`} title={`${tr("Remove")} ${pl.name}`} line={tr("From your roster")} facts={facts} told={told} detail={detail}
+      actionLabel={`${tr("Remove")} ${first}`} stayLabel={`${tr("Keep")} ${first}`} verify={data.verifyPassword}
+      onConfirm={async () => {
+        const r = await data.endCoaching(pl.id);
+        if (r && r.error) return r;
+        pop(); done(tr("Removed"), pl.name);
+        return {};
+      }} close={() => setSheet(null)} />);
+  };
+  /* the players the coach has parted from, the newest ending first, and one of them by id or name — a file,
+     Progress, the archive or a thread reached after the roster has lost them */
+  const pastPlayersList = data && role === "coach" && account
+    ? (data.pastPeople || []).filter((x) => x.coachId === account.id && x.playerId === x.id && !(data.coachedIds || []).includes(x.id))
+        .sort((a, b) => String(b.endedAt || "").localeCompare(String(a.endedAt || "")))
+    : [];
+  const pastPlayerOf = (key) => { const p = pastPlayersList.find((x) => x.id === key || x.name === key); return p ? { id: p.id, name: p.name, former: true, endedAt: p.endedAt, byCoach: p.byCoach, avatarPath: p.avatarPath } : null; };
+  /* a player's lessons with other coaches, by the coach who taught them, for the sheet that shares them with this
+     one — and what is shared with it now */
+  const earlierGroupsFor = (pid, cid) => {
+    if (!data || !data.canPart || !pid || !cid) return [];
+    const by = {};
+    (data.lessonsAll || []).filter((l) => l.playerId === pid && l.coachId && l.coachId !== cid && !l.deletedAt && l.type !== "Group" && !l.earlier)
+      .forEach((l) => { (by[l.coachId] = by[l.coachId] || { key: l.coachId, name: l.coach || tr("Coach"), lessons: [] }).lessons.push(l); });
+    return Object.values(by).map((g) => ({ key: g.key, label: `${g.name} · ${nOf(g.lessons.length, "lesson", "lessons")}`,
+      lessons: g.lessons.slice().sort((a, b) => String(b.iso || "").localeCompare(String(a.iso || ""))) }));
+  };
+  const sharedWithCoach = (pid, cid) => (data ? (data.lessonsAll || []).filter((l) => l.playerId === pid && (l.sharedWith || []).includes(cid)).map((l) => String(l.id)) : []);
+  const earlierValue = (pid, cid) => { const n = sharedWithCoach(pid, cid).length; return n ? `${n} ${tr("shared")}` : ""; };
+  const openShare = (cid, cname, kid = null) => {
+    if (!data || !account) return;
+    const pid = kid ? kid.id : account.id;
+    const groups = earlierGroupsFor(pid, cid);
+    if (!groups.length) return;
+    openPartSheet(<ShareLessonsBody key={`share:${pid}:${cid}`} coachName={cname} forName={kid ? firstOfName(kid.name) : null} groups={groups} sharedIds={sharedWithCoach(pid, cid)}
+      onSave={async (on, off) => {
+        const a = on.length ? await data.shareLessons(cid, on, kid ? kid.id : null) : {};
+        if (a && a.error) return a;
+        const b = off.length ? await data.unshareLessons(cid, off, kid ? kid.id : null) : {};
+        if (b && b.error) return b;
+        done(tr("Shared"), `${nOf(on.length, "lesson", "lessons")} · ${firstOfName(cname)}`);
+        return {};
+      }}
+      onStop={async () => { const r = await data.unshareLessons(cid, null, kid ? kid.id : null); if (r && r.error) return r; done(tr("Stopped sharing"), cname); return {}; }}
+      close={() => setSheet(null)} />);
+  };
+  /* NO COACH LEFT, AND A HISTORY (11 December): Home is their lessons with the code entry above them, opening on the
+     list, where the entry is */
+  const noCoachLogProps = data && account && role === "player" && !data.hasCoach && account.accountType !== "parent" ? {
+    top: <><CoachCodeBlock juvenile={juvenile} pending={data.myRequest} onWithdraw={() => data.cancelRequest()}
+                           initialCode={pendingInvite && pendingInvite.kind === "coach" ? pendingInvite.code : ""}
+                           onJoin={async (c) => { const res = await (onJoinCoach ? onJoinCoach(c) : data.joinCoach(c)); if (res && !res.error) { setPendingInvite(null); chime(); } return res; }} />
+          {importLogProps.top || null}</>,
+    view: homeView || "list",
+  } : {};
   const setDefaultView = (v) => {
     if (v !== "list" && v !== "feed") return;
     setViewPref(v); setHomeView(v);
@@ -26737,11 +27075,23 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Real threads: one per roster player for the coach; for a player,
      their coach, plus anyone in their family who has one. */
   const liveThreads = data ? (() => {
-    const byId = Object.fromEntries((data.threads || []).map((th) => [th.playerId, th]));
+    /* by the thread's own key: the player's id, or "<player>~<coach>" for a thread with a coach parted from */
+    const byId = Object.fromEntries((data.threads || []).map((th) => [th.key || th.playerId, th]));
     const row = (playerId, who, sub, extra) => { const th = byId[playerId]; const lastAt = th && th.messages.length ? th.messages[th.messages.length - 1].iso : null; return { playerId, who, sub, unread: th ? th.unread : 0, last: th ? th.last : "", when: th ? th.when : "", lastAt, coachId: th ? th.coachId : null, ...(extra || {}) }; };
     /* conversations, not a directory: unread first, then newest. The +
        is where a new one starts. */
     const order = (a, b) => (b.unread > 0) - (a.unread > 0) || String(b.lastAt || "").localeCompare(String(a.lastAt || "")) || a.who.localeCompare(b.who);
+    /* A THREAD THAT HAS ENDED (11 December, parting ways) ends on one line: how, and the day */
+    const closedLine = (th) => {
+      const c = th.closed || {};
+      const words = role === "coach" && c.coachId === account.id
+        ? (c.byCoach ? tr("Removed from your roster") : `${th.who} ${tr("left")}`)
+        : c.byCoach ? `${th.coachName || tr("The coach")} ${tr("ended coaching")}`
+        : c.playerId === account.id ? tr("You left")
+        : `${firstOfName(((data.dependants || []).find((k) => k.id === c.playerId) || {}).name) || th.who} ${tr("left")}`;
+      return [words, endedDay(c.endedAt)].filter(Boolean).join(" · ");
+    };
+    const closedRow = (th, who, sub, extra) => ({ ...row(th.key, who, sub, extra), playerId: th.playerId, key: th.key, closed: closedLine(th) });
     if (role === "coach") {
       /* A PARENT'S LINE IS THE PARENT'S, in the list as in the thread: a
          child's conversation whose last word was an adult's leads it
@@ -26759,6 +27109,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       });
       /* a coach who takes lessons themselves has a coach of their own to talk to */
       if (data.hasCoach && account && myCoachName) rows.unshift(row(account.id, myCoachName, tr("Your coach"), { kind: "own", coachId: null }));
+      /* a thread with a player who has gone stays, read only, ending on how it ended (11 December) */
+      (data.threads || []).filter((th) => th.closed).forEach((th) => rows.push(closedRow(th, th.playerId === account.id ? (th.coachName || tr("Coach")) : th.who, "", { coachId: th.coachId })));
       return rows.sort(order);
     }
     const rows = [];
@@ -26770,8 +27122,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        it says their first name, never "You"), another adult in the
        family by theirs — so the parent's own words never read as the
        coach's under the coach's name. */
-    const leadFor = (f) => {
-      const th = byId[f.id]; const m = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
+    const leadFor = (f, th0) => {
+      const th = th0 || byId[f.id]; const m = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
       if (!m || m.fromCoach) return "";
       /* a line whose writer's account has gone (11 December) is a parent's: never the coach's under the coach's name */
       if (!m.senderId) return m.senderName || tr("Parent");
@@ -26783,6 +27135,15 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     (data.dependants || []).filter((f) => f.coachId).forEach((f) => {
       const rw = row(f.id, f.coachName || tr("Their coach"), `${tr("For")} ${f.name.split(" ")[0]}`, { kind: "child", child: f.name.split(" ")[0], childName: f.name, coachId: f.coachId });
       const lead = leadFor(f); if (lead && rw.last) rw.last = `${lead}: ${rw.last}`;
+      rows.push(rw);
+    });
+    /* a thread with a coach parted from — the person's own, or a child's — stays, read only, under that coach's name */
+    (data.threads || []).filter((th) => th.closed).forEach((th) => {
+      if (account && th.playerId === account.id) { rows.push(closedRow(th, th.coachName || tr("Coach"), "", { coachId: th.coachId })); return; }
+      const f = (data.dependants || []).find((k) => k.id === th.playerId);
+      if (!f) return;
+      const rw = closedRow(th, th.coachName || tr("Their coach"), `${tr("For")} ${f.name.split(" ")[0]}`, { kind: "child", child: f.name.split(" ")[0], childName: f.name, coachId: th.coachId });
+      const lead = leadFor(f, th); if (lead && rw.last) rw.last = `${lead}: ${rw.last}`;
       rows.push(rw);
     });
     return rows.sort((a, b) => (a.kind === "own") - (b.kind === "own") ? (a.kind === "own" ? -1 : 1) : order(a, b));
@@ -26959,6 +27320,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       go(scr === "family" && hasTab("family") ? "family" : home);
       return;
     }
+    /* PARTING WAYS (11 December): an ending is read where it stands — the coach on the past player's file, an adult on
+       the child's screen, the player on their own lessons */
+    if (scr === "ended") {
+      if (role === "coach" && d.id && d.coach === account.id) { land(["roster", `pastPlayer:${d.id}`]); return; }
+      const k = d.id ? kids.find((x) => x.id === d.id) : null;
+      if (k && hasTab("family")) { land(["family", `familyKid:${k.id}`]); return; }
+      go(home); return;
+    }
     if (scr === "lesson" && d.id) { land([home, role === "coach" ? `clesson:${d.id}` : `lesson:${d.id}`]); return; }
     if (scr === "requests") { land(["roster", "requests"]); return; }
     /* the thread route takes the player's id — the same key for a coach,
@@ -27055,7 +27424,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      centimetre below it — with the words "like your usual" appended,
      which was not true of anything it had looked at. A suggestion that
      is neither a suggestion nor informed is a row to delete. */
-  const practiceTodo = myPractice.filter((x) => !x.done).length;
+  const practiceTodo = myPractice.filter((x) => !x.done && !x.ended).length;
   const hasFamily = data ? (data.dependants || []).length > 0 : profiles.some((pf) => pf.age);
   /* In a family at all — which is what earns the tab. Having someone to
      look after (hasFamily) is a different question, and the parent's
@@ -27136,8 +27505,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Only the tabs are replaced: You, Family, Alerts and the profile stay
      reachable, so a player waiting on a coach can still set themselves
      up, join their family and read what has happened. */
+  /* NO COACH, AND A HISTORY (11 December, parting ways): a player who has parted from every coach keeps every
+     lesson, drill and thread — Home is their lessons with the code entry above them, Drills their drills, Chat the
+     old threads, read only. The code screen alone is for somebody with nothing yet, and for the Diary, which books
+     a coach. */
+  const historyOn = (scr) => !!data && ((scr === "home" || scr === "log") ? (playerLessons || []).length > 0
+    : scr === "messages" ? (liveThreads || []).length > 0 : scr === "practice" ? (myPractice || []).length > 0 : false);
   const needsCoach = !!account && role === "player" && data && !data.hasCoach && !parentAccount
-    && ["home", "log", "practice", "calendar", "messages"].includes(screen);
+    && ["home", "log", "practice", "calendar", "messages"].includes(screen) && !historyOn(screen);
   /* WHAT SETTINGS IS HANDED, written once: Settings draws its rows from
      it, and the header's search finds those very rows (settingsGroups)
      for its Go to group */
@@ -27232,7 +27607,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const threadKey = screen.slice(7);
     /* a child's thread is listed under the coach's name but reached by
        the child's — from the family screen — so both names find it */
-    const row = (liveThreads || []).find((c) => c.playerId === threadKey || c.who === threadKey || c.childName === threadKey);
+    /* a closed thread by its own key ("<player>~<coach>", or the player's id on the coach's side); for the player's id
+       the thread with the coaches they have now comes first (11 December) */
+    const row = (liveThreads || []).find((c) => c.key && c.key === threadKey)
+      || (liveThreads || []).find((c) => !c.closed && (c.playerId === threadKey || c.who === threadKey || c.childName === threadKey))
+      || (liveThreads || []).find((c) => c.playerId === threadKey || c.who === threadKey || c.childName === threadKey);
     /* A CONVERSATION THAT HAS NOT HAPPENED YET IS STILL A CONVERSATION.
        Chat lists every thread with a message — that is the rule, and it
        stays. But this screen looked the person up in that same list, so
@@ -27260,7 +27639,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                      kind: "child", child: kid.name.split(" ")[0], childName: kid.name } : null;
     })();
     const open = row || startable;
-    const th = open ? (data.threads || []).find((x) => x.playerId === open.playerId) : null;
+    const th = open ? (data.threads || []).find((x) => (x.key || x.playerId) === (open.key || open.playerId)) : null;
     /* names for anyone who might have written in this thread: the
        roster, the family's adults, and the coach */
     const nameOfId = Object.fromEntries([
@@ -27276,10 +27655,12 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const liveThread = open ? {
       playerId: open.playerId, sub: open.sub, unread: th ? th.unread : 0, messages: th ? th.messages : [],
       coachId: open.coachId || (th ? th.coachId : null), child: open.child || null, nameOf: (id) => nameOfId[id] || null,
-      send: (text) => data.sendMessage(open.playerId, text),
-      markRead: () => data.markRead(open.playerId),
+      /* ended (11 December): read only, ending on its line */
+      closed: open.closed || null,
+      send: open.closed ? async () => ({ error: { message: tr("This conversation has ended.") } }) : (text) => data.sendMessage(open.playerId, text),
+      markRead: () => data.markRead(open.key || open.playerId),
       /* a clip to the coach, from the person's own thread or a child's — offered only where the project's SQL carries it */
-      sendClip: data.canSendClip && !juvenile && ((open.playerId === (account && account.id) && data.hasCoach) || open.kind === "child")
+      sendClip: data.canSendClip && !juvenile && !open.closed && ((open.playerId === (account && account.id) && data.hasCoach) || open.kind === "child")
         ? () => { setClipFor({ playerId: open.playerId, who: open.who, child: open.child || null }); setSheet("clipCapture"); } : null,
       openLesson: (id) => push(role === "coach" ? `clesson:${id}` : `lesson:${id}`),
       /* the clip's poster for a line that carries one, from the same map
@@ -27288,7 +27669,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       posterFor: (lid) => { const m = mediaMap[lid]; return m && m.length ? m[0] : null; },
       needFor: (lid) => { const l = (data.lessons || []).find((x) => String(x.id) === String(lid)); if (l && !(l.id in mediaMap)) needMedia(l); },
       onDetails: role === "coach" ? () => push("player:" + (open.playerId || open.who))
-               : open.playerId === account.id ? () => push("coachProfile") : null,
+               : open.playerId === account.id && !open.closed ? () => push("coachProfile") : null,
     } : {
       playerId: null, sub: "", unread: 0, messages: [],
       send: async () => ({ error: { message: tr("This conversation isn't available.") } }),
@@ -27313,6 +27694,34 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                       openSheet={openImportSheet} closeSheet={closeImportSheet} onLanded={importLanded} coachFor={importCoachFor} />
       : <SwipeBack onBack={pop}><Screen title={tr("Import")} onBack={pop}><EmptyLine className="px-6">{tr("Import isn't available")}</EmptyLine></Screen></SwipeBack>;
   } else if (screen.startsWith("legal:")) { body = <Legal docKey={screen.split(":")[1]} pop={pop} />;
+  } else if (screen === "pastPlayers" && data && role === "coach") {
+    body = <PastPlayers list={pastPlayersList} pop={pop} onOpen={(p) => push("pastPlayer:" + p.id)} />;
+  } else if (data && role === "coach" && (screen.startsWith("pastPlayer:") || (screen.startsWith("player:") && !byKey(screen.slice(7)) && pastPlayerOf(screen.slice(7))))) {
+    /* A PAST PLAYER'S FILE (11 December, parting ways): the lessons, Progress and the thread, read only — no Log,
+       Message, Tip or Drills */
+    const pp = pastPlayerOf(screen.slice(screen.indexOf(":") + 1));
+    const ppLessons = pp ? taught(data.lessons).filter((l) => l.playerId === pp.id || (l.attendeeIds || []).includes(pp.id)) : [];
+    const ppThread = !!pp && (data.threads || []).some((th) => th.playerId === pp.id && (th.messages || []).length);
+    body = pp
+      ? <RosterPlayer readOnly endedLine={pastLine(pp)} onDownload={downloadLesson} name={pp.name} live={data.roster} lessons={taught(data.lessons)}
+                      player={{ id: pp.id, name: pp.name, lessons: ppLessons.length }} stage={lastFor && lastFor[pp.id] ? lastFor[pp.id].stage : null}
+                      onOpenLesson={(l) => push(`clesson:${l.id}:${pp.name}`)} onAllLessons={() => push("archive:" + pp.id)}
+                      onMessages={ppThread ? () => push("thread:" + pp.id) : null} seriesFor={null} onRecurring={() => {}}
+                      pop={pop} push={push} say={say} assignDrills={openAssignDrills} assignTip={openAssignTip}
+                      cfg={cfg} sport={coachSport} liveMedia={mediaMap} onNeedMedia={needMedia} onLog={() => {}} />
+      : <SwipeBack onBack={pop}><Screen title={tr("Player")} onBack={pop}><EmptyLine className="px-6">{tr("That player isn't available")}</EmptyLine></Screen></SwipeBack>;
+  } else if (screen.startsWith("kidCoach:") && data) {
+    /* A CHILD'S COACH (11 December, parting ways): an adult reads the coach, shares the child's earlier lessons with
+       them and leaves them for the child — the child's screen → the coach → Leave */
+    const [kidKey, cid] = screen.slice("kidCoach:".length).split(":");
+    const kid = (data.dependants || []).find((k) => String(k.id) === kidKey) || null;
+    const kc = kid ? ((kid.coaches || []).find((x) => x.id === cid) || null) : null;
+    body = kid && kc
+      ? <CoachProfile coachName={kc.name} sport={kc.sport} club={kc.club} title={`${firstOfName(kid.name)}'s ${tr("coach")}`} meta={null} review={false}
+                      onMessage={() => push("thread:" + kid.id)}
+                      onEarlier={earlierGroupsFor(kid.id, kc.id).length ? () => openShare(kc.id, kc.name, kid) : null} earlierValue={earlierValue(kid.id, kc.id)}
+                      onLeave={data.canPart ? () => openLeave(kc.id, kc.name, kid) : null} pop={pop} />
+      : <SwipeBack onBack={pop}><Screen title={tr("Coach")} onBack={pop}><EmptyLine className="px-6">{tr("That coach isn't available")}</EmptyLine></Screen></SwipeBack>;
   } else if (screen.startsWith("player:")) {
     const pkey = screen.slice("player:".length);
     const pl = data ? byKey(pkey) : null;
@@ -27326,7 +27735,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                         onOpenLesson={(l) => push(`clesson:${l.id}:${pname}`)} onAllLessons={() => push("archive:" + (pl ? pl.id : pname))} seriesFor={data ? (mySeries.find((x) => pl && x.playerId === pl.id) || mySeries.find((x) => x.who === pname)) : series.find((x) => x.who === pname && x.sport === coachSport)} onRecurring={(n) => { setRecurId(null); setRecurFor(personOf(n)); setSheet("recurring"); }}
                         pop={pop} push={push} say={say} assignDrills={openAssignDrills} assignTip={openAssignTip}
                         cfg={cfg} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
-                        onLog={(who) => { setPrefill({ who: who.name || pname, playerId: who.id || (pl ? pl.id : null), kind: "Private" }); go("log"); }} />;
+                        onLog={(who) => { setPrefill({ who: who.name || pname, playerId: who.id || (pl ? pl.id : null), kind: "Private" }); go("log"); }}
+                        /* parting ways (11 December): the earlier lessons the player shared, and the way to end it */
+                        earlier={data && pl ? (data.lessons || []).filter((l) => l.earlier && l.playerId === pl.id) : null}
+                        onOpenEarlier={(l) => push(`clesson:${l.id}:${pname}`)}
+                        onRemove={data && pl && data.canPart ? () => openRemove(pl) : null} />;
   /* A coach searches their own drill library; anyone else searches the
      drills set for them — myLibrary is a coach's, and is empty for a
      player, so the Drills group could never match anything for them
@@ -27441,7 +27854,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                    onCallOff={(day) => { if (!day) return; setCallOffFor({ m: day.m, d: day.d }); setSheet("weather"); }} />;
   } else if (screen === "availability" || screen.startsWith("availability:")) { body = <Availability startDay={screen.includes(":") ? Number(screen.split(":")[1]) : null} avail={myAvail} setAvail={writeAvail} slots={slots} setSlots={(v) => { setSlots(v); if (data) data.saveAvailability({ ...(liveHours || {}), slots: v }); }} duration={duration} setDuration={(d) => { setDuration(d); if (data) data.saveAvailability({ ...(liveHours || {}), duration: d }); }} pop={pop} say={say} />;
   } else if (screen === "roster") {
-    body = <CoachRoster groups={myGroups} roster={roster} push={push} sheet={setSheet} right={slimRight} nouns={cfg.nouns} lessonCount={archive.length} stageFor={lastFor} standingFor={rosterStanding()} />;
+    body = <CoachRoster groups={myGroups} roster={roster} push={push} sheet={setSheet} right={slimRight} nouns={cfg.nouns} lessonCount={archive.length} stageFor={lastFor} standingFor={rosterStanding()} pastCount={pastPlayersList.length} />;
   } else if (screen === "progress" || screen.startsWith("progress:")) {
     /* progress — my own journey; progress:<id> — a player's, for the
        coach from the file and for a parent from the child's screen */
@@ -27460,10 +27873,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     else if (data) {
       /* a parent's child comes from the family, which knows the child's
          coach; the roster's row for the same child does not */
-      pwho = (role === "coach" ? byKey(pkey) : null) || (data.dependants || []).find((k) => String(k.id) === pkey) || byKey(pkey) || null;
+      pwho = (role === "coach" ? byKey(pkey) : null) || (data.dependants || []).find((k) => String(k.id) === pkey) || byKey(pkey) || (role === "coach" ? pastPlayerOf(pkey) : null) || null;
       const pid = pwho ? pwho.id : pkey;
       plist = (data.lessons || []).filter((l) => l.playerId === pid || (l.attendeeIds || []).includes(pid));
-      if (role === "coach") plist = taught(plist);
+      /* an earlier lesson the player shared carries the level on (11 December) */
+      if (role === "coach") plist = plist.filter((l) => l.earlier || taught([l]).length > 0);
       pdrills = (data.drills || []).filter((d) => d.playerId === pid);
       ptips = (data.tips || []).filter((tp) => tp.playerId === pid);
       pcoach = role === "coach" ? myName : (pwho && pwho.coachName) || null;
@@ -27568,12 +27982,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const les = data
       ? ((data.lessons || []).find((x) => String(x.id) === lid) || savedLessonOf(lid) || null)
       : (cfg.lessons.find((x) => String(x.id) === lid) || cfg.lessons[0]);
+    /* read only (11 December): an earlier lesson a player shared, or a lesson with a player who has gone */
+    const lesReadOnly = !!(data && les && account && (les.earlier || (les.playerId && les.coachId === account.id && !(data.coachedIds || []).includes(les.playerId) && pastPlayerOf(les.playerId))));
     /* a clip the player sent leaves To review once the coach has opened it */
-    if (data && les && sentByPlayer(les) && les.unread && !seenClips.current.has(les.id)) { seenClips.current.add(les.id); data.markLessonSeen(les.id); }
+    if (data && les && !les.earlier && sentByPlayer(les) && les.unread && !seenClips.current.has(les.id)) { seenClips.current.add(les.id); data.markLessonSeen(les.id); }
     /* opened from the thread's card or the bell the route carries no name:
        the lesson knows whose it is, so the page still says Sent by Cian */
     body = les
-      ? <CoachLessonView name={cname || les.who || ""} lesson={les} cfg={cfg} pop={pop} push={push} say={say} assignDrills={openAssignDrills}
+      ? <CoachLessonView readOnly={lesReadOnly} name={cname || les.who || ""} lesson={les} cfg={cfg} pop={pop} push={push} say={say} assignDrills={openAssignDrills}
                          live={!!data} mediaFor={data ? mediaFor : null} drills={data ? data.drills : null} tips={data ? data.tips : null}
                          compareLessons={data ? taught(data.lessons) : null} knownMedia={data ? mediaMap : null}
                          replies={clipReplies(les.id)} onReply={data ? (l) => { setReplyFor(l); setSheet("clipReply"); } : null}
@@ -27639,7 +28055,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                           myReview={data ? data.myReview : null}
                           onSubmitReview={(rating, comment) => (data ? data.submitReview(rating, comment) : Promise.resolve({}))}
                           onMessage={() => go("messages")}
-                          onLeaveCoach={data ? async () => { const r = await data.leaveCoach(data.activeCoachId); if (r && r.error) return r; pop(); done(tr("Left"), coachName, DANGER); if (onProfileChanged) await onProfileChanged(); return {}; } : null}
+                          onLeave={data ? () => openLeave(data.activeCoachId, coachName) : null}
+                          /* the player's lessons with other coaches, shared with this one to read (11 December) */
+                          onEarlier={data && !juvenile && account && data.activeCoachId && earlierGroupsFor(account.id, data.activeCoachId).length ? () => openShare(data.activeCoachId, coachName) : null}
+                          earlierValue={data && account ? earlierValue(account.id, data.activeCoachId) : ""}
                           juvenile={juvenile} pop={pop} />;
   } else if (screen === "attendance") {
     /* the register is keyed by player id for a real account, by name in
@@ -27678,7 +28097,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
              onAdd={data ? (c) => data.addCompetition(c) : null} onRemove={data ? (id) => data.removeCompetition(id) : null} />;
   } else if (screen === "archive" || screen.startsWith("archive:")) {
     const onlyKey = screen.startsWith("archive:") ? screen.slice(8) : null;
-    const op = onlyKey && data ? byKey(onlyKey) : null;
+    const op = onlyKey && data ? (byKey(onlyKey) || pastPlayerOf(onlyKey)) : null;
     body = <CoachArchive onDownload={downloadLesson} cfg={cfg} lessons={archive} nouns={cfg.nouns} forPlayer={op ? op.name : onlyKey}
                          forPlayerId={op ? op.id : null} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                          onClearPlayer={onlyKey ? () => { pop(); push("archive"); } : null}
@@ -27812,7 +28231,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       /* "first" is what the walkthrough asks for; a real tap passes the id */
       const want = screen.slice("familyKid:".length);
       const k = want === "first" ? kid : kids.find((x) => String(x.id) === want) || kid;
-      body = <FamilyKid kid={k} lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
+      body = <FamilyKid kid={k} lessons={famLessons} drills={data ? famDrills.filter((d) => !d.ended) : famDrills} bookings={famBookings} todayIso={iso}
+                        onCoach={data && k ? (c) => push(`kidCoach:${k.id}:${c.id}`) : null}
                         canBook={!!(k && k.coachId) && Object.values(((famHours[k && k.id] || {}).days) || {}).some((x) => x && x.length)}
                         onBook={(x) => { setBookFor(x); go("calendar"); }} onMessage={(x) => push("thread:" + x.name)}
                         onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))}
@@ -27859,7 +28279,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                             onBookFor={(k) => { setBookFor(k); }}
                                                             landing={diaryLanding} onLanded={() => setDiaryLanding(null)} />;
   } else if (screen === "messages") { body = <MessageList role={role} threads={liveThreads} push={push} right={slimRight} empty={freshAccount} onNew={() => setSheet("newThread")} />;
-  } else if (screen === "practice") { body = role === "coach" ? <CoachPractice items={myPractice} sheet={openAssignDrills} push={push} right={slimRight} live={!!data} roster={data ? data.roster : null} drills={data ? data.drills : null} onRemoveDrill={data ? (id) => data.removeDrill(id) : null} onRenameDrill={data ? (id, tl) => data.updateDrill(id, tl) : null} say={say} /> : <PlayerPractice conn={conn} items={myPractice} toggle={togglePractice} right={juvenile ? juvRight : navRight} say={say} onAll={() => push("drillsAll")} reminder={reminderCtl}
+  } else if (screen === "practice") { body = role === "coach" ? <CoachPractice items={myPractice} sheet={openAssignDrills} push={push} right={slimRight} live={!!data} roster={data ? data.roster : null} drills={data ? data.drills : null} onRemoveDrill={data ? (id) => data.removeDrill(id) : null} onRenameDrill={data ? (id, tl) => data.updateDrill(id, tl) : null} say={say} /> : <PlayerPractice conn={conn} items={myPractice.filter((d) => !d.ended)} allCount={myPractice.length} toggle={togglePractice} right={juvenile ? juvRight : navRight} say={say} onAll={() => push("drillsAll")} reminder={reminderCtl}
                            onLogPractice={data && data.canSendClip && data.hasCoach && !parentAccount ? () => setSheet("practiceLog") : null} />;
   } else if (screen === "drillsAll") { body = <PlayerDrillLibrary items={myPractice} toggle={togglePractice} pop={pop} />;
   } else if (role === "coach") {
@@ -27927,8 +28347,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        a real account reaches it through the gate above. */
     if (sc && screen === "nocoach") { body = <NoCoach juvenile={juvenile} onJoin={async () => ({})} />; bare = true; }
     else body = {
-      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />,
-      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />,
+      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} {...noCoachLogProps} />,
+      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} {...noCoachLogProps} />,
       lesson: <PlayerLesson {...shared} pop={pop} push={push} toggleSave={toggleSave} minimise={(clip, lid) => { setMini({ label: clip, id: lid }); go("log"); say("Playing in the corner"); }}
                             lessonId={screen.startsWith("lesson:") ? screen.slice(7) : null}
                             mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? mediaMap : null}
@@ -27941,7 +28361,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                             onBook={data ? ((l) => { const kid = (data.dependants || []).find((k) => k.id === l.playerId); if (kid) { setBookFor(kid); go("calendar"); } else if (!parentAccount) go("calendar"); }) : () => go("calendar")}
                             onDownload={(l) => downloadLesson(l)}
                             onRate={data && !data.myReview ? () => push("coachProfile") : null} />,
-    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />;
+    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} {...noCoachLogProps} />;
   }
 
   return (
@@ -28699,6 +29119,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                                    done(tr("Sent"), replyFor.who);
                                                                    return res;
                                                                  }} />
+              : sheet === "parting" && partSheet ? partSheet
               : sheet === "chatImportSheet" && importSheet ? importSheet
               : null}
           </Sheet>

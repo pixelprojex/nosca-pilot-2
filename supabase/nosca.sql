@@ -347,6 +347,42 @@ insert into public.player_coaches (player_id, coach_id)
 select p.id, p.coach_id from public.profiles p where p.coach_id is not null and p.coach_id <> p.id
 on conflict do nothing;
 
+-- ---------- former_links ----------
+-- A PLAYER AND A COACH WHO HAVE PARTED (11 December, parting ways). Either
+-- side ends a link, at once and alone: the player leaves (for a junior, an
+-- adult of the family; a junior who manages themselves, themselves), or the
+-- coach removes a player from the roster. Nothing between them is lost: the
+-- lessons stay with both, the thread stays readable, and this row lets each
+-- still read the other's name and picture for the lessons between them
+-- (past_name_of, past_people). When it ended and who ended it; written only
+-- by part_ways() (section 8), and taken away when the two link again (the
+-- coach's yes in respond_to_request). Read by the two of them and a junior's
+-- adults; no client writes it.
+create table if not exists public.former_links (
+  player_id uuid not null references public.profiles (id) on delete cascade,
+  coach_id  uuid not null references public.profiles (id) on delete cascade,
+  ended_at  timestamptz not null default now(),
+  ended_by  uuid references public.profiles (id) on delete set null,
+  primary key (player_id, coach_id)
+);
+create index if not exists former_links_coach on public.former_links (coach_id);
+
+-- ---------- lesson_shares ----------
+-- EARLIER LESSONS, SHARED WITH A NEW COACH (11 December). A player, or an
+-- adult for a junior, shares the lessons they had with other coaches with a
+-- coach they have now: the new coach reads them, read-only, for as long as
+-- they coach that player. Nothing moves, and the old coach is neither asked
+-- nor told; their own notes and the old thread never travel. Written only by
+-- share_lessons() and unshare_lessons() (section 8).
+create table if not exists public.lesson_shares (
+  lesson_id  uuid not null references public.lessons (id) on delete cascade,
+  coach_id   uuid not null references public.profiles (id) on delete cascade,
+  shared_by  uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (lesson_id, coach_id)
+);
+create index if not exists lesson_shares_coach on public.lesson_shares (coach_id);
+
 -- ---------- competitions ----------
 -- A player's own upcoming events, or a coach's own (player_id null).
 -- coach_id is optional: a player can add one before they have a coach,
@@ -784,7 +820,13 @@ begin
       ('lesson_imports',      'removed_by',  'public.profiles',            'n'),
       ('import_usage',        'user_id',     'public.profiles',            'c'),
       ('lessons',             'import_id',   'public.lesson_imports',      'n'),
-      ('lesson_media',        'import_id',   'public.lesson_imports',      'n')
+      ('lesson_media',        'import_id',   'public.lesson_imports',      'n'),
+      ('former_links',        'player_id',   'public.profiles',            'c'),
+      ('former_links',        'coach_id',    'public.profiles',            'c'),
+      ('former_links',        'ended_by',    'public.profiles',            'n'),
+      ('lesson_shares',       'lesson_id',   'public.lessons',             'c'),
+      ('lesson_shares',       'coach_id',    'public.profiles',            'c'),
+      ('lesson_shares',       'shared_by',   'public.profiles',            'n')
     ) as t (tbl, col, ref, del)
   loop
     ok := false;
@@ -919,6 +961,12 @@ drop function if exists public.coach_availability() cascade;   -- now takes a pl
 drop function if exists public.coach_availability(uuid) cascade;
 drop function if exists public.coach_busy_slots(uuid) cascade;
 drop function if exists public.leave_coach();
+-- (11 December, parting ways) leave_coach now names the player too — an adult
+-- leaves for a junior — and answers how many lessons ahead it cancelled. The
+-- one-argument form goes: beside the new one, a call with one or no argument
+-- would be ambiguous. The hook passes named arguments, so an older app's
+-- { p_coach } reaches the new one.
+drop function if exists public.leave_coach(uuid);
 
 
 -- ============================================================
@@ -1716,6 +1764,12 @@ create or replace function public.is_junior()
 returns boolean language sql stable security definer set search_path = ''
 as $fn$ select public.is_junior_of(auth.uid()); $fn$;
 
+-- BEGIN STUB manages_self_of (part 1 replaces)
+create or replace function public.manages_self_of(p_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$ select not public.is_junior_of(p_id); $fn$;
+-- END STUB manages_self_of
+
 -- your family (null until you create or join one)
 create or replace function public.my_family_id()
 returns uuid language sql stable security definer set search_path = ''
@@ -2237,6 +2291,38 @@ as $fn$
      or a.player_id in (select public.my_family_ids());
 $fn$;
 
+-- EARLIER LESSONS SHARED WITH YOU (11 December, parting ways): the lessons a
+-- player, or an adult for a junior, shared with you as one of their coaches
+-- (share_lessons, section 8), for as long as you coach that player — never one
+-- deleted for both sides, nor one whose import is still filling. The lessons
+-- and lesson_media policies ask this: a policy on lessons may not read lessons,
+-- and this runs as the owner, outside the policies, so it does not recurse.
+create or replace function public.my_shared_lesson_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select s.lesson_id
+  from public.lesson_shares s join public.lessons l on l.id = s.lesson_id
+  where s.coach_id = auth.uid() and l.deleted_at is null
+    and public.is_coach_of(l.player_id, auth.uid())
+    and (l.import_id is null
+         or not exists (select 1 from public.lesson_imports b where b.id = l.import_id and b.status = 'adding'));
+$fn$;
+
+-- A NAME KEPT AFTER PARTING (11 December): the name of somebody the caller,
+-- or a junior the caller looks after, has parted from (former_links), so a
+-- lesson between them still says who it was with (lessons_view, section 11) —
+-- and nobody else's. A coach shared an earlier lesson reads no name for the
+-- coach who taught it: there is no ended link between the two coaches.
+create or replace function public.past_name_of(p_id uuid)
+returns text language sql stable security definer set search_path = ''
+as $fn$
+  select p.name from public.profiles p
+  where p.id = p_id
+    and exists (select 1 from public.former_links f
+                where (f.coach_id = p_id and (f.player_id = auth.uid() or f.player_id in (select public.my_family_ids())))
+                   or (f.player_id = p_id and f.coach_id = auth.uid()));
+$fn$;
+
 -- Policies run as the signed-in person, so that role must be allowed
 -- to call these. Nobody else needs to.
 do $grants$
@@ -2251,7 +2337,8 @@ begin
     'my_attendance_session_ids()', 'my_lesson_ids()', 'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text)',
     'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)',
     'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)',
-    'is_family_adult(uuid)', 'may_answer_family(uuid)', 'my_family_requester_ids()'
+    'is_family_adult(uuid)', 'may_answer_family(uuid)', 'my_family_requester_ids()',
+    'my_shared_lesson_ids()', 'past_name_of(uuid)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
@@ -2389,6 +2476,9 @@ begin
   if p_accept and not v_already then
     insert into public.player_coaches (player_id, coach_id) values (v_player, me) on conflict do nothing;
     update public.profiles set coach_id = me where id = v_player and coach_id is null;
+    -- the two linked again (11 December): the ended link goes, and everything
+    -- between them is theirs again — nothing was deleted when they parted
+    delete from public.former_links where player_id = v_player and coach_id = me;
   end if;
 end;
 $fn$;
@@ -2417,30 +2507,300 @@ begin
 end;
 $fn$;
 
--- Leave a coach: the one named, or with none named the first of them
--- (profiles.coach_id, which every older app leaves). The player keeps
--- every other coach, and the next of them becomes the first
--- (trg_coach_unlink, section 7).
-create or replace function public.leave_coach(p_coach uuid default null)
-returns void
+-- ---------- PARTING WAYS (11 December) ----------
+-- The founder: "after a player leaves … find out a very, very good and
+-- adequate system for that … maybe it should be a two-way street". No
+-- coaching product makes an ending wait for the other side, and holding a
+-- child to a coach until the coach agrees would be a safeguarding risk: so
+-- either side ends it, at once and alone. The player leaves (leave_coach: for
+-- a junior, any adult of the family; a junior who manages themselves,
+-- themselves too); the coach removes a player from their roster (end_coaching,
+-- behind the coach's password in the app). Either way part_ways() does it all
+-- in the one transaction, and nothing between the two is deleted: to start
+-- again the player asks with the code, as before, and everything reconnects.
+
+-- THE LESSONS AHEAD, CANCELLED QUIETLY. Every booking still ahead — asked for
+-- or confirmed, not begun by Ireland's clock — between a player and a coach
+-- (both given), every one of a coach's, group lessons too (p_player null), or
+-- every one of a player's with any coach (p_coach null), cancelled with the
+-- reason, and how many. Quietly: the booking triggers tell nobody while
+-- nosca.quiet is on (their first line), so whoever calls this says it once —
+-- one notice a side, never one a lesson. A start time that cannot be read
+-- counts as the end of its day, as move_booking() reads one. Internal.
+create or replace function public.cancel_ahead(p_player uuid, p_coach uuid, p_reason text)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  here timestamp := now() at time zone 'Europe/Dublin';
+  b    record;
+  t    time;
+  ids  uuid[] := '{}';
+  n    int := 0;
+begin
+  if p_player is null and p_coach is null then return 0; end if;
+  for b in select bk.id, bk.booking_date, bk.start_time from public.bookings bk
+           where bk.status in ('requested', 'confirmed') and bk.booking_date >= here::date
+             and (p_player is null or bk.player_id = p_player)
+             and (p_coach is null or bk.coach_id = p_coach)
+           for update loop
+    begin t := to_timestamp(trim(b.start_time), 'HH12:MI am')::time; exception when others then t := null; end;
+    continue when b.booking_date = here::date and coalesce(t, time '23:59') <= here::time;
+    ids := ids || b.id;
+  end loop;
+  if coalesce(array_length(ids, 1), 0) = 0 then return 0; end if;
+  perform set_config('nosca.quiet', 'on', true);
+  update public.bookings set status = 'cancelled', cancel_reason = left(nullif(trim(p_reason), ''), 120)
+   where id = any (ids);
+  get diagnostics n = row_count;
+  perform set_config('nosca.quiet', '', true);
+  return n;
+end;
+$fn$;
+revoke all on function public.cancel_ahead(uuid, uuid, text) from public, anon, authenticated;
+
+-- WHAT ENDING DOES, IN ONE TRANSACTION: the lessons ahead between the two are
+-- cancelled with the reason "Coaching ended"; their standing arrangements end
+-- (a run's past lessons keep their rows, unlinked); open requests between them
+-- close; the link goes (the next of the player's coaches becomes the first,
+-- trg_coach_unlink); the ended link is kept (former_links: when, and who); and
+-- one notice goes to each side — never one per lesson — in the app's one shape:
+--   the player leaves      the coach "Cian Murphy left"; a junior leaving
+--                          alone, each adult "Saoirse left Niamh Byrne"
+--   an adult, for a junior the coach "Saoirse Kelly left"; the junior "Orla
+--                          ended coaching with Niamh Byrne"; each other adult
+--                          "Orla ended Saoirse's coaching with Niamh Byrne"
+--   the coach removes      the player "Niamh Byrne ended your coaching"; each
+--                          adult "Niamh Byrne ended Saoirse's coaching"
+-- each with "2 lessons ahead cancelled" on the body, or none. Kind 'ended';
+-- the notice carries the player and the coach. Returns how many lessons ahead
+-- it cancelled. Internal: leave_coach() and end_coaching() call it.
+create or replace function public.part_ways(p_player uuid, p_coach uuid, p_by uuid)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  n    int;
+  body text;
+  a    uuid;
+  dt   jsonb := jsonb_build_object('screen', 'ended', 'id', p_player, 'coach', p_coach);
+begin
+  if p_player is null or p_coach is null then return 0; end if;
+  n := public.cancel_ahead(p_player, p_coach, 'Coaching ended');
+  delete from public.recurring where coach_id = p_coach and player_id = p_player;
+  update public.coach_requests set status = 'cancelled', decided_at = now()
+   where player_id = p_player and coach_id = p_coach and status = 'pending';
+  delete from public.player_coaches where player_id = p_player and coach_id = p_coach;
+  -- a first coach with no row of their own (a project's first run of section 1
+  -- writes one for every coach_id; this is the belt to that)
+  update public.profiles
+     set coach_id = (select pc.coach_id from public.player_coaches pc where pc.player_id = p_player
+                     order by pc.created_at, pc.coach_id limit 1)
+   where id = p_player and coach_id = p_coach;
+  insert into public.former_links (player_id, coach_id, ended_at, ended_by)
+  values (p_player, p_coach, now(), p_by)
+  on conflict (player_id, coach_id) do update set ended_at = excluded.ended_at, ended_by = excluded.ended_by;
+
+  body := case when n = 0 then null when n = 1 then '1 lesson ahead cancelled' else n || ' lessons ahead cancelled' end;
+  if p_by = p_coach then
+    perform public.notify(p_player, 'ended', public.name_of(p_coach) || ' ended your coaching', body, dt);
+    for a in select public.adults_for(p_player) loop
+      perform public.notify(a, 'ended', public.name_of(p_coach) || ' ended ' || public.first_name_of(p_player) || '''s coaching', body, dt);
+    end loop;
+  else
+    perform public.notify(p_coach, 'ended', public.name_of(p_player) || ' left', body, dt);
+    if p_by = p_player then
+      for a in select public.adults_for(p_player) loop
+        perform public.notify(a, 'ended', public.first_name_of(p_player) || ' left ' || public.name_of(p_coach), body, dt);
+      end loop;
+    else
+      perform public.notify(p_player, 'ended', public.first_name_of(p_by) || ' ended coaching with ' || public.name_of(p_coach), body, dt);
+      for a in select public.adults_for(p_player) loop
+        continue when a = p_by;
+        perform public.notify(a, 'ended', public.first_name_of(p_by) || ' ended ' || public.first_name_of(p_player)
+          || '''s coaching with ' || public.name_of(p_coach), body, dt);
+      end loop;
+    end if;
+  end if;
+  return n;
+end;
+$fn$;
+revoke all on function public.part_ways(uuid, uuid, uuid) from public, anon, authenticated;
+
+-- THE PLAYER LEAVES a coach: the one named, or with none named the first of
+-- them (profiles.coach_id, which every older app leaves). For themselves when
+-- they manage themselves (anybody who is not a junior, and a junior whose 16
+-- step an adult has allowed: manages_self_of), or for a junior they look after
+-- (an adult of the family). The player keeps every other coach. Leaving a
+-- coach the player does not have changes nothing and says nothing. Answers how
+-- many lessons ahead it cancelled.
+create or replace function public.leave_coach(p_coach uuid default null, p_player uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me       uuid := auth.uid();
+  v_player uuid := coalesce(p_player, auth.uid());
+  v_coach  uuid;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if v_player = me then
+    if not public.manages_self_of(me) then
+      raise exception 'A parent ends coaching for a junior.';
+    end if;
+  elsif v_player not in (select public.my_family_ids()) then
+    raise exception 'Only the player or their parent can end that.';
+  end if;
+  -- the player's row first, as join_coach and respond_to_request take it: an
+  -- ending and a coach's yes for the same player queue on it
+  perform 1 from public.profiles p where p.id = v_player for no key update;
+  v_coach := coalesce(p_coach, (select p.coach_id from public.profiles p where p.id = v_player));
+  if v_coach is null or not public.is_coach_of(v_player, v_coach) then return 0; end if;
+  return public.part_ways(v_player, v_coach, me);
+end;
+$fn$;
+
+-- THE COACH REMOVES A PLAYER from their roster. The app asks the coach's
+-- password first, because it cancels lessons. Answers how many it cancelled.
+create or replace function public.end_coaching(p_player uuid)
+returns int
 language plpgsql
 security definer
 set search_path = ''
 as $fn$
 declare
   me uuid := auth.uid();
-  v_coach uuid;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
-  v_coach := coalesce(p_coach, (select p.coach_id from public.profiles p where p.id = me));
-  if v_coach is null then return; end if;
-  delete from public.player_coaches where player_id = me and coach_id = v_coach;
-  update public.profiles
-     set coach_id = (select pc.coach_id from public.player_coaches pc where pc.player_id = me
-                     order by pc.created_at, pc.coach_id limit 1)
-   where id = me and coach_id = v_coach;
+  if p_player is null or not public.is_coach() then
+    raise exception 'Only the player''s coach can do that.';
+  end if;
+  perform 1 from public.profiles p where p.id = p_player for no key update;
+  if not public.is_coach_of(p_player, me) then
+    raise exception 'That player isn''t on your roster.';
+  end if;
+  return public.part_ways(p_player, me, me);
+end;
+$fn$;
+
+-- THE PEOPLE YOU HAVE PARTED FROM, and who ended it: as a coach, the players
+-- who have gone; as a player, the coaches you have left or who ended it; as an
+-- adult, the former coaches of the juniors you look after. Each with the name
+-- and picture the lessons between you still carry, the sport, when it ended,
+-- and whether you (by_me) or the coach (by_coach) ended it. Nobody you are
+-- linked to again. The roster's Past players and every name on an old lesson
+-- or thread read this.
+create or replace function public.past_people()
+returns table (id uuid, name text, avatar_path text, sport text, ended_at timestamptz,
+               by_me boolean, by_coach boolean, player_id uuid, coach_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select p.id, p.name, p.avatar_path, p.sport, f.ended_at,
+         coalesce(f.ended_by = auth.uid(), false), coalesce(f.ended_by = f.coach_id, false), f.player_id, f.coach_id
+  from public.former_links f join public.profiles p on p.id = f.player_id
+  where f.coach_id = auth.uid() and not public.is_coach_of(f.player_id, f.coach_id)
+  union all
+  select c.id, c.name, c.avatar_path, c.sport, f.ended_at,
+         coalesce(f.ended_by = auth.uid(), false), coalesce(f.ended_by = f.coach_id, false), f.player_id, f.coach_id
+  from public.former_links f join public.profiles c on c.id = f.coach_id
+  where (f.player_id = auth.uid() or f.player_id in (select public.my_family_ids()))
+    and not public.is_coach_of(f.player_id, f.coach_id);
+$fn$;
+
+-- SHARING EARLIER LESSONS WITH A NEW COACH, NEVER MOVING THEM. The player
+-- (an adult for a junior; a junior who manages themselves, themselves) shares
+-- their own lessons with other coaches — private ones, practices and sent
+-- clips; never a group's, whose clips carry other people's children, and
+-- never one deleted — with a coach they have now: all of them, or the ones
+-- named. The coach is told once ("Cian Murphy shared 24 earlier lessons"); the
+-- old coach is neither asked nor told. Answers how many were newly shared.
+create or replace function public.share_lessons(p_coach uuid, p_lessons uuid[] default null, p_player uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me       uuid := auth.uid();
+  v_player uuid := coalesce(p_player, auth.uid());
+  n        int;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if v_player = me then
+    if not public.manages_self_of(me) then
+      raise exception 'A parent shares a junior''s lessons.';
+    end if;
+  elsif v_player not in (select public.my_family_ids()) then
+    raise exception 'Only the player or their parent can share those lessons.';
+  end if;
+  if p_coach is null or not public.is_coach_of(v_player, p_coach) then
+    raise exception 'Lessons are shared with a coach the player has now.';
+  end if;
+  insert into public.lesson_shares (lesson_id, coach_id, shared_by)
+  select l.id, p_coach, me from public.lessons l
+   where l.player_id = v_player and l.coach_id <> p_coach and l.deleted_at is null
+     and l.kind in ('private', 'practice')
+     and (l.import_id is null
+          or not exists (select 1 from public.lesson_imports b where b.id = l.import_id and b.status = 'adding'))
+     and (p_lessons is null or l.id = any (p_lessons))
+  on conflict (lesson_id, coach_id) do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then
+    perform public.notify(p_coach, 'lesson',
+      case when me = v_player
+           then public.name_of(v_player) || ' shared ' || n || case when n = 1 then ' earlier lesson' else ' earlier lessons' end
+           else public.first_name_of(me) || ' shared ' || n || ' of ' || public.first_name_of(v_player) || '''s earlier lessons' end,
+      null, jsonb_build_object('screen', 'player', 'id', v_player));
+  end if;
+  return n;
+end;
+$fn$;
+
+-- STOP SHARING, at any time: the lessons named, or every one shared with that
+-- coach. Nobody is told. The same people may stop it as may share, whether or
+-- not that coach is still theirs. Answers how many stopped.
+create or replace function public.unshare_lessons(p_coach uuid, p_lessons uuid[] default null, p_player uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me       uuid := auth.uid();
+  v_player uuid := coalesce(p_player, auth.uid());
+  n        int;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if v_player = me then
+    if not public.manages_self_of(me) then
+      raise exception 'A parent shares a junior''s lessons.';
+    end if;
+  elsif v_player not in (select public.my_family_ids()) then
+    raise exception 'Only the player or their parent can share those lessons.';
+  end if;
+  delete from public.lesson_shares s
+   using public.lessons l
+   where s.lesson_id = l.id and l.player_id = v_player and s.coach_id = p_coach
+     and (p_lessons is null or s.lesson_id = any (p_lessons));
+  get diagnostics n = row_count;
+  return n;
 end;
 $fn$;
 
@@ -2754,7 +3114,8 @@ declare
   fn text;
 begin
   foreach fn in array array[
-    'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach(uuid)',
+    'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach(uuid, uuid)',
+    'end_coaching(uuid)', 'past_people()', 'share_lessons(uuid, uuid[], uuid)', 'unshare_lessons(uuid, uuid[], uuid)',
     'create_family(text)', 'join_family(text)', 'rename_family(text)', 'leave_family()',
     'answer_family_request(uuid, boolean)', 'cancel_family_request(uuid)', 'new_family_code()', 'remove_family_member(uuid)'
   ] loop
@@ -2764,37 +3125,6 @@ begin
 end
 $grants$;
 
--- BEGIN STUB cancel_ahead (part 2 replaces)
--- THE LESSONS STILL AHEAD, CANCELLED QUIETLY. Every booking still to come
--- — requested or confirmed, not begun by Ireland's clock — between a
--- player and a coach (both given), of a coach with anybody, a group's
--- lessons too (p_player null), or of a player with any coach (p_coach
--- null): cancelled with the reason, and how many returned. Quiet:
--- nosca.quiet holds the booking triggers back for the one update
--- (section 10), so whoever calls it says it once — "2 lessons ahead
--- cancelled" — never once a lesson. Internal.
-create or replace function public.cancel_ahead(p_player uuid, p_coach uuid, p_reason text)
-returns int language plpgsql security definer set search_path = '' as $fn$
-declare n int := 0; here timestamp := now() at time zone 'Europe/Dublin';
-begin
-  if p_player is null and p_coach is null then return 0; end if;
-  perform set_config('nosca.quiet', 'on', true);
-  update public.bookings b
-     set status = 'cancelled', cancel_reason = left(nullif(btrim(p_reason), ''), 120)
-   where b.status in ('requested', 'confirmed')
-     and (p_player is null or b.player_id = p_player)
-     and (p_coach is null or b.coach_id = p_coach)
-     and (b.booking_date > here::date
-          or (b.booking_date = here::date
-              and coalesce(case when btrim(b.start_time) ~* '^[0-9]{1,2}:[0-9]{2} ?[ap]m$'
-                                then to_timestamp(btrim(b.start_time), 'HH12:MI am')::time end,
-                           time '23:59') > here::time));
-  get diagnostics n = row_count;
-  perform set_config('nosca.quiet', '', true);
-  return n;
-end $fn$;
-revoke all on function public.cancel_ahead(uuid, uuid, text) from public, anon, authenticated;
--- END STUB cancel_ahead
 
 
 -- ============================================================
@@ -3408,19 +3738,37 @@ create trigger lesson_attendees_notify after insert on public.lesson_attendees
   for each statement execute function public.trg_lesson_attendees_notify();
 
 -- ---------- a player asks to join; the coach answers ----------
+-- A JUNIOR'S ADULTS ARE TOLD TOO (11 December, parting ways): when a junior
+-- asks a coach ("Saoirse asked to join Niamh Byrne") and of the coach's
+-- answer ("Niamh Byrne accepted Saoirse", "Niamh Byrne can't take Saoirse
+-- on"), each landing on the child's own screen. The junior's own lines are as
+-- they were.
 create or replace function public.trg_requests_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare a uuid;
 begin
   if tg_op = 'INSERT' then
     perform public.notify(new.coach_id, 'request', public.name_of(new.player_id) || ' asked to join',
       null, jsonb_build_object('screen', 'requests', 'id', new.id));
+    for a in select public.adults_for(new.player_id) loop
+      perform public.notify(a, 'request', public.first_name_of(new.player_id) || ' asked to join ' || public.name_of(new.coach_id),
+        null, jsonb_build_object('screen', 'family', 'id', new.player_id));
+    end loop;
   elsif tg_op = 'UPDATE' and new.status <> old.status then
     if new.status = 'accepted' then
       perform public.notify(new.player_id, 'accepted', public.name_of(new.coach_id) || ' accepted you',
         null, jsonb_build_object('screen', 'home', 'id', new.id));
+      for a in select public.adults_for(new.player_id) loop
+        perform public.notify(a, 'accepted', public.name_of(new.coach_id) || ' accepted ' || public.first_name_of(new.player_id),
+          null, jsonb_build_object('screen', 'family', 'id', new.player_id));
+      end loop;
     elsif new.status = 'declined' then
       perform public.notify(new.player_id, 'declined', public.name_of(new.coach_id) || ' can''t take you on',
         null, jsonb_build_object('screen', 'home', 'id', new.id));
+      for a in select public.adults_for(new.player_id) loop
+        perform public.notify(a, 'declined', public.name_of(new.coach_id) || ' can''t take ' || public.first_name_of(new.player_id) || ' on',
+          null, jsonb_build_object('screen', 'family', 'id', new.player_id));
+      end loop;
     elsif new.status = 'cancelled' then
       -- the request closed with nobody acting on it: the player withdrew
       -- it, or another coach's yes closed it (respond_to_request). The
@@ -3860,6 +4208,8 @@ declare r record; n integer := 0;
 begin
   for r in select d.id, d.player_id, d.coach_id, d.title, d.due from public.drills d
            where d.due = here::date and not d.done
+             -- a drill from a coach the player has parted from is not reminded (11 December)
+             and public.is_coach_of(d.player_id, d.coach_id)
              and extract(hour from coalesce((select p.reminder_time from public.preferences p where p.id = d.player_id), time '08:00'))::integer = h
              and not exists (select 1 from public.notifications x
                               where x.user_id = d.player_id and x.kind = 'drill'
@@ -3908,6 +4258,8 @@ begin
   if h <> 18 then return 0; end if;
   for r in select b.id, b.player_id, b.coach_id, b.start_time from public.bookings b
            where b.booking_date = tmrw and b.status = 'confirmed' and b.player_id is not null
+             -- a pair who have parted are reminded of nothing (11 December)
+             and public.is_coach_of(b.player_id, b.coach_id)
              and not exists (select 1 from public.notifications x
                               where x.user_id = b.player_id and x.kind = 'booking' and x.data->>'remind' = b.id::text)
            order by b.start_time loop
@@ -3951,7 +4303,9 @@ begin
   end;
   /* the coach: one line with the count, once per evening */
   for c in select b.coach_id, count(*) as k from public.bookings b
-           where b.booking_date = tmrw and b.status = 'confirmed' group by b.coach_id loop
+           where b.booking_date = tmrw and b.status = 'confirmed'
+             and (b.player_id is null or public.is_coach_of(b.player_id, b.coach_id))
+           group by b.coach_id loop
     if not exists (select 1 from public.notifications x
                    where x.user_id = c.coach_id and x.kind = 'booking' and x.data->>'remind_day' = tmrw::text) then
       perform public.notify(c.coach_id, 'booking', c.k || case when c.k = 1 then ' lesson tomorrow' else ' lessons tomorrow' end, null,
@@ -4123,7 +4477,7 @@ begin
     foreach t in array array['notifications','lessons','bookings','messages','coach_requests',
                              'drills','tips','attendance_sessions','attendance_marks','profiles','preferences',
                              'competitions','recurring','reviews','families','group_absences','lesson_imports',
-                             'player_coaches','family_requests'] loop
+                             'player_coaches','family_requests','former_links','lesson_shares'] loop
       if not exists (select 1 from pg_publication_tables
                      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
         execute format('alter publication supabase_realtime add table public.%I', t);
@@ -4751,8 +5105,12 @@ select
   coalesce(mc.photos, 0)::int           as photos,
   coalesce(mc.audio, 0)::int            as audio,      -- voice notes
   coalesce(mc.n, 0)::int                as media,      -- everything attached
-  case when l.kind = 'group' then l.group_name else p.name end as who,
-  c.name                                as coach_name,   -- null once the coach's account has gone: "Former coach"
+  -- NAMES KEPT AFTER PARTING (11 December): the two names are joined off
+  -- profiles under the reader's own policy, so once a player and a coach had
+  -- parted their lessons came back naming nobody; past_name_of() hands back the
+  -- name of somebody the reader has parted from, and nobody else's
+  case when l.kind = 'group' then l.group_name else coalesce(p.name, public.past_name_of(l.player_id)) end as who,
+  coalesce(c.name, public.past_name_of(l.coach_id)) as coach_name,
   -- DELETED FOR BOTH SIDES, AND THE COACH'S ASK (5 December). The app reads
   -- lessons here and nowhere else, and these two were written by
   -- lesson_delete() and lesson_delete_ask() without ever being read back:
@@ -4815,7 +5173,7 @@ begin
                         'competitions', 'recurring', 'preferences', 'messages', 'reviews',
                         'notifications', 'push_subscriptions', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses', 'family_requests')
+                        'access_codes', 'access_code_misses', 'family_requests', 'former_links', 'lesson_shares')
   loop
     execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
   end loop;
@@ -4849,6 +5207,8 @@ alter table public.import_usage_total  enable row level security;
 alter table public.import_areas        enable row level security;
 alter table public.access_codes        enable row level security;
 alter table public.access_code_misses  enable row level security;
+alter table public.former_links        enable row level security;
+alter table public.lesson_shares       enable row level security;
 
 -- ---------- table privileges ----------
 -- Policies decide which rows; these decide which verbs. Nobody
@@ -4864,7 +5224,7 @@ revoke all on public.profiles, public.families, public.coach_requests, public.no
               public.bookings, public.competitions, public.recurring,
               public.preferences, public.messages, public.reviews, public.lessons_view, public.group_absences,
               public.player_coaches, public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas,
-              public.access_codes, public.access_code_misses, public.family_requests
+              public.access_codes, public.access_code_misses, public.family_requests, public.former_links, public.lesson_shares
   from anon;
 
 -- A PERSON CHANGES THEIR OWN DETAILS, NEVER WHAT THEY ARE (5 December).
@@ -4897,6 +5257,9 @@ grant select on public.group_absences to authenticated;
 -- a player's coaches change only through section 8's functions
 revoke all on public.player_coaches from authenticated;
 grant select on public.player_coaches to authenticated;
+-- an ended link and a shared lesson change only through section 8's functions (11 December)
+revoke all on public.former_links, public.lesson_shares from authenticated;
+grant select on public.former_links, public.lesson_shares to authenticated;
 -- an import changes only through the functions in section 10c; what
 -- sorting has cost and the list of the sports' areas are the server's own,
 -- read by nobody signed in (RLS on, no policy, no grant)
@@ -5015,6 +5378,9 @@ create policy "lessons: yours, your family's, and the group lessons you were at"
     -- a group lesson you were actually marked at stays yours even after
     -- you leave that coach
     or id in (select public.my_lesson_ids())
+    -- an earlier lesson a player shared with you, their coach now (11
+    -- December): read only — every write policy below asks coach_id = you
+    or id in (select public.my_shared_lesson_ids())
   );
 
 -- A COACH WRITES FOR THEIR OWN PLAYERS, AND NOBODY ELSE'S (5 December).
@@ -5078,6 +5444,9 @@ create policy "lessons: an import is held until it is done" on public.lessons
 create policy "lesson_media: files of lessons you can see" on public.lesson_media
   for select to authenticated using (
     exists (select 1 from public.lessons l where l.id = lesson_id)
+    -- an earlier lesson shared with you brings its files (the lessons policy
+    -- says so too; said here as well so the reach is read where it is used)
+    or lesson_id in (select public.my_shared_lesson_ids())
   );
 
 -- a file goes onto a lesson only while its player is still the coach's:
@@ -5268,6 +5637,30 @@ create policy "player_coaches: yours, your players', your family's" on public.pl
     player_id = auth.uid()
     or coach_id = auth.uid()
     or player_id in (select public.my_family_ids())
+  );
+
+-- ---------- former_links ----------
+-- an ended link: read by the player, the coach and a junior's adults (11
+-- December); written only through part_ways() and the coach's yes
+create policy "former_links: the two who parted, and a junior's adults" on public.former_links
+  for select to authenticated using (
+    player_id = auth.uid()
+    or coach_id = auth.uid()
+    or player_id in (select public.my_family_ids())
+  );
+
+-- ---------- lesson_shares ----------
+-- a shared lesson: read by the coach it is shared with, whoever shared it,
+-- and the lesson's player and a junior's adults, through the lessons policy
+-- (which reaches this table only through my_shared_lesson_ids(), security
+-- definer, so neither recurses into the other); written only through
+-- share_lessons() and unshare_lessons()
+create policy "lesson_shares: the coach shared with, and the player's side" on public.lesson_shares
+  for select to authenticated using (
+    coach_id = auth.uid()
+    or shared_by = auth.uid()
+    or exists (select 1 from public.lessons l
+               where l.id = lesson_id and (l.player_id = auth.uid() or l.player_id in (select public.my_family_ids())))
   );
 
 -- ---------- group_absences ----------
@@ -5706,7 +6099,7 @@ declare
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
                                  'player_coaches', 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                                 'access_codes', 'access_code_misses', 'pilot_feedback', 'family_requests'];
+                                 'access_codes', 'access_code_misses', 'pilot_feedback', 'family_requests', 'former_links', 'lesson_shares'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
   server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas',
@@ -5801,7 +6194,7 @@ with
                         'attendance_sessions', 'attendance_marks', 'bookings', 'competitions',
                         'recurring', 'preferences', 'messages', 'reviews', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses', 'family_requests']) as t
+                        'access_codes', 'access_code_misses', 'family_requests', 'former_links', 'lesson_shares']) as t
   ),
   want_functions as (
     select unnest(array['new_code', 'handle_new_user', 'find_coach_by_code', 'find_family_by_code',
@@ -5821,7 +6214,8 @@ with
                         'code_of', 'coach_signup_open', 'find_access_code', 'claim_access_code', 'is_admin',
                         'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup',
                         'pilot_feedback_cap',
-                        'cancel_ahead', 'group_without', 'export_my_data', 'sweep_named', 'sweep_batches',
+                        'cancel_ahead', 'part_ways', 'end_coaching', 'past_people', 'past_name_of',
+                        'share_lessons', 'unshare_lessons', 'my_shared_lesson_ids', 'group_without', 'export_my_data', 'sweep_named', 'sweep_batches',
                         'caller_address', 'code_wait', 'code_missed', 'is_family_adult', 'family_has_junior', 'family_has_adult',
                         'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
                         'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',
