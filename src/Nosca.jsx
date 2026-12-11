@@ -423,7 +423,7 @@ const EVENTS = {
    app tracks the dates — it never stores the disclosure itself. */
 const CREDENTIALS = [
   { id: "vetting",  name: "Garda Vetting",        body: "National Vetting Bureau", expires: "14 Mar 2028", months: 31, required: true },
-  { id: "safe1",    name: "Safeguarding 1",       body: "Sport Ireland",           expires: "02 Nov 2026", months: 15, required: true },
+  { id: "safe1",    name: "Safeguarding 1",       body: "Sport Ireland",           expires: "2 Nov 2026", months: 15, required: true },
   { id: "firstaid", name: "First Aid",            body: "Irish Red Cross",         expires: "20 Sep 2026", months: 13 },
   { id: "insure",   name: "Public liability",     body: "Coaching Ireland",        expires: "31 Dec 2026", months: 16 },
   { id: "pga",      name: "Coaching qualification", body: "PGA Ireland",           expires: null, months: null },
@@ -504,15 +504,15 @@ const HOUSEHOLD = {
   history: {
     "Ruairí Lavelle": [
       { d: "18 Jul", focus: "Chipping", note: "Bump and run from a tight lie.", videos: 2 },
-      { d: "04 Jul", focus: "Full swing",    note: "Held the finish. Cleanest strike in months.", videos: 1 },
+      { d: "4 Jul", focus: "Full swing",    note: "Held the finish. Cleanest strike in months.", videos: 1 },
       { d: "20 Jun", focus: "Full swing",  note: "Five iron from 180. Trap it.", videos: 2 },
-      { d: "06 Jun", focus: "Putting",    note: "Pace on the long ones.", videos: 0 },
+      { d: "6 Jun", focus: "Putting",    note: "Pace on the long ones.", videos: 0 },
       { d: "23 May", focus: "On course",  note: "Played nine. Course management.", videos: 1 },
     ],
     "Mairéad O'Hanlon": [
       { d: "21 Jul", focus: "Serve",   note: "Second serve with more shape.", videos: 1 },
       { d: "14 Jul", focus: "Net game", note: "Doubles positioning with Lorcan feeding.", videos: 2 },
-      { d: "07 Jul", focus: "Return",  note: "Split-step timing.", videos: 0 },
+      { d: "7 Jul", focus: "Return",  note: "Split-step timing.", videos: 0 },
     ],
     "Cathal Lavelle": [
       { d: "17 Jul", focus: "Everything", note: "Two hours. Driver, irons, wedges, putter. Long way to go but he'll get there.", videos: 3 },
