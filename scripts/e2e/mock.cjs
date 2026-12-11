@@ -51,16 +51,27 @@ const IMPORT_AREAS = Object.entries(IMPORT_FOCUS).flatMap(([sport, list]) => lis
 const sha256 = (s) => require("crypto").createHash("sha256").update(String(s), "utf8").digest("hex");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR42mNk+M9Qz8DAwMAAAA0BAgD8A9wJAAAAAElFTkSuQmCC", "base64"); // 2×2
 
-/* the same sum the database's is_junior_of() does */
+/* GROWING UP (11 December; nosca.sql irish_today, junior_by, adult_by, manages_self_of, section 10d): the day on
+   Ireland's calendar, whole years on it (a 29 February birthday counts from 1 March), who is a junior — the date of
+   birth first, what they chose only with none — who looks after one, and the sixteen step */
+const irishDay = (at = Date.now()) => {
+  const d = new Date(at);
+  try { const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Dublin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d); const v = (k) => p.find((x) => x.type === k).value; return `${v("year")}-${v("month")}-${v("day")}`; }
+  catch (e) { return d.toISOString().slice(0, 10); }
+};
 const yearsOld = (dob, at = Date.now()) => {
-  if (!dob) return null;
-  const b = new Date(dob), n = new Date(at);
-  if (isNaN(b.getTime())) return null;
-  let a = n.getFullYear() - b.getFullYear();
-  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a -= 1;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dob || "")); if (!m) return null;
+  const [ny, nm, nd] = irishDay(at).split("-").map(Number), by = Number(m[1]), bm = Number(m[2]), bd = Number(m[3]);
+  let a = ny - by;
+  if (nm < bm || (nm === bm && nd < bd)) a -= 1;
   return a;
 };
-const juniorRow = (p, at) => !!p && p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth, at) != null && yearsOld(p.date_of_birth, at) < 18));
+const juniorRow = (p, at) => !!p && p.role === "player" && (p.date_of_birth ? (yearsOld(p.date_of_birth, at) ?? 99) < 18 : p.account_type === "junior");
+const adultRow = (p, at) => !!p && !juniorRow(p, at) && p.account_type !== "junior";
+const stepAllowed = (p) => !!p && !!p.self_ok_at && (!p.self_no_at || Date.parse(p.self_no_at) < Date.parse(p.self_ok_at));
+const managesSelfRow = (p, at) => !!p && (!juniorRow(p, at) || (!!p.date_of_birth && (yearsOld(p.date_of_birth, at) ?? 0) >= 16 && stepAllowed(p)));
+const growDay = (dob, years) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dob || "")); if (!m) return null; const y = Number(m[1]) + years, leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; return m[2] === "02" && m[3] === "29" && !leap ? `${y}-03-01` : `${y}-${m[2]}-${m[3]}`; };
+const shiftDay = (ymd, n) => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 /* the columns of their own profile row a signed-in person may update (nosca.sql section 12's grant) */
 const PROFILE_OWN = ["name", "sport", "date_of_birth", "phone", "club", "avatar_path", "bio"];
 
@@ -146,7 +157,9 @@ function dropLink(db, playerId, coachId) {
 function addProfile(db, { id, role, name, sport = "golf", type = null, coachId = null, familyId = null, inviteCode = null, dob = null, phone = null, club = null, avatar = null, bio = null, createdAt = null, established = true, admin = false }) {
   /* `admin`: the pilot's own account (profiles.is_admin), set in the SQL editor and nowhere else */
   const row = { id, role, name, sport, account_type: type || (role === "coach" ? "coach" : null), coach_id: coachId, family_id: familyId, invite_code: role === "coach" ? (inviteCode || code6()) : null,
-    date_of_birth: dob, phone, club, avatar_path: avatar, bio, is_admin: !!admin, created_at: createdAt || nowIso(db) };
+    date_of_birth: dob, phone, club, avatar_path: avatar, bio, is_admin: !!admin, created_at: createdAt || nowIso(db),
+    /* the sixteen step (growing up, 11 December): written only by its functions */
+    self_ok_at: null, self_ok_by: null, self_no_at: null, self_no_by: null, self_asked_at: null };
   db.profiles[id] = row;
   /* A coach a fixture puts in the database is one who has been using
      Nosca — they have a roster and lessons behind them — so they are
@@ -202,7 +215,7 @@ function addRecurring(db, { id = uuid("7e000000"), coachId, playerId = null, gro
   db.recurring.push(row); return row;
 }
 function addDrill(db, { id = uuid("d0000000"), coachId, playerId, title, done = false }) { const row = { id, coach_id: coachId, player_id: playerId, title, done, created_at: nowIso(db) }; db.drills.push(row); return row; }
-function addMessage(db, { id = uuid("30000000"), coachId, playerId, senderId, body, readAt = null, createdAt, lessonId = null }) { const row = { id, coach_id: coachId, player_id: playerId, sender_id: senderId, body, read_at: readAt, lesson_id: lessonId, created_at: createdAt || nowIso(db) }; db.messages.push(row); return row; }
+function addMessage(db, { id = uuid("30000000"), coachId, playerId, senderId, body, readAt = null, createdAt, lessonId = null }) { const row = { id, coach_id: coachId, player_id: playerId, sender_id: senderId, sender_name: (db.profiles[senderId] || {}).name || null, body, read_at: readAt, lesson_id: lessonId, created_at: createdAt || nowIso(db) }; db.messages.push(row); return row; }
 function setPrefs(db, id, patch) { db.prefs[id] = { id, log_view: "feed", cal_view: "list", notify: "instant", attendance: "all", show_record: true, show_comps: true, reduce_data: false, ask_for_review: true, custom_drills: {}, custom_tips: {}, extra_sports: [], setup_done: false, availability: {}, groups: [], layout: {}, starred: [], binned: null, player_notes: {}, default_view: null, reminder_time: null, player_imports: false, updated_at: nowIso(db), ...(db.prefs[id] || {}), ...patch }; return db.prefs[id]; }
 
 /* a week of hours in the shape the app saves: Monday-first day keys */
@@ -235,7 +248,7 @@ function session(u, db) {
 const nameOf = (db, id) => (db.profiles[id] || {}).name || "Someone";
 const firstOf = (db, id) => nameOf(db, id).split(" ")[0];
 const niceDate = (iso) => { const d = new Date(iso); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} ${d.getDate()} ${MON[d.getMonth()][0] + MON[d.getMonth()].slice(1).toLowerCase()}`; };
-const adultsFor = (db, playerId) => { const j = db.profiles[playerId]; if (!j || !j.family_id || !juniorRow(j, db.now())) return []; return Object.values(db.profiles).filter((a) => a.family_id === j.family_id && a.id !== j.id && !juniorRow(a, db.now())).map((a) => a.id); };
+const adultsFor = (db, playerId) => { const j = db.profiles[playerId]; if (!j || !j.family_id || !juniorRow(j, db.now())) return []; return Object.values(db.profiles).filter((a) => a.family_id === j.family_id && a.id !== j.id && adultRow(a, db.now())).sort((x, y) => String(x.created_at).localeCompare(String(y.created_at)) || String(x.id).localeCompare(String(y.id))).map((a) => a.id); };
 function notify(db, userId, kind, title, body, data) { if (!userId) return null; return addNotification(db, { userId, kind, title, body: body || null, data: data || {} }); }
 
 function onLessonInsert(db, l) {
@@ -415,6 +428,8 @@ function onBookingUpdate(db, b, old, actor) {
   }
 }
 function onMessageInsert(db, m) {
+  /* trg_messages_sender_name: the writer's name as the line is written, whatever a client sent */
+  m.sender_name = (db.profiles[m.sender_id] || {}).name || null;
   const snip = String(m.body || "").slice(0, 80);
   if (m.sender_id === m.coach_id) {
     /* the coach's reply on a sent clip lands on the clip: the player is
@@ -428,7 +443,8 @@ function onMessageInsert(db, m) {
        named as theirs; the junior only hears directly if there are none */
     const adults = adultsFor(db, m.player_id);
     adults.forEach((a) => notify(db, a, "message", `${nameOf(db, m.coach_id)} messaged ${firstOf(db, m.player_id)}`, snip, { screen: "thread", id: m.player_id, coach: m.coach_id }));
-    if (!adults.length) notify(db, m.player_id, "message", nameOf(db, m.coach_id), snip, { screen: "thread", id: m.player_id, coach: m.coach_id });
+    /* …and a junior with the sixteen step reads their own thread, so is told as an adult player is */
+    if (!adults.length || managesSelfRow(db.profiles[m.player_id], db.now())) notify(db, m.player_id, "message", nameOf(db, m.coach_id), snip, { screen: "thread", id: m.player_id, coach: m.coach_id });
     /* the child is told THAT it happened and never what it said */
     else notify(db, m.player_id, "message", `${nameOf(db, m.coach_id)} messaged your family`, null, { screen: "home" });
   } else {
@@ -666,6 +682,142 @@ const coachOfPlayer = (db, pid) => (db.profiles[pid] || {}).coach_id || null;
 /* is_coach_of(): the guard asks whether this coach is one of the player's */
 const offPaired = (db, pid, cid) => !isCoachOf(db, pid, cid);
 
+/* GROWING UP (11 December; nosca.sql 10d): the notices, once each where they carry an age (growing_tell) */
+function growingTell(db, userId, title, body, kid, screen, age = null) {
+  if (!userId) return false;
+  if (age && db.notifications.some((n) => n.user_id === userId && n.kind === "growing" && n.data && n.data.kid === kid && n.data.age === age)) return false;
+  const data = { screen, kid }; if (age) data.age = age; if (screen === "player") data.id = kid;
+  notify(db, userId, "growing", title, body || null, data); return true;
+}
+const growNice = (ymd) => niceDate(`${ymd}T12:00:00`);
+const growNames = (db, ids) => { const xs = ids.map((id) => firstOf(db, id)); return xs.length < 2 ? (xs[0] || null) : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`; };
+function growingRpc(db, meId, S, fn, args) {
+  const today = irishDay(db.now()), now = nowIso(db);
+  if (fn === "ask_self_step") {
+    if (!meId) return { error: "You need to be signed in to do that." };
+    const j = db.profiles[meId];
+    if (!j || !j.date_of_birth || !juniorRow(j, db.now())) return { error: "There is nothing to ask." };
+    const sixteen = growDay(j.date_of_birth, 16);
+    if (today < shiftDay(sixteen, -30)) return { error: `You can ask from ${growNice(shiftDay(sixteen, -30))}.` };
+    if (stepAllowed(j)) return { error: "A parent has said yes already." };
+    if (!j.self_no_at) return { error: "Waiting for a parent to answer." };
+    if (j.self_asked_at && Date.parse(j.self_asked_at) > Date.parse(j.self_no_at)) return { error: "You've asked already." };
+    const again = shiftDay(irishDay(Date.parse(j.self_no_at)), 30);
+    if (today < again) return { error: `You can ask again from ${growNice(again)}.` };
+    j.self_asked_at = now;
+    adultsFor(db, meId).forEach((a) => growingTell(db, a, `${firstOf(db, meId)} asked to book lessons and message the coach`, null, meId, "family"));
+    return { data: true };
+  }
+  if (!args.p_junior) return { data: null };
+  if (!meId) return { error: "You need to be signed in to do that." };
+  const j = db.profiles[args.p_junior];
+  if (fn === "set_junior_birthday") {
+    if (!S.looked.includes(args.p_junior)) return { error: "Only an adult in the family can change that." };
+    const dob = args.p_dob || null;
+    if (!dob) return { error: "Pick a date of birth." };
+    if (dob > today) return { error: "A date of birth can't be in the future." };
+    if (!juniorRow({ ...j, date_of_birth: dob }, db.now())) return { error: "A date of birth can't move an account across 18 here. Contact us to change it." };
+    if (j.date_of_birth === dob) return { data: dob };
+    const verb = j.date_of_birth ? "changed" : "added"; j.date_of_birth = dob;
+    growingTell(db, j.id, `${firstOf(db, meId)} ${verb} your date of birth`, null, j.id, "account");
+    adultsFor(db, j.id).filter((a) => a !== meId).forEach((a) => growingTell(db, a, `${firstOf(db, meId)} ${verb} ${firstOf(db, j.id)}'s date of birth`, null, j.id, "family"));
+    return { data: dob };
+  }
+  /* answer_self_step */
+  if (!S.looked.includes(args.p_junior)) return { error: "Only an adult in the family can answer that." };
+  const kid = firstOf(db, j.id), who = firstOf(db, meId);
+  if (!j.date_of_birth) return { error: `Add ${kid}'s date of birth first.` };
+  const sixteen = growDay(j.date_of_birth, 16);
+  if (today < shiftDay(sixteen, -30)) return { error: `That can be answered from ${growNice(shiftDay(sixteen, -30))}.` };
+  const was = stepAllowed(j), onDay = today >= sixteen, others = adultsFor(db, j.id).filter((a) => a !== meId);
+  if (args.p_yes) {
+    if (was) return { data: "allowed" };
+    j.self_ok_at = now; j.self_ok_by = meId;
+    const from = onDay ? null : `From ${growNice(sixteen)}`;
+    growingTell(db, j.id, `${who} allowed booking and messages`, from, j.id, "account");
+    others.forEach((a) => growingTell(db, a, `${who} allowed ${kid} to book lessons and message the coach`, from, j.id, "family"));
+    if (onDay) coachIdsOf(db, j.id).forEach((c) => growingTell(db, c, `${nameOf(db, j.id)} can message you now`, `${kid}'s parents still read the thread`, j.id, "player", "16"));
+    return { data: "allowed" };
+  }
+  if (was) {
+    j.self_no_at = now; j.self_no_by = meId;
+    growingTell(db, j.id, "Booking and messages are with your parents again", `${who} switched it off`, j.id, "account");
+    others.forEach((a) => growingTell(db, a, `${who} switched off ${kid}'s booking and messages`, null, j.id, "family"));
+    if (onDay) coachIdsOf(db, j.id).forEach((c) => growingTell(db, c, `${nameOf(db, j.id)}'s messages go through the parents again`, null, j.id, "player"));
+    return { data: "off" };
+  }
+  if (j.self_no_at && (!j.self_asked_at || Date.parse(j.self_asked_at) < Date.parse(j.self_no_at))) return { data: "not yet" };
+  j.self_no_at = now; j.self_no_by = meId;
+  growingTell(db, j.id, `${who} said not yet`, `You can ask again from ${growNice(shiftDay(today, 30))}`, j.id, "account");
+  others.forEach((a) => growingTell(db, a, `${who} said not yet for ${kid}`, null, j.id, "family"));
+  return { data: "not yet" };
+}
+/* graduate(): 18 needs nobody's yes — the adults' notices about the graduate go, the account is an adult's, the
+   family is left (and removed when it is left empty), and everybody it concerns is told */
+function graduate(db, id) {
+  const g = db.profiles[id], at = db.now(), today = irishDay(at);
+  if (!g || g.role !== "player" || g.account_type !== "junior" || !g.date_of_birth || juniorRow(g, at)) return false;
+  const fam = g.family_id;
+  const adults = fam ? Object.values(db.profiles).filter((p) => p.family_id === fam && p.id !== g.id && adultRow(p, at)).map((p) => p.id) : [];
+  const kid = firstOf(db, g.id), whole = nameOf(db, g.id), onDay = growDay(g.date_of_birth, 18) === today;
+  const f = fam ? db.families[fam] : null;
+  const famword = f ? ((f.name || "").trim() || `${firstOf(db, f.created_by)}'s family`) : null;
+  const lessonIds = new Set(db.lessons.filter((l) => l.player_id === g.id).map((l) => String(l.id)));
+  const bookingIds = new Set(db.bookings.filter((b) => b.player_id === g.id).map((b) => String(b.id)));
+  const attended = new Set(db.attendees.filter((a) => a.player_id === g.id).map((a) => String(a.lesson_id)));
+  db.notifications = db.notifications.filter((n) => {
+    if (!adults.includes(n.user_id)) return true;
+    const d = n.data || {};
+    if ("kid" in d) return d.kid !== g.id;
+    const nid = d.id != null ? String(d.id) : null;
+    if (nid === g.id || lessonIds.has(nid) || bookingIds.has(nid)) return false;
+    if ((String(n.title || "").startsWith(`${kid}'s `) || String(n.title || "").endsWith(` for ${kid}`)) && attended.has(nid)) return false;
+    return true;
+  });
+  g.account_type = "adult";
+  if (fam) { g.family_id = null; if (!Object.values(db.profiles).some((p) => p.family_id === fam)) delete db.families[fam]; }
+  growingTell(db, g.id, "Your account is yours alone now", fam ? `You've left ${famword || "the family"} on Nosca` : null, g.id, "account", "18");
+  adults.forEach((a) => growingTell(db, a, `${kid} ${onDay ? "is 18 today" : "is 18"}`, `${kid} has left the family on Nosca`, g.id, "family", "18"));
+  coachIdsOf(db, g.id).forEach((c) => growingTell(db, c, `${whole} ${onDay ? "is 18 today" : "is 18"}`, `${kid} books and messages you now`, g.id, "player", "18"));
+  return true;
+}
+/* THE LEVER: age_steps() as the hourly job runs it at nine in the morning, on the day the mock's clock says (set
+   db.now to the day first). The type follows the date, the 18-year-olds graduate, and each milestone's notice goes
+   on its day, once. Returns how many it wrote or tidied. */
+function ageSteps(db, hour = 9) {
+  if (hour !== 9) return 0;
+  const at = db.now(), today = irishDay(at); let n = 0;
+  const players = () => Object.values(db.profiles).filter((p) => p.role === "player" && p.date_of_birth);
+  players().filter((p) => juniorRow(p, at) && p.account_type !== "junior").forEach((p) => { p.account_type = "junior"; });
+  players().filter((p) => p.account_type === "junior" && !juniorRow(p, at)).forEach((p) => { if (graduate(db, p.id)) n += 1; });
+  players().filter((p) => juniorRow(p, at) && today >= shiftDay(growDay(p.date_of_birth, 16), -30)).forEach((r) => {
+    const s16 = growDay(r.date_of_birth, 16), s18 = growDay(r.date_of_birth, 18), allowed = stepAllowed(r), answered = !!(r.self_ok_at || r.self_no_at);
+    const kid = firstOf(db, r.id), whole = nameOf(db, r.id), adults = adultsFor(db, r.id), coaches = coachIdsOf(db, r.id);
+    const tell = (u, t, b, sc, age) => { if (growingTell(db, u, t, b, r.id, sc, age)) n += 1; };
+    if (today === shiftDay(s16, -30) && !allowed) {
+      tell(r.id, `You turn 16 on ${growNice(s16)}`, "A parent can then let you book lessons and message your coach", "account", "16-30");
+      adults.forEach((a) => tell(a, `${kid} turns 16 on ${growNice(s16)}`, `${kid} can then book lessons and message the coach, if you allow it`, "family", "16-30"));
+    } else if (today === shiftDay(s16, -7) && !answered) {
+      adults.forEach((a) => tell(a, `${kid} turns 16 on ${growNice(s16)}`, "Nobody has answered yet", "family", "16-7"));
+    } else if (today === s16 && allowed) {
+      const names = growNames(db, adults);
+      tell(r.id, "You can book lessons and message your coach now", names ? `${names} still see your lessons and messages` : null, "account", "16");
+      adults.forEach((a) => tell(a, `${kid} books lessons and messages the coach now`, `You still see everything until ${kid} is 18`, "family", "16"));
+      coaches.forEach((c) => tell(c, `${whole} can message you now`, `${kid}'s parents still read the thread`, "player", "16"));
+    } else if (today === s16 && !answered) {
+      tell(r.id, "You're 16 today", "Waiting for a parent to answer", "account", "16");
+      adults.forEach((a) => tell(a, `${kid} is 16 today`, "Nobody has answered yet", "family", "16"));
+    } else if (today === shiftDay(s16, 14) && !answered) {
+      adults.forEach((a) => tell(a, `${kid} is 16`, "Still waiting for an answer", "family", "16+14"));
+    } else if (today === shiftDay(s18, -30) || today === shiftDay(s18, -7)) {
+      const age = today === shiftDay(s18, -30) ? "18-30" : "18-7";
+      tell(r.id, `Your account becomes yours alone on ${growNice(s18)}`, "Your parents stop seeing your lessons and messages then", "account", age);
+      adults.forEach((a) => tell(a, `${kid} turns 18 on ${growNice(s18)}`, `${kid}'s lessons and messages stop showing to you then`, "family", age));
+      if (age === "18-7") coaches.forEach((c) => tell(c, `${whole} turns 18 on ${growNice(s18)}`, `${kid} books and messages you from then`, "player", "18-7"));
+    }
+  });
+  return n;
+}
 function scopeFor(db, meId) {
   const mine = db.profiles[meId] || null;
   const all = Object.values(db.profiles);
@@ -673,10 +825,11 @@ function scopeFor(db, meId) {
   const famId = mine ? mine.family_id : null;
   const iAmJunior = mine ? juniorRow(mine, at) : false;
   const famOthers = famId ? all.filter((x) => x.family_id === famId && x.id !== meId) : [];
-  const looked = iAmJunior ? [] : famOthers.filter((x) => juniorRow(x, at)).map((x) => x.id);       // my_family_ids()
+  const looked = mine && adultRow(mine, at) ? famOthers.filter((x) => juniorRow(x, at)).map((x) => x.id) : [];   // my_family_ids(): an adult of the family
+  const managesSelf = mine ? managesSelfRow(mine, at) : true;                                       // manages_self()
   const lookedCoaches = looked.flatMap((id) => coachIdsOf(db, id));                                // my_family_coach_ids()
   const guardians = [];                                                                             // my_players_guardian_ids()
-  all.filter((j) => isCoachOf(db, j.id, meId) && j.family_id && juniorRow(j, at)).forEach((j) => all.filter((a) => a.family_id === j.family_id && a.id !== j.id && !juniorRow(a, at)).forEach((a) => guardians.push(a.id)));
+  all.filter((j) => isCoachOf(db, j.id, meId) && j.family_id && juniorRow(j, at)).forEach((j) => all.filter((a) => a.family_id === j.family_id && a.id !== j.id && adultRow(a, at)).forEach((a) => guardians.push(a.id)));
   /* a coach you asked: while they decide, and for 30 days after a refusal (my_pending_coach_ids) */
   const pendingCoaches = db.requests.filter((r) => r.player_id === meId && (r.status === "pending"
     || (r.status === "declined" && r.decided_at && Date.now() - new Date(r.decided_at) < 30 * 86400000))).map((r) => r.coach_id);
@@ -693,7 +846,7 @@ function scopeFor(db, meId) {
      longer every one of their players' to read — only the people marked at it, and a junior's adults */
   const lessonVisible = (l) => !importHeld(db, l, meId) && (l.coach_id === meId || playerScope(l.player_id)
     || attendedIds.includes(l.id));
-  return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible };
+  return { mine, famId, iAmJunior, managesSelf, looked, profileVisible, playerScope, isCoach, lessonVisible };
 }
 
 /* THE VIEW'S OWN COLUMNS, READ FROM nosca.sql (5 December). The app reads
@@ -1079,6 +1232,12 @@ async function attach(page, db, opts = {}) {
         mine.family_id = f.id; onFamilyJoin(db, mine);
         return json(200, { id: f.id, code: f.code, name: f.name, members: members(f.id) });
       }
+      /* GROWING UP (11 December; nosca.sql section 10d): the sixteen step's answer and the junior's ask, and the
+         date of birth an adult sets — the same refusals in the same words, the same notices */
+      if (fn === "answer_self_step" || fn === "ask_self_step" || fn === "set_junior_birthday") {
+        const r = growingRpc(db, meId, S, fn, args);
+        return r.error ? human(r.error) : json(200, r.data === undefined ? null : r.data);
+      }
       if (fn === "rename_family") { if (!mine.family_id) return human("You're not in a family."); if (S.iAmJunior) return human("An adult in the family names it."); db.families[mine.family_id].name = String(args.p_name || "").trim() || null; return json(204, undefined); }
       if (fn === "leave_family") { const fid = mine.family_id; mine.family_id = null; if (fid && !members(fid)) delete db.families[fid]; return json(204, undefined); }
       /* coach_for(): the coach asked for (p_coach) when one of the player's, else the first; the player is me or a
@@ -1150,7 +1309,7 @@ async function attach(page, db, opts = {}) {
         if (db.noAbsences) return json(404, { code: "PGRST202", message: "Could not find the function public.set_group_absence in the schema cache" });
         const pid = args.p_player;
         if (!pid || (pid !== meId && !S.looked.includes(pid))) return human("Only the player or their parent can change that.");
-        if (pid === meId && S.iAmJunior) return human("A parent answers for a junior.");
+        if (pid === meId && !S.managesSelf) return human("A parent answers for a junior.");
         const b = db.bookings.find((x) => x.id === args.p_booking);
         if (!b || b.kind !== "group" || b.player_id || !String(b.group_name || "").trim()) return human("That isn't a group lesson.");
         if (b.status !== "confirmed") return human("That lesson isn't going ahead.");
@@ -1185,7 +1344,7 @@ async function attach(page, db, opts = {}) {
         if (args.p_date === b.booking_date && nt === String(b.start_time).trim()) return human("That is when it is.");
         const isCoach = meId === b.coach_id, theirs = meId === b.player_id || S.looked.includes(b.player_id);
         if (!isCoach && !theirs) return human("Only the coach, the player or their parent can move that.");
-        if (!isCoach && meId === b.player_id && S.iAmJunior) return human("A parent moves a junior's lesson.");
+        if (!isCoach && meId === b.player_id && !S.managesSelf) return human("A parent moves a junior's lesson.");
         /* a lesson with somebody who has since left that coach is called off, never moved, by either side */
         if (!isCoachOf(db, b.player_id, b.coach_id)) return human(isCoach ? `${firstOf(db, b.player_id)} is not on your roster any more. Call the lesson off instead.` : "That lesson is with a former coach. Cancel it instead.");
         if (db.bookings.some((o) => o.coach_id === b.coach_id && o.id !== b.id && o.booking_date === args.p_date && String(o.start_time).trim() === nt && ["requested", "confirmed"].includes(o.status))) return human("That time is taken.");
@@ -1319,10 +1478,10 @@ async function attach(page, db, opts = {}) {
            player at all (a group's); and the player's own arms beside it */
         if (table === "lessons") return (r.coach_id === meId && forPlayer(r.player_id))
           /* the policy itself does not ask whether the sender is a junior — the app's camera does; a junior's own practice is theirs */
-          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && isCoachOf(db, r.player_id, r.coach_id));
+          || (!!r.sent_by && r.sent_by === meId && ((r.player_id === meId && (r.kind === "practice" || S.managesSelf)) || S.looked.includes(r.player_id)) && !!r.coach_id && isCoachOf(db, r.player_id, r.coach_id));
         if (table === "lesson_media") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId && forPlayer(l.player_id))
           /* the sender's clip, while the lesson's coach is still that player's coach */
-          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId && (l.player_id === meId || S.looked.includes(l.player_id)) && isCoachOf(db, l.player_id, l.coach_id));
+          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId && ((l.player_id === meId && S.managesSelf) || S.looked.includes(l.player_id)) && isCoachOf(db, l.player_id, l.coach_id));
         if (table === "lesson_attendees") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId) && myPlayer(r.player_id);
         if (table === "drills" || table === "tips") return r.coach_id === meId && myPlayer(r.player_id);
         if (table === "recurring") return r.coach_id === meId && forPlayer(r.player_id);
@@ -1330,7 +1489,7 @@ async function attach(page, db, opts = {}) {
         if (table === "attendance_marks") return db.sessions.some((s) => s.id === r.session_id && s.coach_id === meId) && myPlayer(r.player_id);
         if (table === "bookings") return (r.coach_id === meId && forPlayer(r.player_id))
           /* a player asks their own coach; an adult asks a junior's (a junior asks nobody) */
-          || ((r.status || "confirmed") === "requested" && ((r.player_id === meId && !S.iAmJunior) || S.looked.includes(r.player_id)) && !!r.coach_id && isCoachOf(db, r.player_id, r.coach_id));
+          || ((r.status || "confirmed") === "requested" && ((r.player_id === meId && S.managesSelf) || S.looked.includes(r.player_id)) && !!r.coach_id && isCoachOf(db, r.player_id, r.coach_id));
         if (table === "competitions") return (r.coach_id === meId && forPlayer(r.player_id))
           || (r.player_id === meId && (r.coach_id == null || isCoachOf(db, meId, r.coach_id)));
         /* The three arms of "messages: send as yourself in your own
@@ -1341,7 +1500,7 @@ async function attach(page, db, opts = {}) {
            the suites never saw that a coach who is also somebody's
            player could not message their own coach. */
         if (table === "messages") {
-          if (r.sender_id !== meId || S.iAmJunior) return false;
+          if (r.sender_id !== meId || !S.managesSelf) return false;
           if (S.isCoach && r.coach_id === meId && isCoachOf(db, r.player_id, meId)) return true;     // a coach, to one of theirs
           if (r.player_id === meId && r.coach_id && isCoachOf(db, meId, r.coach_id)) return true;    // a player, to one of their coaches
           if (S.looked.includes(r.player_id) && isCoachOf(db, r.player_id, r.coach_id)) return true; // an adult, for a child
@@ -1404,6 +1563,8 @@ async function attach(page, db, opts = {}) {
         const badKey = Object.keys(body || {}).find((k) => !PROFILE_OWN.includes(k));
         if (badKey) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: "permission denied for table profiles", details: null, hint: null }); }
         upd = upd.filter((r) => r.id === meId);
+        /* trg_profiles_dob_guard (11 December): a junior's date of birth is the adults' — the trigger's own words */
+        if ("date_of_birth" in (body || {}) && upd.some((r) => juniorRow(r, db.now()) && (r.date_of_birth || null) !== (body.date_of_birth || null))) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: "A parent changes a junior's date of birth.", details: null, hint: null }); }
         if (upd.some((r) => juniorRow(r, db.now()) !== juniorRow({ ...r, ...body }, db.now()))) { db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return json(403, { code: "42501", message: 'new row violates row-level security policy for table "profiles"', details: null, hint: null }); }
       }
       /* the roster guard: an old row moved to another player or coach is asked the same question a new one is */
@@ -1724,7 +1885,7 @@ const SEEDED = ["Ray Doyle", "ray@hollowbrook", "+353 87 123 4567", "Marcus Tran
   "24 Jul", "Friday 24", "Good session. Most of it went", "Apple Health", "Keep at what we worked on", "Luca Ferri", "Eoin Breathnach", "Niamh Cronin", "Eoin Hayes"];
 
 module.exports = {
-  SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow,
+  SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow, adultRow, irishDay, ageSteps, graduate,
   emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
