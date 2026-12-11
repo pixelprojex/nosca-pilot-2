@@ -147,11 +147,11 @@ const SWATCHES = [
 const PLAYER_FILE = {
   "Marcus Tran":  { done: 12, lastFocus: "Chipping", lastOn: "14 Jun",
                     tip: "Trust the shallow", note: "Prefers mornings" },
-  "Priya Ellis":  { done: 8,  lastFocus: "Full swing", lastOn: "02 Jun",
-                    tip: "Tempo over speed", note: "Pays in cash" },
+  "Priya Ellis":  { done: 8,  lastFocus: "Full swing", lastOn: "2 Jun",
+                    tip: "Tempo over speed", note: "" },
   "Dan Okafor":   { done: 5,  lastFocus: "Putting", lastOn: "18 May",
                     tip: "Same routine every putt", note: "New to the game" },
-  "Sofia Reyes":  { done: 3,  lastFocus: "Full swing", lastOn: "04 May",
+  "Sofia Reyes":  { done: 3,  lastFocus: "Full swing", lastOn: "4 May",
                     tip: "Commit to the shape", note: "" },
   "Tom Beckett":  { done: 1,  lastFocus: "Chipping", lastOn: "20 Apr",
                     tip: null, note: "Left-handed" },
@@ -1753,7 +1753,7 @@ const COACHES = {
 /* Interface strings. Keys are deliberately few and heavily reused, so a
    new language is one block rather than a scattered hunt. */
 export const STRINGS = {
-  en: { today:"Today", calendar:"Calendar", log:"Log", roster:"Roster", chats:"Chat", home:"Home", lessons:"Lessons", practice:"Practice", family:"Family", you:"You", settings:"Settings", search:"Search", alerts:"Alerts", save:"Save", cancel:"Cancel", done:"Done", skip:"Skip", continue:"Continue", publish:"Log it", back:"Back", language:"Language", region:"Country", appearance:"Appearance", darkMode:"Dark mode", textSize:"Text size", sound:"Sound", haptics:"Haptics", logLesson:"Log lesson", workingOn:"Working on", nextLesson:"Next lesson", players:"players", showOriginal:"Show original", showTranslation:"Show translation", translatedFor:"Translated for you", whereAreYou:"Country", yourLanguage:"Your language", yourSport:"Your sport", whichAreYou:"Which are you?", coach:"Coach", player:"Player", whoIsItFor:"Who is it for?", forMe:"It's for me", forMyChild:"It's for my child", imUnder18:"I'm under 18", yourDetails:"Your details", fullName:"Full name", email:"Email", mobile:"Mobile", password:"Password", dateOfBirth:"Date of birth", haveAccount:"Have an account?", signIn:"Sign in", getStarted:"Begin", teachAndEarn:"You teach and get paid", takeLessons:"You take lessons — always free", manageChild:"You manage someone under 18", parentSetUp:"A parent has already set you up", overEighteen:"You're 18 or over" },
+  en: { today:"Today", calendar:"Calendar", log:"Log", roster:"Roster", chats:"Chat", home:"Home", lessons:"Lessons", practice:"Practice", family:"Family", you:"You", settings:"Settings", search:"Search", alerts:"Alerts", save:"Save", cancel:"Cancel", done:"Done", skip:"Skip", continue:"Continue", publish:"Log it", back:"Back", language:"Language", region:"Country", appearance:"Appearance", darkMode:"Dark mode", textSize:"Text size", sound:"Sound", haptics:"Haptics", logLesson:"Log lesson", workingOn:"Working on", nextLesson:"Next lesson", players:"players", showOriginal:"Show original", showTranslation:"Show translation", translatedFor:"Translated for you", whereAreYou:"Country", yourLanguage:"Your language", yourSport:"Your sport", whichAreYou:"Which are you?", coach:"Coach", player:"Player", whoIsItFor:"Who is it for?", forMe:"It's for me", forMyChild:"It's for my child", imUnder18:"I'm under 18", yourDetails:"Your details", fullName:"Full name", email:"Email", mobile:"Mobile", password:"Password", dateOfBirth:"Date of birth", haveAccount:"Have an account?", signIn:"Sign in", getStarted:"Begin", manageChild:"You manage someone under 18", parentSetUp:"A parent has already set you up", overEighteen:"You're 18 or over" },
 };
 
 
@@ -2501,26 +2501,20 @@ function nextOccurrences(dowTarget, count, c = HARNESS_CALENDAR) {
 ================================================================== */
 const NOTIFS = {
   coach: [
-    { k: "booking",  icon: Calendar,   t: "Priya Ellis booked Wed 29 Jul", s: "5:30 pm · private", when: "9m", fresh: true },
-    { k: "practice", icon: ListChecks, t: "Marcus completed the ladder drill", s: "3 of 3 done this week", when: "1h", fresh: true },
-    { k: "video",    icon: Eye,        t: "Marcus watched 95% of your review", s: "Short game · 14 Jun", when: "2h", fresh: true },
-    { k: "risk",     icon: Clock,      t: "Dan Okafor hasn't booked in 21 days", s: "Consider a check-in", when: "Yesterday" },
-    { k: "milestone",icon: Check,      t: "You've coached 100 lessons on Nosca", s: "Since February", when: "Wed" },
+    { k: "booking",  icon: Calendar,   t: "Priya Ellis booked Wed 29 Jul", s: "5:30 pm · private", when: "8:51 am", fresh: true },
+    { k: "practice", icon: ListChecks, t: "Marcus completed the ladder drill", s: "3 of 3 done this week", when: "8:00 am", fresh: true },
   ],
   player: [
-    { k: "lesson",   icon: FileText,   t: "Ray published your short game review", s: "2 clips · 14 Jun", when: "20m", fresh: true },
-    { k: "practice", icon: ListChecks, t: "Two drills still to do this week", s: "Set by Ray", when: "3h" },
-    { k: "booking",  icon: Calendar,   t: "Lesson tomorrow at 4:30 pm", s: "12°C, light wind", when: "Yesterday" },
-    { k: "milestone",icon: Check,      t: "Handicap down to 12.4", s: "From 14.1 in February", when: "Mon" },
+    { k: "lesson",   icon: FileText,   t: "Ray logged your short game lesson", s: "2 clips · 14 Jun", when: "8:40 am", fresh: true },
+    { k: "practice", icon: ListChecks, t: "Two drills still to do this week", s: "Set by Ray", when: "6:00 am" },
+    { k: "booking",  icon: Calendar,   t: "Lesson tomorrow · 4:30 pm", s: "Ray Doyle", when: "Yesterday" },
   ],
 };
 const NOTIF_CATS = {
   coach:  [["Bookings", "New, cancelled and rescheduled"], ["Weekly calendar check", "Every Sunday, to confirm the week ahead"], ["Drills", "When they complete drills"],
-           ["Video engagement", "When they watch a review"],
-           ["Who needs attention", "Inactivity and follow-ups"], ["Milestones", "Streaks and anniversaries"]],
-  player: [["Lessons", "When your coach publishes"], ["Drills", "New drills and reminders"],
-           ["Bookings", "Reminders and changes"], ["Messages", "Direct from your coach"],
-           ["Milestones", "Progress worth celebrating"], ["Product news", "Occasional updates"]],
+           ["Who needs attention", "Inactivity and follow-ups"]],
+  player: [["Lessons", "When your coach logs one"], ["Drills", "New drills and reminders"],
+           ["Bookings", "Reminders and changes"], ["Messages", "Direct from your coach"]],
 };
 
 /* ==================================================================
@@ -2560,19 +2554,17 @@ const readMsg = (id) => {
 
 const THREADS = {
   coach: [
-    { name: "Priya Ellis",   lastId: "m5",  when: "09:15",     unread: 2 },
-    { name: "Marcus Tran",   lastId: "m3",  when: "11:42",     unread: 0 },
+    { name: "Priya Ellis",   lastId: "m5",  when: "9:15 am",   unread: 2 },
+    { name: "Marcus Tran",   lastId: "m3",  when: "11:42 am",  unread: 0 },
     { name: "Dan Okafor",    lastId: "m7",  when: "Yesterday", unread: 0 },
-    { name: "Summer clinic", lastId: "m9",  when: "Wed",       unread: 0, group: true, n: 9 },
   ],
-  player: [{ name: "Ray Doyle", lastId: "m11", when: "11:42", unread: 1 }],
+  player: [{ name: "Ray Doyle", lastId: "m11", when: "11:42 am", unread: 1 }],
 };
 const SEEDS = {
-  "Marcus Tran":  [{ from: "player", id: "m1", at: "11:31" }, { from: "coach", id: "m2", at: "11:38" }, { from: "player", id: "m3", at: "11:42" }],
-  "Priya Ellis":  [{ from: "player", id: "m4", at: "09:12" }, { from: "player", id: "m5", at: "09:15" }],
-  "Dan Okafor":   [{ from: "coach", id: "m6", at: "17:20" }, { from: "player", id: "m7", at: "18:40" }],
-  "Summer clinic":[{ from: "coach", id: "m8", at: "12:10" }, { from: "coach", id: "m9", at: "12:11" }],
-  "Ray Doyle":    [{ from: "coach", id: "m10", at: "11:40" }, { from: "coach", id: "m11", at: "11:42" }],
+  "Marcus Tran":  [{ from: "player", id: "m1", at: "11:31 am" }, { from: "coach", id: "m2", at: "11:38 am" }, { from: "player", id: "m3", at: "11:42 am" }],
+  "Priya Ellis":  [{ from: "player", id: "m4", at: "9:12 am" }, { from: "player", id: "m5", at: "9:15 am" }],
+  "Dan Okafor":   [{ from: "coach", id: "m6", at: "5:20 pm" }, { from: "player", id: "m7", at: "6:40 pm" }],
+  "Ray Doyle":    [{ from: "coach", id: "m10", at: "11:40 am" }, { from: "coach", id: "m11", at: "11:42 am" }],
 };
 const REPLIES = {
   coach:  ["Grand, that works.", "Thanks Ray.", "See you then."],
@@ -4168,19 +4160,6 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
               )}
             </React.Fragment>
           ))}
-
-          {!live && all.length > 0 && all[0].days <= 21 && (
-            <Tile className="px-5 py-[18px] mt-4" delay={200}>
-              <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>
-                {tr("Between now and then")}
-              </div>
-              <p style={{ fontFamily: display, fontSize: 15.5, lineHeight: 1.65, color: t.ink }}>
-                {role === "coach"
-                  ? `${tr("About")} ${Math.max(1, Math.round(all[0].days / 7))} ${tr("sessions left before")} ${all[0].name}. ${tr("Worth sharpening")} ${cfg.focus[0].label.toLowerCase()}.`
-                  : `${tr("About")} ${Math.max(1, Math.round(all[0].days / 7))} ${tr("sessions left. Your coach is building towards it.")}`}
-              </p>
-            </Tile>
-          )}
         </div>
       </Screen>
     </SwipeBack>
@@ -4258,15 +4237,12 @@ function Credentials({ pop, say }) {
    work — on the profile a prospective player sees. */
 function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
   const t = useT();
-  const seeded = [
-    { who: "Marcus T.", score: 5, when: "Jul", text: "Completely changed how I practise. The video breakdowns are worth it on their own.", tags: ["Clear", "Practical"] },
-    { who: "Priya E.",  score: 5, when: "Jun", text: "Patient, and explains the why. My handicap is down four in a season.", tags: ["Encouraging"] },
-    { who: "Dan O.",    score: 4, when: "Jun", text: "Good structure to every session. Would like a bit more on course management.", tags: ["Well paced"] },
-  ];
-  /* a real coach's own reviews, as their players wrote them — or none */
+  /* a real coach's own reviews, as their players wrote them — or none. The
+     harness carries none: its three were invented praise, and the public
+     reads the harness as the product (the design audit, 11 December). */
   const reviews = live
     ? (given || []).map((r) => ({ who: r.who, score: r.rating, when: r.when, text: r.comment, tags: [] }))
-    : seeded;
+    : [];
   const avg = reviews.length ? (reviews.reduce((n, r) => n + r.score, 0) / reviews.length).toFixed(1) : "–";
   const share = async () => {
     hapticCommit();
@@ -4299,7 +4275,7 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
             </div>
           </Tile>
 
-          {live && reviews.length === 0 && (
+          {reviews.length === 0 && (
             <p className="py-10 text-center" style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.faint }}>{tr("No reviews yet")}</p>
           )}
 
@@ -5454,59 +5430,6 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
 }
 
 
-/* Research flagged these as table stakes for serious amateurs. Nothing
-   is claimed to be connected that isn't — each one says plainly whether
-   it is on, and what it would bring in. */
-const SOURCES = {
-  golf:       [{ id: "health", name: "Apple Health", what: "Rounds walked, heart rate", on: true },
-               { id: "tm", name: "TrackMan", what: "Session data by CSV", on: false },
-               { id: "congu", name: "Handicap record", what: "Your playing handicap", on: false }],
-  tennis:     [{ id: "health", name: "Apple Health", what: "Court time and effort", on: true },
-               { id: "utr", name: "Universal Tennis", what: "Your UTR and results", on: false }],
-  rowing:     [{ id: "c2", name: "Concept2 Logbook", what: "Every erg piece and split", on: false },
-               { id: "health", name: "Apple Health", what: "Heart rate and calories", on: true },
-               { id: "strava", name: "Strava", what: "On-water sessions", on: false }],
-  squash:     [{ id: "health", name: "Apple Health", what: "Court time and effort", on: true }],
-  padel:      [{ id: "playtomic", name: "Playtomic", what: "Your level and matches", on: false },
-               { id: "health", name: "Apple Health", what: "Court time and effort", on: true }],
-  equestrian: [{ id: "health", name: "Apple Health", what: "Ride time and effort", on: true },
-               { id: "strava", name: "Strava", what: "Hacks and rides", on: false }],
-};
-
-function Sources({ sport, pop, say }) {
-  const t = useT();
-  const [list, setList] = useState(SOURCES[sport] || []);
-  return (
-    <SwipeBack onBack={pop}>
-      <Screen title={tr("Connections")} onBack={pop}
-              meta={`${list.filter((x) => x.on).length} ${tr("of")} ${list.length} ${tr("on")}`}>
-        <div className="px-6 pb-2">
-          {list.map((src, i) => (
-            <Tile key={src.id} accent={src.on ? t.accent : null} className="px-5 py-4 mb-2.5" delay={i * 60}>
-              <div className="flex items-center gap-3.5">
-                <span className="rounded-xl flex items-center justify-center shrink-0"
-                      style={{ width: 42, height: 42, background: src.on ? `${t.accent}0F` : t.wash }}>
-                  <Bell size={17} color={src.on ? t.accent : t.faint} strokeWidth={1.6} />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block truncate" style={{ ...TYPE.body, color: t.ink }}>{src.name}</span>
-                  <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: t.faint }}>{tr(src.what)}</span>
-                </span>
-                <Toggle on={src.on} onChange={(v) => { haptic(9); soft();
-                          setList(list.map((x) => (x.id === src.id ? { ...x, on: v } : x)));
-                          say(v ? `${src.name} ${tr("connected")}` : `${src.name} ${tr("disconnected")}`); }} />
-              </div>
-            </Tile>
-          ))}
-          <p className="mt-5 px-1 pb-4" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.65, color: t.faint }}>
-            {""}
-          </p>
-        </div>
-      </Screen>
-    </SwipeBack>
-  );
-}
-
 /* Research called this the single highest-leverage thing for a solo
    coach: people don't announce that they're drifting away, they just
    stop booking. Surfacing that early is worth more than any new
@@ -5634,8 +5557,8 @@ function ParentDigest({ profiles, cfg, pop, stats }) {
    when they have five minutes. It is the only feature here that earns
    money without either party being on court. */
 const CHECKIN_SEED = [
-  { id: 1, who: "Marcus Tran", when: "2 days ago", note: "Tried the shallower shaft. Feels odd at the top.", state: "waiting", secs: 8 },
-  { id: 2, who: "Priya Ellis", when: "5 days ago", note: "Wedge from 60. Better contact I think?", state: "answered", secs: 11,
+  { id: 1, who: "Marcus Tran", when: "Wed 22 Jul", note: "Tried the shallower shaft. Feels odd at the top.", state: "waiting", secs: 8 },
+  { id: 2, who: "Priya Ellis", when: "Sun 19 Jul", note: "Wedge from 60. Better contact I think?", state: "answered", secs: 11,
     reply: "Much better. Keep the chest turning through — you stalled it on the last two." },
 ];
 
@@ -12104,10 +12027,10 @@ function CoachCode({ sport, club, onDone, onBack }) {
   const t = useT(); const s = SPORTS[sport];
   useEffect(() => { chime(); }, []);
   return (
-    <Frame step={stepOf("coach", "code")} steps={stepsIn("coach")} onBack={onBack} footer={<Button tone="ink" onClick={onDone}>{tr("Go to dashboard")}</Button>}>
+    <Frame step={stepOf("coach", "code")} steps={stepsIn("coach")} onBack={onBack} footer={<Button tone="ink" onClick={onDone}>{tr("Continue")}</Button>}>
       <div className="pt-8">
         <Headline>{tr("You're set up")}</Headline>
-        <Sub>Share this with players. They join free, in seconds.</Sub>
+        <Sub>Share this with players.</Sub>
         <div className="flex flex-col items-center mt-9">
           <div style={{ fontFamily: display, fontSize: 44, letterSpacing: "0.16em", color: t.ink }}>RD4K9P</div>
           <div className="rounded-3xl mt-6 p-5" style={{ border: `1px solid ${t.hair}` }}><QrSvg accent={s.theme.accent} /></div>
@@ -20934,8 +20857,7 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
       [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto(), keys: ["picture", "profile"] },
        !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
        !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
-       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
-       !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
+       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") }],
       [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
     ] },
     /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
@@ -21190,7 +21112,7 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
         ? { Name: me.name || "", Phone: me.phone || "", Club: me.club || "" }
         : { Name: me.name || "", Phone: me.phone || "" })
     : role === "coach"
-    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.example", Phone: "+353 20 915 0167", Qualifications: "PGA Professional, Level 3", Bio: "Twelve years coaching, mostly short game." }
+    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.example", Phone: "+353 20 915 0167", Qualifications: "PGA Professional, Level 3" }
     : { Name: "Marcus Tran", Email: "marcus.tran@example.com", Phone: "+353 20 915 0142" });
   const [busy, setBusy] = useState(false);
   const save = async () => {
@@ -21222,7 +21144,6 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
           {me && me.email && (
             <p className="px-2 mb-5" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.6, color: t.faint }}>{tr("Signed in as")} {me.email}</p>
           )}
-          {role === "player" && (<p className="px-2 mb-5" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.6, color: t.faint }}>Handicap and WTN now live under your stats — tap "Edit stats" on your home screen.</p>)}
           {onChangePassword && <Card><Row label={tr("Change password")} chevron last onToggle={onChangePassword} /></Card>}
         </div>
       </Screen>
@@ -21241,7 +21162,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         {more.map((r, i) => <SettingRow key={r.label} r={r} last={i === more.length - 1} open={openPick} setOpen={setOpenPick} />)}
       </div></div>
     </>
-  ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
+  ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map(() => true)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
   /* A real account: the in-app list always works; the switch here is
      for the phone hearing about things while Nosca is closed. What the
      switch can say depends on the browser, and it says exactly that. */
@@ -21333,8 +21254,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         )}
         <div className="px-6 mb-6"><Segmented options={["Instant", "Daily digest"]} value={mode} onChange={setMode} /></div>
         {mode === "Daily digest" && (<div className="px-6 mb-6"><Card className="p-5">
-          <p style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.sub }}>One summary at 7:00 am: {role === "coach" ? "today's lessons, new messages, videos to review, completed drills and revenue." : "your lessons, drills still to do and anything coming up."}</p>
-          <button className="mt-4 active:opacity-50" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.accent }}>{tr("Change delivery time")}</button>
+          <p style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.sub }}>One summary at 7:00 am: {role === "coach" ? "today's lessons, new messages, videos to review and completed drills." : "your lessons, drills still to do and anything coming up."}</p>
         </Card></div>)}
         <Eyebrow>{tr("Categories")}</Eyebrow>
         <div className="px-6 mb-6"><Card>{cats.map(([l, s], i) => (<Row key={l} label={l} sub={s} last={i === cats.length - 1} right={<Toggle on={state[i]} onChange={(v) => setState(state.map((x, j) => (j === i ? v : x)))} />} />))}</Card></div>
@@ -21869,16 +21789,15 @@ function Legal({ docKey, pop }) {
   );
 }
 function Support({ pop, say, live }) {
-  const t = useT(); const faqs = ["How do I connect to my coach?", "How do family profiles work?", "Where do my videos go?", "How do drills and tips work?"];
+  const t = useT();
   /* A real account gets the one thing that works: a mail to the support
-     address, with a subject for a problem. The questions and the seeded
-     address are the harness's. */
+     address, with a subject for a problem. The seeded address is the
+     harness's; its questions, which opened nothing, went (11 December). */
   const mail = (subject) => { window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`\n\n—\n${NAME} ${VERSION}`)}`; };
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Help")} onBack={pop} meta={live ? "" : tr("We usually reply within a day")}>
         <div className="px-6 pb-2">
-          {!live && (<><div className="-mx-6"><Eyebrow>{tr("Common questions")}</Eyebrow></div><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
           <div className="-mx-6"><Eyebrow>{tr("Get in touch")}</Eyebrow></div><Card>
             <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${NAME}: ${tr("a question")}`) : say("Opens your mail app"))} />
             <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${NAME}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
@@ -24560,9 +24479,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       }
       return next;
     });
-    setSeries((list) => list.map((x) => (affected.some((a) => a.who === x.who) ? { ...x, total: x.total + 1 } : x)));
     setCalledOff(`${DAY_NAMES[dowToday]} ${affected[0] ? affected[0].time : ""}`);
-    setCeleb({ label: tr("Called off"), sub: `${affected.length} ${tr("told, packages extended")}`, tone: DANGER });
+    setCeleb({ label: tr("Called off"), sub: `${affected.length} ${affected.length === 1 ? tr("lesson") : tr("lessons")} · ${tr("everyone told")}`, tone: DANGER });
   };
   /* Focus suggestions in flight, and what has been agreed per person. */
   /* Gated at the initialiser, the way `series`, `requests` and the
@@ -24691,8 +24609,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
 
   const [toolRows, setToolRows] = useState(Object.fromEntries(Object.entries(TOOLS).map(([k, v]) => [k, v.rows])));
   const [waitlist, setWaitlist] = useState([
-    { name: "Niamh Cronin", wants: "Weekday evenings", when: "3d ago", match: "Wed 29 Jul, 5:30 pm" },
-    { name: "Eoin Hayes",   wants: "Saturday mornings", when: "1w ago" },
+    { name: "Niamh Cronin", wants: "Weekday evenings", when: "Tue 21 Jul", match: "Wed 29 Jul, 5:30 pm" },
+    { name: "Eoin Hayes",   wants: "Saturday mornings", when: "Fri 17 Jul" },
   ]);
   const [pushOn, setPushOn] = useState(false);
   const [firstRun, setFirstRun] = useState(true);
@@ -27263,8 +27181,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       });
     });
     body = <AttendanceScreen role={role} cfg={cfg} records={rows} rule={prefs.attendance} pop={pop} />;
-  } else if (screen === "sources") {
-    body = <Sources sport={sport} pop={pop} say={say} />;
   } else if (screen === "credentials") {
     body = <Credentials pop={pop} say={say} />;
   } else if (screen === "reviews") {
@@ -27505,7 +27421,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     }[screen] || coachToday;
   } else if (!conn) {
     body = (
-      <Screen title={`Morning, ${activeProfile.name.split(" ")[0]}`} right={navRight}>
+      <Screen title={activeProfile.name.split(" ")[0]} right={navRight}>
         <div className="px-6">
           <Card className="p-8 text-center">
             <p style={{ fontFamily: display, fontSize: 19, color: theme.ink }}>{tr("No coach connected yet")}</p>
@@ -27633,7 +27549,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Player offered a new time", () => { setRole("player"); setRescheduleFor("Thursday 5:30 pm"); setStack(["home"]); setSheet("reschedule"); }],
               ["Lesson waiting to be logged", () => { setRole("coach"); setStack(["today"]); }],
               ["Logging — attendance first", () => { setRole("coach"); setPrefill({ who: "Marcus Tran", m: 7, d: 24, time: "11:00 am", kind: "Private" }); setStack(["log"]); }],
-              ["Just published — drills and a tip", () => { setRole("coach"); setPublished({ type: "private", who: ["Marcus Tran"], focus: "Chipping", focusIds: ["chip"], subs: [], videos: [], note: null, attend: "showed" }); setStack(["published"]); }],
+              ["Just logged — drills and a tip", () => { setRole("coach"); setPublished({ type: "private", who: ["Marcus Tran"], focus: "Chipping", focusIds: ["chip"], subs: [], videos: [], note: null, attend: "showed" }); setStack(["published"]); }],
               ["Focus suggestion to approve", () => { setRole("coach"); setFocusReqs([{ who: "Priya Ellis", focus: "Chipping", note: "Losing shots around the green." }]); setStack(["today"]); }],
               ["Player suggesting a focus", () => { setRole("player"); setStack(["home"]); setSheet("suggest"); }],
               ["Player rating a lesson", () => { setRole("player"); setStack(["home"]); setSheet("rate"); }],
@@ -27646,7 +27562,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Comparing two lessons", () => { setRole("player"); setStack(["log"]); setSheet("compare"); }],
               ["Working offline", () => { setOffline(true); setRole("coach"); setStack(["today"]); }],
               ["Group lesson to log", () => { setRole("coach"); setPrefill({ who: "Summer clinic", m: 7, d: 24, time: "2:00 pm", kind: "Group · 9" }); setStack(["log"]); }],
-              ["Package running low", () => { setRole("player"); setStack(["home"]); }],
+              ["Player home", () => { setRole("player"); setStack(["home"]); }],
               ["Loading screen", () => { setLoader(true); }],
               ["Called off — rain", () => setAnnounce({ kind: "weather", title: tr("Tonight is off"),
                  body: tr("The range is flooded. Niall has offered Thursday at the same time."),
@@ -27659,7 +27575,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Walkthrough — parent", () => { setRole("player"); setProfiles([{ id: 1, name: "Marcus Tran", age: null }, { id: 2, name: "Ellie Tran", age: 14 }]); setTour(true); }],
               ["Walkthrough — under 18", () => { setRole("player"); setJuvenile(true); setTour(true); }],
               ["Player: new lesson lands", () => { setRole("player"); setArrival({ focus: "Chipping", videos: 2 }); }],
-              ["Coach: lesson published", () => { setRole("coach"); setLogged(3); setBurst({ who: ["Marcus Tran"], focus: "Chipping", videos: [1, 2], nextDrills: ["Ladder drill"], nextTip: "Trust the shallow" }); }],
+              ["Coach: lesson logged", () => { setRole("coach"); setLogged(3); setBurst({ who: ["Marcus Tran"], focus: "Chipping", videos: [1, 2], nextDrills: ["Ladder drill"], nextTip: "Trust the shallow" }); }],
             ].map(([label, act]) => (
               <button key={label} onClick={() => { haptic(8); soft(); setCeleb(null); setSplash(false); act(); setScenarios(false); }}
                       className="w-full text-left px-3 py-2.5 active:opacity-60"
@@ -27683,10 +27599,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                       height: demo ? 768 : sc ? 780 : "100dvh",
                       borderRadius: demo ? 34 : 0, background: theme.page,
                    ...(reduceMotion ? { ["--motion"]: "none" } : {}), border: demo ? "6px solid #05070A" : "none", boxShadow: demo ? "0 2px 8px rgba(0,0,0,0.4), 0 40px 100px rgba(0,0,0,0.62)" : "none" }}>
-          {/* A drawn clock and battery belong to a mockup, not to a real
-              app — the device already shows both, and a second one
-              showing the wrong time is worse than none. Kept for the
-              design harness, where the phone frame needs them; omitted
+          {/* A drawn clock belongs to a mockup, not to a real app — the
+              device already shows one, and a second showing the wrong
+              time is worse than none. Kept for the design harness, where
+              the phone frame needs it (its battery read an invented 82%,
+              and went on 11 December); omitted
               entirely in the product, replaced by safe-area padding so
               content clears the real status bar. */}
           {demo ? (
@@ -27694,9 +27611,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               <span style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 700,
                              color: bleed ? "#fff" : theme.ink,
                              textShadow: bleed ? "0 1px 4px rgba(0,0,0,0.6)" : "none" }}>9:41</span>
-              <span style={{ fontFamily: ui, fontSize: 12.5,
-                             color: bleed ? "rgba(255,255,255,0.9)" : theme.ink,
-                             textShadow: bleed ? "0 1px 4px rgba(0,0,0,0.6)" : "none" }}>82%</span>
             </div>
           ) : (
             /* the feed runs under the status bar too: its own controls sit below it */
@@ -28039,9 +27953,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                 return;
                                               }
                                               setCancelNotice({ from: role === "coach" ? coachName : (activeProfile || {}).name, lesson: cancelling, reason, offer });
-                                              /* comes back to the package, unlike a no show */
-                                              setSeries((list) => list.map((x) => (cancelling && cancelling.includes(x.who) ? { ...x, total: x.total + 1 } : x)));
-                                              done(tr("Cancelled"), tr("Returned to their package."), DANGER); }}
+                                              done(tr("Cancelled"), offer ? `${tr("Rebooked")} ${offer}` : role === "coach" ? tr("Their diary is updated.") : tr("Your coach is told."), DANGER); }}
                                             close={() => setSheet(null)} />
               : sheet === "compare" ? <VideoCompare cfg={cfg} lessons={role === "coach" ? cfg.lessons : playerLessons}
                                             onClose={() => setSheet(null)} />
