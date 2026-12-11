@@ -87,6 +87,12 @@ import {
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
 ================================================================== */
 export const BRAND = "NOSCA";
+/* THE NAME IN A SENTENCE (11 December, the design audit): the word is
+   NOSCA only where it is drawn — the mark's lockups, the splash's word,
+   the business card — and Nosca wherever it is read inside a sentence:
+   the invitation a person sends, the files a person keeps, a mail's
+   subject. "Join me on NOSCA" read as a shout in a message thread. */
+export const NAME = "Nosca";
 /* ABOUT NOSCA: the company's website, built into the same deploy at
    /about/ (website/ in this repository). The founder: "There should be a
    button that is easily findable … that says about on it … and it brings
@@ -4266,7 +4272,7 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
     hapticCommit();
     if (!live) { say(tr("Link copied — share it anywhere")); return; }
     if (!code) return;
-    const r = await shareOrCopy({ title: `${tr("Join me on")} ${BRAND}`, text: `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${code}`, url: joinLink("coach", code) });
+    const r = await shareOrCopy({ title: `${tr("Join me on")} ${NAME}`, text: `${tr("Join me on")} ${NAME}. ${tr("Code")} ${code}`, url: joinLink("coach", code) });
     if (r === "shared") say(tr("Shared")); else if (r === "copied") say(tr("Link copied")); else if (r === "failed") say(tr("Couldn't share."));
   };
 
@@ -8411,7 +8417,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
   const share = async () => {
     if (!code) return;
     haptic(8); soft();
-    const r = await shareOrCopy({ title: `${tr("Join our family on")} ${BRAND}`, text: `${tr("Join our family on")} ${BRAND}. ${tr("Code")} ${code}`, url });
+    const r = await shareOrCopy({ title: `${tr("Join our family on")} ${NAME}`, text: `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`, url });
     if (r === "shared") say && say(tr("Shared"));
     else if (r === "copied") say && say(tr("Link copied"));
     else if (r === "failed") say && say(tr("Couldn't share. Copy the code instead."));
@@ -12060,7 +12066,7 @@ export function CreateAccount({ role, step = 3, onDone, onBack, busy }) {
           <Field label={L.password} value={pass} onChange={setPass} onBlur={() => mark("pass")} ph="At least 6 characters" Icon={Lock} type="password" error={errPass} reveal />
         </div>
         <p className="mt-5 text-center pb-6" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.5, color: t.faint }}>
-          By continuing you accept the {BRAND} Terms and Privacy Policy.
+          By continuing you accept the {NAME} Terms and Privacy Policy.
         </p>
       </div>
     </Frame>
@@ -12932,7 +12938,7 @@ function lessonLogHtml({ lesson, coach, who, media = [], drills = [], tip }) {
   .note{font-size:12.5px;color:#8A857C;margin-top:10px}
   footer{margin-top:40px;font-size:12px;color:#8A857C}
 </style></head><body><main>
-  <div class="eyebrow">${e(BRAND)} · ${e(lesson.type === "Group" ? "Group lesson" : "Lesson")}</div>
+  <div class="eyebrow">${e(NAME)} · ${e(lesson.type === "Group" ? "Group lesson" : "Lesson")}</div>
   <h1>${e(lesson.focus)}</h1>
   <p class="meta">${e(when)}${coach ? ` · ${e(coach)}` : ""}${who ? ` · ${e(who)}` : ""}${importedByLine(lesson, true) ? ` · ${e(importedByLine(lesson, true))}` : ""}</p>
   ${section("Sub-focus", subs.length ? `<p>${subs.map(e).join(" · ")}</p>` : "")}
@@ -12941,9 +12947,9 @@ function lessonLogHtml({ lesson, coach, who, media = [], drills = [], tip }) {
   ${section("Takeaway", tip ? `<p>${e(tip)}</p>` : "")}
   ${section("Media", media.length
     ? `<ul>${media.map((m, i) => `<li><a href="${e(m.url)}">${e(mediaLabel(m, i, media))}</a></li>`).join("")}</ul>`
-      + `<p class="note">These links open for about an hour after this file was made. The clips themselves stay in ${e(BRAND)}.</p>`
+      + `<p class="note">These links open for about an hour after this file was made. The clips themselves stay in ${e(NAME)}.</p>`
     : "")}
-  <footer>Saved from ${e(BRAND)}</footer>
+  <footer>Saved from ${e(NAME)}</footer>
 </main></body></html>`;
 }
 const fileSlug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -13044,7 +13050,7 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
   const list = p.rows.slice().reverse().map(({ l, d }) => `<li><strong>${e(longDay(d))}</strong> — ${e(l.focus || "")}${stageOf(cfg, l) ? ` · ${e(stageOf(cfg, l))}` : ""}${importedByLine(l, true) ? ` · ${e(importedByLine(l, true))}` : ""}${l.note ? `<br><span class="q">${e(String(l.note).split("\n")[0])}</span>` : ""}</li>`).join("");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(name)} · ${e(BRAND)} report</title>
+<title>${e(name)} · ${e(NAME)} report</title>
 <style>
   body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
@@ -13058,7 +13064,7 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
   .q{color:#6B6560}
   footer{margin-top:40px;font-size:12px;color:#8A857C}
 </style></head><body><main>
-  <div class="eyebrow">${e(BRAND)} · ${e(cfg && cfg.label ? cfg.label : "")} report</div>
+  <div class="eyebrow">${e(NAME)} · ${e(cfg && cfg.label ? cfg.label : "")} report</div>
   <h1>${e(name)}</h1>
   <p class="meta">${e(span)}${coach ? ` · ${e(coach)}` : ""}</p>
   ${section("Level", level)}
@@ -13069,7 +13075,7 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
   ${section("Practice", practice.length ? `<p>${practice.length} ${practice.length === 1 ? "session" : "sessions"} logged</p>` : "")}
   ${section("Tips", tipList)}
   ${section("Every lesson", list ? `<ul>${list}</ul>` : "")}
-  <footer>Saved from ${e(BRAND)}</footer>
+  <footer>Saved from ${e(NAME)}</footer>
 </main></body></html>`;
 }
 async function shareSeasonReport({ name, coach, cfg, lessons, drills, tips, today, say, attendance, practice }) {
@@ -18571,7 +18577,7 @@ function ImportRoster({ close, say, noun, nouns, code }) {
   const joinCode = code || (live ? null : FAMILY_CODE);
   const link = joinCode ? joinLink("coach", joinCode) : "";
   const shown = link.replace(/^https?:\/\//, "");
-  const text = joinCode ? `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${joinCode}` : "";
+  const text = joinCode ? `${tr("Join me on")} ${NAME}. ${tr("Code")} ${joinCode}` : "";
   const routes = [
     { id: "wa", label: "WhatsApp", Icon: MessageCircle },
     { id: "sms", label: tr("Messages"), Icon: Send },
@@ -18585,7 +18591,7 @@ function ImportRoster({ close, say, noun, nouns, code }) {
     const body = `${text} ${link}`;
     const href = id === "wa" ? `https://wa.me/?text=${encodeURIComponent(body)}`
       : id === "sms" ? `sms:?&body=${encodeURIComponent(body)}`
-      : `mailto:?subject=${encodeURIComponent(`${tr("Join me on")} ${BRAND}`)}&body=${encodeURIComponent(body)}`;
+      : `mailto:?subject=${encodeURIComponent(`${tr("Join me on")} ${NAME}`)}&body=${encodeURIComponent(body)}`;
     if (id === "wa") window.open(href, "_blank", "noopener"); else window.location.href = href;
   };
   /* Only where the phone offers a contact picker; otherwise the row is
@@ -20946,7 +20952,7 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
        /* one row, straight to the mail app: a screen of two rows that
           each opened it was three taps for one thing */
        (!live || SUPPORT_EMAIL) && { label: tr("Contact us"), sub: live ? SUPPORT_EMAIL : null, tour: "settings-contact", keys: ["email", "support", "help", "problem", "faq"],
-         onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${BRAND}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; } }],
+         onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${NAME}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${NAME} ${VERSION}`)}`; } }],
       /* which build this phone is running: a home-screen app can carry
          yesterday's bundle until it is fully relaunched — and the way to
          the newest one by hand: the same check the app runs on every
@@ -21863,15 +21869,15 @@ function Support({ pop, say, live }) {
   /* A real account gets the one thing that works: a mail to the support
      address, with a subject for a problem. The questions and the seeded
      address are the harness's. */
-  const mail = (subject) => { window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; };
+  const mail = (subject) => { window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`\n\n—\n${NAME} ${VERSION}`)}`; };
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Help")} onBack={pop} meta={live ? "" : tr("We usually reply within a day")}>
         <div className="px-6 pb-2">
           {!live && (<><div className="-mx-6"><Eyebrow>{tr("Common questions")}</Eyebrow></div><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
           <div className="-mx-6"><Eyebrow>{tr("Get in touch")}</Eyebrow></div><Card>
-            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
-            <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${BRAND}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
+            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${NAME}: ${tr("a question")}`) : say("Opens your mail app"))} />
+            <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${NAME}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
           </Card>
         </div>
       </Screen>
@@ -21929,7 +21935,7 @@ function PilotCodes({ data, pop, say }) {
   const copy = async (code) => { haptic(8); const ok = await copyText(linkOf(code)); say(ok ? tr("Link copied") : tr("Couldn't copy")); };
   const share = async (code) => {
     haptic(8); soft();
-    const r = await shareOrCopy({ title: `${BRAND} · ${tr("access code")}`, text: `${tr("Welcome to the Nosca pilot. Your access code is")} ${code}.`, url: linkOf(code) });
+    const r = await shareOrCopy({ title: `${NAME} · ${tr("access code")}`, text: `${tr("Welcome to the Nosca pilot. Your access code is")} ${code}.`, url: linkOf(code) });
     if (r === "shared") say(tr("Shared"));
     else if (r === "copied") say(tr("Link copied"));
     else if (r === "failed") say(tr("Couldn't share. Copy the link instead."));
@@ -22095,7 +22101,7 @@ function InviteBody({ code, say }) {
   const share = async () => {
     if (!code) return;
     haptic(8);
-    const r = await shareOrCopy({ title: `${tr("Join me on")} ${BRAND}`, text: `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${code}`, url });
+    const r = await shareOrCopy({ title: `${tr("Join me on")} ${NAME}`, text: `${tr("Join me on")} ${NAME}. ${tr("Code")} ${code}`, url });
     if (r === "shared") say(tr("Invite shared"));
     else if (r === "copied") say(tr("Link copied"));
     else if (r === "failed") say(tr("Couldn't share. Copy the code instead."));
