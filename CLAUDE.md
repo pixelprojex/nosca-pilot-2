@@ -104,6 +104,10 @@ seeded data and no account.
   the seed, and a real one found there comes out the same day. The
   founder's own name stays where he put it, on his business card
   (`scripts/business-card.py`, the website's card).
+  **Nor a real club (11 December).** The demo's coaches stood at real
+  clubs (Neptune RC, Commercial RC, Fitzwilliam LTC, Sutton Squash, Padel
+  Dublin, Sandyford Padel). Their clubs are invented now, and the suites'
+  Portmarnock is the demo's Heronsford.
 - **The harness names no price and sells nothing (5 December).**
   `docs/launch/DECISIONS.md`, 28 November: "no price appears on the
   website or in the app" — and the harness is the app, public at
@@ -560,6 +564,114 @@ seeded data and no account.
   player an import: a squad's chat is imported once for each player it
   is wanted for; a group's lessons written once for the whole group is
   not built. `import.cjs` (u1)–(u10), `import-parse.mjs`.
+- **A coach in each sport, and a quick swap (11 December).** The founder,
+  29 November: "players can be players in more than one sport … they also
+  must be able to quickly swap between sports/coaches"; on 11 December the
+  sheet still offered no second coach. What a later session keeps:
+  - **The links are `player_coaches`** (nosca.sql section 1): a row for every
+    coach a player has, written only by section 8's functions.
+    `profiles.coach_id` stays the first of them: the coach a player's app
+    opens on, and "the coach" to every older reader. Two triggers keep it one
+    of the rows. A row taken away that was it makes the next coach the first
+    (`trg_coach_unlink`), and a coach_id moved in the SQL editor takes the
+    old coach's row with it (`trg_coach_link`).
+  - **`is_coach_of(player, coach)` is the question every policy and function
+    asks** where it asked `coach_of()` or `my_coach_id()`:
+    - `my_player()`, the roster guard and messages;
+    - bookings, the clip a player sends, and reviews;
+    - the import, `move_booking`, `group_members` and `my_group_bookings`.
+    `my_coach_ids()` and `my_player_ids()` are the sets. `coach_of()` and
+    `my_coach_id()` stay, for the first coach only. A new policy about "the
+    coach" asks `is_coach_of`.
+  - **A yes adds a coach and moves nobody.**
+    - `join_coach` refuses only a coach the player already has.
+    - `respond_to_request` adds the row (and sets coach_id only for a player
+      with none), and leaves the player's other requests open.
+    - `leave_coach(p_coach)` leaves the coach named, or the first when none
+      is named.
+    - The re-run's clean-up closes only a request to a coach the player
+      already has. It used to close every open request of a player with a
+      coach, on every run.
+    This supersedes "A player has one coach and the first yes is it" under
+    "Links move only through functions", and "A player has one coach, so Add
+    a coach is offered only while there is none" (29 November).
+  - **Each coach's hours.** `coach_availability(p_player, p_coach)` and
+    `coach_busy_slots(p_player, p_coach)` (through `coach_for`) read the
+    coach asked for when that is one of the player's coaches, else the first.
+  - **The app works with one coach at a time** (useNoscaData: `coaches`,
+    `activeCoachId`, `setActiveCoach`; kept on the phone as
+    `nosca.coach.<id>`). Where a player has more than one coach:
+    - what they read is the coach in use's: lessons, drills, tips, bookings
+      and the thread (`lessonsAll`, `bookingsAll`, `drillsAll`, `tipsAll`
+      keep everything);
+    - the Diary is that coach's hours;
+    - a request, a clip, a practice, a message and a review go to that coach;
+    - the app is in that coach's sport's colours (`data-app-sport` on the
+      root).
+    A coach's own lessons and diary are never narrowed, and nor is a junior's
+    that an adult looks after. A parent still books a junior with the
+    junior's first coach.
+  - **The swap is the profile pill's sheet.** With more than one coach, Your
+    coaches is a switch (`sheet-swap`): each coach by their sport, or by first
+    name where two share one. Under it:
+    - the coach in use's card, which opens their profile, and Leave there
+      leaves that coach alone;
+    - a line for a message waiting with another coach (`sheet-swap-waiting`),
+      which swaps to them.
+    A notice about another coach's lesson, booking, message, drill or tip
+    swaps to that coach first: the coach rides on the notice as `coach`, or
+    is the lesson's or booking's own.
+  - **Add a coach, with a coach,** reads "Six characters from the new coach.
+    Niamh Byrne stays your coach." and asks ("Ask Sinéad"). A request out
+    reads under the coach. A join link opened while signed in asks the same
+    way.
+  - **On a project whose SQL has not been re-run** (no `player_coaches`;
+    `multiCoach` false) everything is one coach as before, the sheet's
+    change-coach step included.
+  - **The coach's side:** the roster is every player the coach coaches
+    (`coachedIds`), first coach or not. A coach reads only their own lessons
+    and drills of a shared player.
+  - **The founder re-runs nosca.sql** before any of it reaches the live app.
+  behaviour.sql 10d (16 checks); `multi-coach.cjs` (22);
+  `account-sheet.cjs` in both shapes; `families-requests.cjs` (b2) on a
+  one-coach project and (b3); `signup.cjs` 16 and 16b. The mock carries
+  `db.links`, `M.addLink` and `M.isCoachOf`, and `db.oneCoach` for a
+  project without the table.
+- **The account sheet opens on two keys (11 December).** The founder, of the
+  sheet the profile pill opens: "As soon as you open it up, there should be
+  an easy way to add a code or join a family. Add a coach … You have
+  created a very, very confusing system." What a later session keeps:
+  - **Under the person's own row** (`sheet-account`) stand two keys
+    (`sheet-keys`): **Add a coach** (`sheet-add-coach`) and **Join a
+    family** (`sheet-family`), which reads **Your family** once they are in
+    one and then opens the family's screen. They are function keys, so they
+    wear the sport's own family as the plus sheet's eight do (`hue`, the
+    colour study of the same day: drawn white, they were the one pair of
+    function keys off the family; https://claude.ai/artifact/DBvEYBAyjH9UoSLsyKcN7Z).
+  - **Each key opens a page of the sheet** (`sheet-coach-page`,
+    `sheet-family-page`) with the six boxes sign-up uses (`CodeBoxes`). The
+    code is looked up as it is typed (`lookupCode`), so the page names the
+    coach and their sport, or the family and how many are in it, before
+    anything is asked. A wrong code reads "No coach with that code" in red;
+    the coach they already have reads "Already your coach" and offers no key.
+  - **The key says what it does:** "Ask Niamh"; "Join Orla's family", which
+    raises Joined and opens the family; "Start a family instead" under the
+    family's key opens the Family screen.
+  - **On a project whose SQL has not been re-run** a player has one coach,
+    and a player with one reads "You're with Niamh Byrne. A player has one
+    coach on Nosca for now." The key is the red quiet one and says both
+    halves ("Leave Niamh and ask Sinéad"): `leave_coach`, then `join_coach`.
+    Where the project carries `player_coaches`, the new coach is asked and
+    nobody is left (the bullet above).
+  - **A request out** reads under Your coach (`sheet-pending`, "Asked ·
+    waiting for them to accept"), and its page withdraws it.
+  - **Then** the coach, then Progress · Tips · Settings · About Nosca.
+    Photos is gone from a real account: it was the harness's tint picker and
+    stored nothing (the photo is on Account).
+  This supersedes, where they say otherwise, "Add a coach is offered only
+  while there is none" and the sheet's Family row ("Family reads 'Start or
+  join'") in the bullet below. `account-sheet.cjs` (38); `boxes.cjs` (n0),
+  (n0b); `families-requests.cjs` (c); `diary.cjs` (j).
 - **A player's sheet opens on the player, and a family is reached from
   the first screen (29 November).** The founder: "I can't find 'add
   coach' or 'join family' on the players view" and "It still shows up
@@ -619,11 +731,13 @@ seeded data and no account.
     `messaging` pages are gone; they described group threads, deleting a
     message for everyone and reporting one. **A line that stops being true
     comes off in the same commit as the code that changed it.**
-  - **The contact** is `PRIVACY_CONTACT`: the support address the site sets
-    (`VITE_SUPPORT_EMAIL`), else privacy@nosca.app, which appears nowhere
-    else. Still the founder's to confirm, and not invented here: "Nosca is
-    an Irish company", "Registered in Ireland", and who the data controller
-    is.
+  - **The contact** is `PRIVACY_CONTACT`, which is `SUPPORT_EMAIL`: the
+    address the site sets (`VITE_SUPPORT_EMAIL`), else info@nosca.ie, the
+    public address in DECISIONS.md (7 December). Contact us and Email support
+    use the same address. Until 11 December the fallback was privacy@nosca.app,
+    which nothing showed existed. Still the founder's to confirm, and not
+    invented here: "Nosca is an Irish company", "Registered in Ireland", and
+    who the data controller is.
   - **One reader** (`LegalText`): the app's 16px body in the ink at a line of
     1.5, a measure of 34em, each section under `TYPE.head`. It was 14.5px
     grey.
@@ -1469,6 +1583,9 @@ seeded data and no account.
   `create_family()` / `join_family()` / `leave_family()`. The profiles
   update policy refuses a row that changes either. A coach's code makes
   a `coach_requests` row, never a link; a family code joins at once.
+  (Superseded 11 December: a player may have a coach in each sport, and a
+  yes adds one — the bullet "A coach in each sport, and a quick swap". What
+  follows is how a project whose SQL has not been re-run still behaves.)
   A player has one coach and the first yes is it: `respond_to_request()`
   locks the player's row (`join_coach` too, so two coaches answering at
   once queue on it), refuses a second coach's Accept in words the app
@@ -2548,6 +2665,17 @@ seeded data and no account.
   founder wanted it back immediately. The loader was the brand green
   with a grey ring, then paper with a ring, then paper with the mark;
   the founder wanted it gone, not redesigned.
+- **One voice under the splash's mark (11 December).** The founder: "all of
+  the different fonts and typography on the splash page … very chunky and
+  not very classy or professional".
+  - **NOSCA** is the business card's own: 22px at 500, tracked 0.42em
+    (`WORD`, `WORD_WEIGHT`, `WORD_TRACK`; `scripts/business-card.py` and the
+    website's `.wordmark`). It was 23 at 600, tracked 0.34em.
+  - **The two lines under the rule** are the app's serif at 400, in sentence
+    case and untracked: "Coaching that carries" (or "Golf · Player") at 17
+    (`data-splash="line"`), and Made in Ireland at the foot at 13
+    (`data-splash="foot"`). They were bold tracked capitals.
+  The motion, the timing and the gold are untouched. `splash.cjs` (e).
 - **The splash's rings are larger and bolder, and its animation is
   exactly as it was (23 November).** The founder, of the opening: "I
   love the animation, but I think you might need to enlarge the rings a
@@ -5094,17 +5222,19 @@ seeded data and no account.
   the phone to move on, a link to a beat landing on the part with it
   showing), as the six sports do; the founder found the four phones down
   the page "jumpy and messy … a bit hard to follow". A desk is unchanged.
-  **The app's films are played at a person's pace, with a finger you can
-  see (9 December).** The founder: "things are clicked in a very robotic
-  manner and it is very orderly, and things are also clicked very, very,
-  very fast". A tap lasted three hundredths of a second with no hand and
-  under a second between taps. Now `TOUCH` (website/tools/lib.cjs) draws
-  a soft disc where a finger comes down, held through the press, lifting
-  away, following a stroke of the pen or a thumb's drag; demos.cjs and
-  feed-demo.cjs use it, the hand looks at each screen before it taps
-  (1 to 1.5 s) and longer at what the tap brought, and a pen stroke takes
-  three quarters of a second. The phone's film (`DWELL` in index.js)
-  follows the films' lengths: refilm, then set it. **The story names the
+  **The app's films are played at a person's pace, and no finger is drawn
+  (9 and 11 December).** The founder, 9 December: "things are clicked in
+  a very robotic manner and it is very orderly, and things are also
+  clicked very, very, very fast". A tap lasted three hundredths of a
+  second, with under a second between taps. So the hand looks at each
+  screen before it taps (1 to 1.5 s) and longer at what the tap brought,
+  and a pen stroke takes three quarters of a second (demos.cjs,
+  feed-demo.cjs). For two days a soft disc (`TOUCH`) showed where the
+  finger came down; the founder, 11 December: "I don't really like that
+  you can see a shadow of where the finger is pointing. It just looks
+  tacky and cheap." It is gone, and the four films were taken again from
+  that day's app. The phone's film (`DWELL` in index.js) follows the
+  films' lengths: refilm, then set it. **The story names the
   founder in one modest clause** ("founded in 2026 by Fionn Breathnach,
   at fifteen, alongside his studies"): he asked for it less
   self-glorifying and more eloquent, so no "third business" and no
@@ -5119,14 +5249,25 @@ seeded data and no account.
   made the text smaller". Premium here means rich, not empty: the
   directive's §4 techniques, in a mix of two mock-ups he saw
   (scratchpad `directions/` A and B).
-  - **The opening** is a deep green stage lit from above, with the cast
-    gold rings large in their own light. On a computer they are drawn
-    live, lean toward the pointer and catch one slow pass of light. On a
-    phone they are a picture with the light done in CSS, and no WebGL
-    runs. The headline stands beside or under them, with "Open to all
-    coaches · from February 2027" at the foot. The film still plays on
-    the first move. A tap anywhere on the stage also plays it, as the
-    Scroll key did for Low Power Mode; the key is gone.
+  - **The opening is the film of 6 December again (11 December).** For a
+    day it was a deep green stage with the cast gold rings large and lit
+    (WebGL on a computer). The founder: "The huge rings, I'm not sure I'm
+    loving it", then "I actually really liked the first section of the
+    old about page. Maybe just bring that whole thing back exactly as it
+    was. It was much more fluid, more dynamic and it even had a scroll
+    note so people knew to scroll."
+    - Section 1 (`#top`, `.op`) is 5b0d7b3's to the rule: the film's
+      first frame, with the small cast-gold mark over NOSCA.
+    - The lines come at 1.3, 2.2 and 3.1 s, the line under them at
+      4.4 s, the month at 5.5 s, and the Scroll note (`op__cue`) stands
+      at its foot.
+    - The first move down, or a tap on Scroll or anywhere on the stage,
+      plays the film and glides on to #product.
+    - Only its type is the page's: Fraunces in sentence case at the old
+      sizes, Scroll in sentence case, and the spaced capitals calmer
+      (.24em, the wordmark .42em).
+    - The lit stage's pictures and `tools/gold-stage.cjs` are gone.
+      film-check's Scroll checks (19) hold it.
   - **Every other part** alternates warm ivory (#F4F1E8) and the deep
     green. Each has ONE monumental Fraunces headline in sentence case
     (52–68px on a phone, 96–152px on a computer). Full-width photographs

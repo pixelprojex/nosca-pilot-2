@@ -47,6 +47,8 @@ const results = [];
 async function scenario(browser, name, fn, opts = {}) {
   if (ONLY.length && !ONLY.some((o) => name.startsWith(o))) return;
   const db = freshDb();
+  /* a project whose SQL has not been re-run: a player has one coach (no player_coaches) */
+  if (opts.oneCoach) db.oneCoach = true;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
                                          permissions: ["clipboard-read", "clipboard-write"] });
   const page = await ctx.newPage();
@@ -520,8 +522,28 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       if (!req || req.status !== "pending" || db.profiles[id].coach_id) note("FAIL the link should end in a pending request"); else note("asked through the join link; pending with the coach");
     });
 
-    /* a player who already has a coach taps a different coach's join link: offered by name, told to leave first */
+    /* a player who already has a coach taps a different coach's join link (11 December: a player may have a coach in
+       each sport): offered by name, the coach they have staying, and Ask to join asks without leaving anyone */
     await scenario(browser, "16-join-link-signed-in-player-with-coach", async ({ page, db, shot, note }) => {
+      const other = addCoach(db, { name: "Pádraig Óg", code: "KLM456" });
+      const id = addPlayer(db, { email: "ann@example.ie", name: "Ann Burke", coachId: COACH_ID });
+      await signIn(page, "ann@example.ie", "secret123");
+      await page.waitForTimeout(1200);
+      await page.goto(`${BASE}/?join=klm456`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      await waitSplash(page); await dismissTour(page); await page.waitForTimeout(800); await shot("offer");
+      const t = await rootText(page);
+      if (!/You've been invited/.test(t)) { note("FAIL no invitation offer for a signed-in player: " + t.slice(0, 160)); return; }
+      if (!/Ask to join Pádraig Óg\? Sinéad Walsh stays your coach\./.test(t)) note("FAIL the offer does not name both coaches and say the coach stays: " + t.slice(0, 200)); else note("offer names the new coach and says the coach they have stays");
+      if (!(await btn(page, "Ask to join").count())) { note("FAIL no Ask to join for a player who may have a coach in each sport"); return; }
+      await btn(page, "Ask to join").click(); await page.waitForTimeout(1500);
+      const req = db.requests.find((r) => r.player_id === id && r.coach_id === other && r.status === "pending");
+      if (!req || db.profiles[id].coach_id !== COACH_ID) note("FAIL the ask should leave Sinéad Walsh as the coach and make a request to Pádraig Óg"); else note("asked Pádraig Óg; Sinéad Walsh stays the coach");
+    });
+
+    /* on a project with one coach a player (its SQL not re-run), a player who already has a coach taps a different
+       coach's join link: offered by name, told to leave first */
+    await scenario(browser, "16b-join-link-one-coach-project", async ({ page, db, shot, note }) => {
       const other = addCoach(db, { name: "Pádraig Óg", code: "KLM456" });
       const id = addPlayer(db, { email: "ann@example.ie", name: "Ann Burke", coachId: COACH_ID });
       await signIn(page, "ann@example.ie", "secret123");
@@ -541,7 +563,7 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(1500); await waitSplash(page); await dismissTour(page);
       t = await rootText(page);
       if (/You've been invited/.test(t)) note("FAIL the invitation was offered again after a reload"); else note("not offered again after a reload");
-    });
+    }, { oneCoach: true });
 
     /* a real account's walkthrough leaves out steps whose control it never has */
     /* Signing in never plays the walkthrough — that belongs to sign-up.

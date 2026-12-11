@@ -94,7 +94,6 @@ async function main() {
   await page.clock.setFixedTime(new Date(D.FIXED));
   /* slowed: every clip plays at 1/SLOW of the rate the app asks for (the app reads back its own), and every CSS
      animation and transition runs at 1/SLOW */
-  await page.addInitScript(L.TOUCH);
   await page.addInitScript((k) => {
     const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "playbackRate");
     Object.defineProperty(HTMLMediaElement.prototype, "playbackRate", { configurable: true, get() { return d.get.call(this) * k; }, set(v) { this.__slow = true; d.set.call(this, v / k); } });
@@ -162,13 +161,11 @@ async function main() {
     const b = await page.locator(`[data-feed-card="${card}"] ${sel}`).first().boundingBox({ timeout: 600 }).catch(() => null);
     if (!b || b.y < 0 || b.y + b.height > H) { console.warn(`  no ${sel} on screen on card ${card}`); return; }
     const pt = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
-    /* the finger comes down a breath before the press, and lifts after it (lib.cjs, TOUCH) */
-    await page.evaluate(([x, y]) => window.__touch && window.__touch.down(x, y), [pt[0].x, pt[0].y]); await page.waitForTimeout(170 * SLOW);
-    await page.evaluate(() => window.__touch && window.__touch.press(true));
+    /* a breath before the press and one after it, a person's pace; nothing is drawn where it touches (lib.cjs, 11 December) */
+    await page.waitForTimeout(170 * SLOW);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await page.waitForTimeout(60);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.evaluate(() => window.__touch && window.__touch.press(false)); await page.waitForTimeout(120 * SLOW);
-    await page.evaluate(() => window.__touch && window.__touch.up());
+    await page.waitForTimeout(120 * SLOW);
   };
 
   /* where each gesture left the feed (the lesson on screen) and that lesson's rail (the file on screen) */
@@ -208,18 +205,10 @@ async function main() {
     };
     requestAnimationFrame(tick);
   }), { axis, steps, ms: ms * SLOW, how });
-  /* a thumb on the glass for each glide: it comes down, travels with the first part of the move and lifts while the
-     page carries on, as a flick does (lib.cjs, TOUCH) */
-  const thumb = async (axis, ms, lift, go) => {
-    const [x0, y0, dx, dy] = axis === "x" ? [W * 0.76, H * 0.36, -W * 0.5, 0] : [W * 0.56, H * 0.64, 0, -H * 0.28];
-    await page.evaluate(([x, y]) => window.__touch && window.__touch.down(x, y), [x0, y0]); await page.waitForTimeout(130 * SLOW);
-    const run = go();
-    const n = 14;
-    for (let i = 1; i <= n; i++) { const k = i / n; await page.evaluate(([x, y]) => window.__touch && window.__touch.move(x, y), [x0 + dx * k, y0 + dy * k]); await page.waitForTimeout(ms * lift * SLOW / n); }
-    await page.evaluate(() => window.__touch && window.__touch.up());
-    return run;
-  };
-  const flick = (n = 1) => thumb("y", 400, 0.55, () => glide("y", n, 400, "out")), across = (n) => thumb("x", 800, 0.85, () => glide("x", n, 800, "inout"));
+  /* a breath before each glide, as a thumb comes to the glass; the glide is the whole move (nothing is drawn where the
+     thumb is: lib.cjs, 11 December) */
+  const thumb = async (go) => { await page.waitForTimeout(130 * SLOW); return go(); };
+  const flick = (n = 1) => thumb(() => glide("y", n, 400, "out")), across = (n) => thumb(() => glide("x", n, 800, "inout"));
   const STAR = '[data-tour="feed-star"]', HALF = 'button[aria-label="Slow motion"]', WHOLE = 'button[aria-label="Normal speed"]';   /* the one control, by the name it carries at each speed */
   const state = (card, sel) => page.evaluate(({ card, sel }) => { const b = document.querySelector(`[data-feed-card="${card}"] ${sel}`); return b ? b.getAttribute("aria-pressed") : "absent"; }, { card, sel });
 

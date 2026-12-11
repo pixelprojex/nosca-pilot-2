@@ -21,7 +21,7 @@ function freshDb() {
   const db = M.emptyDb();
   const person = (key, email, prof) => { M.addUser(db, { id: IDS[key], email }); return M.addProfile(db, { id: IDS[key], ...prof }); };
   M.addFamily(db, { id: FAM, code: "KEL7Y2", createdBy: IDS.parent });
-  person("coach", "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M", club: "Portmarnock", avatar: PIC(IDS.coach) });
+  person("coach", "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M", club: "Heronsford", avatar: PIC(IDS.coach) });
   person("coach2", "coach2@t.ie", { role: "coach", name: "Tomás Walsh", sport: "tennis", inviteCode: "TN5P2Q", avatar: PIC(IDS.coach2) });
   person("adult", "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04", avatar: PIC(IDS.adult) });
   person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });

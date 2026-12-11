@@ -19,6 +19,7 @@ const IDS = {
   parent: "00000000-0000-4000-8000-000000pa4e07", junior: "00000000-0000-4000-8000-00000000c41d",
   eoin: "00000000-0000-4000-8000-000000e01e01", aoife: "00000000-0000-4000-8000-00000000a01f", tadhg: "00000000-0000-4000-8000-0000000ad4a6",
   grainne: "00000000-0000-4000-8000-0000009a1e1e", yvonne: "00000000-0000-4000-8000-0000000b0c0a",
+  aine: "00000000-0000-4000-8000-0000000a19e0",
 };
 const FAM = "fa000000-0000-4000-8000-00000000fa01";
 const TODAY = M.ymd(new Date());
@@ -159,11 +160,14 @@ const leaks = [];
       await ctx.close();
     }
 
-    /* ---------- (b2) a player who asked two coaches has one: the first yes is it ----------
+    /* ---------- (b2) on a project whose SQL has not been re-run a player has one coach: the first yes is it ----------
        Gráinne asked Niamh and Yvonne. Niamh's Requests is open when Yvonne
        accepts on her own phone; Niamh's Accept, on the screen she already
        had, must be refused in words and move nobody — it used to take
-       Gráinne off Yvonne's roster without a word to anyone. */
+       Gráinne off Yvonne's roster without a word to anyone. Since 11 December
+       a project carrying player_coaches adds the second coach instead (b3);
+       db.oneCoach plays the project that does not carry it yet. */
+    db.oneCoach = true;
     {
       M.addUser(db, { id: IDS.grainne, email: "grainne@t.ie" }); M.addProfile(db, { id: IDS.grainne, role: "player", name: "Gráinne Daly", type: "adult", dob: "1993-03-03" });
       M.addUser(db, { id: IDS.yvonne, email: "yvonne@t.ie" }); M.addProfile(db, { id: IDS.yvonne, role: "coach", name: "Yvonne Doyle", inviteCode: "YV4N2E" });
@@ -210,6 +214,41 @@ const leaks = [];
       check("(b2) Niamh's bell no longer carries 'Gráinne Daly asked to join'", !bell.includes("Gráinne Daly asked to join") && (await niamh.page.locator('[data-tour="alerts-list"]').count()) === 1, bell.slice(0, 240));
       await niamh.ctx.close();
     }
+    db.oneCoach = false;
+
+    /* ---------- (b3) a player may have a coach in each sport: each yes adds one (11 December) ----------
+       Áine asked Niamh and Yvonne. Yvonne's yes makes her Áine's first coach and leaves the request to Niamh
+       open; Niamh's Accept, on the screen she had, adds Niamh beside Yvonne and moves nobody. */
+    {
+      M.addUser(db, { id: IDS.aine, email: "aine@t.ie" }); M.addProfile(db, { id: IDS.aine, role: "player", name: "Áine Moran", type: "adult", dob: "1994-04-04" });
+      const toNiamh = M.addRequest(db, { playerId: IDS.aine, coachId: IDS.coach, notify: true });
+      const toYvonne = M.addRequest(db, { playerId: IDS.aine, coachId: IDS.yvonne, notify: true });
+      const niamh = await boot("coach");
+      await niamh.page.locator('[data-tour="today-requests"]').click(); await niamh.page.waitForTimeout(900);
+      {
+        const { ctx, page } = await boot("yvonne");
+        await page.locator('[data-tour="today-requests"]').click(); await page.waitForTimeout(900);
+        await page.locator("[data-row], [data-tour='request-card']", { hasText: "Áine Moran" }).first().locator("button", { hasText: /^Accept$/ }).first().click().catch(async () => { await click(page, "Accept", 0); });
+        await page.waitForTimeout(1800);
+        await ctx.close();
+      }
+      check("(b3) Yvonne's yes makes her Áine's first coach and leaves the request to Niamh open",
+        db.profiles[IDS.aine].coach_id === IDS.yvonne && toYvonne.status === "accepted" && toNiamh.status === "pending",
+        JSON.stringify({ coach: db.profiles[IDS.aine].coach_id, toYvonne: toYvonne.status, toNiamh: toNiamh.status }));
+      await niamh.page.locator("[data-row], [data-tour='request-card']", { hasText: "Áine Moran" }).first().locator("button", { hasText: /^Accept$/ }).first().click().catch(async () => { await click(niamh.page, "Accept", 0); });
+      await niamh.page.waitForTimeout(1800);
+      const n1 = M.norm(await niamh.text()); await niamh.shot("10f-coach-aine-added");
+      check("(b3) Niamh's Accept on the screen she had adds her beside Yvonne and moves nobody",
+        toNiamh.status === "accepted" && db.profiles[IDS.aine].coach_id === IDS.yvonne && M.isCoachOf(db, IDS.aine, IDS.coach) && M.isCoachOf(db, IDS.aine, IDS.yvonne)
+          && !n1.includes("is with another coach now"), JSON.stringify({ toNiamh: toNiamh.status, first: db.profiles[IDS.aine].coach_id, n1: n1.slice(0, 160) }));
+      check("(b3) Áine is told once by each coach",
+        db.notifications.filter((n) => n.user_id === IDS.aine && n.kind === "accepted").length === 2, String(db.notifications.filter((n) => n.user_id === IDS.aine && n.kind === "accepted").length));
+      await niamh.page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(niamh.page);
+      await tap(niamh.page, '[aria-label="Roster"]', 1000);
+      const r = M.norm(await niamh.text());
+      check("(b3) Áine is on Niamh's roster, though Yvonne is her first coach", r.includes("Áine Moran"), r.slice(0, 200));
+      await niamh.ctx.close();
+    }
 
     /* ---------- (c) the accepted and the declined player ---------- */
     {
@@ -228,7 +267,8 @@ const leaks = [];
       await M.back(page, 900);
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t1b = await leak("eoin switcher"); await shot("12b-eoin-switcher");
-      check("(c) …and the switcher names the coach", t1b.includes("Your coach") && t1b.includes("Niamh Byrne") && !t1b.includes("Add a coach"), t1b.slice(0, 200));
+      /* 11 December: Add a coach stays on the sheet once a coach is there, as a key (the founder could not find it) */
+      check("(c) …and the switcher names the coach, with Add a coach still a key", t1b.includes("Your coach") && t1b.includes("Niamh Byrne") && (await page.locator('[data-sheet] [data-tour="sheet-add-coach"]').count()) === 1, t1b.slice(0, 200));
       await ctx.close();
     }
     {

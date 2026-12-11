@@ -289,6 +289,31 @@ create table if not exists public.group_absences (
 );
 create index if not exists group_absences_coach on public.group_absences (coach_id);
 
+-- ---------- player_coaches ----------
+-- A PLAYER'S COACHES (11 December). The founder, 29 November: "players can
+-- be players in more than one sport … they also must be able to quickly
+-- swap between sports/coaches"; and today, of the sheet that offered no
+-- way to add a second coach. A player had one coach, profiles.coach_id.
+-- Now every coach a player has is a row here, written only by this file's
+-- functions: the coach's yes (respond_to_request) adds one, leave_coach()
+-- takes one away. profiles.coach_id stays as the first of them — the coach
+-- a player's app opens on, and "the coach" to every older reader — and the
+-- two triggers of section 7 keep it one of these rows. is_coach_of() is
+-- the question every policy asks.
+create table if not exists public.player_coaches (
+  player_id  uuid not null references public.profiles (id) on delete cascade,
+  coach_id   uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (player_id, coach_id),
+  constraint player_coaches_not_self check (player_id <> coach_id)
+);
+create index if not exists player_coaches_coach on public.player_coaches (coach_id);
+-- the coach every player already has is one of their rows (a project's
+-- first run of this; every run after it finds them there)
+insert into public.player_coaches (player_id, coach_id)
+select p.id, p.coach_id from public.profiles p where p.coach_id is not null and p.coach_id <> p.id
+on conflict do nothing;
+
 -- ---------- competitions ----------
 -- A player's own upcoming events, or a coach's own (player_id null).
 -- coach_id is optional: a player can add one before they have a coach,
@@ -835,6 +860,13 @@ drop function if exists public.find_guardian_by_code(text) cascade;
 -- old policies included — is rebuilt further down.
 drop function if exists public.my_guardian_id() cascade;
 drop function if exists public.coach_availability() cascade;   -- now takes a player, section 7
+-- (11 December) now a player and the coach asked for, section 7; leave_coach
+-- now names the coach left, section 8. A call with no arguments reaches the
+-- new ones through their defaults; the old ones beside them would make it
+-- ambiguous.
+drop function if exists public.coach_availability(uuid) cascade;
+drop function if exists public.coach_busy_slots(uuid) cascade;
+drop function if exists public.leave_coach();
 
 
 -- ============================================================
@@ -1537,12 +1569,47 @@ as $fn$
     and public.is_junior_of(p.id);
 $fn$;
 
+-- IS THIS ONE OF THE PLAYER'S COACHES? (11 December.) A player may have a
+-- coach in each sport (player_coaches, section 1), so "is X this player's
+-- coach" is a question of any of them: every policy and function that
+-- asked coach_of() or my_coach_id() whether somebody coaches a player asks
+-- this instead. coach_of() and my_coach_id() stay, for the first of them
+-- (profiles.coach_id): the coach a player's app opens on.
+create or replace function public.is_coach_of(p_player uuid, p_coach uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select p_player is not null and p_coach is not null
+     and (exists (select 1 from public.player_coaches pc where pc.player_id = p_player and pc.coach_id = p_coach)
+          or exists (select 1 from public.profiles p where p.id = p_player and p.coach_id = p_coach));
+$fn$;
+
+-- the coaches you have
+create or replace function public.my_coach_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select pc.coach_id from public.player_coaches pc where pc.player_id = auth.uid()
+  union
+  select p.coach_id from public.profiles p where p.id = auth.uid() and p.coach_id is not null;
+$fn$;
+
+-- the players you coach
+create or replace function public.my_player_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select pc.player_id from public.player_coaches pc where pc.coach_id = auth.uid()
+  union
+  select p.id from public.profiles p where p.coach_id = auth.uid();
+$fn$;
+
 -- the coaches of the people you look after, so you can see who they are
 create or replace function public.my_family_coach_ids()
 returns setof uuid language sql stable security definer set search_path = ''
 as $fn$
   select p.coach_id from public.profiles p
-  where p.id in (select public.my_family_ids()) and p.coach_id is not null;
+  where p.id in (select public.my_family_ids()) and p.coach_id is not null
+  union
+  select pc.coach_id from public.player_coaches pc
+  where pc.player_id in (select public.my_family_ids());
 $fn$;
 
 -- the adults who look after your junior players, so a coach can see who
@@ -1553,7 +1620,7 @@ as $fn$
   select a.id
   from public.profiles j
   join public.profiles a on a.family_id = j.family_id and a.id <> j.id
-  where j.coach_id = auth.uid() and j.family_id is not null
+  where j.id in (select public.my_player_ids()) and j.family_id is not null
     and public.is_junior_of(j.id) and not public.is_junior_of(a.id);
 $fn$;
 
@@ -1579,9 +1646,42 @@ as $fn$ select coalesce((select p.role = 'coach' from public.profiles p where p.
 create or replace function public.my_player(p_player uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $fn$
-  select public.is_coach()
-     and exists (select 1 from public.profiles p where p.id = p_player and p.coach_id = auth.uid());
+  select public.is_coach() and public.is_coach_of(p_player, auth.uid());
 $fn$;
+
+-- profiles.coach_id is always one of the player's rows in player_coaches:
+-- set (the coach's yes, or the SQL editor), its row is added; moved off a
+-- coach in the SQL editor (or to nobody), that coach's row goes — the
+-- functions below only ever move it once that row has gone; a row taken
+-- away that was it (the player leaving that coach, the coach's account
+-- deleted), the next of the player's coaches takes its place, or nobody.
+create or replace function public.trg_coach_link() returns trigger
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  if old.coach_id is not null and old.coach_id is distinct from new.coach_id then
+    delete from public.player_coaches where player_id = new.id and coach_id = old.coach_id;
+  end if;
+  if new.coach_id is not null and new.coach_id <> new.id and new.coach_id is distinct from old.coach_id then
+    insert into public.player_coaches (player_id, coach_id) values (new.id, new.coach_id) on conflict do nothing;
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists profiles_coach_link on public.profiles;
+create trigger profiles_coach_link after insert or update of coach_id on public.profiles
+  for each row execute function public.trg_coach_link();
+
+create or replace function public.trg_coach_unlink() returns trigger
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  update public.profiles p
+     set coach_id = (select pc.coach_id from public.player_coaches pc where pc.player_id = old.player_id
+                     order by pc.created_at, pc.coach_id limit 1)
+   where p.id = old.player_id and (p.coach_id = old.coach_id or p.coach_id is null);
+  return old;
+end $fn$;
+drop trigger if exists player_coaches_unlink on public.player_coaches;
+create trigger player_coaches_unlink after delete on public.player_coaches
+  for each row execute function public.trg_coach_unlink();
 
 -- is this drill, as the new row would have it, the same drill but for
 -- its tick? The player's half of "the coach edits, the player ticks":
@@ -1614,25 +1714,35 @@ as $fn$
   where r.coach_id = auth.uid() and r.status = 'pending';
 $fn$;
 
+-- WHOSE HOURS YOU MAY READ: the coach asked for (p_coach) when they are
+-- one of the player's coaches, else the first of them (profiles.coach_id);
+-- the player is you, or a junior you look after. Anybody else: nobody.
+create or replace function public.coach_for(p_player uuid, p_coach uuid)
+returns uuid language sql stable security definer set search_path = ''
+as $fn$
+  with who as (
+    select case when p_player is null or p_player = auth.uid() then auth.uid()
+                when p_player in (select public.my_family_ids()) then p_player end as pid
+  )
+  select case when (select pid from who) is null then null
+              when p_coach is null then (select p.coach_id from public.profiles p where p.id = (select pid from who))
+              when public.is_coach_of((select pid from who), p_coach) then p_coach
+         end;
+$fn$;
+
 -- A coach's weekly hours, for booking into. Preferences are otherwise
 -- theirs alone, and a player needs exactly one thing from their
 -- coach's row — the hours — so this returns that and nothing else.
 -- With no argument: your own coach's. With a player's id: that
 -- player's coach's, allowed when the player is you or someone you look
--- after (an adult booking for a junior). Nothing set, or no right to
--- ask, reads as an empty object.
-create or replace function public.coach_availability(p_player uuid default null)
+-- after (an adult booking for a junior). With a coach (11 December):
+-- that one of the player's coaches. Nothing set, or no right to ask,
+-- reads as an empty object.
+create or replace function public.coach_availability(p_player uuid default null, p_coach uuid default null)
 returns jsonb language sql stable security definer set search_path = ''
 as $fn$
-  select case
-    when p_player is null or p_player = auth.uid()
-      then coalesce((select pr.availability from public.preferences pr
-                     where pr.id = public.my_coach_id()), '{}'::jsonb)
-    when p_player in (select public.my_family_ids())
-      then coalesce((select pr.availability from public.preferences pr
-                     where pr.id = public.coach_of(p_player)), '{}'::jsonb)
-    else '{}'::jsonb
-  end;
+  select coalesce((select pr.availability from public.preferences pr
+                   where pr.id = public.coach_for(p_player, p_coach)), '{}'::jsonb);
 $fn$;
 
 -- The times a coach already has taken, with nobody's name on them. A
@@ -1643,22 +1753,19 @@ $fn$;
 -- nothing else: no player, no group name. Same reach as
 -- coach_availability(): your own coach's, or the coach of someone you
 -- look after.
-create or replace function public.coach_busy_slots(p_player uuid default null)
+create or replace function public.coach_busy_slots(p_player uuid default null, p_coach uuid default null)
 returns table (booking_date date, start_time text, duration integer)
 language sql stable security definer set search_path = ''
 as $fn$
   select b.booking_date, b.start_time, b.duration
   from public.bookings b
-  where b.coach_id = case
-          when p_player is null or p_player = auth.uid() then public.my_coach_id()
-          when p_player in (select public.my_family_ids()) then public.coach_of(p_player)
-          else null end
+  where b.coach_id = public.coach_for(p_player, p_coach)
     and b.status in ('requested', 'confirmed')
     and b.booking_date >= current_date
     and b.booking_date < current_date + 90
     and (b.player_id is distinct from coalesce(p_player, auth.uid()));
 $fn$;
-grant execute on function public.coach_busy_slots(uuid) to authenticated;
+grant execute on function public.coach_busy_slots(uuid, uuid) to authenticated;
 
 -- THE MEMBERS OF A COACH'S GROUP. A group lives on the coach's own
 -- preferences row — [{ id, name, members: [names], memberIds: [ids], day,
@@ -1697,7 +1804,9 @@ as $fn$
     cross join lateral jsonb_array_elements(case when jsonb_typeof(g.grp -> 'memberIds') = 'array' then g.grp -> 'memberIds' else '[]'::jsonb end) as x(v)
   ),
   roster as (
-    select p.id, p.name from public.profiles p where p.coach_id = p_coach and p.role = 'player'
+    select p.id, p.name from public.profiles p
+    where p.role = 'player'
+      and (p.coach_id = p_coach or p.id in (select pc.player_id from public.player_coaches pc where pc.coach_id = p_coach))
   )
   select r.id from roster r where r.id::text in (select v from ids)
   union
@@ -1727,8 +1836,9 @@ as $fn$
     select distinct b.coach_id, b.group_name from public.bookings b
     where b.kind = 'group' and b.player_id is null and nullif(trim(b.group_name), '') is not null
       and b.booking_date >= current_date - 120 and b.booking_date < current_date + 200
-      and b.coach_id in (select c from public.profiles me cross join lateral (select me.coach_id as c) x
-                         where me.id in (select pid from mine) and me.coach_id is not null)
+      and b.coach_id in (select me.coach_id from public.profiles me where me.id in (select pid from mine) and me.coach_id is not null
+                         union
+                         select pc.coach_id from public.player_coaches pc where pc.player_id in (select pid from mine))
   ),
   members as (
     select s.coach_id, s.group_name, m as pid
@@ -1846,7 +1956,7 @@ begin
   -- never moved, by either side: section 12's rule for what a coach may
   -- write (5 December), which a function that runs as the owner must
   -- keep for itself
-  if public.coach_of(b.player_id) is distinct from b.coach_id then
+  if not public.is_coach_of(b.player_id, b.coach_id) then
     if mine then
       raise exception '% is not on your roster any more. Call the lesson off instead.', coalesce(public.first_name_of(b.player_id), 'That player');
     end if;
@@ -1902,7 +2012,8 @@ begin
   foreach fn in array array[
     'my_coach_id()', 'is_junior_of(uuid)', 'is_junior()', 'my_family_id()', 'my_family_member_ids()',
     'my_family_ids()', 'my_family_coach_ids()', 'my_players_guardian_ids()', 'coach_of(uuid)',
-    'my_pending_coach_ids()', 'my_requesting_player_ids()', 'coach_availability(uuid)',
+    'my_pending_coach_ids()', 'my_requesting_player_ids()', 'coach_availability(uuid,uuid)',
+    'is_coach_of(uuid,uuid)', 'my_coach_ids()', 'my_player_ids()', 'coach_for(uuid,uuid)',
     'my_attendance_session_ids()', 'my_lesson_ids()', 'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text)',
     'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)',
     'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)'
@@ -1972,11 +2083,11 @@ begin
   -- nothing about the people they coach themselves. What is still
   -- refused is coaching yourself, just above.
 
-  if my_coach = c.id then
+  -- A PLAYER MAY HAVE A COACH IN EACH SPORT (11 December): a coach they
+  -- already have is said so; any other is asked, whoever else they have.
+  -- It refused a second coach ("Leave your current coach first").
+  if my_coach = c.id or public.is_coach_of(me, c.id) then
     raise exception 'You''re with % already.', c.name;
-  end if;
-  if my_coach is not null then
-    raise exception 'Leave your current coach first — open their profile from Home.';
   end if;
 
   insert into public.coach_requests (player_id, coach_id) values (me, c.id)
@@ -1989,17 +2100,18 @@ $fn$;
 -- The coach answers. Accepting links the player; either way the
 -- request is kept as history and the player is told (section 10).
 --
--- A PLAYER HAS ONE COACH, AND THE FIRST YES IS IT. A player may ask two
--- coaches at once (sign-up's code, then another from the app); the
--- first to accept is their coach, and every other request they have
--- open closes as 'cancelled', which tells nobody (trg_requests_notify
--- speaks only for accepted and declined). A second coach's Accept is
--- refused in words the app shows as they are — it used to move the
--- player, a junior too, to the second coach without a word to anyone.
--- The player's row is locked first, before the request, and join_coach
--- locks it too: two coaches answering at once queue on that one row
--- instead of each reading "no coach yet". A coach accepting someone
--- already theirs closes the request quietly — nothing changes, so
+-- A YES ADDS A COACH, AND MOVES NOBODY (11 December). A player may have a
+-- coach in each sport (player_coaches), so a coach's yes adds that coach
+-- to the player's own, and the first of them stays profiles.coach_id (it
+-- becomes this coach only for a player who had none). Until today the
+-- first yes was the one coach, every other open request closed as
+-- 'cancelled', and a second coach's Accept was refused; before that, a
+-- second Accept moved the player, a junior too, without a word to anyone.
+-- Now nothing is moved: the player keeps every coach they had, and their
+-- other requests stay open for those coaches to answer. The player's row is
+-- locked first, before the request, and join_coach locks it too: two
+-- coaches answering at once queue on that one row. A coach accepting
+-- someone already theirs closes the request quietly — nothing changes, so
 -- nobody is told twice.
 create or replace function public.respond_to_request(p_id uuid, p_accept boolean)
 returns void
@@ -2008,9 +2120,10 @@ security definer
 set search_path = ''
 as $fn$
 declare
-  me       uuid := auth.uid();
-  v_player uuid;
-  v_coach  uuid;
+  me        uuid := auth.uid();
+  v_player  uuid;
+  v_coach   uuid;
+  v_already boolean;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
@@ -2023,34 +2136,32 @@ begin
   -- leaves the coach_id foreign key's own check free — two coaches who had
   -- asked each other, accepting at once, deadlocked on a full row lock
   select p.coach_id into v_coach from public.profiles p where p.id = v_player for no key update;
-  if p_accept and v_coach is not null and v_coach <> me then
-    raise exception '% is with another coach now.', coalesce(public.first_name_of(v_player), 'That player');
-  end if;
   perform 1 from public.coach_requests r where r.id = p_id and r.status = 'pending' for update;
   if not found then
     raise exception 'That request isn''t waiting any more.';
   end if;
-  if p_accept and v_coach = me then
+  v_already := public.is_coach_of(v_player, me);
+  if p_accept and v_already then
     update public.coach_requests set status = 'cancelled', decided_at = now() where id = p_id;
   else
     update public.coach_requests
     set status = case when p_accept then 'accepted' else 'declined' end, decided_at = now()
     where id = p_id;
   end if;
-  if p_accept then
-    update public.profiles set coach_id = me where id = v_player and coach_id is distinct from me;
-    update public.coach_requests set status = 'cancelled', decided_at = now()
-    where player_id = v_player and status = 'pending' and id <> p_id;
+  if p_accept and not v_already then
+    insert into public.player_coaches (player_id, coach_id) values (v_player, me) on conflict do nothing;
+    update public.profiles set coach_id = me where id = v_player and coach_id is null;
   end if;
 end;
 $fn$;
 
--- Requests left open from before the guard above, by players who have
--- a coach now: closed quietly, as the first yes would have closed them.
--- Every run after the first finds none.
+-- A request left open to a coach the player already has: closed quietly,
+-- as that coach's yes would close it (respond_to_request). A request to
+-- another coach stays open: a player may have a coach in each sport (11
+-- December; until then every open request of a player with a coach was
+-- closed here, on every run). Every run after the first finds none.
 update public.coach_requests r set status = 'cancelled', decided_at = now()
-from public.profiles p
-where p.id = r.player_id and r.status = 'pending' and p.coach_id is not null;
+where r.status = 'pending' and public.is_coach_of(r.player_id, r.coach_id);
 
 -- The player withdraws a request they made.
 create or replace function public.cancel_request(p_id uuid)
@@ -2068,17 +2179,30 @@ begin
 end;
 $fn$;
 
-create or replace function public.leave_coach()
+-- Leave a coach: the one named, or with none named the first of them
+-- (profiles.coach_id, which every older app leaves). The player keeps
+-- every other coach, and the next of them becomes the first
+-- (trg_coach_unlink, section 7).
+create or replace function public.leave_coach(p_coach uuid default null)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $fn$
+declare
+  me uuid := auth.uid();
+  v_coach uuid;
 begin
-  if auth.uid() is null then
+  if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
-  update public.profiles set coach_id = null where id = auth.uid();
+  v_coach := coalesce(p_coach, (select p.coach_id from public.profiles p where p.id = me));
+  if v_coach is null then return; end if;
+  delete from public.player_coaches where player_id = me and coach_id = v_coach;
+  update public.profiles
+     set coach_id = (select pc.coach_id from public.player_coaches pc where pc.player_id = me
+                     order by pc.created_at, pc.coach_id limit 1)
+   where id = me and coach_id = v_coach;
 end;
 $fn$;
 
@@ -2193,7 +2317,7 @@ declare
   fn text;
 begin
   foreach fn in array array[
-    'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach()',
+    'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach(uuid)',
     'create_family(text)', 'join_family(text)', 'rename_family(text)', 'leave_family()'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
@@ -2905,10 +3029,10 @@ begin
     if new.lesson_id is not null then
       for a in select public.adults_for(new.player_id) loop
         perform public.notify(a, 'message', public.name_of(new.coach_id) || ' replied to ' || public.first_name_of(new.player_id), snip,
-          jsonb_build_object('screen', 'thread', 'id', new.player_id));
+          jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
       end loop;
       perform public.notify(new.player_id, 'message', public.name_of(new.coach_id) || ' replied', snip,
-        jsonb_build_object('screen', 'lesson', 'id', new.lesson_id));
+        jsonb_build_object('screen', 'lesson', 'id', new.lesson_id, 'coach', new.coach_id));
       return new;
     end if;
     -- A CHILD'S MESSAGES GO TO THE ADULT WHO LOOKS AFTER THEM. A junior
@@ -2920,11 +3044,12 @@ begin
     for a in select public.adults_for(new.player_id) loop
       adults := adults + 1;
       perform public.notify(a, 'message', public.name_of(new.coach_id) || ' messaged ' || public.first_name_of(new.player_id), snip,
-        jsonb_build_object('screen', 'thread', 'id', new.player_id));
+        jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
     end loop;
     if adults = 0 then
+      -- the coach rides on the notice: a player may have a coach in each sport (11 December)
       perform public.notify(new.player_id, 'message', public.name_of(new.coach_id), snip,
-        jsonb_build_object('screen', 'thread', 'id', new.player_id));
+        jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
     else
       -- The child is told THAT it happened and never what it said: the
       -- conversation is between their coach and the adult who looks
@@ -2958,7 +3083,7 @@ begin
       case when r.n = 1 then 'New drill' else r.n || ' new drills' end,
       case when r.n = 1 then r.one || case when r.due_on is not null then ' · by ' || public.nice_date(r.due_on) else '' end || ' · ' || public.name_of(r.coach_id)
            else case when r.due_on is not null then 'by ' || public.nice_date(r.due_on) || ' · ' else '' end || public.name_of(r.coach_id) end,
-      jsonb_build_object('screen', 'practice'));
+      jsonb_build_object('screen', 'practice', 'coach', r.coach_id));
     -- the adults' line carries the child, so it opens the child's own screen (28 November)
     for a in select public.adults_for(r.player_id) loop
       perform public.notify(a, 'drill', public.first_name_of(r.player_id) || ' has ' || case when r.n = 1 then 'a new drill' else r.n || ' new drills' end,
@@ -3112,7 +3237,7 @@ declare a uuid;
 begin
   if new.lesson_id is not null then return new; end if;   -- an imported lesson's tip: the import says so once
   perform public.notify(new.player_id, 'tip', 'Something to work on', new.title || ' · ' || public.name_of(new.coach_id),
-    jsonb_build_object('screen', 'tips'));
+    jsonb_build_object('screen', 'tips', 'coach', new.coach_id));
   for a in select public.adults_for(new.player_id) loop
     perform public.notify(a, 'tip', public.first_name_of(new.player_id) || ' has something to work on', new.title,
       jsonb_build_object('screen', 'family', 'id', new.player_id));
@@ -3154,7 +3279,8 @@ begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
     foreach t in array array['notifications','lessons','bookings','messages','coach_requests',
                              'drills','tips','attendance_sessions','attendance_marks','profiles','preferences',
-                             'competitions','recurring','reviews','families','group_absences','lesson_imports'] loop
+                             'competitions','recurring','reviews','families','group_absences','lesson_imports',
+                             'player_coaches'] loop
       if not exists (select 1 from pg_publication_tables
                      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
         execute format('alter publication supabase_realtime add table public.%I', t);
@@ -3384,6 +3510,10 @@ language plpgsql stable security definer set search_path = '' as $fn$
 declare me uuid := auth.uid(); coach uuid;
 begin
   if me is null or p_player is null or public.is_junior() then return null; end if;
+  -- any of the player's coaches imports for them (11 December); the
+  -- player's own import, and an adult's for a junior, go to the first of
+  -- their coaches, with that coach's yes
+  if p_player <> me and public.is_coach_of(p_player, me) then return 'coach'; end if;
   coach := public.coach_of(p_player);
   if coach is null then return null; end if;
   if coach = me then return case when p_player <> me then 'coach' end; end if;
@@ -3399,7 +3529,7 @@ revoke all on function public.import_may(uuid) from public, anon, authenticated;
 create or replace function public.import_targets() returns table (player_id uuid, role text)
 language sql stable security definer set search_path = '' as $fn$
   select x.id, public.import_may(x.id) from (
-    select p.id from public.profiles p where p.coach_id = auth.uid()
+    select m from public.my_player_ids() as m
     union select auth.uid()
     union select m from public.my_family_ids() as m) x(id)
   where public.import_may(x.id) is not null $fn$;
@@ -3437,7 +3567,8 @@ begin
   if coalesce(p_source,'whatsapp') <> 'whatsapp' then raise exception 'Unknown source'; end if;
   select count(*) into held from public.lessons x where x.player_id = p_player and x.import_id is not null;
   insert into public.lesson_imports (id, coach_id, player_id, imported_by, source, sport)
-  values (p_id, public.coach_of(p_player), p_player, me, 'whatsapp', p_sport) on conflict (id) do nothing;
+  values (p_id, case when public.is_coach_of(p_player, me) then me else public.coach_of(p_player) end, p_player, me, 'whatsapp', p_sport)
+  on conflict (id) do nothing;
   update public.lesson_imports set touched_at = now() where id = p_id and status = 'adding' and imported_by = me;
   select * into b from public.lesson_imports where id = p_id;
   if b.imported_by is distinct from me or b.player_id <> p_player then raise exception 'Not your import'; end if;
@@ -3478,7 +3609,7 @@ begin
   if b.status = 'done' then return jsonb_build_object('status','done','total',b.lessons,'lessons','[]'::jsonb); end if;
   r := public.import_may(b.player_id);
   if r is null then raise exception 'Not yours to import'; end if;
-  if public.coach_of(b.player_id) is distinct from b.coach_id then
+  if not public.is_coach_of(b.player_id, b.coach_id) then
     raise exception '% is with another coach now', public.first_name_of(b.player_id); end if;
   if jsonb_typeof(arr) <> 'array' then raise exception 'Nothing to import'; end if;
   if jsonb_array_length(arr) > 50 then raise exception 'Too many lessons at once'; end if;
@@ -3819,7 +3950,7 @@ begin
       and tablename in ('profiles', 'families', 'coach_requests', 'lessons', 'lesson_media', 'lesson_attendees',
                         'drills', 'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                         'competitions', 'recurring', 'preferences', 'messages', 'reviews',
-                        'notifications', 'push_subscriptions', 'group_absences',
+                        'notifications', 'push_subscriptions', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
                         'access_codes', 'access_code_misses')
   loop
@@ -3847,6 +3978,7 @@ alter table public.preferences         enable row level security;
 alter table public.messages            enable row level security;
 alter table public.reviews             enable row level security;
 alter table public.group_absences      enable row level security;
+alter table public.player_coaches      enable row level security;
 alter table public.lesson_imports      enable row level security;
 alter table public.import_usage        enable row level security;
 alter table public.import_usage_total  enable row level security;
@@ -3867,7 +3999,7 @@ revoke all on public.profiles, public.families, public.coach_requests, public.no
               public.tips, public.attendance_sessions, public.attendance_marks,
               public.bookings, public.competitions, public.recurring,
               public.preferences, public.messages, public.reviews, public.lessons_view, public.group_absences,
-              public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas,
+              public.player_coaches, public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas,
               public.access_codes, public.access_code_misses
   from anon;
 
@@ -3895,6 +4027,9 @@ grant select, insert, update, delete on public.push_subscriptions to authenticat
 -- a member out of one group lesson changes only through set_group_absence()
 revoke all on public.group_absences from authenticated;
 grant select on public.group_absences to authenticated;
+-- a player's coaches change only through section 8's functions
+revoke all on public.player_coaches from authenticated;
+grant select on public.player_coaches to authenticated;
 -- an import changes only through the functions in section 10c; what
 -- sorting has cost and the list of the sports' areas are the server's own,
 -- read by nobody signed in (RLS on, no policy, no grant)
@@ -3928,7 +4063,8 @@ create policy "profiles: the people you are linked to" on public.profiles
   for select to authenticated using (
     id = auth.uid()                                          -- yourself
     or coach_id = auth.uid()                                 -- your players
-    or id = public.my_coach_id()                             -- your coach
+    or id in (select public.my_player_ids())                 -- each of your players (11 December)
+    or id in (select public.my_coach_ids())                  -- your coaches
     or (family_id is not null
         and family_id = public.my_family_id())               -- your family
     or id in (select public.my_family_coach_ids())           -- who coaches the juniors you look after
@@ -4031,7 +4167,7 @@ create policy "lessons: a player sends a clip to their coach" on public.lessons
     sent_by = auth.uid()
     and (player_id = auth.uid() or player_id in (select public.my_family_ids()))
     and coach_id is not null
-    and coach_id = (select p.coach_id from public.profiles p where p.id = player_id)
+    and public.is_coach_of(player_id, coach_id)
   );
 
 -- AN IMPORT IS HELD UNTIL IT IS DONE. While a batch is still filling, its
@@ -4070,7 +4206,7 @@ create policy "lesson_media: the sender attaches their clip" on public.lesson_me
   for insert to authenticated with check (
     exists (select 1 from public.lessons l where l.id = lesson_id and l.sent_by = auth.uid()
              and (l.player_id = auth.uid() or l.player_id in (select public.my_family_ids()))
-             and l.coach_id = public.coach_of(l.player_id))
+             and public.is_coach_of(l.player_id, l.coach_id))
   );
 
 -- ---------- lesson_imports ----------
@@ -4169,7 +4305,7 @@ create policy "bookings: yours, your family's, and your coach's group slots" on 
     or player_id = auth.uid()
     or player_id in (select public.my_family_ids())
     or (kind = 'group'
-        and (coach_id = public.my_coach_id()
+        and (coach_id in (select public.my_coach_ids())
              or coach_id in (select public.my_family_coach_ids())))
   );
 
@@ -4194,7 +4330,7 @@ create policy "bookings: the coach manages the diary" on public.bookings
 create policy "bookings: a player requests one with their coach" on public.bookings
   for insert to authenticated with check (
     player_id = auth.uid()
-    and coach_id = public.my_coach_id()
+    and public.is_coach_of(auth.uid(), coach_id)
     and status = 'requested'
     and not public.is_junior()
   );
@@ -4202,7 +4338,7 @@ create policy "bookings: a player requests one with their coach" on public.booki
 create policy "bookings: a guardian requests one for their family" on public.bookings
   for insert to authenticated with check (
     player_id in (select public.my_family_ids())
-    and coach_id = public.coach_of(player_id)
+    and public.is_coach_of(player_id, coach_id)
     and status = 'requested'
   );
 
@@ -4219,6 +4355,16 @@ create policy "bookings: a player or guardian cancels their own" on public.booki
   using (player_id = auth.uid() or player_id in (select public.my_family_ids()))
   with check (status = 'cancelled'
               and public.booking_unchanged(id, coach_id, player_id, booking_date, start_time, duration, kind, note));
+
+-- ---------- player_coaches ----------
+-- a player's coaches: read by the player, by each of those coaches, and by
+-- a junior's adults; written only through section 8's functions
+create policy "player_coaches: yours, your players', your family's" on public.player_coaches
+  for select to authenticated using (
+    player_id = auth.uid()
+    or coach_id = auth.uid()
+    or player_id in (select public.my_family_ids())
+  );
 
 -- ---------- group_absences ----------
 -- read only; written through set_group_absence(). Never reads its own table.
@@ -4246,7 +4392,7 @@ create policy "competitions: the coach manages theirs and their players'" on pub
 create policy "competitions: a player adds their own" on public.competitions
   for insert to authenticated with check (
     player_id = auth.uid()
-    and (coach_id is null or coach_id = public.my_coach_id())
+    and (coach_id is null or public.is_coach_of(auth.uid(), coach_id))
   );
 
 create policy "competitions: a player removes their own" on public.competitions
@@ -4285,9 +4431,9 @@ create policy "messages: send as yourself in your own thread" on public.messages
   for insert to authenticated with check (
     sender_id = auth.uid()
     and (
-      (coach_id = auth.uid() and public.coach_of(player_id) = auth.uid())
-      or (player_id = auth.uid() and coach_id = public.my_coach_id() and not public.is_junior())
-      or (player_id in (select public.my_family_ids()) and coach_id = public.coach_of(player_id))
+      (coach_id = auth.uid() and public.is_coach_of(player_id, auth.uid()))
+      or (player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id) and not public.is_junior())
+      or (player_id in (select public.my_family_ids()) and public.is_coach_of(player_id, coach_id))
     )
   );
 
@@ -4311,13 +4457,13 @@ create policy "reviews: of you, or by you" on public.reviews
 
 create policy "reviews: a player reviews their own coach" on public.reviews
   for insert to authenticated with check (
-    player_id = auth.uid() and coach_id = public.my_coach_id()
+    player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id)
   );
 
 create policy "reviews: a player changes their own review" on public.reviews
   for update to authenticated
   using      (player_id = auth.uid())
-  with check (player_id = auth.uid() and coach_id = public.my_coach_id());
+  with check (player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id));
 
 -- ---------- the roster guard ----------
 -- A ROW THAT NAMES A PLAYER IS WRITTEN ONLY WHILE THAT COACH COACHES THEM
@@ -4350,12 +4496,12 @@ begin
   if current_user not in ('authenticated', 'anon') then return new; end if;
   if tg_table_name = 'lesson_attendees' then
     select l.coach_id into v_coach from public.lessons l where l.id = new.lesson_id;
-    if public.coach_of(new.player_id) is distinct from v_coach then return null; end if;
+    if not public.is_coach_of(new.player_id, v_coach) then return null; end if;
     return new;
   end if;
   if tg_table_name = 'attendance_marks' then
     select s.coach_id into v_coach from public.attendance_sessions s where s.id = new.session_id;
-    if public.coach_of(new.player_id) is distinct from v_coach then return null; end if;
+    if not public.is_coach_of(new.player_id, v_coach) then return null; end if;
     return new;
   end if;
   if new.player_id is null or new.coach_id is null then return new; end if;
@@ -4364,7 +4510,7 @@ begin
   -- answer them in their own words
   if new.coach_id is distinct from auth.uid() then return new; end if;
   if tg_op = 'UPDATE' and new.player_id is not distinct from old.player_id and new.coach_id is not distinct from old.coach_id then return new; end if;
-  if public.coach_of(new.player_id) is distinct from new.coach_id then
+  if not public.is_coach_of(new.player_id, new.coach_id) then
     raise exception 'That player isn''t on your roster.' using errcode = '42501';
   end if;
   return new;
@@ -4652,7 +4798,7 @@ declare
                                  'lessons', 'lessons_view', 'lesson_media', 'lesson_attendees', 'drills',
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
-                                 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
+                                 'player_coaches', 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
                                  'access_codes', 'access_code_misses', 'pilot_feedback'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
@@ -4746,7 +4892,7 @@ with
     select unnest(array['profiles', 'families', 'coach_requests', 'notifications', 'push_subscriptions',
                         'lessons', 'lesson_media', 'lesson_attendees', 'drills', 'tips',
                         'attendance_sessions', 'attendance_marks', 'bookings', 'competitions',
-                        'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
+                        'recurring', 'preferences', 'messages', 'reviews', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
                         'access_codes', 'access_code_misses']) as t
   ),
@@ -4756,6 +4902,7 @@ with
                         'my_family_ids', 'my_family_coach_ids', 'my_players_guardian_ids', 'coach_of',
                         'my_pending_coach_ids', 'my_requesting_player_ids', 'coach_availability',
                         'my_attendance_session_ids', 'is_coach', 'my_player', 'drill_unchanged',
+                        'is_coach_of', 'my_coach_ids', 'my_player_ids', 'coach_for', 'trg_coach_link', 'trg_coach_unlink',
                         'join_coach', 'respond_to_request', 'cancel_request', 'leave_coach',
                         'create_family', 'join_family', 'rename_family', 'leave_family',
                         'notify', 'adults_for', 'trg_lessons_notify', 'trg_lessons_rating_notify', 'trg_requests_notify', 'trg_bookings_notify',

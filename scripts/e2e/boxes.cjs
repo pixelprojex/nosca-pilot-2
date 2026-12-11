@@ -449,7 +449,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
     /* ---------- the parent: the child's screen ---------- */
     {
       const { ctx, page, text, shot } = await boot("parent");
-      /* the switcher of a parent with no coach of her own: Add a coach opens the next step */
+      /* the switcher of a parent with no coach of her own: the keys, then the rows */
       await tap(page, '[data-tour="profile-pill"]', 900);
       /* 23 November: a row of words carries no icon — the switcher's rows are the word and the chevron (each led with a
          glyph on a coloured square from 21 November: a person-and-plus, a camera, a house, a chart, a cog), the word on
@@ -457,12 +457,16 @@ const metaOf = (page, title) => page.evaluate((title) => {
       const sw = [];
       for (let i = 0; i < await page.locator('[data-sheet] [data-tour="family-rows"] > [data-row]').count(); i++) sw.push(await M.rowLead(page, '[data-sheet] [data-tour="family-rows"] > [data-row]', i));
       const edges = await page.evaluate(() => { const f = document.querySelector("[data-sheet] [data-row] > span.rounded-full"), l = document.querySelector('[data-sheet] [data-tour="family-rows"] [data-row-label]'); return { face: f ? Math.round(f.getBoundingClientRect().left) : null, word: l ? Math.round(l.getBoundingClientRect().left) : null }; });
-      const addCoach = sw.find((x) => x && x.label === "Add a coach");
-      check("(n0) the switcher's Add a coach carries the chevron, as Photos, Family, Progress and Settings beside it do — it opens the next step", !!addCoach && addCoach.glyphs.includes("chevron-right"), JSON.stringify(addCoach));
+      /* 11 December: Add a coach and the family are the two keys under the person's own row (the founder: "an easy
+         way to add a code or join a family"), each opening its page of the sheet; Photos was the harness's tint picker
+         and is not on a real account */
+      const keys = await page.evaluate(() => [...document.querySelectorAll('[data-sheet] [data-tour="sheet-add-coach"], [data-sheet] [data-tour="sheet-family"]')].map((k) => ({ word: k.innerText.trim(), top: Math.round(k.getBoundingClientRect().top) })));
+      check("(n0) the switcher leads with the two keys, Add a coach and the family (Your family, for a parent in one), side by side",
+        keys.length === 2 && keys.map((k) => k.word).join(" · ") === "Add a coach · Your family" && keys[0].top === keys[1].top, JSON.stringify(keys));
       /* since the 22:00 release of 28 November About Nosca is the switcher's last row too: its word, the arrow out */
-      const opens = sw.slice(0, 5), about = sw[5];
-      check("(n0b) no row of the switcher leads with a glyph: Add a coach · Photos · Family · Progress · Settings are the word on the card's inset and the chevron, then About Nosca and its arrow out, 56 tall, on the faces' own left edge",
-        sw.length === 6 && sw.map((x) => x.label).join(" · ") === "Add a coach · Photos · Family · Progress · Settings · About Nosca" && opens.every((x) => M.plainRow(x) && x.h === 56 && x.color === "rgb(28, 28, 30)")
+      const opens = sw.slice(0, 2), about = sw[2];
+      check("(n0b) no row of the switcher leads with a glyph: Progress · Settings are the word on the card's inset and the chevron, then About Nosca and its arrow out, 56 tall, on the faces' own left edge",
+        sw.length === 3 && sw.map((x) => x.label).join(" · ") === "Progress · Settings · About Nosca" && opens.every((x) => M.plainRow(x) && x.h === 56 && x.color === "rgb(28, 28, 30)")
           && M.plainRow(about, { glyphs: ["external-link"] }) && about.h === 56 && edges.face != null && edges.face === edges.word,
         JSON.stringify({ edges, rows: sw.map((x) => x && `${x.label} lead ${x.lead} before ${x.before} [${x.glyphs}] h${x.h} ${x.color}`) }));
       await closeSheet(page);

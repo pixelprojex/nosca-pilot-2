@@ -5,11 +5,15 @@
      header, in many small steps (never a jump), and lets go;
    - MORE SWIPES (or wheel pushes) while it plays change nothing: the page stays held, the film plays to its end and
      the page glides on by itself;
+   - SCROLL, the note at the opening's foot (the opening of 6 December, back on 11 December with its note, the founder:
+     "it even had a scroll note so people knew to scroll"): it stands there while the film waits, whole on the screen
+     and a key a finger can find (44 and over each way); a tap on it (a click on a laptop) plays the film, the page
+     held, and the note goes while it plays; as the film ends the page glides on to the app;
    - ESCAPE on a keyboard: every line up at once and the glide, at once (there is no Skip key: the founder had it
      taken off on 6 December, "messy … I don't think we need it");
    - A FILM THAT WILL NOT PLAY (its file refused): it plays as the still film (6 December, .is-still): the page stays
      held, every line comes up, the film is never painted, and the page glides on by itself at 8.6 s;
-   - REDUCE MOTION: nothing held, the swipe scrolls the page, every line in place;
+   - REDUCE MOTION: nothing held, the swipe scrolls the page, every line in place, and no Scroll note (nothing plays);
    and in every path no layout shift and no console error or warning.
    Usage: node website/tools/film/film-check.cjs <base> [outDir]   (Chrome at /usr/bin/google-chrome; CHROME= to change) */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
@@ -105,6 +109,30 @@ const STATE = `(() => { const s = document.querySelector('.op'), v = s.querySele
         heldOk && !/skip/.test(ev) && maxT > (st.dur || 9) - 1.2 && Math.abs(st.productTop - st.hd) <= 3 && !st.held && st.lines > 0.99 && !s.errs.length, ev + ' ' + s.errs.slice(0, 2).join(' | '));
       await s.ctx.close();
     }
+    /* ── Scroll: the note at the opening's foot plays the film (11 December) ── */
+    {
+      const s = await open(); const { page } = s;
+      const cue = await page.evaluate(() => { const k = document.querySelector('.op__cue'); if (!k) return null; const r = k.getBoundingClientRect(), cs = getComputedStyle(k);
+        return { w: Math.round(r.width), h: Math.round(r.height), o: +cs.opacity, vis: cs.visibility, shown: cs.display !== 'none', whole: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, text: k.textContent.trim() }; });
+      if (cue && cue.shown) { if (dev.touch) await page.tap('.op__cue'); else await page.click('.op__cue'); }
+      const t0 = Date.now(); let heldOk = true, sawPlay = 0, maxT = 0, gone = false, st;
+      for (;;) {
+        await page.waitForTimeout(100); st = await page.evaluate(STATE);
+        const glided = st.events.some((e) => e.what === 'glide');
+        if (!glided && st.y > 2) heldOk = false;
+        if (st.playing && st.painted > 0.99 && !sawPlay) sawPlay = Date.now() - t0;
+        if (sawPlay && !glided && !gone) gone = await page.evaluate(() => { const cs = getComputedStyle(document.querySelector('.op__cue')); return +cs.opacity < 0.05 && cs.pointerEvents === 'none'; });
+        maxT = Math.max(maxT, st.t);
+        if ((glided && Math.abs(st.productTop - st.hd) <= 3) || Date.now() - t0 > 16000) break;
+      }
+      await page.waitForTimeout(1200); st = await page.evaluate(STATE);
+      const ev = st.events.map((e) => e.what).join(' > ');
+      check(`${dev.tag}, Scroll (${cue ? `"${cue.text}", ${cue.w} x ${cue.h}, showing ${cue.o}` : 'no note'}): a ${dev.touch ? 'tap' : 'click'} on it plays the film (painted ${sawPlay} ms after, run to ${maxT.toFixed(1)} of ${(st.dur || 0).toFixed(1)} s), the page held, the note gone while it plays, and the app landed under the header (${st.productTop} at ${st.hd})`,
+        !!cue && cue.shown && cue.o > 0.99 && cue.vis === 'visible' && cue.whole && cue.w >= 44 && cue.h >= 44 && /^scroll$/i.test(cue.text) && /play cue/.test(ev) &&
+        heldOk && sawPlay > 0 && sawPlay < 1500 && gone && maxT > (st.dur || 9) - 1.2 && Math.abs(st.productTop - st.hd) <= 3 && !st.held && st.lines > 0.99 && !s.errs.length,
+        ev + ' ' + s.errs.slice(0, 2).join(' | '));
+      await s.ctx.close();
+    }
     /* ── Escape (a keyboard's; there is no Skip key since 6 December) ── */
     for (const how of dev.touch ? [] : ['Escape']) {
       const s = await open(); const { page } = s;
@@ -143,7 +171,8 @@ const STATE = `(() => { const s = document.querySelector('.op'), v = s.querySele
       const s = await open({ reducedMotion: 'reduce' }); const { page } = s;
       await swipe(s); await page.waitForTimeout(900);
       const st = await page.evaluate(STATE);
-      check(`${dev.tag}, Reduce Motion: nothing held, the swipe scrolls the page (${st.y} px), every line in place, the film never painted`, st.y > 40 && !st.held && st.lines > 0.99 && st.painted === 0 && !s.errs.length, s.errs.slice(0, 2).join(' | '));
+      const note = await page.evaluate(() => { const k = document.querySelector('.op__cue'); return !!k && getComputedStyle(k).display !== 'none'; });
+      check(`${dev.tag}, Reduce Motion: nothing held, the swipe scrolls the page (${st.y} px), every line in place, the film never painted, no Scroll note`, st.y > 40 && !st.held && st.lines > 0.99 && st.painted === 0 && !note && !s.errs.length, s.errs.slice(0, 2).join(' | '));
       await s.ctx.close();
     }
   }

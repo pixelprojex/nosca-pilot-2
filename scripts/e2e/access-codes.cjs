@@ -29,7 +29,7 @@ const ALPHABET = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const INSTAGRAM = "https://ig.me/m/noscasports";
 const NO_CODE = "No code? Message @noscasports on Instagram with your name, sport and club";
 const FEBRUARY = "Open to all coaches from February 2027";
-const LONG = "Maximiliano Ó Súilleabháin-Fitzgerald · Equestrian · Castlemartyr Riding Club";
+const LONG = "Maximiliano Ó Súilleabháin-Fitzgerald · Equestrian · Larkspur Hollow Riding Club";
 
 function freshDb() {
   const db = M.emptyDb();
@@ -41,7 +41,7 @@ function freshDb() {
   person("adult", "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: IDS.coach, dob: "1991-04-04" });
   person("parent", "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: IDS.fam });
   person("junior", "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: IDS.coach, familyId: IDS.fam, dob: "2013-03-03" });
-  M.addAccessCode(db, { code: "GOOD22", label: "Seán Murphy · Golf · Portmarnock", createdBy: IDS.founder, createdAt: "2026-12-04T10:00:00Z" });
+  M.addAccessCode(db, { code: "GOOD22", label: "Seán Murphy · Golf · Heronsford", createdBy: IDS.founder, createdAt: "2026-12-04T10:00:00Z" });
   M.addAccessCode(db, { code: "USED22", label: "Niamh Byrne · Golf", createdBy: IDS.founder, createdAt: "2026-12-01T10:00:00Z", usedBy: IDS.coach, usedAt: "2026-12-02T09:00:00Z" });
   M.addAccessCode(db, { code: "REVK22", label: "Sent to the wrong person", createdBy: IDS.founder, createdAt: "2026-11-30T10:00:00Z", revokedAt: "2026-12-01T08:00:00Z" });
   M.addAccessCode(db, { code: "EXPD22", label: null, createdBy: IDS.founder, createdAt: "2026-11-20T10:00:00Z", expiresAt: "2026-11-27T10:00:00Z" });
@@ -155,7 +155,7 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
       for (let i = 5; i >= 0; i--) { await boxes(page).nth(i).focus(); await page.keyboard.press("Backspace"); }
       await boxes(page).first().fill("good22"); await page.waitForTimeout(950);
       const t2 = await text(); await shot(`a7-access-good-${width}`);
-      check(`(a7 ${width}) a good code, however it is typed, is welcomed by name of nothing but the pilot — never the founder's label`, (await typed(page)) === "GOOD22" && t2.includes("Welcome to the pilot") && !/Seán|Portmarnock/.test(t2), t2.slice(0, 220));
+      check(`(a7 ${width}) a good code, however it is typed, is welcomed by name of nothing but the pilot — never the founder's label`, (await typed(page)) === "GOOD22" && t2.includes("Welcome to the pilot") && !/Seán|Heronsford/.test(t2), t2.slice(0, 220));
       await btn(page, "Continue").click(); await page.waitForTimeout(700);
       check(`(a8 ${width}) Continue goes on to Main sport, and Back from there is the code again`, /^Main sport/.test((await text()).trim()), (await text()).slice(0, 80));
       await page.locator('[aria-label="Back"]').click(); await page.waitForTimeout(500);
@@ -355,7 +355,7 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
       const r0 = await rows();
       check(`(g2 ${width}) Pilot codes lists every code with whom it was for and where it stands — the unused first, then used by whom and when, then revoked and expired`,
         /^Pilot codes/.test(t0.trim()) && t0.includes("1 unused · 1 used") && r0.map((r) => r.code).join(",") === "GOOD22,USED22,REVK22,EXPD22"
-          && /Seán Murphy · Golf · Portmarnock/.test(r0[0].words) && /GOOD22/.test(r0[0].words) && /Unused/.test(r0[0].words)
+          && /Seán Murphy · Golf · Heronsford/.test(r0[0].words) && /GOOD22/.test(r0[0].words) && /Unused/.test(r0[0].words)
           && /Used by Niamh Byrne/.test(r0[1].words) && /Golf/.test(r0[1].words) && /Wed 2 Dec/.test(r0[1].words)
           && /Revoked/.test(r0[2].words) && /Tue 1 Dec/.test(r0[2].words) && /^EXPD22/.test(r0[3].words) && /Expired/.test(r0[3].words) && /Fri 27 Nov/.test(r0[3].words),
         JSON.stringify(r0));
@@ -365,7 +365,7 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
       await page.locator('[data-tour="pilot-new"]').click(); await page.waitForTimeout(600);
       await shot(`g4-new-code-form-${width}`);
       const form = await text();
-      await page.locator('[data-tour="pilot-form"] input').first().fill(width === 320 ? LONG : "  Aoife Brennan · Tennis · Fitzwilliam  ");
+      await page.locator('[data-tour="pilot-form"] input').first().fill(width === 320 ? LONG : "  Aoife Brennan · Tennis · Kestrel LTC  ");
       await page.locator('[data-tour="pilot-create"]').click(); await page.waitForTimeout(1300);
       const issue = asked(db, "issue_access_code")[0];
       const fresh = db.accessCodes.find((c) => !["GOOD22", "USED22", "REVK22", "EXPD22"].includes(c.code));
@@ -373,7 +373,7 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
       const shownCode = (await page.locator("[data-pilot-code]").count()) ? (await page.locator("[data-pilot-code]").innerText()).trim() : "";
       await shot(`g5-code-made-${width}`);
       check(`(g4 ${width}) New code: a line for whom it is for and how long it lasts, then Create — one call, the label trimmed, lasting for good`,
-        /For/.test(form) && /Lasts/.test(form) && /For good/.test(form) && !!issue && issue.args.p_days === null && issue.args.p_label === (width === 320 ? LONG : "Aoife Brennan · Tennis · Fitzwilliam") && !!fresh && ALPHABET.test(fresh.code) && fresh.created_by === IDS.founder,
+        /For/.test(form) && /Lasts/.test(form) && /For good/.test(form) && !!issue && issue.args.p_days === null && issue.args.p_label === (width === 320 ? LONG : "Aoife Brennan · Tennis · Kestrel LTC") && !!fresh && ALPHABET.test(fresh.code) && fresh.created_by === IDS.founder,
         JSON.stringify(issue && issue.args));
       check(`(g5 ${width}) the code stands large on its card with whom it is for, and heads the list as Unused`, (await madeCard.count()) === 1 && shownCode === (fresh ? fresh.code : "~") && (await rows())[0].code === (fresh ? fresh.code : "~") && (await page.locator('[data-tour="pilot-form"]').count()) === 0,
         JSON.stringify({ shownCode, first: (await rows())[0] }));
