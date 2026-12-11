@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
 import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
-import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
+import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate, FAMILY_WAIT } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
 import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
 import { pushSupport, subscribePush, unsubscribePush, currentSubscription } from "./lib/push";
@@ -8113,10 +8113,12 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
   const [found, setFound] = useState(undefined);   // undefined = checking · null = no match
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  /* a family's code past the count of wrong ones (the family's door): said, and nothing offered */
+  const [wait, setWait] = useState(false);
   useEffect(() => {
     let alive = true;
     Promise.resolve(lookup ? lookup(invite.kind, invite.code) : { found: null })
-      .then((r) => { if (alive) { setFound((r && r.found) || null); if (r && r.error) setErr(r.error.message); } })
+      .then((r) => { if (alive) { setFound((r && r.found) || null); setWait(!!(r && r.wait)); if (r && r.error && !r.wait) setErr(r.error.message); } })
       .catch(() => { if (alive) setFound(null); });
     return () => { alive = false; };
   }, [invite.kind, invite.code]);
@@ -8126,8 +8128,11 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
      the one they have stays; on a project with one coach, they leave that one first */
   const blocked = !family && !!currentCoachName && !multiCoach;
   const line = found === undefined ? tr("Checking the code…")
+    : wait ? tr(FAMILY_WAIT)
     : !found ? (family ? tr("No family with that code") : tr("No coach with that code"))
     : already ? (family ? `${tr("You're already in")} ${found.name}.` : `${tr("You're already with")} ${found.name}.`)
+    /* a family with a junior is asked, not joined: an adult in it answers */
+    : family && found.asks ? `${tr("Ask to join")} ${found.name}? ${tr("An adult in the family answers.")}`
     : family ? `${tr("Join")} ${found.name}?${found.members ? ` ${found.members} ${found.members === 1 ? tr("person") : tr("people")} ${tr("in it.")}` : ""}`
     : blocked ? `${tr("Ask to join")} ${found.name}? ${tr("Leave")} ${currentCoachName} ${tr("first, from their profile.")}`
     : !family && currentCoachName ? `${tr("Ask to join")} ${found.name}? ${currentCoachName} ${tr("stays your coach.")}`
@@ -8148,7 +8153,7 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
       <p className="mb-5" style={{ ...TYPE.caption, color: t.faint, letterSpacing: "0.12em" }}>{invite.code}</p>
       {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
       {found && !already && !blocked && (
-        <div className="mb-3"><Button tone="ink" disabled={busy} onClick={join}>{busy ? "…" : family ? tr("Join") : tr("Ask to join")}</Button></div>
+        <div className="mb-3"><Button tone="ink" disabled={busy} onClick={join}>{busy ? "…" : family && !found.asks ? tr("Join") : tr("Ask to join")}</Button></div>
       )}
       <button onClick={() => { haptic(6); close(); }} className="w-full active:opacity-60"
               style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, color: t.sub }}>
@@ -8278,6 +8283,97 @@ function JoinedCoach({ coachName, sport, onDone }) {
    is starting lessons. The shape is deliberately identical to joining
    a coach, so the second time someone sees six boxes they already know
    what to do. */
+/* THE FAMILY'S DOOR (11 December; docs/plans/2026-12-11-growing-up-and-parting.md, part 4). A family code
+   admitted anybody who had it, at once, as an adult of every child in the family — their lessons, clips and coach
+   threads, and the coach's messages as the parent. Now an adult who enters the code of a family with a junior in it
+   asks, and an adult in it answers; a junior, or anybody joining a family with no junior, still joins at once.
+
+   From inside: the asks waiting on the family, each a person row with Accept · Decline — the face, the whole name,
+   the day they asked — as Join requests' rows are. Shown to whoever answers for the family: its adults, or a junior
+   left with nobody (the parent's account deleted). A refusal ("That request isn't waiting any more") is said, and
+   the list is read again by the hook. */
+function FamilyAsks({ asks = [], onAnswer, say, tour = "family-asks" }) {
+  const t = useT();
+  const [busy, setBusy] = useState(null);
+  if (!asks.length || !onAnswer) return null;
+  const askedOn = (a) => { const d = a.at ? new Date(a.at) : null; return d && !isNaN(d) ? `${tr("Asked")} ${fmtWeekDay(d)}` : tr("Asked"); };
+  const answer = async (a, yes) => {
+    if (busy) return;
+    setBusy(a.id);
+    const r = await onAnswer(a, yes);
+    setBusy(null);
+    if (r && r.error) { hapticWarn(); say && say(r.error.message); }
+  };
+  return (
+    <div data-tour={tour} style={{ marginBottom: SPACE.block }}>
+      <RowHead>{tr("Asking to join")}</RowHead>
+      <div className="nsc-list" style={cardOf(t, HUE.blue)}>
+        {asks.map((a) => (
+          <PersonRow key={a.id} tour="family-ask" className="pr-1" name={a.name} src={avatarUrl(a.avatarPath)} sub={askedOn(a)} textMin={168}
+                     actions={<AskKeys acceptTour="family-ask-accept" declineTour="family-ask-decline"
+                                       onAccept={() => { hapticCommit(); answer(a, true); }}
+                                       onDecline={() => { haptic(9); answer(a, false); }} />} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* …and from outside: the person who asked, waiting. The family by name on the white card, the one line the design
+   gives it, and Withdraw the request — the red quiet key, as a coach's request withdrawn is. The Family screen, the
+   parent's Family tab, the account sheet's Join a family page and Arrival say it the same way. */
+const FAMILY_WAITING = "Asked to join · waiting for an adult in the family";
+function FamilyWaiting({ ask, onWithdraw, say }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!ask) return null;
+  return (
+    <div data-tour="family-waiting">
+      <div className="nsc-list" style={{ marginBottom: SPACE.row }}>
+        <PersonRow name={ask.name} group sub={tr(FAMILY_WAITING)} />
+      </div>
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {onWithdraw && (
+        <Button tone="dangerQuiet" tour="family-withdraw" disabled={busy} onClick={async () => {
+          setBusy(true); setErr("");
+          const r = await onWithdraw();
+          setBusy(false);
+          if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+          say && say(tr("Withdrawn"));
+        }}>{busy ? "…" : tr("Withdraw the request")}</Button>
+      )}
+    </div>
+  );
+}
+
+/* the family's code handed on, from the Family screen and from a junior's Family left with nobody */
+const shareFamilyCode = async (code, say) => {
+  if (!code) return;
+  haptic(8); soft();
+  const r = await shareOrCopy({ title: `${tr("Join our family on")} ${NAME}`, text: `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`, url: joinLink("family", code) });
+  if (r === "shared") say && say(tr("Shared"));
+  else if (r === "copied") say && say(tr("Link copied"));
+  else if (r === "failed") say && say(tr("Couldn't share. Copy the code instead."));
+};
+const copyFamilyCode = async (code, say) => { if (!code) return; haptic(8); const ok = await copyText(code); say && say(ok ? tr("Code copied") : tr("Couldn't copy")); };
+
+/* who in a family is an adult of it, the nosca.sql rule (is_family_adult): a member who is not a junior. A junior
+   left with nobody — the family has a junior and no adult — answers its door, and sees its code to hand a parent. */
+const familyShape = (family) => {
+  const members = (family && family.members) || [];
+  const adults = members.filter((m) => !m.junior), kids = members.filter((m) => m.junior);
+  const me = members.find((m) => m.me) || null;
+  const stranded = kids.length > 0 && adults.length === 0;
+  const answers = !!me && (!me.junior || stranded);
+  /* the last adult of a family with a junior cannot leave it: the words leave_family() refuses with */
+  const firsts = kids.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))).map((k) => String(k.name || "").split(" ")[0]);
+  const guard = me && !me.junior && adults.length === 1 && kids.length
+    ? `${firsts.length === 1 ? firsts[0] : `${firsts.slice(0, -1).join(", ")} ${tr("and")} ${firsts[firsts.length - 1]}`} ${tr("would have nobody looking after")} ${firsts.length === 1 ? tr("the account") : tr("their accounts")}. ${tr("Add another adult first.")}`
+    : null;
+  return { adults, kids, me, stranded, answers, guard };
+};
+
 /* Six boxes, one code, with the live lookup: the same control the
    sign-up uses, so the second time someone meets it they know it. */
 function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
@@ -8285,14 +8381,18 @@ function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
   const [code, setCode] = useState("");
   const [found, setFound] = useState(undefined);
   const [err, setErr] = useState("");
+  /* past the count of wrong codes the lookup answers 'wait' (the family's door): said, and nothing is offered */
+  const [wait, setWait] = useState(false);
   const clean = code.trim().toUpperCase();
   useEffect(() => {
+    setWait(false);
     if (clean.length !== 6 || !lookup) { setFound(undefined); return; }
     let alive = true;
     const x = setTimeout(async () => {
       const r = await lookup("family", clean);
       if (!alive) return;
       setFound((r && r.found) || null);
+      setWait(!!(r && r.wait));
     }, 300);
     return () => { alive = false; clearTimeout(x); };
   }, [clean]);
@@ -8306,18 +8406,20 @@ function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
     if (res && res.error) { hapticWarn(); setErr(res.error.message); return; }
     soft(); setCode("");
   };
+  /* a family with a junior in it is asked, not joined: the key says so ("Ask to join Orla's family") */
   return (
     <div data-tour={tour}>
       <CodeBoxes value={code} onChange={(v) => { setCode(v); setErr(""); }} bad={!!err || found === null} />
-      <p className="mt-3 text-center" style={{ ...TYPE.caption, color: found === null || err ? DANGER : t.faint, minHeight: 18 }}>
+      <p data-tour="family-join-line" className="mt-3 text-center" style={{ ...TYPE.caption, color: found === null || err ? DANGER : t.faint, minHeight: 18 }}>
         {err ? err : clean.length === 6 && found === undefined ? tr("Checking…")
+          : wait ? tr(FAMILY_WAIT)
           : found === null ? tr("No family with that code")
           : found ? `${found.name} · ${found.members} ${found.members === 1 ? tr("person") : tr("people")}`
           : tr("From someone already in it")}
       </p>
       <div className="mt-3">
-        <Button disabled={busy || clean.length !== 6 || !found} onClick={join}>
-          {busy ? "…" : found ? `${tr("Join")} ${found.name}` : tr("Join")}
+        <Button tour="family-join-go" disabled={busy || clean.length !== 6 || !found} onClick={join}>
+          {busy ? "…" : found ? `${found.asks ? tr("Ask to join") : tr("Join")} ${found.name}` : tr("Join")}
         </Button>
       </div>
     </div>
@@ -8330,8 +8432,20 @@ function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
    screen offers exactly those two things. With one it shows the code
    to hand out, who is in it, and lets an adult name it or leave. The
    dashboard (FamilyHome) is where a family is *used*; this is where it
-   is set up. */
-function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, lookup, say, pop }) {
+   is set up.
+
+   THE FAMILY'S DOOR (11 December), where the project carries it (`door`):
+   the asks waiting on the family stand first, Accept · Decline on each
+   (FamilyAsks); New code is the quiet key beside the code, then a plain
+   confirm; each other adult's row unfolds to Remove from the family, the
+   red quiet key, then a plain confirm; the last adult of a family with a
+   junior is not offered Leave, and reads why in leave_family()'s own
+   words, as a junior reads that a parent takes them out. A junior left
+   with nobody (the parent's account deleted) sees the code, to hand a
+   parent, and answers the parent's ask. Somebody whose ask is waiting
+   reads that, with Withdraw, and nothing else. */
+function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, lookup, say, done, pop,
+                        door = false, ask = null, onWithdraw = null, asks = [], onAnswer = null, onNewCode = null, onRemove = null }) {
   const t = useT();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -8339,10 +8453,14 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [leaving, setLeaving] = useState(false);
+  /* New code's plain confirm, and the member whose row is open for Remove (and whose Remove is being confirmed) */
+  const [recoding, setRecoding] = useState(false);
+  const [opened, setOpened] = useState(null);
+  const [removing, setRemoving] = useState(false);
   /* a code that has found a family makes Join the screen's one action */
   const [joinable, setJoinable] = useState(false);
   const code = family ? family.code : null;
-  const url = code ? joinLink("family", code) : null;
+  const shape = familyShape(family);
 
   /* Start and Join are the app's Button, which buzzes on the tap: a commit
      pattern on top of it read as two beats (three for Join, whose entry
@@ -8355,41 +8473,43 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
     chime();
   };
   const join = async (c) => { setBusy(true); const r = await onJoin(c); setBusy(false); return r; };
-  const share = async () => {
-    if (!code) return;
-    haptic(8); soft();
-    const r = await shareOrCopy({ title: `${tr("Join our family on")} ${NAME}`, text: `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`, url });
-    if (r === "shared") say && say(tr("Shared"));
-    else if (r === "copied") say && say(tr("Link copied"));
-    else if (r === "failed") say && say(tr("Couldn't share. Copy the code instead."));
-  };
-  const copy = async () => { if (!code) return; haptic(8); const ok = await copyText(code); say && say(ok ? tr("Code copied") : tr("Couldn't copy")); };
+  const share = () => shareFamilyCode(code, say);
+  const copy = () => copyFamilyCode(code, say);
+  const quietKey = { minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink };
+  const deepKey = { "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent };
+  const redKeyFace = { "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" };
 
   if (!family) {
     return (
       <SwipeBack onBack={pop}>
         <Screen title={tr("Family")} onBack={pop}>
           <div className="px-6">
-            {/* a junior joins the family an adult made; they are never
-                handed a code nobody would show them */}
-            {!isJunior && (<>
-              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
-              <Card tour="family-create" className="p-5 mb-8">
-                <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
-                  {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
-                      was cut at 320, and Start is live with nothing typed, which says the rest */}
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Family name")} maxLength={40}
-                         className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-                  <MicBtn onText={(txt) => setName(name ? `${name} ${txt}` : txt)} size={32} />
-                </div>
-                {err && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{err}</p>}
-                {/* one accent a screen: once a code below has found a family,
-                    Join is the action and Start the white key */}
-                <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
-              </Card>
+            {/* asked, and waiting on the family's answer: that, and the way to take it back — a family of their own or
+                another family's code would only close the ask */}
+            {door && ask ? (
+              <div className="mt-1"><FamilyWaiting ask={ask} onWithdraw={onWithdraw} say={say} /></div>
+            ) : (<>
+              {/* a junior joins the family an adult made; they are never
+                  handed a code nobody would show them */}
+              {!isJunior && (<>
+                <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
+                <Card tour="family-create" className="p-5 mb-8">
+                  <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
+                    {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
+                        was cut at 320, and Start is live with nothing typed, which says the rest */}
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Family name")} maxLength={40}
+                           className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
+                    <MicBtn onText={(txt) => setName(name ? `${name} ${txt}` : txt)} size={32} />
+                  </div>
+                  {err && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{err}</p>}
+                  {/* one accent a screen: once a code below has found a family,
+                      Join is the action and Start the white key */}
+                  <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
+                </Card>
+              </>)}
+              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
+              <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             </>)}
-            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
-            <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             <div style={{ height: 26 }} />
           </div>
         </Screen>
@@ -8397,42 +8517,102 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
     );
   }
 
-  const adults = family.members.filter((m) => !m.junior), kids = family.members.filter((m) => m.junior);
-  const member = (m, i, last) => (
-    <Row key={m.id} label={m.me ? `${m.name} (${tr("you")})` : m.name} last={last}
-         sub={[m.junior ? tr("Under 18") : tr("Adult"), m.coachName ? `${tr("with")} ${m.coachName}` : m.role === "coach" ? tr("Coach") : m.junior ? tr("no coach yet") : null].filter(Boolean).join(" · ")}
-         icon={<Avatar name={m.name} size={36} src={avatarUrl(m.avatarPath)} />} />
-  );
+  const { adults, kids, stranded, answers, guard } = shape;
+  /* the code is the adults' to hand out — and a junior's left with nobody, to hand a parent */
+  const showCode = !isJunior || (door && stranded);
+  const canAdmin = door && !isJunior;
+  const member = (m, last) => {
+    const removable = canAdmin && !!onRemove && !m.me && !m.junior;
+    const open = removable && opened === m.id;
+    return (
+      <div key={m.id} data-member="" style={{ borderBottom: last ? "none" : `1px solid ${t.hair}` }}>
+        <Row tour={removable ? "family-member" : undefined} label={m.me ? `${m.name} (${tr("you")})` : m.name} last
+             sub={[m.junior ? tr("Under 18") : tr("Adult"), m.coachName ? `${tr("with")} ${m.coachName}` : m.role === "coach" ? tr("Coach") : m.junior ? tr("no coach yet") : null].filter(Boolean).join(" · ")}
+             icon={<Avatar name={m.name} size={36} src={avatarUrl(m.avatarPath)} />}
+             chevron={removable} onToggle={removable ? () => { setOpened(open ? null : m.id); setRemoving(false); } : undefined} />
+        {open && (
+          <div data-tour="family-member-open" className="px-5 pb-4">
+            {removing ? (<>
+              <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{`${m.name} ${tr("is taken out of the family. Everyone in it is told.")}`}</p>
+              <div className="flex gap-2">
+                <button data-tour="family-remove-keep" onClick={() => { haptic(6); setRemoving(false); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Cancel")}</button>
+                <button data-tour="family-remove-confirm" disabled={busy} onClick={async () => {
+                          hapticWarn(); setBusy(true);
+                          const r = await onRemove(m);
+                          setBusy(false);
+                          if (r && r.error) { say && say(r.error.message); return; }
+                          setOpened(null); setRemoving(false);
+                          if (done) done(tr("Removed"), m.name, DANGER); else say && say(tr("Removed"));
+                        }}
+                        className="flex-1 n-key" style={redKeyFace}>{busy ? "…" : tr("Remove")}</button>
+              </div>
+            </>) : (
+              <Button tone="dangerQuiet" tour="family-remove" onClick={() => setRemoving(true)}>{tr("Remove from the family")}</Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <SwipeBack onBack={pop}>
       <Screen title={family.displayName} onBack={pop} meta={`${family.members.length} ${family.members.length === 1 ? tr("person") : tr("people")}`}>
         <div className="px-6">
-          {!isJunior && (<>
+          {/* the asks waiting on the family stand first: the one thing here that wants an answer */}
+          {door && answers && <FamilyAsks asks={asks} onAnswer={onAnswer} say={say} />}
+
+          {showCode && (<>
             {/* ONE LEFT EDGE (28 November, the final hour): the labels and the
                 Members heading stand on the cards' own edge — Eyebrow's own 24
                 in, inside this page's 24, set them a second step in */}
-            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</div>
+            {/* New code is the quiet key beside the code, as Manage stands beside a title */}
+            <div className="mb-3 mt-1 flex items-center justify-between gap-3" style={{ minHeight: canAdmin && onNewCode ? 44 : undefined }}>
+              <span style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</span>
+              {canAdmin && onNewCode && !recoding && <ManageKey tour="family-new-code" word={tr("New code")} label={tr("New family code")} onTap={() => { setRecoding(true); setRenaming(false); }} />}
+            </div>
             <Card className="p-6 mb-8 text-center" tour="family-code">
               <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{code}</span>
-              <div className="mt-5 flex items-center justify-center gap-2.5">
-                <button onClick={copy} className="inline-flex items-center gap-2 px-5 n-key"
-                        style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
-                {/* one accent a screen: while the name is being changed, Save
-                    below is the action and Share steps back to the white key, as Copy */}
-                <button data-tour="family-share" onClick={share} className="inline-flex items-center gap-2 px-5 n-key"
-                        style={renaming
-                          ? { minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }
-                          : { "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
-              </div>
+              {recoding ? (
+                /* the plain confirm: what happens, the way back, and the one deep key */
+                <div data-tour="family-new-code-confirm" className="mt-4">
+                  <p style={{ ...TYPE.small, color: t.sub }}>{tr("The code above stops working.")}</p>
+                  <div className="mt-3 flex gap-2">
+                    <button data-tour="family-new-code-keep" onClick={() => { haptic(6); setRecoding(false); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Keep it")}</button>
+                    <button data-tour="family-new-code-go" disabled={busy} onClick={async () => {
+                              haptic(8); setBusy(true);
+                              const r = await onNewCode();
+                              setBusy(false);
+                              if (r && r.error) { hapticWarn(); say && say(r.error.message); return; }
+                              setRecoding(false);
+                              if (done) done(tr("New code"), (r && r.code) || ""); else say && say(tr("New code"));
+                            }}
+                            className="flex-1 n-key" style={deepKey}>{busy ? "…" : tr("New code")}</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-5 flex items-center justify-center gap-2.5">
+                  <button onClick={copy} className="inline-flex items-center gap-2 px-5 n-key" style={quietKey}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
+                  {/* one accent a screen: while the name is being changed, Save
+                      below is the action and Share steps back to the white key, as Copy */}
+                  <button data-tour="family-share" onClick={share} className="inline-flex items-center gap-2 px-5 n-key"
+                          style={renaming ? quietKey : deepKey}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+                </div>
+              )}
+              {/* a junior left with nobody hands it to a parent, who asks with it and is let in from here */}
+              {isJunior && stranded && <p data-tour="family-code-line" className="mt-4" style={{ ...TYPE.small, color: t.sub }}>{tr("A parent joins with this code")}</p>}
             </Card>
           </>)}
 
           <RowHead>{tr("Members")}</RowHead>
-          <Card className="mb-8" tour="family-members">
-            {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
-            {kids.map((m, i) => member(m, i, i === kids.length - 1))}
+          <Card className={door && isJunior && !stranded ? "mb-3" : "mb-8"} tour="family-members">
+            {adults.map((m, i) => member(m, i === adults.length - 1 && kids.length === 0))}
+            {kids.map((m, i) => member(m, i === kids.length - 1))}
           </Card>
+          {/* a junior is taken out of a family by an adult in it, never by themselves: the words leave_family() says */}
+          {door && isJunior && !stranded && (
+            <p data-tour="family-junior-line" className="mb-8" style={{ ...TYPE.small, color: t.sub }}>{tr("A parent takes you out of the family.")}</p>
+          )}
 
           {!isJunior && (
             <Card className="mb-8">
@@ -8444,22 +8624,26 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                     <MicBtn onText={(txt) => setNewName(newName ? `${newName} ${txt}` : txt)} size={32} />
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Cancel")}</button>
+                    <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Cancel")}</button>
                     <button onClick={async () => { haptic(8); setBusy(true); const r = await onRename(newName); setBusy(false); if (r && r.error) { say && say(r.error.message); return; } setRenaming(false); say && say(tr("Saved")); }}
-                            className="flex-1 n-key" style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}>{busy ? "…" : tr("Save")}</button>
+                            className="flex-1 n-key" style={deepKey}>{busy ? "…" : tr("Save")}</button>
                   </div>
                 </div>
-              ) : <Row label={tr("Name")} value={family.name || ""} chevron onToggle={() => { setNewName(family.name || ""); setRenaming(true); }} />}
-              {/* Leave is a red word, as iOS draws a row that leaves: Row puts a tick
-                  box on a toggle row with nothing on its right, and Leave read as a
-                  box to tick */}
-              {leaving ? (
+              ) : <Row label={tr("Name")} value={family.name || ""} chevron last={door && !!guard} onToggle={() => { setNewName(family.name || ""); setRenaming(true); setRecoding(false); }} />}
+              {/* NOBODY IS LEFT LOOKING AFTER NOBODY (the family's door): the last adult of a family with a junior is
+                  not offered Leave, and reads why — leave_family()'s own words, which refuse it */}
+              {door && guard ? (
+                <p data-tour="family-leave-guard" className="px-5 py-4" style={{ ...TYPE.small, color: t.sub, borderTop: `1px solid ${t.hair}` }}>{guard}</p>
+              ) : leaving ? (
+                /* Leave is a red word, as iOS draws a row that leaves: Row puts a tick
+                   box on a toggle row with nothing on its right, and Leave read as a
+                   box to tick */
                 <div className="px-5 py-4" style={{ borderTop: `1px solid ${t.hair}` }}>
                   <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{tr("You'll stop seeing their lessons. Rejoin any time with the code")}</p>
                   <div className="flex gap-2">
-                    <button onClick={() => setLeaving(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Stay")}</button>
+                    <button onClick={() => setLeaving(false)} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Stay")}</button>
                     <button onClick={async () => { hapticWarn(); setBusy(true); const r = await onLeave(); setBusy(false); if (r && r.error) { say && say(r.error.message); return; } say && say(tr("You've left the family")); }}
-                            className="flex-1 n-key" style={{ "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" }}>{busy ? "…" : tr("Leave")}</button>
+                            className="flex-1 n-key" style={redKeyFace}>{busy ? "…" : tr("Leave")}</button>
                   </div>
                 </div>
               ) : <Row label={tr("Leave")} danger last right={<span aria-hidden="true" />} onToggle={() => setLeaving(true)} />}
@@ -8487,19 +8671,20 @@ const byWhen = (x, y) => (x.date === y.date ? (parseTime(x.time) ?? 0) - (parseT
    code, who is in it) — is one quiet key: the lead's pale on its ledge, the
    word in the ink at 15/600, 38 drawn and 44 to a finger; never a glyph and
    never the accent, which is a lesson's. */
-function ManageKey({ tour, label, onTap }) {
+function ManageKey({ tour, label, onTap, word }) {
   const t = useT();
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onTap && onTap(); }} aria-label={label} className="shrink-0 relative n-key"
             style={{ minHeight: 38, padding: "0 14px", marginTop: 4, borderRadius: 12, border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t),
                      ...TYPE.body, fontSize: 15, fontWeight: 600, color: t.ink }}>
       <span aria-hidden="true" className="absolute" style={{ top: -5, bottom: -5, left: 0, right: 0 }} />
-      {tr("Manage")}
+      {word || tr("Manage")}
     </button>
   );
 }
 
-function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = [], bookings = [], onOpenKid, onSettings, onSetUp, right, todayIso }) {
+function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = [], bookings = [], onOpenKid, onSettings, onSetUp, right, todayIso,
+                      door = false, ask = null, onWithdraw = null, asks = [], onAnswer = null, say }) {
   const t = useT();
   const ready = useLoad();
   const fmtDay = (iso) => fmtIsoDay(iso);
@@ -8507,14 +8692,21 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
   if (!family) {
     return (
       <Screen monument title={tr("Family")} right={right}>
-        <div className="px-6 flex flex-col items-center text-center pt-6">
-          <span className="rounded-full flex items-center justify-center mb-6" style={{ width: 70, height: 70, background: t.wash }}><Users size={26} color={t.sub} strokeWidth={1.5} /></span>
-          <p style={{ ...TYPE.title, color: t.ink }}>{tr("No family yet")}</p>
-          <div className="w-full"><Button tone="ink" tour="family-setup" onClick={onSetUp}>{tr("Start or join")}</Button></div>
-        </div>
+        {/* THE FAMILY'S DOOR: asked, and waiting on the family's answer (a parent who signed up with the code of a
+            family with a junior lands here) — that, and the way to take it back */}
+        {door && ask ? (
+          <div className="px-6 pt-1"><FamilyWaiting ask={ask} onWithdraw={onWithdraw} say={say} /></div>
+        ) : (
+          <div className="px-6 flex flex-col items-center text-center pt-6">
+            <span className="rounded-full flex items-center justify-center mb-6" style={{ width: 70, height: 70, background: t.wash }}><Users size={26} color={t.sub} strokeWidth={1.5} /></span>
+            <p style={{ ...TYPE.title, color: t.ink }}>{tr("No family yet")}</p>
+            <div className="w-full"><Button tone="ink" tour="family-setup" onClick={onSetUp}>{tr("Start or join")}</Button></div>
+          </div>
+        )}
       </Screen>
     );
   }
+  const shape = familyShape(family);
 
   const live = bookings.filter((b) => b.date >= todayIso && b.status !== "cancelled" && b.status !== "weather")
     .sort(byWhen);
@@ -8559,6 +8751,24 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
             action={<ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} />}>
       {!ready ? <HomeSkeleton /> : (
         <div className="px-6">
+          {/* THE FAMILY'S DOOR: the asks waiting on the family first — the one thing here that wants an answer — for
+              whoever answers for it; and a junior left with nobody reads the family's code, to hand a parent */}
+          {door && shape.answers && <FamilyAsks tour="family-home-asks" asks={asks} onAnswer={onAnswer} say={say} />}
+          {door && isJunior && shape.stranded && family.code && (
+            <div data-tour="family-home-code" style={{ marginBottom: SPACE.block }}>
+              <RowHead>{tr("Family code")}</RowHead>
+              <Card className="p-6 text-center">
+                <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{family.code}</span>
+                <div className="mt-5 flex items-center justify-center gap-2.5">
+                  <button onClick={() => copyFamilyCode(family.code, say)} className="inline-flex items-center gap-2 px-5 n-key"
+                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
+                  <button data-tour="family-home-share" onClick={() => shareFamilyCode(family.code, say)} className="inline-flex items-center gap-2 px-5 n-key"
+                          style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+                </div>
+                <p className="mt-4" style={{ ...TYPE.small, color: t.sub }}>{tr("A parent joins with this code")}</p>
+              </Card>
+            </div>
+          )}
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -12161,7 +12371,8 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
 
 function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, done, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null,
                        lookup = null, onJoinFamily = null, onLeaveCoach = null, coachId = null, coachName = null, familyId = null, pending = null, onWithdraw = null,
-                       multiCoach = false, coachIds = [], coachList = [], activeCoachId = null, onSwapCoach = null, waitingByCoach = {} }) {
+                       multiCoach = false, coachIds = [], coachList = [], activeCoachId = null, onSwapCoach = null, waitingByCoach = {},
+                       familyAsk = null, onWithdrawFamily = null }) {
   const t = useT();
   const [stage, setStage] = useState("root");   // root | coachCode | famCode (a real account) · child | childSport | childCode | sport | code (the harness)
   /* A CODE IS TYPED IN THE SHEET ITSELF (11 December; the founder, of this sheet: "As soon as you open it up, there
@@ -12171,17 +12382,18 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
      anything is asked. Joining goes through the same calls as the home's code boxes and the Family screen. */
   const [cc, setCc] = useState("");             // the code on a live page
   const [look, setLook] = useState(undefined);  // undefined: not looked up yet · null: nobody has it · the coach or the family
+  const [lookWait, setLookWait] = useState(false); // a family's code past the count of wrong ones: nothing is looked at
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const codeKind = stage === "famCode" ? "family" : stage === "coachCode" ? "coach" : null;
   useEffect(() => {
     if (!live || !codeKind) return;
-    setLook(undefined);
+    setLook(undefined); setLookWait(false);
     if (cc.length !== 6 || !lookup) return;
     let alive = true;
     const x = setTimeout(() => {
       Promise.resolve(lookup(codeKind, cc))
-        .then((r) => { if (!alive) return; setLook((r && r.found) || null); if (r && r.error) setErr(r.error.message); })
+        .then((r) => { if (!alive) return; setLook((r && r.found) || null); setLookWait(!!(r && r.wait)); if (r && r.error) setErr(r.error.message); })
         .catch(() => { if (alive) setLook(null); });
     }, 200);
     return () => { alive = false; clearTimeout(x); };
@@ -12304,16 +12516,17 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
        says so plainly and the one key changes coach in one step, leaving the coach they have and asking the new one,
        in words that say both */
     const changing = !fam && hasCoach && !!look && !already && !multiCoach;
-    const waiting = !fam && pending && (multiCoach || !hasCoach);
+    /* THE FAMILY'S DOOR: an ask out to a family reads here as a coach's request does, and is withdrawn here */
+    const waiting = fam ? !!familyAsk : !!pending && (multiCoach || !hasCoach);
     const head = fam ? tr("Join a family") : tr("Add a coach");
-    const line = fam ? tr("Six characters from someone in the family.")
+    const line = fam ? (waiting ? `${tr("Asked to join")} ${familyAsk.name}. ${tr("Waiting for an adult in the family.")}` : tr("Six characters from someone in the family."))
       : waiting ? `${tr("You've asked")} ${pending.coachName}. ${tr("They accept from their app.")}`
       : hasCoach && multiCoach ? (coachList.length > 1 ? tr("Six characters from the new coach. Your coaches stay as they are.")
                                                        : `${tr("Six characters from the new coach.")} ${coachName || tr("Your coach")} ${tr("stays your coach.")}`)
       : hasCoach && coachName ? `${tr("You're with")} ${coachName}. ${tr("A player has one coach on Nosca for now.")}`
       : tr("Six characters from your coach.");
     const key = !look ? (fam ? tr("Join") : tr("Ask to join"))
-      : fam ? `${tr("Join")} ${look.name}`
+      : fam ? `${look.asks ? tr("Ask to join") : tr("Join")} ${look.name}`
       : changing ? `${tr("Leave")} ${firstOf(coachName) || tr("your coach")} ${tr("and ask")} ${firstOf(look.name)}`
       : `${tr("Ask")} ${firstOf(look.name)}`;
     const go = async () => {
@@ -12345,7 +12558,8 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
             {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
             <Button tone="dangerQuiet" tour="sheet-code-withdraw" disabled={busy} onClick={async () => {
               setBusy(true); setErr("");
-              const r = onWithdraw ? await onWithdraw() : null;
+              const w = fam ? onWithdrawFamily : onWithdraw;
+              const r = w ? await w() : null;
               setBusy(false);
               if (r && r.error) { hapticWarn(); setErr(r.error.message); }
             }}>{busy ? "…" : tr("Withdraw the request")}</Button>
@@ -12368,7 +12582,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                   </span>
                   <Check size={20} color={t.accent} strokeWidth={2.4} />
                 </div>
-              ) : cc.length === 6 && look === null ? (
+              ) : cc.length === 6 && look === null && !lookWait ? (
                 <p data-tour="sheet-code-none" className="pt-2" style={{ ...TYPE.small, color: DANGER }}>{fam ? tr("No family with that code") : tr("No coach with that code")}</p>
               ) : null}
               {err && <p className="pt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
@@ -12499,6 +12713,15 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                icon={<Avatar name={pending.coachName} size={38} />} onToggle={() => openCode("coachCode")} />
         </Card>
       )}
+      {/* THE FAMILY'S DOOR: an ask out to a family reads under its own head, as a coach's request does under Your coach;
+          its page (Join a family) withdraws it */}
+      {live && familyAsk && !familyName && (<>
+        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Your family")}</div>
+        <Card className="mb-5">
+          <Row tour="sheet-family-pending" label={familyAsk.name} sub={tr("Asked · waiting for an adult in the family")} chevron last
+               icon={<Avatar name={familyAsk.name} size={38} group />} onToggle={() => openCode("famCode")} />
+        </Card>
+      </>)}
 
       {mySports.length > 1 && (
         <>
@@ -20916,7 +21139,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, familyAsked = false, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -21028,10 +21251,10 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
        family, for anyone who can have one, and what is stored. It was
        "Account & Privacy", and held the sign-in and Delete account too. */
     { id: "privacy", title: coach ? tr("Privacy") : tr("Family & Privacy"), tour: "settings-privacy-page", sections: [
-      [!coach && { label: tr("Family"), sub: live ? (familyName || tr("Start or join")) : null, tour: "settings-dashboard",
+      [!coach && { label: tr("Family"), sub: live ? (familyName || (familyAsked ? tr("Asked to join") : tr("Start or join"))) : null, tour: "settings-dashboard",
          onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
        /* a coach can be in a family too (create_family and join_family ask no role): Family has no tab of theirs, so it opens on top */
-       coach && live && { label: tr("Family"), sub: familyName || tr("Start or join"), tour: "settings-coach-family",
+       coach && live && { label: tr("Family"), sub: familyName || (familyAsked ? tr("Asked to join") : tr("Start or join")), tour: "settings-coach-family",
          onTap: () => push(familyName ? "family" : "familyCode"), keys: ["children", "parent", "code", "join", "family"] }],
       [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
     ] },
@@ -26539,6 +26762,20 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     if (!adults.length) members.unshift({ id: 900, name: "Marcus Tran", junior: false, me: false, role: "player", coachId: null, coachName: null, sport: null, avatarPath: null });
     return { id: "demo", code: "K7M2PQ", name: null, displayName: "Tran family", members };
   })() : null;
+  /* THE FAMILY'S DOOR (11 December): what the Family screens read and do, where the project carries it — the ask
+     this person has out, the asks waiting on their family, the answer, Withdraw, New code and Remove. A project whose
+     SQL has not been re-run has none of it, and the screens are as they were. */
+  const familyDoorProps = data && data.familyDoor ? {
+    door: true, ask: data.familyAsk || null, asks: data.familyAsks || [],
+    onWithdraw: () => data.cancelFamilyRequest(),
+    onAnswer: async (a, yes) => {
+      const r = await data.answerFamilyRequest(a.id, yes);
+      if (r && !r.error) { if (yes) done(tr("Accepted"), a.name); else done(tr("Declined"), a.name, DANGER); }
+      return r;
+    },
+    onNewCode: () => data.newFamilyCode(),
+    onRemove: (m) => data.removeFamilyMember(m.id),
+  } : { door: false };
   const bookKid = async (kid, b) => {
     hapticCommit();   /* felt now, not when the promise lands: iOS gives no haptic once the gesture is over */
     const res = await data.addBooking({ playerId: kid.id, date: isoOf(b.m, b.d), time: b.time, duration, note: b.note });
@@ -26843,7 +27080,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     calendarSub: (() => { const n = data ? calendarEvents().length : 0; return n ? `${n} ${n === 1 ? tr("lesson") : tr("lessons")}` : null; })(),
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
-    avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
+    avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, familyAsked: !!(data && data.familyDoor && data.familyAsk), hasCoach: data ? data.hasCoach : true,
     /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
     email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
@@ -27317,11 +27554,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                          onCreate={data ? (n) => data.createFamily(n) : async () => ({})}
                          onJoin={data ? async (c) => {
                            const r = await data.joinFamily(c);
+                           /* an ask is not a join: the screen turns to the ask, and the line says whose answer it waits on */
+                           if (r && !r.error && r.pending) { done(tr("Asked to join"), (r.family && r.family.name) || tr("the family")); return r; }
                            if (r && !r.error) { setCeleb({ label: tr("Joined"), sub: (r.family && r.family.name) || tr("your family") }); go("family"); }
                            return r;
                          } : async () => ({})}
                          onLeave={data ? () => data.leaveFamily() : async () => ({})} onRename={data ? (n) => data.renameFamily(n) : async () => ({})}
-                         lookup={data ? data.lookupCode : null} say={say} pop={pop} />;
+                         lookup={data ? data.lookupCode : null} say={say} done={done} pop={pop}
+                         {...familyDoorProps} />;
   } else if (screen === "coachProfile") {
     body = <CoachProfile coachName={coachName} sport={sport} club={(data && data.coach && data.coach.club) || null}
                           reviewSummary={data ? data.reviewSummary : null}
@@ -27511,7 +27751,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       body = <FamilyHome family={fam} isJunior={juvenile} dependants={juvenile ? [] : kids}
                          lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
                          onOpenKid={(k) => push("familyKid:" + k.id)} onSettings={() => push("familyCode")} onSetUp={() => push("familyCode")}
-                         right={navRight} />;
+                         right={navRight} say={say} {...familyDoorProps} />;
     }
   } else if (screen === "family") {
     body = <FamilyDashboard profiles={profiles} conns={conns} practice={practice} tips={tips} bookings={bookings}
@@ -27959,9 +28199,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             onLeaveCoach={data ? async () => { const r = await data.leaveCoach(); if (!(r && r.error) && onProfileChanged) await onProfileChanged(); return r; } : null}
                                             onJoinFamily={data ? async (c) => {
                                               const r = await data.joinFamily(c);
+                                              /* an ask is not a join (the family's door): said, and the sheet reads it from then on */
+                                              if (r && !r.error && r.pending) { done(tr("Asked to join"), (r.family && r.family.name) || tr("the family")); return r; }
                                               if (r && !r.error) { setCeleb({ label: tr("Joined"), sub: (r.family && r.family.name) || tr("your family") }); go("family"); }
                                               return r;
                                             } : null}
+                                            familyAsk={data && data.familyDoor ? (data.familyAsk || null) : null}
+                                            onWithdrawFamily={data ? () => data.cancelFamilyRequest() : null}
                                             done={done}
                                             multiCoach={!!(data && data.multiCoach)} coachIds={data ? (data.coachIds || []) : []} coachList={data ? (data.coaches || []) : []}
                                             activeCoachId={data ? data.activeCoachId : null} onSwapCoach={data && data.setActiveCoach ? (id) => data.setActiveCoach(id) : null}
@@ -27996,6 +28240,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                               const kind = pendingInvite.kind;
                                               setPendingInvite(null); setSheet(null);
                                               if (kind === "coach") { hapticSuccess(); chime(); setCeleb({ label: tr("Request sent"), sub: `${(res && res.coach && res.coach.name) || (found && found.name) || ""} · ${tr("they accept from their app")}` }); }
+                                              /* an ask to a family (the family's door) is a line, not the joining moment */
+                                              else if (res && res.pending) done(tr("Asked to join"), (found && found.name) || tr("the family"));
                                               else { hapticSuccess(); chime(); setCeleb({ label: tr("Joined"), sub: (found && found.name) || tr("your family") }); }
                                             }}
                                             close={() => { setPendingInvite(null); setSheet(null); }} />

@@ -185,6 +185,8 @@ const FIRST_WAIT_MS = 1200;
    the one rpcMessage has always given the functions. */
 const NET_FAIL = /failed to fetch|networkerror|load failed|network request failed/i;
 export const NO_REACH = "Couldn't reach the server. Check your connection and try again.";
+/* a family code looked at past the count of wrong ones (nosca.sql code_wait): the boxes say this, as the access step's do */
+export const FAMILY_WAIT = "Too many tries. Wait a few minutes.";
 const netFail = (e) => NET_FAIL.test(typeof e === "string" ? e : String((e && e.message) || ""));
 /* …and the same for a write the database refused because it carried no sign-in: the hour-long token ran out
    with no network to renew it, the app opened on the sign-in the phone holds (AuthContext, heldSession), and
@@ -213,6 +215,7 @@ const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia"
   "callOffBookings", "moveBooking", "askMove", "addCompetition", "removeCompetition", "addRecurring", "updateRecurring", "removeRecurring", "linkSeries", "setGroupAbsence",
   "savePrefs", "saveAvailability", "saveGroups", "setReminderTime", "setPlayerImports", "updateProfile", "uploadAvatar", "removeAvatar", "changePassword", "sendMessage", "broadcast",
   "markRead", "submitReview", "joinCoach", "respondToRequest", "cancelRequest", "leaveCoach", "createFamily", "joinFamily", "renameFamily", "leaveFamily", "verifyPassword",
+  "answerFamilyRequest", "cancelFamilyRequest", "newFamilyCode", "removeFamilyMember",
   "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications"];
 
 export function useNoscaData(profile) {
@@ -276,6 +279,14 @@ export function useNoscaData(profile) {
   const [coachSport, setCoachSport] = useState(null);
   /* the family this person is in — { id, code, name, members } — or null */
   const [family, setFamily] = useState(null);
+  /* THE FAMILY'S DOOR (11 December; nosca.sql section 8). An adult who enters the code of a family with a junior in
+     it asks, and an adult in it answers. `familyDoor`: the project carries it (family_requests answers); `familyAsk`:
+     the one ask this person has waiting — { id, familyId, name, at } — or null; `familyAsks`: the asks waiting on the
+     family this person answers for — { id, personId, name, avatarPath, at } — the adults' card. A project whose SQL
+     has not been re-run has no table: a code joins at once, as before, and nothing here is drawn. */
+  const [familyDoor, setFamilyDoor] = useState(false);
+  const [familyAsk, setFamilyAsk] = useState(null);
+  const [familyAsks, setFamilyAsks] = useState([]);
   /* the juniors an adult in the family looks after (empty for a junior,
      or for anyone not in a family) — the people they may book and
      message for */
@@ -342,6 +353,7 @@ export function useNoscaData(profile) {
     setInviteCode(d.inviteCode || null); setCoachName(d.coachName || null); setCoachSport(d.coachSport || null);
     setCoach(d.coach || null); setPeople(d.people || []);
     setFamily(d.family || null); setDependants(d.dependants || []); setHoursByPlayer(d.hoursByPlayer || {});
+    setFamilyDoor(!!d.familyDoor); setFamilyAsk(d.familyAsk || null); setFamilyAsks(d.familyAsks || []);
     setRequests(d.requests || []); setMyRequest(d.myRequest || null); setNotifications(d.notifications || []);
     setMe(d.me || null); setDeclinedBy(d.declinedBy || null); setThreads(d.threads || []);
     setReviewSummary(d.reviewSummary || null); setMyReview(d.myReview || null); setReviews(d.reviews || []);
@@ -459,7 +471,7 @@ export function useNoscaData(profile) {
     try {
       /* Everything in parallel — these are independent queries and the
          database applies the same security to each regardless of order. */
-      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes] = await Promise.all([
+      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes, frRes] = await Promise.all([
         supabase.from("profiles").select("id, name, role, sport, invite_code, family_id, coach_id, account_type, date_of_birth, avatar_path, bio, club, created_at"),
         lessonPages(),
         supabase.from("drills").select("*").order("created_at", { ascending: false }),
@@ -494,6 +506,9 @@ export function useNoscaData(profile) {
         /* every coach of this person, of the juniors they look after, and every player they coach (11 December);
            a project without the table answers an error that is not the network's, and has the one coach */
         supabase.from("player_coaches").select("player_id, coach_id, created_at").then((r) => r, () => ({ data: null, error: true })),
+        /* the family's door (11 December): the asks this person made, and the ones waiting on the family they answer for;
+           a project without the table answers an error that is not the network's, and has no door */
+        supabase.from("family_requests").select("id, family_id, person_id, status, family_name, created_at").order("created_at").then((r) => r, () => ({ data: null, error: true })),
       ]);
       answered = true;
 
@@ -610,6 +625,18 @@ export function useNoscaData(profile) {
       } : null);
       const kids = !iAmJunior ? members.filter((m) => m.junior && !m.me) : [];
       setDependants(kids);
+      /* THE FAMILY'S DOOR: the read the network dropped keeps what the screen had; a project without the table has none */
+      if (frRes && !netErr(frRes)) {
+        const askRows = frRes.error ? null : (frRes.data || []);
+        setFamilyDoor(!!askRows);
+        const open = (askRows || []).filter((r) => r.status === "pending");
+        const own = open.find((r) => r.person_id === profile.id) || null;
+        setFamilyAsk(own ? { id: own.id, familyId: own.family_id, name: own.family_name || "A family", at: own.created_at } : null);
+        setFamilyAsks(open.filter((r) => r.person_id !== profile.id && famRow && r.family_id === famRow.id).map((r) => {
+          const who = personOf(r.person_id) || {};
+          return { id: r.id, personId: r.person_id, name: who.name || "Someone", avatarPath: who.avatar_path || null, at: r.created_at };
+        }));
+      }
 
       /* The hours a player can book into are their coach's, and the
          coach's preferences row is otherwise theirs alone — so this
@@ -992,7 +1019,7 @@ export function useNoscaData(profile) {
   useEffect(() => {
     if (!goodAt || offline || !profile) return;
     putSnapshot(profile.id, { roster, lessons, drills, tips, registers, bookings, competitions, recurring, prefs, inviteCode, coachName, coachSport, coach, people,
-                              family, dependants, hoursByPlayer, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
+                              family, dependants, hoursByPlayer, familyDoor, familyAsk, familyAsks, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
                               coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds }).catch(() => {});
   }, [goodAt]);
   /* BACK TO THE FRONT: LOAD AGAIN. A phone that was put away kept no
@@ -2061,7 +2088,11 @@ export function useNoscaData(profile) {
     if (!clean) return { found: null };
     const { data: rows, error } = await supabase.rpc(kind === "family" ? "find_family_by_code" : "find_coach_by_code", { p_code: clean });
     if (error) return { found: null, error: { message: rpcMessage(error, "Couldn't check that code.") } };
-    return { found: (rows && rows[0]) || null };
+    /* a family's code past the count of wrong ones (11 December, the family's door): no code is looked at, and the
+       boxes say so — `asks` on a family found: joining it asks an adult in it first */
+    const row = (rows && rows[0]) || null;
+    if (row && row.state === "wait") return { found: null, wait: true, error: { message: FAMILY_WAIT } };
+    return { found: row };
   };
 
   /* THE PILOT'S DOOR, FROM THE FOUNDER'S SIDE (5 December; nosca.sql
@@ -2151,13 +2182,53 @@ export function useNoscaData(profile) {
     return { family: fam };
   };
 
+  /* THE FAMILY'S DOOR (11 December): join_family lets a junior, or anybody into a family with no junior, in at once;
+     an adult entering the code of a family with a junior asks, and an adult in it answers — { pending: true } back,
+     the ask on the screen once the load lands. A code that matches nothing comes back as { state: "miss" } (counted
+     against a guesser, which a raised error would undo), and past the count it raises "Too many tries". */
   const joinFamily = async (rawCode) => {
     const clean = (rawCode || "").trim().toUpperCase();
     if (clean.length < 4) return { error: { message: "Enter the full code." } };
     const { data: fam, error } = await supabase.rpc("join_family", { p_code: clean });
     if (error) return { error: { message: rpcMessage(error, "Couldn't join that family. Please try again.") } };
+    if (fam && fam.state === "miss") return { error: { message: "That code doesn't match a family." } };
     await load();
+    if (fam && fam.pending) return { pending: true, family: fam };
     return { family: fam };
+  };
+
+  /* an adult of the family answers an ask: yes lets them in, no tells them it was not accepted. A refusal ("That
+     request isn't waiting any more") reads the list again, so the card leaves the screen rather than wait there */
+  const answerFamilyRequest = async (id, yes) => {
+    const { data: res, error } = await supabase.rpc("answer_family_request", { p_id: id, p_yes: !!yes });
+    if (error) {
+      const message = rpcMessage(error, "Couldn't answer that.");
+      if (!/couldn't reach the server/i.test(message)) await load();
+      return { error: { message } };
+    }
+    await load();
+    return { status: (res && res.status) || (yes ? "accepted" : "declined") };
+  };
+  /* the asker takes their ask back */
+  const cancelFamilyRequest = async (id) => {
+    const { error } = await supabase.rpc("cancel_family_request", { p_id: id || (familyAsk && familyAsk.id) });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't withdraw that.") } };
+    await load();
+    return {};
+  };
+  /* a new family code: the old one stops working, and the other adults are told */
+  const newFamilyCode = async () => {
+    const { data: code, error } = await supabase.rpc("new_family_code");
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make a new code.") } };
+    await load();
+    return { code: code || null };
+  };
+  /* an adult takes another adult out of the family; everybody is told */
+  const removeFamilyMember = async (personId) => {
+    const { error } = await supabase.rpc("remove_family_member", { p_person: personId });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't remove them.") } };
+    await load();
+    return {};
   };
 
   const renameFamily = async (name) => {
@@ -2265,6 +2336,21 @@ export function useNoscaData(profile) {
     } catch (e) { channel = null; }
     return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
   }, [profile?.id, multiCoach, load]);
+  /* the family's door on a channel of its own, once a load has found the table (11 December): an ask made, answered
+     or taken back reaches the family's screen and the asker's while they are open */
+  useEffect(() => {
+    if (!profile?.id || !familyDoor || typeof supabase.channel !== "function") return;
+    let channel;
+    try {
+      channel = supabase.channel(`door:${profile.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "family_requests" }, () => {
+          if (reloadTimer.current) clearTimeout(reloadTimer.current);
+          reloadTimer.current = setTimeout(() => { reloadTimer.current = null; load(); }, 800);
+        })
+        .subscribe();
+    } catch (e) { channel = null; }
+    return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
+  }, [profile?.id, familyDoor, load]);
   /* an import's batches on a channel of their own, opened once the probe has found the table — the table is
      in the publication only once the founder re-runs the SQL, and a channel naming it before then is refused whole */
   useEffect(() => {
@@ -2648,6 +2734,8 @@ export function useNoscaData(profile) {
     /* the family: { id, code, name, displayName, members } or null; the
        juniors an adult looks after; each one's coach's hours */
     family, dependants, hoursByPlayer,
+    /* the family's door: whether the project carries it, the ask this person has out, the asks waiting on their family */
+    familyDoor, familyAsk, familyAsks,
     /* who is asking to join this coach; the request a player has out;
        who last declined them */
     requests, myRequest, declinedBy,
@@ -2671,6 +2759,7 @@ export function useNoscaData(profile) {
     savePrefs, saveAvailability, saveGroups, updateProfile, changePassword, sendMessage, broadcast, markRead, submitReview, setLessonExtras,
     joinCoach, respondToRequest, cancelRequest, leaveCoach,
     createFamily, joinFamily, renameFamily, leaveFamily,
+    answerFamilyRequest, cancelFamilyRequest, newFamilyCode, removeFamilyMember,
     verifyPassword, deleteAccount, lookupCode,
     /* the pilot's door, for the founder's own account */
     listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,

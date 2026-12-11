@@ -2799,4 +2799,440 @@ select current_setting('test.shut') as shut, current_setting('test.shut2') as sh
 select (:'shut' = '5' and :'shut2' = '1' and :'kept' = 'too long' and (select count(*) from public.pilot_feedback) = 101) as ok \gset
 \if :ok \echo PASS nobody reads, changes or removes the feedback through the API, a post carries its words and nothing else, and 2,000 characters is still the most (14) \else \echo FAIL the feedback box is readable or writable past its words: shut=:shut of 5, signed-in=:shut2, long=:kept (14) \endif
 delete from public.pilot_feedback;
+
+\echo === 18. the family s door: an adult asks, an adult answers, and nobody is left looking after nobody
+-- Part 4 of docs/plans/2026-12-11-growing-up-and-parting.md. A family code admitted anybody who had it, at once,
+-- as an adult of every child in the family. Its own people, made here: Orla (a parent) and her family with two
+-- juniors, Saoirse and Cian; Dara and Sam, adults who ask; Eve and Gus, a family with no junior; Hana and her
+-- junior Hugo, who is left with nobody when Hana's account goes, and Hal, the parent who joins with his code;
+-- Jo and Jay, a second family with a junior; and a stranger. Each part runs as the person who would do it, and
+-- the lines go to t_18, printed at the end.
+create temp table t_18 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_18 to authenticated, anon;
+create or replace function pg_temp.say18(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_18 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (18)' else 'FAIL ' || fail || ' (18)' end); end $f$;
+create or replace function pg_temp.refused18(what text, got text, want text) returns void language plpgsql as $f$
+begin perform pg_temp.say18(got is not distinct from want, what || ' is refused: ' || want, what || ' — wanted "' || want || '", got "' || coalesce(got, 'no refusal') || '"'); end $f$;
+-- the notices one person has of the family's kind, title · body, oldest first
+create or replace function pg_temp.fam18(p text) returns text language sql as $f$
+  select coalesce(string_agg(n.title || coalesce(' · ' || n.body, ''), ' | ' order by n.created_at, n.title), '')
+  from public.notifications n where n.user_id = p::uuid and n.kind = 'family' $f$;
+delete from public.access_code_misses;
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d1d1d1d1-0000-4000-8000-000000000001', 'orla.door@example.ie',  '{"role":"player","name":"Orla Door","sport":"tennis","account_type":"parent","date_of_birth":"1981-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-000000000006', 'eve.door@example.ie',   '{"role":"player","name":"Eve Door","sport":"tennis","account_type":"adult","date_of_birth":"1985-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-000000000007', 'gus.door@example.ie',   '{"role":"player","name":"Gus Door","sport":"tennis","account_type":"adult","date_of_birth":"1986-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-000000000008', 'hana.door@example.ie',  '{"role":"player","name":"Hana Door","sport":"golf","account_type":"parent","date_of_birth":"1982-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-00000000000a', 'hal.door@example.ie',   '{"role":"player","name":"Hal Door","sport":"golf","account_type":"adult","date_of_birth":"1980-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-00000000000b', 'jo.door@example.ie',    '{"role":"player","name":"Jo Door","sport":"golf","account_type":"parent","date_of_birth":"1983-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-000000000004', 'dara.door@example.ie',  '{"role":"player","name":"Dara Door","sport":"tennis","account_type":"adult","date_of_birth":"1990-01-01"}'),
+ ('d1d1d1d1-0000-4000-8000-00000000000d', 'stranger.door@example.ie', '{"role":"player","name":"Sly Stranger","sport":"tennis","account_type":"adult","date_of_birth":"1991-01-01"}');
+-- (a) at sign-up: a junior with the family's code joins at once; a parent with it asks, and is given no family of their own
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d1d1d1d1-0000-4000-8000-000000000002', 'saoirse.door@example.ie', jsonb_build_object('role','player','name','Saoirse Door','sport','tennis','account_type','junior',
+    'date_of_birth', to_char(current_date - interval '12 years', 'YYYY-MM-DD'), 'family_code', lower((select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd1d1d1d1-0000-4000-8000-000000000001')))),
+ ('d1d1d1d1-0000-4000-8000-000000000009', 'hugo.door@example.ie', jsonb_build_object('role','player','name','Hugo Door','sport','golf','account_type','junior',
+    'date_of_birth', to_char(current_date - interval '11 years', 'YYYY-MM-DD'), 'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd1d1d1d1-0000-4000-8000-000000000008'))),
+ ('d1d1d1d1-0000-4000-8000-00000000000c', 'jay.door@example.ie', jsonb_build_object('role','player','name','Jay Door','sport','golf','account_type','junior',
+    'date_of_birth', to_char(current_date - interval '9 years', 'YYYY-MM-DD'), 'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd1d1d1d1-0000-4000-8000-00000000000b')));
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d1d1d1d1-0000-4000-8000-000000000005', 'sam.door@example.ie', jsonb_build_object('role','player','name','Sam Door','sport','tennis','account_type','parent','date_of_birth','1979-01-01',
+    'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd1d1d1d1-0000-4000-8000-000000000001')));
+do $t$
+declare orla uuid := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse uuid := 'd1d1d1d1-0000-4000-8000-000000000002';
+        sam uuid := 'd1d1d1d1-0000-4000-8000-000000000005'; fam uuid; r record;
+begin
+  select family_id into fam from public.profiles where id = orla;
+  select * into r from public.family_requests where person_id = sam;
+  perform pg_temp.say18((select family_id from public.profiles where id = saoirse) = fam
+      and (select family_id from public.profiles where id = sam) is null
+      and not exists (select 1 from public.families where created_by = sam)
+      and r.status = 'pending' and r.family_id = fam and r.family_name = 'Orla''s family'
+      and pg_temp.fam18(orla::text) = 'Saoirse Door joined your family | Sam Door asked to join the family'
+      and (select count(*) from public.notifications where user_id = orla and data ->> 'request' = r.id::text) = 1
+      and pg_temp.fam18(saoirse::text) = '',
+    'at sign-up a junior with the family s code joins at once; a parent with it asks — no family, none of their own, one ask named for the family — and the family s adult is told "Sam Door asked to join the family", the junior nothing',
+    format('sign-up with a code: saoirse in %s · sam family %s · ask %s %s · orla told "%s" · saoirse told "%s"',
+      (select family_id from public.profiles where id = saoirse) = fam, (select family_id from public.profiles where id = sam), r.status, r.family_name, pg_temp.fam18(orla::text), pg_temp.fam18(saoirse::text)));
+end $t$;
+
+-- (b) in the app: an adult with the code asks, and reads nothing of the family until an adult says yes
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002';
+        dara text := 'd1d1d1d1-0000-4000-8000-000000000004'; sam text := 'd1d1d1d1-0000-4000-8000-000000000005';
+        code text; j jsonb; j2 jsonb; seen text; fams int; reqs int; nots int; nots2 int;
+begin
+  select f.code into code from public.families f join public.profiles p on p.family_id = f.id where p.id = orla::uuid;
+  perform pg_temp.as_user(dara);
+  j := public.join_family(' ' || lower(code) || ' ');
+  select string_agg(name, ', ' order by name) into seen from public.profiles;
+  select count(*) into fams from public.families;
+  select count(*) into reqs from public.family_requests;
+  perform pg_temp.as_owner();
+  select count(*) into nots from public.notifications where user_id = orla::uuid and title = 'Dara Door asked to join the family' and data ->> 'request' = j ->> 'id';
+  perform pg_temp.as_user(dara);
+  j2 := public.join_family(code);
+  perform pg_temp.as_owner();
+  select count(*) into nots2 from public.notifications where user_id = orla::uuid and title = 'Dara Door asked to join the family';
+  perform pg_temp.say18((j ->> 'pending')::boolean and j ->> 'name' = 'Orla''s family' and (j ->> 'members')::int = 2 and j ->> 'code' is null
+      and (select family_id from public.profiles where id = dara::uuid) is null
+      and seen = 'Dara Door' and fams = 0 and reqs = 1 and nots = 1
+      and j2 ->> 'id' = j ->> 'id' and nots2 = 1 and (select count(*) from public.family_requests where person_id = dara::uuid) = 1,
+    'an adult entering the code of a family with a junior asks (pending, the family named and counted, never its code) and reads nothing of it — no member, no family row — only their own ask; asking again is the same ask, told once',
+    format('join_family as an adult: %s · in %s · sees "%s", %s families, %s asks · orla told %s, again %s · second %s',
+      j, (select family_id from public.profiles where id = dara::uuid), seen, fams, reqs, nots, nots2, j2));
+  -- the family's adult reads both asks and who is asking; the junior reads neither; a stranger nothing
+  perform pg_temp.as_user(orla);
+  select string_agg(p.name, ', ' order by p.name) into seen from public.family_requests r join public.profiles p on p.id = r.person_id where r.status = 'pending';
+  perform pg_temp.as_user(saoirse);
+  select count(*) into reqs from public.family_requests;
+  select count(*) into fams from public.profiles where id in (dara::uuid, sam::uuid);
+  perform pg_temp.as_user('d1d1d1d1-0000-4000-8000-00000000000d');
+  select count(*) into nots from public.family_requests;
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(seen = 'Dara Door, Sam Door' and reqs = 0 and fams = 0 and nots = 0,
+    'the family s adult reads the two asks and who is asking, by name; the junior reads neither ask nor asker, and a stranger nothing',
+    format('who reads an ask: orla "%s" · saoirse %s asks, %s askers · stranger %s', seen, reqs, fams, nots));
+end $t$;
+
+-- (c) who answers: an adult of the family, and nobody else
+do $t$
+declare saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002'; dara text := 'd1d1d1d1-0000-4000-8000-000000000004';
+        req uuid; e text;
+begin
+  select id into req from public.family_requests where person_id = dara::uuid and status = 'pending';
+  perform pg_temp.as_user(saoirse);
+  e := null; begin perform public.answer_family_request(req, true); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('a junior answering an ask while an adult is in the family', e, 'An adult in the family answers that.');
+  perform pg_temp.as_user(dara);
+  e := null; begin perform public.answer_family_request(req, true); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('the asker answering their own ask', e, 'An adult in the family answers that.');
+  perform pg_temp.as_user('d1d1d1d1-0000-4000-8000-00000000000d');
+  e := null; begin perform public.answer_family_request(req, true); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('a stranger answering an ask', e, 'An adult in the family answers that.');
+  perform pg_temp.as_owner();
+  perform pg_temp.say18((select status from public.family_requests where id = req) = 'pending' and (select family_id from public.profiles where id = dara::uuid) is null,
+    'after every refusal the ask still waits and the asker is still outside', 'a refused answer moved the ask or the asker');
+end $t$;
+
+-- (d) yes: the asker is in, and told who let them in; everybody else in the family is told, never the adult who did it
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002';
+        dara text := 'd1d1d1d1-0000-4000-8000-000000000004'; req uuid; j jsonb; seen text;
+begin
+  select id into req from public.family_requests where person_id = dara::uuid and status = 'pending';
+  perform pg_temp.as_user(orla);
+  j := public.answer_family_request(req, true);
+  perform pg_temp.as_user(dara);
+  select string_agg(name, ', ' order by name) into seen from public.profiles;
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(j ->> 'status' = 'accepted' and (j ->> 'members')::int = 3
+      and (select family_id from public.profiles where id = dara::uuid) = (select family_id from public.profiles where id = orla::uuid)
+      and (select status = 'accepted' and decided_by = orla::uuid and decided_at is not null from public.family_requests where id = req)
+      and pg_temp.fam18(dara) = 'You joined Orla''s family · Orla accepted'
+      and pg_temp.fam18(saoirse) = 'Dara Door joined your family · Orla accepted'
+      and pg_temp.fam18(orla) not like '%Dara Door joined%'
+      and seen like '%Saoirse Door%',
+    'an adult says yes: the asker is in the family and reads it, told "You joined Orla s family · Orla accepted"; the junior is told "Dara Door joined your family · Orla accepted"; the adult who said yes is told nothing',
+    format('yes: %s · dara told "%s" · saoirse told "%s" · orla told "%s" · dara sees "%s"', j, pg_temp.fam18(dara), pg_temp.fam18(saoirse), pg_temp.fam18(orla), seen));
+end $t$;
+
+-- (e) no: the asker stays outside and is told it was not accepted, by the family s name
+do $t$
+declare dara text := 'd1d1d1d1-0000-4000-8000-000000000004'; sam text := 'd1d1d1d1-0000-4000-8000-000000000005';
+        req uuid; j jsonb;
+begin
+  select id into req from public.family_requests where person_id = sam::uuid and status = 'pending';
+  perform pg_temp.as_user(dara);
+  j := public.answer_family_request(req, false);
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(j ->> 'status' = 'declined' and (select family_id from public.profiles where id = sam::uuid) is null
+      and (select status = 'declined' and decided_by = dara::uuid from public.family_requests where id = req)
+      and pg_temp.fam18(sam) = 'Your request to join wasn''t accepted · Orla''s family',
+    'an adult who came in by an ask answers the next one: no — the asker stays outside, told "Your request to join wasn t accepted · Orla s family"',
+    format('no: %s · sam in %s · told "%s"', j, (select family_id from public.profiles where id = sam::uuid), pg_temp.fam18(sam)));
+end $t$;
+
+-- (f) an ask taken back, or closed by asking somewhere else or starting a family, takes the family s "asked to join" lines with it
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; dara text := 'd1d1d1d1-0000-4000-8000-000000000004';
+        sam text := 'd1d1d1d1-0000-4000-8000-000000000005'; jo text := 'd1d1d1d1-0000-4000-8000-00000000000b';
+        fcode text; jcode text; j jsonb; j2 jsonb; n1 int; n2 int; n3 int; n4 int; st1 text; st2 text;
+begin
+  select f.code into fcode from public.families f join public.profiles p on p.family_id = f.id where p.id = orla::uuid;
+  select f.code into jcode from public.families f join public.profiles p on p.family_id = f.id where p.id = jo::uuid;
+  perform pg_temp.as_user(sam);
+  j := public.join_family(fcode);
+  perform pg_temp.as_owner();
+  select count(*) into n1 from public.notifications where data ->> 'request' = j ->> 'id';
+  perform pg_temp.as_user(sam);
+  perform public.cancel_family_request((j ->> 'id')::uuid);
+  perform pg_temp.as_owner();
+  select count(*) into n2 from public.notifications where data ->> 'request' = j ->> 'id';
+  -- asking a second family closes the first ask
+  perform pg_temp.as_user(sam);
+  j := public.join_family(fcode);
+  j2 := public.join_family(jcode);
+  perform pg_temp.as_owner();
+  select status into st1 from public.family_requests where id = (j ->> 'id')::uuid;
+  select count(*) into n3 from public.notifications where data ->> 'request' = j ->> 'id';
+  -- starting a family of their own closes the ask they have out
+  perform pg_temp.as_user(sam);
+  perform public.create_family('The Sams');
+  perform pg_temp.as_owner();
+  select status into st2 from public.family_requests where id = (j2 ->> 'id')::uuid;
+  select count(*) into n4 from public.notifications where data ->> 'request' = j2 ->> 'id';
+  perform pg_temp.say18(n1 = 2 and n2 = 0 and (select status from public.family_requests where id = (j ->> 'id')::uuid) = 'cancelled'
+      and st1 = 'cancelled' and n3 = 0 and (j2 ->> 'pending')::boolean and st2 = 'cancelled' and n4 = 0
+      and (select count(*) from public.family_requests where person_id = sam::uuid and status = 'pending') = 0
+      and pg_temp.fam18(jo) not like '%Sam Door%',
+    'an ask taken back goes from both adults screens and bells; asking another family closes the first; starting a family closes the one out — and nobody is told any of it',
+    format('closing asks: told %s then %s · asking another: first %s, its lines %s · starting a family: %s, its lines %s · jo told "%s"', n1, n2, st1, n3, st2, n4, pg_temp.fam18(jo)));
+end $t$;
+
+-- (g) a family with no junior is joined at once, and a junior joins any family at once
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d1d1d1d1-0000-4000-8000-000000000003', 'cian.door@example.ie', jsonb_build_object('role','player','name','Cian Door','sport','tennis','account_type','junior','date_of_birth', to_char(current_date - interval '14 years', 'YYYY-MM-DD')));
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; cian text := 'd1d1d1d1-0000-4000-8000-000000000003';
+        eve text := 'd1d1d1d1-0000-4000-8000-000000000006'; gus text := 'd1d1d1d1-0000-4000-8000-000000000007';
+        j jsonb; j2 jsonb; ecode text; fcode text;
+begin
+  perform pg_temp.as_user(eve);
+  ecode := public.create_family(null) ->> 'code';
+  perform pg_temp.as_user(gus);
+  j := public.join_family(ecode);
+  perform pg_temp.as_owner();
+  select f.code into fcode from public.families f join public.profiles p on p.family_id = f.id where p.id = orla::uuid;
+  perform pg_temp.as_user(cian);
+  j2 := public.join_family(fcode);
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(j ->> 'pending' is null and (j ->> 'members')::int = 2 and j ->> 'name' = 'Eve''s family'
+      and (select family_id from public.profiles where id = gus::uuid) = (select family_id from public.profiles where id = eve::uuid)
+      and pg_temp.fam18(eve) = 'Gus Door joined your family'
+      and j2 ->> 'pending' is null and (select family_id from public.profiles where id = cian::uuid) = (select family_id from public.profiles where id = orla::uuid)
+      and not exists (select 1 from public.family_requests where person_id in (gus::uuid, cian::uuid)),
+    'a family with no junior is joined at once ("Gus Door joined your family"), and a junior joins a family with an adult at once — neither asks',
+    format('at once: gus %s · cian %s · eve told "%s"', j, j2, pg_temp.fam18(eve)));
+end $t$;
+
+-- (h) a new family code: an adult makes it, the old one stops working, the other adults are told
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002';
+        dara text := 'd1d1d1d1-0000-4000-8000-000000000004'; stranger text := 'd1d1d1d1-0000-4000-8000-00000000000d';
+        old text; fresh text; e text; j jsonb; looked int; found_new int;
+begin
+  select f.code into old from public.families f join public.profiles p on p.family_id = f.id where p.id = orla::uuid;
+  perform pg_temp.as_user(saoirse);
+  e := null; begin perform public.new_family_code(); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('a junior making a new family code', e, 'An adult in the family makes a new code.');
+  perform pg_temp.as_user(orla);
+  fresh := public.new_family_code();
+  perform pg_temp.as_user(stranger);
+  select count(*) into looked from public.find_family_by_code(old);
+  j := public.join_family(old);
+  select count(*) into found_new from public.find_family_by_code(fresh) where state = 'ok';
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(fresh ~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$' and fresh <> old
+      and (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = orla::uuid) = fresh
+      and looked = 0 and j ->> 'state' = 'miss' and found_new = 1
+      and pg_temp.fam18(dara) like '%Orla made a new family code · The old code stops working'
+      and pg_temp.fam18(orla) not like '%new family code%' and pg_temp.fam18(saoirse) not like '%new family code%',
+    'an adult makes a new family code: the old one finds nothing and joins nothing, the new one finds the family, and the other adult is told "Orla made a new family code · The old code stops working" — not the one who made it, not a junior',
+    format('new code %s (old %s): old finds %s, joins %s, new finds %s · dara "%s" · orla "%s"', fresh, old, looked, j, found_new, pg_temp.fam18(dara), pg_temp.fam18(orla)));
+end $t$;
+
+-- (i) an adult removes another adult; never a junior, never themselves, and only an adult does it
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002';
+        cian text := 'd1d1d1d1-0000-4000-8000-000000000003'; dara text := 'd1d1d1d1-0000-4000-8000-000000000004';
+        e text; seen int;
+begin
+  perform pg_temp.as_user(orla);
+  e := null; begin perform public.remove_family_member(saoirse::uuid); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('an adult removing a junior', e, 'A junior can''t be removed from the family.');
+  e := null; begin perform public.remove_family_member(orla::uuid); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('an adult removing themselves', e, 'To go yourself, leave the family.');
+  e := null; begin perform public.remove_family_member('d1d1d1d1-0000-4000-8000-00000000000d'); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('an adult removing somebody not in the family', e, 'That person isn''t in the family.');
+  perform pg_temp.as_user(saoirse);
+  e := null; begin perform public.remove_family_member(dara::uuid); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('a junior removing an adult', e, 'An adult in the family does that.');
+  perform pg_temp.as_user(orla);
+  perform public.remove_family_member(dara::uuid);
+  perform pg_temp.as_user(dara);
+  select count(*) into seen from public.profiles where id in (saoirse::uuid, cian::uuid);
+  perform pg_temp.as_owner();
+  perform pg_temp.say18((select family_id from public.profiles where id = dara::uuid) is null and seen = 0
+      and pg_temp.fam18(dara) like '%Orla removed you from the family · Orla''s family'
+      and pg_temp.fam18(saoirse) like '%Orla removed Dara Door from the family' and pg_temp.fam18(cian) like '%Orla removed Dara Door from the family'
+      and pg_temp.fam18(orla) not like '%removed%'
+      and (select count(*) from public.profiles where id in (saoirse::uuid, cian::uuid) and family_id = (select family_id from public.profiles where id = orla::uuid)) = 2,
+    'an adult removes another adult: out at once, reading neither junior, told "Orla removed you from the family · Orla s family"; both juniors are told "Orla removed Dara Door from the family"; the adult who did it is told nothing',
+    format('removal: dara in %s, sees %s · dara "%s" · saoirse "%s" · cian "%s" · orla "%s"',
+      (select family_id from public.profiles where id = dara::uuid), seen, pg_temp.fam18(dara), pg_temp.fam18(saoirse), pg_temp.fam18(cian), pg_temp.fam18(orla)));
+end $t$;
+
+-- (j) nobody is left looking after nobody: the last adult cannot leave a family with a junior, a junior cannot leave one with an adult
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002';
+        hana text := 'd1d1d1d1-0000-4000-8000-000000000008'; gus text := 'd1d1d1d1-0000-4000-8000-000000000007';
+        e text; e2 text; e3 text;
+begin
+  perform pg_temp.as_user(orla);
+  e := null; begin perform public.leave_family(); exception when others then e := sqlerrm; end;
+  perform pg_temp.refused18('the last adult leaving a family with two juniors', e, 'Cian and Saoirse would have nobody looking after their accounts. Add another adult first.');
+  perform pg_temp.as_user(hana);
+  e2 := null; begin perform public.leave_family(); exception when others then e2 := sqlerrm; end;
+  perform pg_temp.refused18('the last adult leaving a family with one junior', e2, 'Hugo would have nobody looking after the account. Add another adult first.');
+  perform pg_temp.as_user(saoirse);
+  e3 := null; begin perform public.leave_family(); exception when others then e3 := sqlerrm; end;
+  perform pg_temp.refused18('a junior leaving a family with an adult in it', e3, 'A parent takes you out of the family.');
+  -- an adult of a family with no junior leaves as ever
+  perform pg_temp.as_user(gus);
+  perform public.leave_family();
+  perform pg_temp.as_owner();
+  perform pg_temp.say18((select family_id from public.profiles where id = orla::uuid) is not null and (select family_id from public.profiles where id = hana::uuid) is not null
+      and (select family_id from public.profiles where id = saoirse::uuid) is not null and (select family_id from public.profiles where id = gus::uuid) is null,
+    'after the refusals every one of them is still in the family, and an adult of a family with no junior leaves as ever', 'a refused Leave moved somebody');
+end $t$;
+
+-- (k) the last adult's account deleted: never refused; the junior is left with the family's code, and lets the next parent in
+do $t$
+declare hana text := 'd1d1d1d1-0000-4000-8000-000000000008'; hugo text := 'd1d1d1d1-0000-4000-8000-000000000009';
+        hal text := 'd1d1d1d1-0000-4000-8000-00000000000a'; fam uuid; code text; j jsonb; reqs int; seen text; seen2 int; e text; left_ok boolean;
+begin
+  select family_id into fam from public.profiles where id = hugo::uuid;
+  perform pg_temp.as_user(hana);
+  perform public.delete_my_account();
+  perform pg_temp.as_user(hugo);
+  select f.code into code from public.families f where f.id = fam;
+  -- a junior with nobody looking after them may leave (tried, and undone for what follows)
+  left_ok := false;
+  begin
+    perform public.leave_family();
+    left_ok := true;
+    raise exception 'undo';
+  exception when others then
+    if sqlerrm <> 'undo' then left_ok := false; end if;
+  end;
+  perform pg_temp.as_user(hal);
+  j := public.join_family(code);
+  perform pg_temp.as_user(hugo);
+  select count(*) into reqs from public.family_requests where status = 'pending';
+  select string_agg(p.name, ', ') into seen from public.profiles p where p.id = hal::uuid;
+  perform public.answer_family_request((j ->> 'id')::uuid, true);
+  e := null; begin perform public.leave_family(); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(hal);
+  select count(*) into seen2 from public.profiles where id = hugo::uuid;
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(not exists (select 1 from auth.users where id = hana::uuid) and code is not null and left_ok
+      and (j ->> 'pending')::boolean and pg_temp.fam18(hugo) like '%Hal Door asked to join the family%'
+      and reqs = 1 and seen = 'Hal Door' and e = 'A parent takes you out of the family.'
+      and (select family_id from public.profiles where id = hal::uuid) = fam and seen2 = 1
+      and pg_temp.fam18(hal) = 'You joined the family · Hugo accepted',
+    'the last adult s account is deleted all the same; the junior left with nobody reads the family s code and may leave it; a parent who enters it asks, the junior answers (there is no adult to), and once he is in the junior may not leave',
+    format('stranded: hana gone %s · hugo reads code %s, may leave %s · hal %s · hugo told "%s", reads %s asks and "%s" · leave after: %s · hal in %s, told "%s"',
+      not exists (select 1 from auth.users where id = hana::uuid), code, left_ok, j, pg_temp.fam18(hugo), reqs, seen, e,
+      (select family_id from public.profiles where id = hal::uuid) = fam, pg_temp.fam18(hal)));
+end $t$;
+
+-- (l) wrong codes are counted, by address and altogether, apart from the coach's access codes; past the count, 'wait'
+delete from public.access_code_misses;
+do $t$
+declare orla text := 'd1d1d1d1-0000-4000-8000-000000000001'; saoirse text := 'd1d1d1d1-0000-4000-8000-000000000002';
+        eve text := 'd1d1d1d1-0000-4000-8000-000000000006'; stranger text := 'd1d1d1d1-0000-4000-8000-00000000000d';
+        fcode text; ecode text; early int; w1 text; w2 text; other text; asks_anon boolean; asks_junior boolean; asks_none boolean;
+        jm jsonb; e text; acc int; all_w text; j_all text;
+begin
+  select f.code into fcode from public.families f join public.profiles p on p.family_id = f.id where p.id = orla::uuid;
+  select f.code into ecode from public.families f join public.profiles p on p.family_id = f.id where p.id = eve::uuid;
+  execute 'set local role anon';
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.80, 10.0.0.1"}', true);
+  select count(*) into early from generate_series(1, 8) g, lateral public.find_family_by_code('ZZZZZ' || chr(64 + g));
+  select coalesce((select state from public.find_family_by_code(fcode)), 'none') into w1;
+  select coalesce((select state from public.find_family_by_code('ZZZZZY')), 'none') into w2;
+  -- the coach's door is not shut by it
+  select count(*) into acc from public.find_access_code('ZZZZZW') where state = 'wait';
+  perform set_config('request.headers', '{"x-forwarded-for":"198.51.100.80"}', true);
+  select coalesce((select state from public.find_family_by_code(fcode)), 'none') into other;
+  select asks into asks_anon from public.find_family_by_code(fcode);
+  select asks into asks_none from public.find_family_by_code(ecode);
+  execute 'reset role';
+  perform pg_temp.as_user(saoirse);
+  perform set_config('request.headers', '{"x-forwarded-for":"198.51.100.80"}', true);
+  select asks into asks_junior from public.find_family_by_code(fcode);
+  -- join_family counts its own wrong codes, and past the count says to wait
+  perform pg_temp.as_user(stranger);
+  perform set_config('request.headers', '{"x-forwarded-for":"198.51.100.81"}', true);
+  jm := public.join_family('ZZZZZV');
+  perform set_config('request.headers', '{"x-forwarded-for":"203.0.113.80"}', true);
+  e := null; begin perform public.join_family(fcode); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say18(early = 0 and w1 = 'wait' and w2 = 'wait' and acc = 0 and other = 'ok' and asks_anon and not asks_none and not asks_junior
+      and jm ->> 'state' = 'miss' and e = 'Too many tries. Wait a few minutes.'
+      and (select count(*) from public.access_code_misses where who = '203.0.113.80' and kind = 'family') = 8
+      and (select count(*) from public.access_code_misses where who = '198.51.100.81' and kind = 'family') = 1
+      and (select count(*) from public.access_code_misses where kind = 'access') = 1,
+    'eight wrong family codes from one address and it is told to wait, even for a real code, in the lookup and in join_family; another address is answered (asks: yes for an adult or nobody yet, no for a junior, no for a family with no junior); join_family counts its own miss; the coach s access codes are counted apart',
+    format('counted: early %s · wait %s/%s · access waits %s · other %s · asks anon %s junior %s none %s · join miss %s · join waiting "%s" · rows %s/%s/%s',
+      early, w1, w2, acc, other, asks_anon, asks_junior, asks_none, jm, e,
+      (select count(*) from public.access_code_misses where who = '203.0.113.80' and kind = 'family'),
+      (select count(*) from public.access_code_misses where who = '198.51.100.81' and kind = 'family'),
+      (select count(*) from public.access_code_misses where kind = 'access')));
+  -- two hundred from everywhere: everybody waits, and a sign-up's family code is not looked at either
+  insert into public.access_code_misses (who, kind) select 'far-' || g, 'family' from generate_series(1, 200) g;
+  execute 'set local role anon';
+  perform set_config('request.headers', '{"x-forwarded-for":"192.0.2.80"}', true);
+  select coalesce((select state from public.find_family_by_code(fcode)), 'none') into all_w;
+  execute 'reset role';
+  perform set_config('test.all_w', all_w, false);
+end $t$;
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d1d1d1d1-0000-4000-8000-00000000000e', 'late.door@example.ie', jsonb_build_object('role','player','name','Late Door','sport','tennis','account_type','junior',
+    'date_of_birth', to_char(current_date - interval '10 years', 'YYYY-MM-DD'), 'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd1d1d1d1-0000-4000-8000-000000000001')));
+do $t$
+begin
+  perform pg_temp.say18(current_setting('test.all_w') = 'wait'
+      and (select family_id from public.profiles where id = 'd1d1d1d1-0000-4000-8000-00000000000e') is null
+      and exists (select 1 from public.profiles where id = 'd1d1d1d1-0000-4000-8000-00000000000e'),
+    'two hundred wrong family codes in an hour and everybody is told to wait; a sign-up made meanwhile is made, and its code is not looked at',
+    format('everybody: %s · the late sign-up in %s', current_setting('test.all_w'), (select family_id from public.profiles where id = 'd1d1d1d1-0000-4000-8000-00000000000e')));
+end $t$;
+update public.access_code_misses set at = now() - interval '61 minutes';
+do $t$
+declare st text;
+begin
+  select coalesce((select state from public.find_family_by_code((select f.code from public.families f join public.profiles p on p.family_id = f.id
+                                                                   where p.id = 'd1d1d1d1-0000-4000-8000-000000000001'))), 'none') into st;
+  perform pg_temp.say18(st = 'ok' and (select count(*) from public.access_code_misses where at < now() - interval '1 hour') = 0,
+    'an hour on, the count is gone and its rows with it, and the code is looked at again', format('an hour on: %s, %s old rows kept', st,
+      (select count(*) from public.access_code_misses where at < now() - interval '1 hour')));
+end $t$;
+delete from public.access_code_misses;
+
+-- (m) nobody writes the door through the API, and nobody signed out reads it
+do $t$
+declare n int := 0; anon_n int := 0;
+begin
+  perform pg_temp.as_user('d1d1d1d1-0000-4000-8000-00000000000d');
+  begin insert into public.family_requests (family_id, person_id) select f.id, auth.uid() from public.families f limit 1; exception when insufficient_privilege then n := n + 1; end;
+  begin update public.family_requests set status = 'accepted'; exception when insufficient_privilege then n := n + 1; end;
+  begin delete from public.family_requests; exception when insufficient_privilege then n := n + 1; end;
+  perform pg_temp.as_owner();
+  execute 'set local role anon';
+  begin perform 1 from public.family_requests; exception when insufficient_privilege then anon_n := anon_n + 1; end;
+  begin perform public.answer_family_request(gen_random_uuid(), true); exception when insufficient_privilege then anon_n := anon_n + 1; end;
+  begin perform public.new_family_code(); exception when insufficient_privilege then anon_n := anon_n + 1; end;
+  begin perform public.remove_family_member(gen_random_uuid()); exception when insufficient_privilege then anon_n := anon_n + 1; end;
+  execute 'reset role';
+  perform pg_temp.say18(n = 3 and anon_n = 4,
+    'an ask is written, answered and removed only through the functions: a signed-in person cannot insert, update or delete one, and nobody signed out reads one or calls the door s functions',
+    format('direct writes refused %s of 3 · signed out refused %s of 4', n, anon_n));
+end $t$;
+select line from t_18 order by at;
+-- leave nobody behind for what follows
+delete from public.families where id in (select family_id from public.profiles where id::text like 'd1d1d1d1-0000-4000-8000-%');
+delete from auth.users where id::text like 'd1d1d1d1-0000-4000-8000-%';
 \echo === done

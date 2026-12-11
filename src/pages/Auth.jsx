@@ -4,6 +4,7 @@ import { supabase, LINK_ERROR } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
 import { isNative, publicOrigin, openExternal } from "../lib/native";
+import { FAMILY_WAIT } from "../lib/useNoscaData";
 import {
   ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
@@ -495,6 +496,8 @@ function useCodeLookup(fn, value) {
         const { data, error } = await supabase.rpc(fn, { p_code: code });
         if (!alive) return;
         if (error) setState({ status: "error", code: error.code || null });
+        /* a family's code past the count of wrong ones (the family's door, 11 December): nothing was looked at */
+        else if (data && data.length && fn === "find_family_by_code" && data[0].state === "wait") setState({ status: "wait" });
         else if (data && data.length) setState({ status: "ok", ...data[0] });
         else setState({ status: "miss" });
       } catch (e) {
@@ -508,10 +511,15 @@ function useCodeLookup(fn, value) {
 
 /* under the boxes, one line: who the code belongs to, Checking…, the problem, or the hint — and the same height
    whichever, so the screen never moves under a code being typed */
-function CodeStatus({ look, value, issue, hint, tried }) {
+function CodeStatus({ look, value, issue, hint, tried, asks = false }) {
   const t = useT();
   const complete = cleanCode(value).length === 6;
-  const line = (children, color) => <p className="flex items-center justify-center gap-1.5 text-center" style={{ ...TYPE.small, minHeight: 20, marginTop: 10, color }}>{children}</p>;
+  const line = (children, color) => <p data-code-status="" className="flex items-center justify-center gap-1.5 text-center" style={{ ...TYPE.small, minHeight: 20, marginTop: 10, color }}>{children}</p>;
+  /* THE FAMILY'S DOOR: an adult's code into a family with a junior asks an adult in it — the line says so before the
+     account is made, and Arrival then reads "Asked to join" */
+  if (look.status === "ok" && asks) {
+    return line(<><Check size={15} color={STEADY} strokeWidth={2.2} /><span>{`${tr("Asks to join")} ${look.name}`}</span></>, t.ink);
+  }
   if (look.status === "ok") {
     return line(<><Check size={15} color={STEADY} strokeWidth={2.2} />
       <span>{look.name}{look.sport && SPORTS[look.sport] ? ` · ${SPORTS[look.sport].label}` : ""}{look.members != null ? ` · ${look.members} ${look.members === 1 ? tr("person") : tr("people")}` : ""}</span></>, t.ink);
@@ -603,6 +611,7 @@ function CodesStep({ junior, parent, initial, busy, err, onBack, onDone, onSkip,
     if (!c) return null;
     if (c.length < 6) return tr("Enter all six characters");
     if (look.status === "error") return tr("Couldn't check that code. Try again");
+    if (look.status === "wait") return tr(FAMILY_WAIT);
     if (look.status === "miss") return noun === "coach" ? tr("No coach with that code") : tr("No family with that code");
     return null;
   };
@@ -651,7 +660,7 @@ function CodesStep({ junior, parent, initial, busy, err, onBack, onDone, onSkip,
         {label(tr("Family code"))}
         <div style={CODE_ROW}><CodeBoxes value={fam} onChange={setFam} bad={!!famIssue && (cleanCode(fam).length === 6 || (tried && (junior || !!cleanCode(fam))))} /></div>
         <CodeStatus look={famLook} value={fam} issue={famIssue} tried={tried && junior}
-                    hint={junior ? FAMILY_REQUIRED : null} />
+                    hint={junior ? FAMILY_REQUIRED : null} asks={!junior && !!famLook.asks} />
       </div>
     </AuthShell>
   );

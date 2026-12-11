@@ -94,6 +94,33 @@ create table if not exists public.families (
 );
 alter table public.profiles add column if not exists family_id uuid references public.families (id) on delete set null;
 
+-- ---------- family_requests: the family's door ----------
+-- THE FAMILY'S DOOR (11 December; docs/plans/2026-12-11-growing-up-and-parting.md,
+-- part 4). A family code admitted anybody who had it, at once, as an adult of
+-- every child in the family: their lessons, their clips, their coach threads,
+-- and the coach's messages as the parent. Now an adult who enters the code of a
+-- family with a junior in it ASKS, and an adult already in it answers
+-- (join_family, answer_family_request, section 8); until then the asker reads
+-- nothing of the family. A junior, and anybody joining a family with no junior,
+-- still joins at once. One row per ask, written only by section 8's functions
+-- and the sign-up trigger (section 5); a person has one ask waiting at a time.
+--   family_name  the family as it was named when they asked: the asker may not
+--                read the family's own row until they are in it
+create table if not exists public.family_requests (
+  id          uuid primary key default gen_random_uuid(),
+  family_id   uuid not null references public.families (id) on delete cascade,
+  person_id   uuid not null references public.profiles (id) on delete cascade,
+  status      text not null default 'pending'
+              check (status in ('pending', 'accepted', 'declined', 'cancelled')),
+  family_name text,
+  created_at  timestamptz not null default now(),
+  decided_at  timestamptz,
+  decided_by  uuid references public.profiles (id) on delete set null
+);
+alter table public.family_requests add column if not exists family_name text;
+create unique index if not exists family_requests_open_key on public.family_requests (person_id) where status = 'pending';
+create index if not exists family_requests_family_idx on public.family_requests (family_id);
+
 -- ---------- coach_requests ----------
 -- A player entering a coach's code asks; the coach accepts or declines.
 -- Only an accepted request sets profiles.coach_id, and only through
@@ -139,6 +166,10 @@ create table if not exists public.access_code_misses (
   at  timestamptz not null default now(),
   who text
 );
+-- …and a FAMILY code that matched nothing (11 December, the family's door):
+-- counted the same way, apart — 'access' or 'family' — so a guesser at one
+-- door never shuts the other
+alter table public.access_code_misses add column if not exists kind text not null default 'access';
 
 -- ---------- lessons ----------
 -- A group lesson has no player_id and a group_name instead.
@@ -696,6 +727,9 @@ begin
       ('profiles',            'coach_id',    'public.profiles',            'n'),
       ('profiles',            'family_id',   'public.families',            'n'),
       ('families',            'created_by',  'public.profiles',            'n'),
+      ('family_requests',     'family_id',   'public.families',            'c'),
+      ('family_requests',     'person_id',   'public.profiles',            'c'),
+      ('family_requests',     'decided_by',  'public.profiles',            'n'),
       ('coach_requests',      'player_id',   'public.profiles',            'c'),
       ('coach_requests',      'coach_id',    'public.profiles',            'c'),
       ('access_codes',        'created_by',  'public.profiles',            'n'),
@@ -980,7 +1014,9 @@ alter table public.profiles drop column if exists family_code cascade;
 -- phone, coach_code, family_code, access_code.
 --
 -- A coach code becomes a request the coach sees and accepts; a family
--- code joins the family at once (it is shared within a household). A
+-- code joins the family at once for a junior, or into a family with no
+-- junior in it, and is an ask an adult in the family answers for an adult
+-- joining a family with a junior (the family's door, 11 December). A
 -- parent who enters no family code has one created for them — that
 -- is what they came for — and its code is shown on arrival.
 -- ============================================================
@@ -1043,8 +1079,22 @@ begin
     where p.role = 'coach' and upper(btrim(p.invite_code)) = v_ccode
     limit 1;
   end if;
+  -- A FAMILY CODE IS LOOKED AT ONLY WHILE THE COUNT ALLOWS IT (11 December,
+  -- the family's door): past the wrong codes counted from everywhere the
+  -- code is not looked at, and a wrong one is counted as the live lookup
+  -- counts it (code_wait, code_missed, section 6). Never a refusal: the
+  -- account is made either way, with no family.
   if v_fcode <> '' then
-    select f.id into v_fam from public.families f where f.code = v_fcode limit 1;
+    begin
+      if not public.code_wait('family') then
+        select f.id into v_fam from public.families f where f.code = public.code_of(v_fcode) limit 1;
+        if v_fam is null then
+          perform public.code_missed('family');
+        end if;
+      end if;
+    exception when others then
+      v_fam := null;
+    end;
   end if;
 
   insert into public.profiles (
@@ -1058,7 +1108,7 @@ begin
     v_dob,
     v_phone,
     case when v_role = 'coach' then public.new_code() else null end,   -- only a coach invites
-    v_fam
+    null                                                                -- the family, below, once the account is a row
   )
   on conflict (id) do nothing;
 
@@ -1084,8 +1134,28 @@ begin
     end if;
   end if;
 
-  -- a parent with nowhere to join starts a family of their own
-  if v_fam is null and v_type = 'parent' then
+  -- THE FAMILY'S DOOR (11 December). A junior joins the family at once: they
+  -- are the one it looks after. So does anybody joining a family with no
+  -- junior in it. An adult entering the code of a family with a junior ASKS
+  -- (family_requests, answered by an adult in it, section 8): the account is
+  -- made with no family, and the family's adults are told (section 10).
+  -- Its own block, so nothing here can take the sign-up down: at worst the
+  -- person has no family and enters the code again in the app.
+  if v_fam is not null then
+    begin
+      if public.is_junior_of(new.id) or not public.family_has_junior(v_fam) then
+        update public.profiles set family_id = v_fam where id = new.id;
+      else
+        insert into public.family_requests (family_id, person_id, family_name)
+        values (v_fam, new.id, public.family_name_of(v_fam));
+      end if;
+    exception when others then
+      null;
+    end;
+  -- a parent with nowhere to join starts a family of their own (a parent who
+  -- asked waits for the answer instead: a family of their own would stand in
+  -- the way of the one they asked to join)
+  elsif v_type = 'parent' then
     insert into public.families (code, created_by) values (public.new_code(), new.id) returning id into v_fam;
     update public.profiles set family_id = v_fam where id = new.id;
   end if;
@@ -1235,7 +1305,8 @@ begin
   select count(*),
          count(*) filter (where v_who is not null and m.who = v_who and m.at > now() - interval '10 minutes')
     into n_all, n_mine
-    from public.access_code_misses m;
+    from public.access_code_misses m
+   where m.kind = 'access';                -- a family code's misses are the family door's (code_wait)
   if n_all >= 200 or n_mine >= 8 then
     state := 'wait';
     return next;
@@ -1457,22 +1528,105 @@ as $fn$
   limit 1;
 $fn$;
 
--- A family: its id, its name (the creator's when it has none), and how
--- many people are in it — enough to confirm "join the Kellys?", no more.
-drop function if exists public.find_family_by_code(text);
-create or replace function public.find_family_by_code(p_code text)
-returns table (id uuid, name text, members int)
-language sql
+-- WRONG FAMILY CODES ARE COUNTED (11 December, the family's door), as a
+-- coach's access code is (find_access_code, section 5b), in the same table
+-- under their own kind: eight from one address in ten minutes, or two
+-- hundred from everywhere in an hour, and that address — or everybody — is
+-- answered 'wait' and no code is looked at until the count falls. The
+-- address is the one the API passes on; a call with none (the sign-up
+-- trigger, the SQL editor) meets only the count of everybody.
+create or replace function public.caller_address()
+returns text
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $fn$
-  select f.id,
-         coalesce(f.name, (select split_part(c.name, ' ', 1) || '''s family' from public.profiles c where c.id = f.created_by), 'A family') as name,
-         (select count(*)::int from public.profiles m where m.family_id = f.id) as members
-  from public.families f
-  where f.code = upper(btrim(p_code))
-  limit 1;
+declare
+  v_hdr jsonb;
+begin
+  v_hdr := nullif(current_setting('request.headers', true), '')::jsonb;
+  return nullif(left(btrim(split_part(coalesce(v_hdr ->> 'cf-connecting-ip', v_hdr ->> 'x-forwarded-for', ''), ',', 1)), 64), '');
+exception when others then
+  return null;
+end;
+$fn$;
+
+-- is this address, or everybody, past the count for this kind of code?
+-- Rows older than an hour go as it asks, so the table never grows.
+create or replace function public.code_wait(p_kind text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_who  text := public.caller_address();
+  n_all  int;
+  n_mine int;
+begin
+  delete from public.access_code_misses m where m.at < now() - interval '1 hour';
+  select count(*),
+         count(*) filter (where v_who is not null and m.who = v_who and m.at > now() - interval '10 minutes')
+    into n_all, n_mine
+    from public.access_code_misses m
+   where m.kind = p_kind;
+  return n_all >= 200 or n_mine >= 8;
+end;
+$fn$;
+
+-- one wrong code of this kind, counted against whoever asked
+create or replace function public.code_missed(p_kind text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  insert into public.access_code_misses (who, kind) values (public.caller_address(), p_kind);
+end;
+$fn$;
+revoke all on function public.caller_address(), public.code_wait(text), public.code_missed(text) from public, anon, authenticated;
+
+-- A family: its id, its name (the creator's when it has none), and how
+-- many people are in it — enough to confirm "join the Kellys?", no more —
+-- with where the code stands: 'ok', or 'wait' (and nothing else) once wrong
+-- codes have been counted past the limit; no row for a code that is not one.
+-- `asks`: entering it asks an adult in the family first (the family's door,
+-- section 8) — the family has a junior, and the caller is not one. Signed
+-- out, at sign-up, the caller is nobody yet, and the screen knows whether
+-- the person signing up is a junior, who joins at once.
+drop function if exists public.find_family_by_code(text);
+create or replace function public.find_family_by_code(p_code text)
+returns table (id uuid, name text, members int, state text, asks boolean)
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code text := public.code_of(p_code);
+  v_fam  uuid;
+begin
+  if v_code = '' then
+    return;
+  end if;
+  if public.code_wait('family') then
+    state := 'wait';
+    return next;
+    return;
+  end if;
+  select f.id into v_fam from public.families f where f.code = v_code limit 1;
+  if v_fam is null then
+    perform public.code_missed('family');
+    return;
+  end if;
+  id      := v_fam;
+  name    := coalesce(public.family_name_of(v_fam), 'A family');
+  members := (select count(*)::int from public.profiles m where m.family_id = v_fam);
+  state   := 'ok';
+  asks    := public.family_has_junior(v_fam) and not public.is_junior();
+  return next;
+end;
 $fn$;
 
 grant execute on function public.find_coach_by_code(text)  to anon, authenticated;
@@ -1567,6 +1721,68 @@ as $fn$
     and p.id <> auth.uid()
     and not public.is_junior()
     and public.is_junior_of(p.id);
+$fn$;
+
+-- THE FAMILY'S DOOR (11 December). Who in a family is an ADULT of it: a
+-- member who is not a junior and does not carry account_type 'junior' (a
+-- graduate in the minutes between an eighteenth birthday and the job that
+-- tidies it is neither) — the one rule every "the adults of the family"
+-- reads (adults_for, my_family_ids). An adult answers the family's door,
+-- makes its new code and may remove another adult (section 8).
+create or replace function public.is_family_adult(p_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select coalesce((select not public.is_junior_of(p.id) and p.account_type is distinct from 'junior'
+                   from public.profiles p where p.id = p_id), false);
+$fn$;
+
+-- has this family a junior in it, or an adult?
+create or replace function public.family_has_junior(p_family uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select exists (select 1 from public.profiles p where p.family_id = p_family and public.is_junior_of(p.id));
+$fn$;
+create or replace function public.family_has_adult(p_family uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select exists (select 1 from public.profiles p where p.family_id = p_family and public.is_family_adult(p.id));
+$fn$;
+
+-- the family's name as the app says it: its own, else its maker's ("Orla's
+-- family"); null for a family with neither
+create or replace function public.family_name_of(p_family uuid)
+returns text language sql stable security definer set search_path = ''
+as $fn$
+  select coalesce(f.name, (select split_part(c.name, ' ', 1) || '''s family' from public.profiles c where c.id = f.created_by))
+  from public.families f where f.id = p_family;
+$fn$;
+
+-- who answers the family's door: its adults — or, in a family with a junior
+-- and no adult left (the parent's account deleted), the people in it, so the
+-- parent who joins with the code the junior hands them is let in by someone
+-- inside it, never by nobody
+create or replace function public.family_answerers(p_family uuid)
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select p.id from public.profiles p
+  where p.family_id = p_family
+    and (public.is_family_adult(p.id) or not public.family_has_adult(p_family));
+$fn$;
+
+-- may the caller answer for this family?
+create or replace function public.may_answer_family(p_family uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select p_family is not null and auth.uid() in (select public.family_answerers(p_family));
+$fn$;
+
+-- the people asking to join your family, while they wait, when you are one
+-- who answers: their name and face are what the card asks about
+create or replace function public.my_family_requester_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select r.person_id from public.family_requests r
+  where r.status = 'pending' and r.family_id = public.my_family_id() and public.may_answer_family(r.family_id);
 $fn$;
 
 -- IS THIS ONE OF THE PLAYER'S COACHES? (11 December.) A player may have a
@@ -2016,13 +2232,17 @@ begin
     'is_coach_of(uuid,uuid)', 'my_coach_ids()', 'my_player_ids()', 'coach_for(uuid,uuid)',
     'my_attendance_session_ids()', 'my_lesson_ids()', 'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text)',
     'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)',
-    'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)'
+    'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)',
+    'is_family_adult(uuid)', 'may_answer_family(uuid)', 'my_family_requester_ids()'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
   end loop;
 end
 $grants$;
+-- the family's door's own sums, for this file's functions and nobody else
+revoke all on function public.family_has_junior(uuid), public.family_has_adult(uuid), public.family_name_of(uuid),
+                       public.family_answerers(uuid) from public, anon, authenticated;
 
 
 -- ============================================================
@@ -2232,7 +2452,20 @@ begin
 end;
 $fn$;
 
--- Join a family by its code. Returns {id, code, name, members}.
+-- Join a family by its code. Returns {id, code, name, members}, the family
+-- joined (name as the app says it).
+--
+-- THE FAMILY'S DOOR (11 December). An adult entering the code of a family
+-- with a junior in it is not let in: they ASK, and an adult in the family
+-- answers (answer_family_request). Returns {pending: true, id, family_id,
+-- name, members} — the ask, which reads nothing of the family. A junior
+-- joins at once (they are the one it looks after), and so does anybody
+-- joining a family with no junior. A person has one ask waiting: asking a
+-- family again is the same ask, and asking another closes the first.
+--
+-- WRONG CODES ARE COUNTED (code_wait, code_missed, section 6): a code that
+-- matches nothing returns {state: 'miss'} rather than raising, because a
+-- raise would undo its own count; past the count it raises "Too many tries".
 create or replace function public.join_family(p_code text)
 returns jsonb
 language plpgsql
@@ -2241,9 +2474,12 @@ set search_path = ''
 as $fn$
 declare
   me     uuid := auth.uid();
-  v_code text := upper(btrim(coalesce(p_code, '')));
+  v_code text := public.code_of(p_code);
   f      record;
   n      int;
+  v_mine uuid;
+  v_req  uuid;
+  v_name text;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
@@ -2251,15 +2487,36 @@ begin
   if v_code = '' then
     raise exception 'Enter the family code.';
   end if;
+  if public.code_wait('family') then
+    raise exception 'Too many tries. Wait a few minutes.';
+  end if;
   select * into f from public.families fam where fam.code = v_code limit 1;
   if not found then
-    raise exception 'That code doesn''t match a family.';
+    perform public.code_missed('family');
+    return jsonb_build_object('state', 'miss');
   end if;
-  if public.my_family_id() = f.id then
+  -- the row is held, so an adult answering this person's ask at this moment
+  -- goes first or after, never both (answer_family_request takes it too)
+  select p.family_id into v_mine from public.profiles p where p.id = me for no key update;
+  if v_mine = f.id then
     raise exception 'You''re in this family already.';
   end if;
-  if public.my_family_id() is not null then
+  if v_mine is not null then
     raise exception 'You''re in a family already. Leave it first to join another.';
+  end if;
+  v_name := public.family_name_of(f.id);
+  select count(*) into n from public.profiles where family_id = f.id;
+  if public.family_has_junior(f.id) and not public.is_junior() then
+    select r.id into v_req from public.family_requests r
+    where r.person_id = me and r.family_id = f.id and r.status = 'pending';
+    if v_req is null then
+      update public.family_requests set status = 'cancelled', decided_at = now()
+      where person_id = me and status = 'pending';
+      insert into public.family_requests (family_id, person_id, family_name)
+      values (f.id, me, v_name) returning id into v_req;
+    end if;
+    return jsonb_build_object('pending', true, 'id', v_req, 'family_id', f.id,
+                              'name', coalesce(v_name, 'A family'), 'members', n);
   end if;
   update public.profiles set family_id = f.id where id = me;
   get diagnostics n = row_count;
@@ -2267,7 +2524,143 @@ begin
     raise exception 'Couldn''t join that family. Please try again.';
   end if;
   select count(*) into n from public.profiles where family_id = f.id;
-  return jsonb_build_object('id', f.id, 'code', f.code, 'name', f.name, 'members', n);
+  return jsonb_build_object('id', f.id, 'code', f.code, 'name', coalesce(v_name, 'A family'), 'members', n);
+end;
+$fn$;
+
+-- An adult of the family answers an ask (or, in a family with a junior and
+-- no adult left, somebody in it: family_answerers). Yes puts the person in
+-- the family — refused if they have joined another meanwhile — and they are
+-- told, and so is everybody else in it (section 10); no closes the ask, and
+-- they are told it was not accepted. Returns {status, members}.
+create or replace function public.answer_family_request(p_id uuid, p_yes boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  r      record;
+  v_mine uuid;
+  n      int;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  select q.family_id, q.person_id, q.status into r from public.family_requests q where q.id = p_id;
+  if not found or r.status <> 'pending' then
+    raise exception 'That request isn''t waiting any more.';
+  end if;
+  if not public.may_answer_family(r.family_id) then
+    raise exception 'An adult in the family answers that.';
+  end if;
+  -- the asker's row first, then the ask: their own join, or a second adult
+  -- answering at the same moment, queues behind this one
+  select p.family_id into v_mine from public.profiles p where p.id = r.person_id for no key update;
+  perform 1 from public.family_requests q where q.id = p_id and q.status = 'pending' for update;
+  if not found then
+    raise exception 'That request isn''t waiting any more.';
+  end if;
+  if coalesce(p_yes, false) then
+    if v_mine is not null then
+      raise exception '% is in another family now.', public.first_name_of(r.person_id);
+    end if;
+    update public.family_requests set status = 'accepted', decided_at = now(), decided_by = me where id = p_id;
+    -- the family's own trigger says who let them in (trg_family_notify)
+    perform set_config('nosca.family_door', 'accepted', true);
+    update public.profiles set family_id = r.family_id where id = r.person_id;
+    perform set_config('nosca.family_door', '', true);
+  else
+    update public.family_requests set status = 'declined', decided_at = now(), decided_by = me where id = p_id;
+  end if;
+  select count(*) into n from public.profiles where family_id = r.family_id;
+  return jsonb_build_object('status', case when coalesce(p_yes, false) then 'accepted' else 'declined' end, 'members', n);
+end;
+$fn$;
+
+-- The asker takes their ask back. Nothing is said to anybody: the family's
+-- "asked to join" lines go with it (section 10).
+create or replace function public.cancel_family_request(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  update public.family_requests set status = 'cancelled', decided_at = now(), decided_by = auth.uid()
+  where id = p_id and person_id = auth.uid() and status = 'pending';
+end;
+$fn$;
+
+-- A new family code, from any adult in the family. The old one stops working
+-- at once — an ask already made with it still waits for an answer — and the
+-- other adults are told (section 10). Returns the code.
+create or replace function public.new_family_code()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  fid    uuid := public.my_family_id();
+  v_code text;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if fid is null then
+    raise exception 'You''re not in a family.';
+  end if;
+  if not public.is_family_adult(me) then
+    raise exception 'An adult in the family makes a new code.';
+  end if;
+  v_code := public.new_code();
+  update public.families set code = v_code where id = fid;
+  return v_code;
+end;
+$fn$;
+
+-- An adult takes another adult out of the family. Never a junior (a junior
+-- leaves with the adults' account, or at 18), never themselves (that is
+-- Leave). The person removed and everybody else are told (section 10).
+create or replace function public.remove_family_member(p_person uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  fid    uuid := public.my_family_id();
+  v_fam  uuid;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if fid is null then
+    raise exception 'You''re not in a family.';
+  end if;
+  if not public.is_family_adult(me) then
+    raise exception 'An adult in the family does that.';
+  end if;
+  if p_person is null or p_person = me then
+    raise exception 'To go yourself, leave the family.';
+  end if;
+  select p.family_id into v_fam from public.profiles p where p.id = p_person for no key update;
+  if v_fam is distinct from fid then
+    raise exception 'That person isn''t in the family.';
+  end if;
+  if not public.is_family_adult(p_person) then
+    raise exception 'A junior can''t be removed from the family.';
+  end if;
+  perform set_config('nosca.family_door', 'removed', true);
+  update public.profiles set family_id = null where id = p_person;
+  perform set_config('nosca.family_door', '', true);
 end;
 $fn$;
 
@@ -2293,6 +2686,13 @@ end;
 $fn$;
 
 -- Leave; an empty family is removed with you.
+--
+-- NOBODY IS LEFT WITH NOBODY LOOKING AFTER THEM (11 December, the family's
+-- door). The last adult of a family with a junior in it cannot leave — the
+-- junior would have nobody looking after the account — and a junior cannot
+-- leave a family that has an adult in it. Both are refused in words the app
+-- shows as they are. Only for somebody leaving from the app: an account's
+-- deletion is never refused (delete_my_account leaves the family itself).
 create or replace function public.leave_family()
 returns void
 language plpgsql
@@ -2300,12 +2700,31 @@ security definer
 set search_path = ''
 as $fn$
 declare
-  fid uuid := public.my_family_id();
+  me    uuid := auth.uid();
+  fid   uuid := public.my_family_id();
+  kids  text[];
+  names text;
 begin
-  if auth.uid() is null then
+  if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
-  update public.profiles set family_id = null where id = auth.uid();
+  if fid is not null then
+    if public.is_junior() and public.family_has_adult(fid) then
+      raise exception 'A parent takes you out of the family.';
+    end if;
+    if public.is_family_adult(me)
+       and not exists (select 1 from public.profiles p where p.family_id = fid and p.id <> me and public.is_family_adult(p.id)) then
+      select array_agg(split_part(p.name, ' ', 1) order by p.name, p.id) into kids
+      from public.profiles p where p.family_id = fid and p.id <> me and public.is_junior_of(p.id);
+      if coalesce(array_length(kids, 1), 0) > 0 then
+        names := case when array_length(kids, 1) = 1 then kids[1]
+                      else array_to_string(kids[1:array_length(kids, 1) - 1], ', ') || ' and ' || kids[array_length(kids, 1)] end;
+        raise exception '% would have nobody looking after %. Add another adult first.', names,
+          case when array_length(kids, 1) = 1 then 'the account' else 'their accounts' end;
+      end if;
+    end if;
+  end if;
+  update public.profiles set family_id = null where id = me;
   if fid is not null and not exists (select 1 from public.profiles where family_id = fid) then
     delete from public.families where id = fid;
   end if;
@@ -2318,7 +2737,8 @@ declare
 begin
   foreach fn in array array[
     'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach(uuid)',
-    'create_family(text)', 'join_family(text)', 'rename_family(text)', 'leave_family()'
+    'create_family(text)', 'join_family(text)', 'rename_family(text)', 'leave_family()',
+    'answer_family_request(uuid, boolean)', 'cancel_family_request(uuid)', 'new_family_code()', 'remove_family_member(uuid)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
@@ -2343,7 +2763,8 @@ security definer
 set search_path = ''
 as $fn$
 declare
-  me uuid := auth.uid();
+  me  uuid := auth.uid();
+  fid uuid;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
@@ -2351,9 +2772,16 @@ begin
 
   -- People linked to this account keep their own, minus the link. The
   -- foreign keys would do this anyway; saying it here keeps the intent
-  -- where it can be read. A family left empty goes too.
+  -- where it can be read. A family left empty goes too. The family is left
+  -- here, not through leave_family(), which refuses the last adult of a
+  -- family with a junior (the family's door, 11 December): erasure is never
+  -- refused.
   update public.profiles set coach_id = null where coach_id = me;
-  perform public.leave_family();
+  select p.family_id into fid from public.profiles p where p.id = me;
+  update public.profiles set family_id = null where id = me;
+  if fid is not null and not exists (select 1 from public.profiles where family_id = fid) then
+    delete from public.families where id = fid;
+  end if;
 
   -- A coach's own competitions have nobody left to belong to.
   delete from public.competitions where coach_id = me and player_id is null;
@@ -3250,13 +3678,35 @@ create trigger tips_notify after insert on public.tips
   for each row execute function public.trg_tips_notify();
 
 -- ---------- someone joins your family ----------
+-- Everybody else in it is told, never the person who did it: an adult who
+-- let somebody in (answer_family_request) is not told what they just did,
+-- and the others read who did ("Orla accepted").
+-- ---------- …or an adult takes another out (11 December, the family's door) ----------
+-- remove_family_member() says so for the length of its own statement
+-- (nosca.family_door = 'removed'), so a person leaving by themselves, a
+-- deletion, or an eighteenth birthday is never told as a removal. The person
+-- removed is told, and so is everybody still in the family but the adult who
+-- did it.
 create or replace function public.trg_family_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
-declare m uuid;
+declare
+  m   uuid;
+  me  uuid := auth.uid();
+  how text := coalesce(current_setting('nosca.family_door', true), '');
 begin
   if new.family_id is not null and (tg_op = 'INSERT' or new.family_id is distinct from old.family_id) then
-    for m in select id from public.profiles where family_id = new.family_id and id <> new.id loop
-      perform public.notify(m, 'family', new.name || ' joined your family', null, jsonb_build_object('screen', 'family'));
+    for m in select id from public.profiles where family_id = new.family_id and id <> new.id and id is distinct from me loop
+      perform public.notify(m, 'family', new.name || ' joined your family',
+        case when how = 'accepted' and me is not null then public.first_name_of(me) || ' accepted' end,
+        jsonb_build_object('screen', 'family'));
+    end loop;
+  end if;
+  if tg_op = 'UPDATE' and how = 'removed' and old.family_id is not null and new.family_id is distinct from old.family_id then
+    perform public.notify(new.id, 'family', public.first_name_of(me) || ' removed you from the family',
+      public.family_name_of(old.family_id), jsonb_build_object('screen', 'family'));
+    for m in select id from public.profiles where family_id = old.family_id and id <> new.id and id is distinct from me loop
+      perform public.notify(m, 'family', public.first_name_of(me) || ' removed ' || new.name || ' from the family', null,
+        jsonb_build_object('screen', 'family'));
     end loop;
   end if;
   return new;
@@ -3265,6 +3715,84 @@ end $fn$;
 drop trigger if exists family_notify on public.profiles;
 create trigger family_notify after insert or update of family_id on public.profiles
   for each row execute function public.trg_family_notify();
+
+-- ---------- the family's door: an ask, and its answer (11 December) ----------
+-- An ask tells whoever answers for the family (family_answerers: its adults)
+-- "Dara Kelly asked to join the family", landing on Family where the card
+-- is. The answer tells the asker: "You joined Orla's family" · who let them
+-- in, or "Your request to join wasn't accepted" · the family. An ask taken
+-- back — by the asker, or closed because they joined a family some other way
+-- — takes the family's "asked to join" lines with it, as a coach's request
+-- withdrawn does: they would open Family with nothing waiting. An ask
+-- answered keeps them, as history.
+create or replace function public.trg_family_requests_notify()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare
+  a uuid;
+begin
+  if tg_op = 'INSERT' then
+    if new.status = 'pending' then
+      for a in select public.family_answerers(new.family_id) loop
+        perform public.notify(a, 'family', public.name_of(new.person_id) || ' asked to join the family', null,
+          jsonb_build_object('screen', 'family', 'request', new.id));
+      end loop;
+    end if;
+  elsif old.status = 'pending' and new.status is distinct from old.status then
+    if new.status = 'cancelled' then
+      delete from public.notifications n where n.kind = 'family' and n.data ->> 'request' = new.id::text;
+    elsif new.status = 'accepted' then
+      perform public.notify(new.person_id, 'family', 'You joined ' || coalesce(public.family_name_of(new.family_id), 'the family'),
+        case when new.decided_by is not null and new.decided_by <> new.person_id then public.first_name_of(new.decided_by) || ' accepted' end,
+        jsonb_build_object('screen', 'family'));
+    elsif new.status = 'declined' then
+      perform public.notify(new.person_id, 'family', 'Your request to join wasn''t accepted',
+        coalesce(public.family_name_of(new.family_id), new.family_name), jsonb_build_object('screen', 'family'));
+    end if;
+  end if;
+  return new;
+exception when others then return new;
+end $fn$;
+drop trigger if exists family_requests_notify on public.family_requests;
+create trigger family_requests_notify after insert or update of status on public.family_requests
+  for each row execute function public.trg_family_requests_notify();
+
+-- A person who joins a family, however — let in, joining one with no junior,
+-- starting their own — has no ask left waiting for any other: it closes,
+-- which tells nobody (above).
+create or replace function public.trg_family_requests_close()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+begin
+  if new.family_id is not null and new.family_id is distinct from old.family_id then
+    update public.family_requests set status = 'cancelled', decided_at = now()
+    where person_id = new.id and status = 'pending';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists profiles_family_requests_close on public.profiles;
+create trigger profiles_family_requests_close after update of family_id on public.profiles
+  for each row execute function public.trg_family_requests_close();
+
+-- ---------- a new family code (11 December) ----------
+-- The other adults are told, never the one who made it; a junior is not.
+create or replace function public.trg_families_code_notify()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare
+  a  uuid;
+  me uuid := auth.uid();
+begin
+  if new.code is distinct from old.code then
+    for a in select p.id from public.profiles p
+             where p.family_id = new.id and p.id is distinct from me and public.is_family_adult(p.id) loop
+      perform public.notify(a, 'family', public.first_name_of(me) || ' made a new family code', 'The old code stops working',
+        jsonb_build_object('screen', 'family'));
+    end loop;
+  end if;
+  return new;
+exception when others then return new;
+end $fn$;
+drop trigger if exists families_code_notify on public.families;
+create trigger families_code_notify after update of code on public.families
+  for each row execute function public.trg_families_code_notify();
 
 -- New rows reach an open app the moment they are written, when the
 -- project's realtime publication exists (it does on Supabase; the
@@ -3280,7 +3808,7 @@ begin
     foreach t in array array['notifications','lessons','bookings','messages','coach_requests',
                              'drills','tips','attendance_sessions','attendance_marks','profiles','preferences',
                              'competitions','recurring','reviews','families','group_absences','lesson_imports',
-                             'player_coaches'] loop
+                             'player_coaches','family_requests'] loop
       if not exists (select 1 from pg_publication_tables
                      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
         execute format('alter publication supabase_realtime add table public.%I', t);
@@ -3952,7 +4480,7 @@ begin
                         'competitions', 'recurring', 'preferences', 'messages', 'reviews',
                         'notifications', 'push_subscriptions', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses')
+                        'access_codes', 'access_code_misses', 'family_requests')
   loop
     execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
   end loop;
@@ -3961,6 +4489,7 @@ $drop$;
 
 alter table public.profiles            enable row level security;
 alter table public.families            enable row level security;
+alter table public.family_requests     enable row level security;
 alter table public.coach_requests      enable row level security;
 alter table public.notifications       enable row level security;
 alter table public.push_subscriptions  enable row level security;
@@ -4000,7 +4529,7 @@ revoke all on public.profiles, public.families, public.coach_requests, public.no
               public.bookings, public.competitions, public.recurring,
               public.preferences, public.messages, public.reviews, public.lessons_view, public.group_absences,
               public.player_coaches, public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas,
-              public.access_codes, public.access_code_misses
+              public.access_codes, public.access_code_misses, public.family_requests
   from anon;
 
 -- A PERSON CHANGES THEIR OWN DETAILS, NEVER WHAT THEY ARE (5 December).
@@ -4022,6 +4551,9 @@ grant update (name, sport, date_of_birth, phone, club, avatar_path, bio) on publ
 -- notifications are written only by the triggers in section 10
 revoke all on public.families, public.coach_requests, public.notifications from authenticated;
 grant select on public.families, public.coach_requests to authenticated;
+-- the family's door: an ask is written and answered only through section 8
+revoke all on public.family_requests from authenticated;
+grant select on public.family_requests to authenticated;
 grant select, update, delete on public.notifications to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 -- a member out of one group lesson changes only through set_group_absence()
@@ -4071,6 +4603,7 @@ create policy "profiles: the people you are linked to" on public.profiles
     or id in (select public.my_players_guardian_ids())       -- who looks after your junior players
     or id in (select public.my_pending_coach_ids())          -- a coach you have asked to join
     or id in (select public.my_requesting_player_ids())      -- players asking to join you
+    or id in (select public.my_family_requester_ids())       -- somebody asking to join your family, while you answer
   );
 
 -- Your own row, and only the columns that are yours to change (the
@@ -4101,6 +4634,13 @@ create policy "profiles: change your own row" on public.profiles
 -- ---------- families ----------
 create policy "families: yours" on public.families
   for select to authenticated using (id = public.my_family_id());
+
+-- ---------- family_requests ----------
+-- An ask is read by the person who made it and by whoever answers for the
+-- family (its adults: family_answerers). A junior with an adult in the
+-- family reads none, and nobody else any.
+create policy "family_requests: yours, and the asks you answer" on public.family_requests
+  for select to authenticated using (person_id = auth.uid() or public.may_answer_family(family_id));
 
 -- ---------- coach_requests ----------
 create policy "coach_requests: ones you made or received" on public.coach_requests
@@ -4799,7 +5339,7 @@ declare
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
                                  'player_coaches', 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                                 'access_codes', 'access_code_misses', 'pilot_feedback'];
+                                 'access_codes', 'access_code_misses', 'pilot_feedback', 'family_requests'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
   server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas',
@@ -4894,7 +5434,7 @@ with
                         'attendance_sessions', 'attendance_marks', 'bookings', 'competitions',
                         'recurring', 'preferences', 'messages', 'reviews', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses']) as t
+                        'access_codes', 'access_code_misses', 'family_requests']) as t
   ),
   want_functions as (
     select unnest(array['new_code', 'handle_new_user', 'find_coach_by_code', 'find_family_by_code',
@@ -4913,7 +5453,11 @@ with
                         'import_span', 'trg_lesson_imports_notify', 'trg_import_guard', 'trg_import_media_gone',
                         'code_of', 'coach_signup_open', 'find_access_code', 'claim_access_code', 'is_admin',
                         'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup',
-                        'pilot_feedback_cap']) as f
+                        'pilot_feedback_cap',
+                        'caller_address', 'code_wait', 'code_missed', 'is_family_adult', 'family_has_junior', 'family_has_adult',
+                        'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
+                        'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',
+                        'trg_family_requests_notify', 'trg_family_requests_close', 'trg_families_code_notify']) as f
   ),
   have_functions as (
     select p.proname as f
