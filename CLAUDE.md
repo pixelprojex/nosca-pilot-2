@@ -278,8 +278,8 @@ seeded data and no account.
   that: a root tab with no sheet, so the reload ended the upload behind
   the coach's back, and a mark-up take still being made was simply
   gone. `uploadsMoving()` (any item of `data.uploads` uploading or
-  making) keeps the app quiet-not, and Sync by hand says "Uploading ·
-  try again in a moment". And a file the project had no room for was
+  making) keeps the app quiet-not, and Sync by hand says "Uploading.
+  Try again in a moment." And a file the project had no room for was
   told it was "Too big for the storage limit (50 MB)" — "quota
   exceeded" matched the size rule's `exceeded`: no room is asked first,
   as the import already asked it, and reads "Storage is full".
@@ -1639,8 +1639,8 @@ seeded data and no account.
   (`lesson_delete_ask`, `delete_asked_at`; `LessonAskDeleteBody`,
   `lesson-ask-delete`, which also withdraws it): the player's page for
   the lesson reads "<Coach> asked to delete this lesson" with **Keep**
-  and **Delete** (`lesson-delete-asked`), the coach's "Asked to delete ·
-  waiting on the player" (`lesson-delete-waiting`).
+  and **Delete** (`lesson-delete-asked`), the coach's "Asked to delete.
+  Waiting on the player." (`lesson-delete-waiting`).
   `trg_lessons_delete_notify` tells the player and a junior's adults of
   the ask, tells the coach "Cian Murphy kept a lesson" or "Cian Murphy
   deleted a lesson", and takes the asking notice with the answer; the
@@ -1698,8 +1698,8 @@ seeded data and no account.
     it (`lesson-voices`: three, then "Show all N"), each with its words
     and, for the coach, Remove; the feed leaves them out of a lesson that
     has clips (`feedOnly`). A lesson of voice notes alone is as it was.
-  - The Import screen's running block says "Videos take a while to upload
-    · the lessons reach the player once every file is in", and the
+  - The Import screen's running block says "Videos take a while to upload.
+    The lessons reach the player once every file is in.", and the
     Imported toast ends "videos may take a moment to show".
   `scripts/e2e/voice-text.mjs`; `import.cjs` (x1)–(x6), (w4);
   behaviour.sql 10's import waves and 8i.

@@ -8089,7 +8089,7 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
           </p>
           {onOpenFamily && (
             <button data-tour="nocoach-family" onClick={() => { haptic(6); onOpenFamily(); }} className="mt-6 active:opacity-50"
-                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>{familyName ? `${tr("Meanwhile, your family")} · ${familyName}` : familyWord}</button>
+                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>{familyName ? tr("Meanwhile, open your family") : familyWord}</button>
           )}
         </div>
         <div className="px-7 shrink-0" style={{ paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))" }}>
@@ -13579,7 +13579,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 </div>
               </div>
             )}
-            {lesson.deleteAskedAt && role === "coach" && <p data-tour="lesson-delete-waiting" style={{ marginTop: SPACE.row, ...TYPE.small, color: t.sub }}>{tr("Asked to delete · waiting on the player")}</p>}
+            {lesson.deleteAskedAt && role === "coach" && <p data-tour="lesson-delete-waiting" style={{ marginTop: SPACE.row, ...TYPE.small, color: t.sub }}>{tr("Asked to delete. Waiting on the player.")}</p>}
             {mayBin && !lesson.deleteAskedAt && <div style={{ marginTop: SPACE.row }}><Button tone="dangerQuiet" tour="lesson-delete" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>}
           </div>
           {/* the last control clears the tab bar */}
@@ -16536,7 +16536,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       if (rec.file) setVideos((v) => v.map((x) => (x.jobId === job.id ? { at: x.at, angle: tr("Mark-up"), secs: 0, file: rec.file, name: rec.file.name } : x)));
                       else {
                         setVideos((v) => v.map((x) => (x.jobId === job.id ? { at: x.at, angle: orig.angle || tr("Clip"), secs: orig.secs || 0, file: orig.file, name: orig.name } : x)));
-                        if (say) say(`${tr("Couldn't make the mark-up")}${rec.failed ? ` · ${rec.failed}` : ""}`);
+                        if (say) say(`${tr("Couldn't make the mark-up.")}${rec.failed ? ` ${rec.failed}` : ""}`);
                       }
                     } });
                     wizJobs.current.push(job);
@@ -17220,7 +17220,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                   </div>
                   {p.points.length > 1
                     ? <LevelLine points={p.points} tag={p.inputStage.tag} color={t.accent} ink={t.ink} faint={t.trace || t.faint} />
-                    : <p style={{ ...TYPE.small, color: t.sub }}>{fmtDayYear(firstPoint.d)} · {tr("one reading so far")}</p>}
+                    : <p style={{ ...TYPE.small, color: t.sub }}>{tr("One reading so far, on")} {fmtDayYear(firstPoint.d)}</p>}
                 </div>
               </div>
             )}
@@ -23104,7 +23104,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               <div className="nsc-day px-4 py-4" data-tour="import-running">
                 <ImportBanner pill={false} />
                 <p className="mt-2" style={{ ...TYPE.small, color: t.sub }}>{tr("Keep Nosca open until this is done")}</p>
-                <p className="mt-1" data-tour="import-delay" style={{ ...TYPE.small, color: t.sub }}>{tr("Videos take a while to upload · the lessons reach the player once every file is in")}</p>
+                <p className="mt-1" data-tour="import-delay" style={{ ...TYPE.small, color: t.sub }}>{tr("Videos take a while to upload. The lessons reach the player once every file is in.")}</p>
                 <div className="mt-3"><Button tone="dangerQuiet" tour="import-stop" onClick={() => {
                   const r = mine.run || {};
                   openSheet(<ImportStopBody inCount={r.lessonsDone || 0} total={r.lessons || 0} close={closeSheet}
@@ -23252,8 +23252,8 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               {missing && <p data-tour="import-missing" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{tr(missing)}</p>}
               <div data-tour="import-consent" className="mt-3">
                 <p style={{ ...TYPE.small, color: t.sub }}>{lib.voiceOn()
-                  ? `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted, and their voice notes to a speech service to be written down · no photo or video is sent")}`
-                  : `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted · no photo, video or voice note is sent")}`}</p>
+                  ? `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted, and their voice notes to a speech service to be written down. No photo or video is sent.")}`
+                  : `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted. No photo, video or voice note is sent.")}`}</p>
                 <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{tr("Names Nosca knows, numbers, links and common health and payment words are taken out")}</p>
               </div>
               <div className="mt-2 flex flex-wrap gap-x-5">
@@ -24438,7 +24438,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const syncBuild = async () => {
     /* an import running reads a file the reload would lose: it is finished or stopped first */
     if (importBusy()) { hapticWarn(); say(tr("Importing · wait or stop it first")); return; }
-    if (uploadsMoving()) { hapticWarn(); say(tr("Uploading · try again in a moment")); return; }
+    if (uploadsMoving()) { hapticWarn(); say(tr("Uploading. Try again in a moment.")); return; }
     if (!BUILT_AT) return;
     const r = await serverBuild();
     if (r === "newer") { say(tr("Updating…")); window.location.reload(); return; }
@@ -24895,7 +24895,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
         if (!c || !c.count) { hapticWarn(); say(tr("Couldn't cancel those.")); return; }
       }
       const r = await data.removeRecurring(rec.id);
-      if (r && r.error) { hapticWarn(); say(n ? tr("Lessons cancelled · couldn't end the arrangement") : (r.error.message || tr("Couldn't end that."))); return; }
+      if (r && r.error) { hapticWarn(); say(n ? tr("The lessons are cancelled, but the arrangement wasn't ended. Tap End again.") : (r.error.message || tr("Couldn't end that. Try again in a moment."))); return; }
       done(tr("Ended"), line, DANGER); return;
     }
     const gone = new Set(picked.map((b) => b.id));
@@ -25839,7 +25839,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
          so the lesson is never left without it, and the mark-up is on
          Today as failed, with a Retry that renders it again */
       if (!rec.origSent && rec.src.file) { rec.origSent = true; data.addLessonMedia(rec.lessonId, [rec.src.file]).catch(() => {}); }
-      data.noteUpload(key, { lessonId: rec.lessonId, name: tr("Mark-up"), kind: "video", status: "failed", error: `${rec.failed || tr("Couldn't make the mark-up")} · ${tr("the clip went up as filmed")}` });
+      data.noteUpload(key, { lessonId: rec.lessonId, name: tr("Mark-up"), kind: "video", status: "failed", error: `${rec.failed || tr("Couldn't make the mark-up.")} ${tr("The clip went up as filmed.")}` });
       data.onUploadRetry(key, () => { data.noteUpload(key, { status: "making", error: null }); run(null); });
     };
     TAKES.current.set(id, rec);
