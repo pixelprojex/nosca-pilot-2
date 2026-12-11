@@ -15,7 +15,7 @@
         Request sent
    (e)  a parent with no coach of her own: Ask in one key, the toast, and the sheet then carries the request under Your
         coach, whose page withdraws it
-   (f)  Join a family: the family named and counted before joining; Join is Joined and the family's own screen
+   (f)  Join a family: the family named and counted before joining; a family with a junior asks (the family's door)
    (g)  Start a family instead opens the Family screen; in a family the key reads Your family and opens it
    (h)  at 320: the keys' words whole, the six boxes inside the sheet, nothing cut or under 12px
    (i)  the console is clean
@@ -225,10 +225,11 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       const found = M.norm(await page.locator('[data-tour="sheet-code-found"]').innerText().catch(() => ""));
       const goWord = M.norm(await page.locator('[data-tour="sheet-code-go"]').innerText().catch(() => ""));
       await shot("f-join-family");
-      check("(f) the family is named and counted before joining", /Orla's family/.test(found) && /2 people/.test(found) && goWord === "Join Orla's family", JSON.stringify({ found, goWord }));
+      /* THE FAMILY'S DOOR (11 December): Orla's family has a junior in it, so an adult's code asks and an adult in it answers */
+      check("(f) the family is named and counted before joining, and the key says it asks", /Orla's family/.test(found) && /2 people/.test(found) && goWord === "Ask to join Orla's family", JSON.stringify({ found, goWord }));
       await tap(page, '[data-tour="sheet-code-go"]', 1800);
-      const after = M.norm(await M.rootText(page));
-      check("(f) Join is Joined and the family's own screen", db.profiles[IDS.solo].family_id === FAM && /Orla's family/.test(after), after.slice(0, 160));
+      const ask = db.familyRequests.find((r) => r.person_id === IDS.solo && r.status === "pending");
+      check("(f) the ask waits for an adult in the family, and nothing is joined", !!ask && ask.family_id === FAM && !db.profiles[IDS.solo].family_id, JSON.stringify(ask));
       await ctx.close();
     }
     {

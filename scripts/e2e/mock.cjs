@@ -73,6 +73,11 @@ function emptyDb() {
     users: {},            // email -> { id, email, password, meta }
     profiles: {},         // id -> row
     families: {},         // id -> { id, code, name, created_by, created_at }
+    /* THE FAMILY'S DOOR (nosca.sql 11 December): an adult entering the code of a family with a junior asks, and an
+       adult in it answers. db.noFamilyDoor plays a project whose SQL has not been re-run: no table, a code joins at
+       once, the lookup has no state, and the door's functions are PGRST202 */
+    familyRequests: [],   // { id, family_id, person_id, status, family_name, created_at, decided_at, decided_by }
+    noFamilyDoor: false,
     requests: [],         // coach_requests rows
     notifications: [],
     lessons: [], media: [], attendees: [], drills: [], tips: [], sessions: [], marks: [],
@@ -109,7 +114,7 @@ function emptyDb() {
     /* THE PILOT'S DOOR (supabase/nosca.sql section 5b): a coach's account is made only with an access code the
        founder issued, until the switch says open */
     accessCodes: [],      // { code, label, created_by, created_at, expires_at, revoked_at, used_by, used_at }
-    accessMisses: [],     // { at, who } — a code that matched nothing, counted against a guesser
+    accessMisses: [],     // { at, who, kind } — a code that matched nothing, counted against a guesser ('access' or 'family')
     coachSignup: "code",  // app_settings.coach_signup: "code" (as a project starts) or "open" (no code asked for)
     noAccess: false,      // a project whose SQL has not been re-run: no door — its functions are PGRST202, profiles carry no is_admin, any coach signs up
     /* where netlify/functions/import-sweep.mjs would have run */
@@ -237,6 +242,42 @@ const firstOf = (db, id) => nameOf(db, id).split(" ")[0];
 const niceDate = (iso) => { const d = new Date(iso); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()]} ${d.getDate()} ${MON[d.getMonth()][0] + MON[d.getMonth()].slice(1).toLowerCase()}`; };
 const adultsFor = (db, playerId) => { const j = db.profiles[playerId]; if (!j || !j.family_id || !juniorRow(j, db.now())) return []; return Object.values(db.profiles).filter((a) => a.family_id === j.family_id && a.id !== j.id && !juniorRow(a, db.now())).map((a) => a.id); };
 function notify(db, userId, kind, title, body, data) { if (!userId) return null; return addNotification(db, { userId, kind, title, body: body || null, data: data || {} }); }
+
+/* ---------------------------------------------------------------- the family's door (nosca.sql 11 December) */
+/* is_family_adult(): a member who is not a junior and does not carry account_type 'junior' */
+const isFamilyAdult = (db, id) => { const p = db.profiles[id]; return !!p && !juniorRow(p, db.now()) && p.account_type !== "junior"; };
+const familyMembers = (db, fid) => Object.values(db.profiles).filter((x) => fid && x.family_id === fid);
+const familyHasJunior = (db, fid) => familyMembers(db, fid).some((x) => juniorRow(x, db.now()));
+const familyHasAdult = (db, fid) => familyMembers(db, fid).some((x) => isFamilyAdult(db, x.id));
+/* family_name_of(): its own name, else its maker's; null with neither */
+const familyNameOf = (db, fid) => { const f = db.families[fid]; if (!f) return null; return f.name || (f.created_by && db.profiles[f.created_by] ? `${firstOf(db, f.created_by)}'s family` : null); };
+/* family_answerers(): its adults — or, with a junior and no adult left, everybody in it */
+const familyAnswerers = (db, fid) => { const adult = familyHasAdult(db, fid); return familyMembers(db, fid).filter((x) => adult ? isFamilyAdult(db, x.id) : true).map((x) => x.id); };
+/* code_wait() / code_missed(): eight from one address in ten minutes, two hundred from everywhere in an hour */
+function codeWait(db, kind, who) {
+  const at = db.now(); db.accessMisses = db.accessMisses.filter((x) => at - x.at < 3600000);
+  const mineK = db.accessMisses.filter((x) => (x.kind || "access") === kind);
+  return mineK.length >= 200 || (!!who && mineK.filter((x) => x.who === who && at - x.at < 600000).length >= 8);
+}
+const codeMissed = (db, kind, who) => db.accessMisses.push({ at: db.now(), who: who || null, kind });
+/* trg_family_requests_notify(): an ask tells whoever answers; an answer tells the asker; an ask closed with nobody
+   answering takes the family's "asked to join" lines with it */
+function addFamilyRequest(db, { familyId, personId, createdAt = null }) {
+  const r = { id: uuid("f4000000"), family_id: familyId, person_id: personId, status: "pending", family_name: familyNameOf(db, familyId),
+              created_at: createdAt || nowIso(db), decided_at: null, decided_by: null };
+  db.familyRequests.push(r);
+  familyAnswerers(db, familyId).forEach((a) => notify(db, a, "family", `${nameOf(db, personId)} asked to join the family`, null, { screen: "family", request: r.id }));
+  return r;
+}
+function closeFamilyRequest(db, r, status, by = null) {
+  if (!r || r.status !== "pending") return;
+  r.status = status; r.decided_at = nowIso(db); r.decided_by = by;
+  if (status === "cancelled") db.notifications = db.notifications.filter((n) => !(n.kind === "family" && n.data && n.data.request === r.id));
+  else if (status === "accepted") notify(db, r.person_id, "family", `You joined ${familyNameOf(db, r.family_id) || "the family"}`, by && by !== r.person_id ? `${firstOf(db, by)} accepted` : null, { screen: "family" });
+  else if (status === "declined") notify(db, r.person_id, "family", "Your request to join wasn't accepted", familyNameOf(db, r.family_id) || r.family_name, { screen: "family" });
+}
+/* trg_family_requests_close(): joining a family however closes the asks a person has out */
+const closeAsksOf = (db, personId) => db.familyRequests.filter((r) => r.person_id === personId && r.status === "pending").forEach((r) => closeFamilyRequest(db, r, "cancelled"));
 
 function onLessonInsert(db, l) {
   if (l.import_id) return;   /* an import is told once, when it is done */
@@ -450,7 +491,14 @@ function onTipInsert(db, t) {
   notify(db, t.player_id, "tip", "Something to work on", `${t.title} · ${nameOf(db, t.coach_id)}`, { screen: "tips", coach: t.coach_id });
   adultsFor(db, t.player_id).forEach((a) => notify(db, a, "tip", `${firstOf(db, t.player_id)} has something to work on`, t.title, { screen: "family", id: t.player_id }));
 }
-function onFamilyJoin(db, p) { if (!p.family_id) return; Object.values(db.profiles).filter((m) => m.family_id === p.family_id && m.id !== p.id).forEach((m) => notify(db, m.id, "family", `${p.name} joined your family`, null, { screen: "family" })); }
+/* trg_family_notify(): everybody else in the family is told, never the one who did it; an adult who let somebody in
+   is named ("Orla accepted"). A join closes the person's other asks (trg_family_requests_close). */
+function onFamilyJoin(db, p, actor = null, how = "") {
+  if (!p.family_id) return;
+  if (!db.noFamilyDoor) closeAsksOf(db, p.id);
+  Object.values(db.profiles).filter((m) => m.family_id === p.family_id && m.id !== p.id && m.id !== actor)
+    .forEach((m) => notify(db, m.id, "family", `${p.name} joined your family`, how === "accepted" && actor ? `${firstOf(db, actor)} accepted` : null, { screen: "family" }));
+}
 
 /* ---------------------------------------------------------------- section 10c: importing a chat */
 const IMPORT_PATH = (b) => new RegExp(`^import/${b}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(mp4|m4v|mov|3gp|jpg|jpeg|png|webp|opus|ogg|m4a|mp3|aac)$`);
@@ -647,14 +695,23 @@ function signupTrigger(db, u) {
   const dob = /^\d{4}-\d{2}-\d{2}$/.test(m.date_of_birth || "") ? m.date_of_birth : null;
   const ccode = String(m.coach_code || "").trim().toUpperCase(), fcode = String(m.family_code || "").trim().toUpperCase();
   const coach = role === "player" && ccode ? Object.values(db.profiles).find((p) => p.role === "coach" && String(p.invite_code || "").toUpperCase() === ccode) : null;
-  let fam = fcode ? Object.values(db.families).find((f) => f.code === fcode) : null;
+  /* a family code is looked at only while the count of wrong ones allows it, and a wrong one is counted (11 December) */
+  let fam = null;
+  if (fcode && (db.noFamilyDoor || !codeWait(db, "family", null))) {
+    fam = Object.values(db.families).find((f) => f.code === codeOf(fcode)) || null;
+    if (!fam && !db.noFamilyDoor) codeMissed(db, "family", null);
+  }
   /* THE PILOT'S DOOR (section 5b): a coach's account stands only on an access code claimed with it — no code,
      or one used, revoked or expired, and there is no account at all (null: the one refusal the trigger makes on
      purpose). Open, or on a project without the door, no code is asked for and none is spent. */
   if (role === "coach" && !db.noAccess && db.coachSignup !== "open" && !claimAccessCode(db, m.access_code, u.id)) return null;
-  const row = addProfile(db, { id: u.id, role, name, sport, type, dob, phone: String(m.phone || "").trim() || null, familyId: fam ? fam.id : null, established: false });
-  if (!fam && type === "parent") { fam = addFamily(db, { createdBy: u.id }); row.family_id = fam.id; }
-  if (fam) onFamilyJoin(db, row);
+  const row = addProfile(db, { id: u.id, role, name, sport, type, dob, phone: String(m.phone || "").trim() || null, familyId: null, established: false });
+  /* THE FAMILY'S DOOR: a junior, or anybody into a family with no junior, joins at once; an adult into a family with a
+     junior asks — no family, and none of their own for a parent */
+  if (fam) {
+    if (db.noFamilyDoor || juniorRow(row, db.now()) || !familyHasJunior(db, fam.id)) { row.family_id = fam.id; onFamilyJoin(db, row); }
+    else addFamilyRequest(db, { familyId: fam.id, personId: row.id });
+  } else if (type === "parent") { fam = addFamily(db, { createdBy: u.id }); row.family_id = fam.id; }
   if (coach) addRequest(db, { playerId: u.id, coachId: coach.id, notify: true });
   return row;
 }
@@ -681,8 +738,11 @@ function scopeFor(db, meId) {
   const pendingCoaches = db.requests.filter((r) => r.player_id === meId && (r.status === "pending"
     || (r.status === "declined" && r.decided_at && Date.now() - new Date(r.decided_at) < 30 * 86400000))).map((r) => r.coach_id);
   const requesting = db.requests.filter((r) => r.coach_id === meId && r.status === "pending").map((r) => r.player_id);
+  /* my_family_requester_ids(): somebody asking to join my family, while I answer for it */
+  const mayAnswer = (fid) => !!fid && familyAnswerers(db, fid).includes(meId);
+  const familyAskers = famId && mayAnswer(famId) ? db.familyRequests.filter((r) => r.status === "pending" && r.family_id === famId).map((r) => r.person_id) : [];
   const profileVisible = (x) => !!mine && (x.id === meId || x.coach_id === meId || isCoachOf(db, x.id, meId) || isCoachOf(db, meId, x.id) || (!!x.family_id && x.family_id === famId)
-    || lookedCoaches.includes(x.id) || guardians.includes(x.id) || pendingCoaches.includes(x.id) || requesting.includes(x.id));
+    || lookedCoaches.includes(x.id) || guardians.includes(x.id) || pendingCoaches.includes(x.id) || requesting.includes(x.id) || familyAskers.includes(x.id));
   const playerScope = (pid) => pid === meId || looked.includes(pid);
   const isCoach = !!mine && mine.role === "coach";
   /* my_lesson_ids(): a group lesson you were actually marked at stays
@@ -693,7 +753,7 @@ function scopeFor(db, meId) {
      longer every one of their players' to read — only the people marked at it, and a junior's adults */
   const lessonVisible = (l) => !importHeld(db, l, meId) && (l.coach_id === meId || playerScope(l.player_id)
     || attendedIds.includes(l.id));
-  return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible };
+  return { mine, famId, iAmJunior, looked, profileVisible, playerScope, isCoach, lessonVisible, mayAnswer };
 }
 
 /* THE VIEW'S OWN COLUMNS, READ FROM nosca.sql (5 December). The app reads
@@ -1002,7 +1062,18 @@ async function attach(page, db, opts = {}) {
       const famName = (f) => f.name || (f.created_by && db.profiles[f.created_by] ? `${firstOf(db, f.created_by)}'s family` : "A family");
       const members = (fid) => Object.values(db.profiles).filter((x) => x.family_id === fid).length;
       if (fn === "find_coach_by_code") { const c = Object.values(db.profiles).find((x) => x.role === "coach" && String(x.invite_code || "").toUpperCase() === code); return json(200, c ? [{ id: c.id, sport: c.sport, name: c.name }] : []); }
-      if (fn === "find_family_by_code") { const f = Object.values(db.families).find((x) => x.code === code); return json(200, f ? [{ id: f.id, name: famName(f), members: members(f.id) }] : []); }
+      /* the address the API passes on (a browser sets none: db.callerAddress plays one), for the counts of wrong codes */
+      const caller = String(hdr["cf-connecting-ip"] || hdr["x-forwarded-for"] || db.callerAddress || "").split(",")[0].trim() || null;
+      /* find_family_by_code (11 December): 'wait' past the count of wrong family codes, a wrong one counted, and
+         `asks` — the family has a junior and the caller is not one. A project without the door: the old three columns */
+      if (fn === "find_family_by_code") {
+        if (db.noFamilyDoor) { const f = Object.values(db.families).find((x) => x.code === code); return json(200, f ? [{ id: f.id, name: famName(f), members: members(f.id) }] : []); }
+        const want = codeOf(args.p_code); if (!want) return json(200, []);
+        if (codeWait(db, "family", caller)) return json(200, [{ id: null, name: null, members: null, state: "wait", asks: null }]);
+        const f = Object.values(db.families).find((x) => x.code === want);
+        if (!f) { codeMissed(db, "family", caller); return json(200, []); }
+        return json(200, [{ id: f.id, name: famName(f), members: members(f.id), state: "ok", asks: familyHasJunior(db, f.id) && !(mine && juniorRow(mine, db.now())) }]);
+      }
       /* SECTION 5b — THE PILOT'S DOOR. None of it on a project whose SQL has not been re-run. */
       const DOOR = ["coach_signup_open", "find_access_code", "issue_access_code", "revoke_access_code", "list_access_codes", "set_coach_signup"];
       if (DOOR.includes(fn) && db.noAccess) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
@@ -1013,11 +1084,10 @@ async function attach(page, db, opts = {}) {
          an hour (the address is the one the API passes on; a browser sets none, so here only the hour's count) */
       if (fn === "find_access_code") {
         const want = codeOf(args.p_code); if (!want) return json(200, []);
-        const who = String(hdr["cf-connecting-ip"] || hdr["x-forwarded-for"] || "").split(",")[0].trim() || null, at = db.now();
-        db.accessMisses = db.accessMisses.filter((x) => at - x.at < 3600000);
-        if (db.accessMisses.length >= 200 || (who && db.accessMisses.filter((x) => x.who === who && at - x.at < 600000).length >= 8)) return json(200, [{ state: "wait" }]);
+        const who = caller;
+        if (codeWait(db, "access", who)) return json(200, [{ state: "wait" }]);
         const c = db.accessCodes.find((x) => x.code === want);
-        if (!c) { db.accessMisses.push({ at, who }); return json(200, []); }
+        if (!c) { codeMissed(db, "access", who); return json(200, []); }
         return json(200, [{ state: accessState(db, c, "ok") }]);
       }
       if (!mine) return json(401, { message: "You need to be signed in to do that." });
@@ -1081,19 +1151,91 @@ async function attach(page, db, opts = {}) {
       if (fn === "create_family") {
         if (mine.family_id) return human("You're in a family already. Leave it first to start another.");
         const f = addFamily(db, { name: String(args.p_name || "").trim() || null, createdBy: meId }); mine.family_id = f.id;
+        if (!db.noFamilyDoor) closeAsksOf(db, meId);
         return json(200, { id: f.id, code: f.code, name: f.name });
       }
+      /* join_family (11 December, the family's door): past the count it raises; a wrong code is counted and comes back
+         as { state: 'miss' }; an adult into a family with a junior asks — { pending: true } — once, and a newer ask to
+         another family closes the older; a junior, or anybody into a family with no junior, joins at once */
       if (fn === "join_family") {
-        if (!code) return human("Enter the family code.");
-        const f = Object.values(db.families).find((x) => x.code === code);
-        if (!f) return human("That code doesn't match a family.");
+        const want = codeOf(args.p_code);
+        if (!want) return human("Enter the family code.");
+        if (db.noFamilyDoor) {
+          const f = Object.values(db.families).find((x) => x.code === want);
+          if (!f) return human("That code doesn't match a family.");
+          if (mine.family_id === f.id) return human("You're in this family already.");
+          if (mine.family_id) return human("You're in a family already. Leave it first to join another.");
+          mine.family_id = f.id; onFamilyJoin(db, mine);
+          return json(200, { id: f.id, code: f.code, name: f.name, members: members(f.id) });
+        }
+        if (codeWait(db, "family", caller)) return human("Too many tries. Wait a few minutes.");
+        const f = Object.values(db.families).find((x) => x.code === want);
+        if (!f) { codeMissed(db, "family", caller); return json(200, { state: "miss" }); }
         if (mine.family_id === f.id) return human("You're in this family already.");
         if (mine.family_id) return human("You're in a family already. Leave it first to join another.");
+        if (familyHasJunior(db, f.id) && !S.iAmJunior) {
+          let r = db.familyRequests.find((x) => x.person_id === meId && x.family_id === f.id && x.status === "pending");
+          if (!r) { closeAsksOf(db, meId); r = addFamilyRequest(db, { familyId: f.id, personId: meId }); }
+          return json(200, { pending: true, id: r.id, family_id: f.id, name: familyNameOf(db, f.id) || "A family", members: members(f.id) });
+        }
         mine.family_id = f.id; onFamilyJoin(db, mine);
-        return json(200, { id: f.id, code: f.code, name: f.name, members: members(f.id) });
+        return json(200, { id: f.id, code: f.code, name: familyNameOf(db, f.id) || "A family", members: members(f.id) });
       }
       if (fn === "rename_family") { if (!mine.family_id) return human("You're not in a family."); if (S.iAmJunior) return human("An adult in the family names it."); db.families[mine.family_id].name = String(args.p_name || "").trim() || null; return json(204, undefined); }
-      if (fn === "leave_family") { const fid = mine.family_id; mine.family_id = null; if (fid && !members(fid)) delete db.families[fid]; return json(204, undefined); }
+      /* leave_family (11 December): never the last adult of a family with a junior, never a junior while an adult is in it */
+      if (fn === "leave_family") {
+        const fid = mine.family_id;
+        if (fid && !db.noFamilyDoor) {
+          if (S.iAmJunior && familyHasAdult(db, fid)) return human("A parent takes you out of the family.");
+          if (isFamilyAdult(db, meId) && !familyMembers(db, fid).some((x) => x.id !== meId && isFamilyAdult(db, x.id))) {
+            const kids = familyMembers(db, fid).filter((x) => x.id !== meId && juniorRow(x, db.now())).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1)).map((x) => x.name.split(" ")[0]);
+            if (kids.length) return human(`${kids.length === 1 ? kids[0] : `${kids.slice(0, -1).join(", ")} and ${kids[kids.length - 1]}`} would have nobody looking after ${kids.length === 1 ? "the account" : "their accounts"}. Add another adult first.`);
+          }
+        }
+        mine.family_id = null; if (fid && !members(fid)) delete db.families[fid]; return json(204, undefined);
+      }
+      /* THE FAMILY'S DOOR'S OWN FUNCTIONS — none on a project whose SQL has not been re-run */
+      const FAMILY_DOOR = ["answer_family_request", "cancel_family_request", "new_family_code", "remove_family_member"];
+      if (FAMILY_DOOR.includes(fn) && db.noFamilyDoor) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
+      if (fn === "answer_family_request") {
+        const r = db.familyRequests.find((x) => x.id === args.p_id);
+        if (!r || r.status !== "pending") return human("That request isn't waiting any more.");
+        if (!S.mayAnswer(r.family_id) || mine.family_id !== r.family_id) return human("An adult in the family answers that.");
+        const person = db.profiles[r.person_id];
+        if (args.p_yes) {
+          if (person && person.family_id) return human(`${firstOf(db, r.person_id)} is in another family now.`);
+          closeFamilyRequest(db, r, "accepted", meId);
+          if (person) { person.family_id = r.family_id; onFamilyJoin(db, person, meId, "accepted"); }
+        } else closeFamilyRequest(db, r, "declined", meId);
+        return json(200, { status: args.p_yes ? "accepted" : "declined", members: members(r.family_id) });
+      }
+      if (fn === "cancel_family_request") {
+        const r = db.familyRequests.find((x) => x.id === args.p_id && x.person_id === meId && x.status === "pending");
+        if (r) closeFamilyRequest(db, r, "cancelled", meId);
+        return json(204, undefined);
+      }
+      if (fn === "new_family_code") {
+        const fid = mine.family_id;
+        if (!fid) return human("You're not in a family.");
+        if (!isFamilyAdult(db, meId)) return human("An adult in the family makes a new code.");
+        let fresh = code6(); while (Object.values(db.families).some((x) => x.code === fresh)) fresh = code6();
+        db.families[fid].code = fresh;
+        familyMembers(db, fid).filter((x) => x.id !== meId && isFamilyAdult(db, x.id))
+          .forEach((x) => notify(db, x.id, "family", `${firstOf(db, meId)} made a new family code`, "The old code stops working", { screen: "family" }));
+        return json(200, fresh);
+      }
+      if (fn === "remove_family_member") {
+        const fid = mine.family_id, who = db.profiles[args.p_person];
+        if (!fid) return human("You're not in a family.");
+        if (!isFamilyAdult(db, meId)) return human("An adult in the family does that.");
+        if (!args.p_person || args.p_person === meId) return human("To go yourself, leave the family.");
+        if (!who || who.family_id !== fid) return human("That person isn't in the family.");
+        if (!isFamilyAdult(db, who.id)) return human("A junior can't be removed from the family.");
+        who.family_id = null;
+        notify(db, who.id, "family", `${firstOf(db, meId)} removed you from the family`, familyNameOf(db, fid), { screen: "family" });
+        familyMembers(db, fid).filter((x) => x.id !== meId).forEach((x) => notify(db, x.id, "family", `${firstOf(db, meId)} removed ${who.name} from the family`, null, { screen: "family" }));
+        return json(204, undefined);
+      }
       /* coach_for(): the coach asked for (p_coach) when one of the player's, else the first; the player is me or a
          junior I look after */
       const coachFor = (who, asked) => {
@@ -1266,6 +1408,8 @@ async function attach(page, db, opts = {}) {
       ...(db.oneCoach ? {} : { player_coaches: { rows: () => { const out = db.links.map((l) => ({ ...l }));
         Object.values(db.profiles).forEach((x) => { if (x.coach_id && !out.some((l) => l.player_id === x.id && l.coach_id === x.coach_id)) out.push({ player_id: x.id, coach_id: x.coach_id, created_at: x.created_at }); });
         return out; }, see: (x) => x.player_id === meId || x.coach_id === meId || S.looked.includes(x.player_id) } }),
+      /* "family_requests: yours, and the asks you answer" (11 December) — absent on a project without the door */
+      ...(db.noFamilyDoor ? {} : { family_requests: { rows: () => db.familyRequests, see: (x) => x.person_id === meId || (S.famId === x.family_id && S.mayAnswer(x.family_id)) } }),
       /* "lesson_imports: the people it concerns": the coach, the player, an adult who looks after them now */
       ...(db.noImport ? {} : { lesson_imports: { rows: () => db.imports, see: (x) => x.coach_id === meId || x.player_id === meId || S.looked.includes(x.player_id) } }),
     };
@@ -1292,6 +1436,7 @@ async function attach(page, db, opts = {}) {
     /* group_absences is read only: written through set_group_absence(); lesson_imports through section 10c's functions */
     if (table === "group_absences" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table group_absences" });
     if (table === "lesson_imports" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table lesson_imports" });
+    if (table === "family_requests" && method !== "GET") return json(403, { code: "42501", message: "permission denied for table family_requests" });
     if (!mine) return json(401, { message: "JWT expired" });
     const visible = () => applyQuery(st.rows().filter(st.see), url);
     /* a project whose SQL has not been re-run answers a select naming a

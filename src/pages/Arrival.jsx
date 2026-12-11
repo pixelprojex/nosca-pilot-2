@@ -29,6 +29,11 @@ const CODE_STRIPES = wedgePath(72, 48);
 export default function Arrival({ role, profile, data, onDone }) {
   const [note, setNote] = useState("");
   const timer = useRef(null);
+  /* THE FAMILY'S DOOR (11 December): an adult who signed up with the code of a family with a junior in it has asked,
+     and waits for an adult in the family — said here, with Withdraw, as the Family screen says it */
+  const ask = data.familyDoor ? data.familyAsk : null;
+  const [busy, setBusy] = useState(false);
+  const [askErr, setAskErr] = useState("");
   const isCoach = role === "coach";
   const isParent = role === "parent";
   const code = isCoach ? data.inviteCode : isParent ? (data.family && data.family.code) || null : null;
@@ -77,8 +82,10 @@ export default function Arrival({ role, profile, data, onDone }) {
   else {
     const asked = data.myRequest && data.myRequest.coachName, fam = data.family && data.family.displayName;
     if (asked && fam) { title = `${tr("You've asked")} ${asked}`; sub = `${tr("You're in")} ${fam}`; }
+    else if (asked && ask) { title = `${tr("You've asked")} ${asked}`; sub = `${tr("Asked to join")} ${ask.name}`; }
     else if (asked) { title = `${tr("You've asked")} ${asked}`; sub = tr("You'll be told when they accept"); }
     else if (fam) { title = `${tr("You're in")} ${fam}`; sub = tr("Add a coach from Home"); }
+    else if (ask) { title = `${tr("Asked to join")} ${ask.name}`; sub = tr("Waiting for an adult in the family"); }
     else { title = tr("You're set up"); sub = tr("Add a coach from Home"); }
   }
 
@@ -99,6 +106,19 @@ export default function Arrival({ role, profile, data, onDone }) {
                        {tr("Skip")}
                      </button>
                    </>}>
+          {!code && ask && (
+            /* the ask taken back here: the title turns to what is left */
+            <div data-tour="arrival-family-ask" style={{ marginTop: SPACE.tight }}>
+              {askErr && <p role="alert" style={{ ...TYPE.small, color: DANGER, marginBottom: SPACE.tight }}>{askErr}</p>}
+              <Button tone="dangerQuiet" onClick={async () => {
+                if (busy || !data.cancelFamilyRequest) return;
+                setBusy(true); setAskErr("");
+                const r = await data.cancelFamilyRequest(ask.id);
+                setBusy(false);
+                if (r && r.error) setAskErr(r.error.message);
+              }}>{busy ? "…" : tr("Withdraw the request")}</Button>
+            </div>
+          )}
           {code && (<>
             {/* THE CODE IS THE CARD (28 November, the moments): the one thing
                 this person hands to someone else, so it is drawn as the
