@@ -567,6 +567,53 @@ seeded data and no account.
   keys of a sport the same colour" (the colour and class studies) and the
   plus's eight colours under "One deep key a screen; every other key
   filled"; `keys.cjs` (a), (a2) read the one family.
+- **The premium pass: monumental type, a layered stage, studio light,
+  the phone's own motion (10 December, live).** The founder, of the
+  Premium Design Directive: "That entire text set… you didn't implement
+  them… on the app either", and "DON'T DISAPPOINT". An app restyle that
+  took things away was stopped and reverted before it shipped: flatter
+  keys, less colour, smaller type. The founder: "made the colors more
+  bland … the text smaller". So the directive's §4 and §10 are ADDED to
+  the look he loves. Not changed: the 3D keys, the colour families, the
+  gold, the deep cards, Fraunces, the splash, the feed, the tab bar and
+  every word and behaviour.
+  - **One monumental headline a major screen:**
+    - Fraunces at 44 at 390 and 36 at 320;
+    - more air under it, and a longer gold rule;
+    - the compact title on scroll as before.
+    - The screens: the coach's day, the Diary, Chat, the roster, Drills,
+      Progress, a player's Lessons, Family, a child's screen, the player
+      file's name and the lesson's title.
+  - **The lesson page is layered:**
+    - the clip on a full-width deep green stage under the header;
+    - the white page rises over its lower edge with the title on it;
+    - Mark it up · Compare · Study (`lesson-ways`) stand first under the
+      title, the strip (`data-stage-strip`) under them;
+    - on a short phone the clip gives way so they stay on the first
+      screen.
+  - **The player file:** a deep band with the pinstripes, the face 96 in
+    a white and gold ring half over its edge, the name large.
+  - **Studio light:** the deep cards keep their solid ledge and gain a lit
+    top edge and a soft two-layer shadow; every thumbnail takes one grade
+    and a fine inner ring.
+  - **Motion:**
+    - Push and Back are the phone's own: the new screen slides over, and
+      the old one drifts and dims.
+    - A lesson opens out of the thumbnail or card tapped, and goes back
+      into it.
+    - A sheet follows the finger and closes on a flick.
+    - Counts tick.
+    - The Logged burst is the signature moment: the cast gold mark in the
+      medal with one slow light, "Logged" large, the count ticking.
+    - Nothing overshoots but the raised plus.
+    - Reduce Motion (the phone's or `.calm`) gets none of it.
+    - The new transitions need iOS 18 or later; older phones keep the old
+      slide.
+  - **Suites:** `premium.cjs` (23) holds it. `back.cjs` (p)/(q),
+    `review.cjs`, `downloads.cjs` (h), `import.cjs` (x6) and `keys.cjs` (k)
+    read the new places. 69 suites pass.
+  It went live on passing checks, at the founder's word ("I give you
+  permission to go live straight away PR and merge").
 - **After the 22:00 release, the same night (28 November) — what a later
   session keeps:**
   - **The splash is a touch slower** (the founder: "a tiny bit slower and
