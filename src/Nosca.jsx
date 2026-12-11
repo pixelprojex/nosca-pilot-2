@@ -81,7 +81,7 @@ import {
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
   ListChecks, Download, Palette, PenLine, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon } from "lucide-react";
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon, UserMinus } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -17726,7 +17726,9 @@ function JuvenileJoin({ sport, onDone, onBack }) {
 const NOTIF_ICON = { booking: CalendarDays, request: UserPlus, message: MessageCircle, lesson: FileText,
                      weather: CloudRain, comp: Trophy, drill: ListChecks, tip: Lightbulb, family: Users, rating: Star, clip: VideoIcon, practice: ListChecks,
                      /* a request answered ("Niamh Byrne accepted you", "… can't take you on") carries the request's glyph */
-                     accepted: UserPlus, declined: UserPlus };
+                     accepted: UserPlus, declined: UserPlus,
+                     /* an account gone from Nosca ("Niamh Byrne left Nosca", "Saoirse's account was deleted", 11 December) */
+                     gone: UserMinus };
 
 /* Everything a coach has ever logged, searchable. Fifty players over a
    season is a lot of lessons to scroll, so search and filters carry it. */
@@ -20916,7 +20918,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, onExport = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -21033,7 +21035,10 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
        /* a coach can be in a family too (create_family and join_family ask no role): Family has no tab of theirs, so it opens on top */
        coach && live && { label: tr("Family"), sub: familyName || tr("Start or join"), tour: "settings-coach-family",
          onTap: () => push(familyName ? "family" : "familyCode"), keys: ["children", "parent", "code", "join", "family"] }],
-      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
+      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] },
+       /* DOWNLOAD MY DATA (11 December; GDPR Articles 15 and 20): everything Nosca holds about the person, one file */
+       live && onExport && { label: tr("Download my data"), tour: "settings-export", onTap: () => onExport(),
+         keys: ["download", "export", "copy", "my data", "data", "gdpr", "file", "json", "access", "portability", "privacy"] }],
     ] },
     { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
       /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
@@ -22530,7 +22535,9 @@ function PushPrompt({ userId, say }) {
    then for an evening the sport's one colour.) */
 const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, accepted: HUE.teal, declined: HUE.teal, family: HUE.teal,
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
-                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue };
+                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue,
+                    /* an account gone: the system's own word, never a colour that reads as a function */
+                    gone: HUE.slate };
 /* the face of a row of the bell, and how many rows are drawn at a time */
 const BELL_FACE = 40, BELL_SHOWN = 30;
 /* the day a notice landed, as the bell heads it: Today, Yesterday, then
@@ -24163,11 +24170,17 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     document.addEventListener("visibilitychange", back); window.addEventListener("online", back);
     return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("online", back); };
   }, []);
-  /* an imported lesson removed by anyone leaves this phone on the next load that reached the server */
+  /* WHAT HAS GONE LEAVES THE PHONE (11 December): after a load that reached the server, a download whose lesson the
+     account can no longer read — a coach's account deleted, a lesson deleted for both sides, an import removed, a
+     family left — goes from the phone with its posters. Judged by every lesson the account reads (lessonsAll: no
+     coach in use narrowing it, nothing of Recently deleted hidden), and never on the kept copy, offline, or a list
+     that lost a page */
   const loadedAt = data ? data.loadedAt : 0;
   useEffect(() => {
-    if (!loadedAt || !downloads.ready || !dataRef.current) return;
-    downloads.purge((dataRef.current.lessons || []).map((l) => l.id)).catch(() => {});
+    const d = dataRef.current;
+    if (!loadedAt || !downloads.ready || !d || d.offline || d.lessonsWhole === false) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    downloads.purge(d.lessonsAll || d.lessons || []).catch(() => {});
   }, [loadedAt, downloads.ready]);
   const mediaFor = React.useCallback((id, n) => {
     /* DOWNLOADED MEANS INSTANT (28 November): the phone's list is read
@@ -25253,6 +25266,21 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     if (!evs.length) { say(tr("Nothing booked")); return; }
     hapticCommit();
     await shareTextFile({ text: icsOf(evs), name: `nosca-lessons-${isoOf(todayMD.m, todayMD.d)}.ics`, type: "text/calendar", title: tr("Lessons"), say });
+  };
+  /* DOWNLOAD MY DATA (11 December): everything Nosca holds about this person, as one file, through the share-or-
+     download path the phone calendar's file takes — nosca-data-<first name>-<date>.json. A second tap while the
+     first is still being made is the same tap. */
+  const exportBusy = useRef(false);
+  const downloadMyData = async () => {
+    if (!data || !data.exportMyData || !account || exportBusy.current) return;
+    exportBusy.current = true; hapticCommit();
+    try {
+      const r = await data.exportMyData(account.email || null);
+      if (r.error) { hapticWarn(); say(r.error.message); return; }
+      const now = new Date(); const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const first = fileSlug(String(account.name || "").split(" ")[0].normalize("NFD").replace(/\p{M}/gu, "")) || "you";
+      await shareTextFile({ text: JSON.stringify(r.data, null, 2), name: `nosca-data-${first}-${day}.json`, type: "application/json", title: tr("Your data"), say });
+    } finally { exportBusy.current = false; }
   };
   /* The player's own — asked for or confirmed; nothing cancelled. */
   const myBookings = data
@@ -26652,6 +26680,17 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       const named = kids.filter((k) => { const f = String(k.name || "").split(" ")[0]; return !!f && (title.startsWith(`${f} `) || title.startsWith(`${f}'s `)); });
       return named.length === 1 ? named[0] : null;
     };
+    /* AN ACCOUNT GONE (11 December, kind gone): a coach's deletion leaves the player their lessons, so "Niamh Byrne
+       left Nosca" opens the player's lessons and an adult's the child's own screen; "Cian Murphy left Nosca" opens
+       the coach's roster; "Isla Corrib's parent left Nosca" that junior's file; a junior whose family has no adult
+       now, and an adult whose child's account was deleted, open Family */
+    if (kind === "gone") {
+      if (role === "coach") { if (scr === "player" && d.id) land(["roster", `player:${d.id}`]); else go(hasTab("roster") ? "roster" : home); return; }
+      const gk = d.id ? kids.find((x) => x.id === d.id) : null;
+      if (gk && hasTab("family")) { land(["family", `familyKid:${gk.id}`]); return; }
+      go(scr === "family" && hasTab("family") ? "family" : home);
+      return;
+    }
     if (scr === "lesson" && d.id) { land([home, role === "coach" ? `clesson:${d.id}` : `lesson:${d.id}`]); return; }
     if (scr === "requests") { land(["roster", "requests"]); return; }
     /* the thread route takes the player's id — the same key for a coach,
@@ -26846,6 +26885,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
     /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
     email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
+    onExport: data && data.exportMyData ? downloadMyData : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,
     mainLabel: (SPORTS[mainSport[activeProfileId] || (conns.find((c) => c.profileId === activeProfileId) || {}).sport] || {}).label || "",
