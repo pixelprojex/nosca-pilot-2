@@ -1280,13 +1280,15 @@ begin
   perform pg_temp.say((select status from public.lesson_imports where id = b12) = 'removed'
                       and (select count(*) from public.notifications where user_id = a1::uuid and title = 'Sinéad Walsh removed 1 imported lesson' and body = 'Feb 2025') = 1,
                       'the last lesson removed ends the import and tells', 'last lesson did not end the import');
-  -- a coach's own delete of an imported lesson wakes the sweep for its batch
+  -- a coach's own removal of an imported file wakes the sweep for its batch (since 11 December a coach no longer
+  -- deletes a player's lesson outright — section 15 — so it is the file's row the coach takes away)
   update public.lesson_imports set touched_at = now() - interval '3 days' where id = current_setting('t.b1')::uuid;
   perform pg_temp.as_user(c1);
-  delete from public.lessons where import_id = current_setting('t.b1')::uuid and lesson_date = '2025-06-14';
+  delete from public.lesson_media where import_id = current_setting('t.b1')::uuid
+     and lesson_id in (select id from public.lessons where import_id = current_setting('t.b1')::uuid and lesson_date = '2025-06-14');
   perform pg_temp.as_owner();
   perform pg_temp.say((select touched_at = now() from public.lesson_imports where id = current_setting('t.b1')::uuid),
-                      'a coach s own delete of an imported lesson moves its batch s touched_at, so the sweep finds it', 'touched_at did not move');
+                      'a coach s own removal of an imported file moves its batch s touched_at, so the sweep finds it', 'touched_at did not move');
 end $t$;
 
 -- ---- the gate, the sweep's calls, expiry ----
@@ -1527,19 +1529,29 @@ delete from auth.users where id in ('b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1', 'b2b
 delete from public.access_codes where code in ('BHVJ11', 'BHVJ22');
 
 \echo === 9. delete_my_account cascades, and links held by others are released
+-- since 11 December (section 15) a lesson with a player, or with people marked at it, outlives its coach's account
+-- with its files' rows, under no coach; the coach's lessons with neither go, and so does an import still filling
+create temp table t9_keep as select l.id from public.lessons l
+ where l.coach_id = :'c1' and (l.player_id is not null or exists (select 1 from public.lesson_attendees la where la.lesson_id = l.id))
+   and not exists (select 1 from public.lesson_imports b where b.id = l.import_id and b.status = 'adding');
+create temp table t9_go as select l.id from public.lessons l where l.coach_id = :'c1' and l.id not in (select id from t9_keep);
+create temp table t9_media as select m.id from public.lesson_media m where m.lesson_id in (select id from t9_keep);
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'c1'), true);
 select public.delete_my_account();
 commit;
 select (select count(*) from auth.users where id = :'c1') = 0
    and (select count(*) from public.profiles where id = :'c1') = 0
    and (select count(*) from public.lessons where coach_id = :'c1') = 0
-   and (select count(*) from public.lesson_media) = 0
+   and (select count(*) from t9_keep) > 0
+   and (select count(*) from public.lessons where id in (select id from t9_keep) and coach_id is null) = (select count(*) from t9_keep)
+   and (select count(*) from public.lessons where id in (select id from t9_go)) = 0
+   and (select count(*) from public.lesson_media where id in (select id from t9_media)) = (select count(*) from t9_media)
    and (select count(*) from public.messages where coach_id = :'c1') = 0
    and (select count(*) from public.coach_requests where coach_id = :'c1') = 0
    and (select count(*) from public.notifications where user_id = :'c1') = 0
    and (select coach_id from public.profiles where id = :'a1') is null
    and (select coach_id from public.profiles where id = :'j1') is null as ok \gset
-\if :ok \echo PASS deleting the coach removed their rows, requests and notifications, and unlinked their players \else \echo FAIL coach deletion \endif
+\if :ok \echo PASS deleting the coach removed their rows, requests and notifications, and unlinked their players; the lessons with a player or with people at them stay, with their files, under no coach, and the rest went \else \echo FAIL coach deletion \endif
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'p1'), true);
 select public.delete_my_account();
 commit;
@@ -2799,4 +2811,329 @@ select current_setting('test.shut') as shut, current_setting('test.shut2') as sh
 select (:'shut' = '5' and :'shut2' = '1' and :'kept' = 'too long' and (select count(*) from public.pilot_feedback) = 101) as ok \gset
 \if :ok \echo PASS nobody reads, changes or removes the feedback through the API, a post carries its words and nothing else, and 2,000 characters is still the most (14) \else \echo FAIL the feedback box is readable or writable past its words: shut=:shut of 5, signed-in=:shut2, long=:kept (14) \endif
 delete from public.pilot_feedback;
+\echo === 15. deletion and data rights: one account's deletion and everybody else, a copy of your data, the files no row names
+-- The design's part 3 (11 December). Everybody here is new; the coaches sign up with codes of their own. Each part runs
+-- as the people who would do it (pg_temp.as15 sets the role and the claims inside one DO block) and writes its PASS and
+-- FAIL lines to t_15, printed at the end.
+insert into public.access_codes (code, label) values ('DELK22', 'Delia Fenwick · Golf · Lakeside'), ('DELK33', 'Rory Tansey · Tennis');
+create temp table t_15 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_15 to authenticated, service_role;
+create temp table t_15x (key text primary key, v jsonb);
+create or replace function pg_temp.as15(p uuid) returns void language plpgsql as $f$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', p), true);
+  execute 'set local role authenticated';
+end $f$;
+create or replace function pg_temp.owner15() returns void language plpgsql as $f$
+begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); end $f$;
+create or replace function pg_temp.say15(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_15 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (15)' else 'FAIL ' || fail || ' (15)' end); end $f$;
+-- the cast: two coaches, two adult players, a parent and her junior, another parent and his junior
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d3000001-0000-4000-8000-000000000001', 'delia@example.ie', '{"role":"coach","name":"Delia Fenwick","sport":"golf","account_type":"coach","access_code":"DELK22"}'),
+ ('d3000002-0000-4000-8000-000000000002', 'rory@example.ie', '{"role":"coach","name":"Rory Tansey","sport":"tennis","account_type":"coach","access_code":"DELK33"}'),
+ ('d3000003-0000-4000-8000-000000000003', 'ollie@example.ie', '{"role":"player","name":"Ollie Brannock","sport":"golf","account_type":"adult","date_of_birth":"1991-04-04"}'),
+ ('d3000004-0000-4000-8000-000000000004', 'fintan@example.ie', '{"role":"player","name":"Fintan Vale","sport":"golf","account_type":"adult","date_of_birth":"1988-08-08"}'),
+ ('d3000005-0000-4000-8000-000000000005', 'maeve@example.ie', '{"role":"player","name":"Maeve Corrib","sport":"golf","account_type":"parent","date_of_birth":"1982-02-02"}'),
+ ('d3000007-0000-4000-8000-000000000007', 'nora@example.ie', '{"role":"player","name":"Nora Quayle","sport":"tennis","account_type":"parent","date_of_birth":"1980-07-07"}');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('d3000006-0000-4000-8000-000000000006', 'isla@example.ie', jsonb_build_object('role','player','name','Isla Corrib','sport','golf','account_type','junior','date_of_birth','2014-03-03',
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd3000005-0000-4000-8000-000000000005'))),
+ ('d3000008-0000-4000-8000-000000000008', 'tom.q@example.ie', jsonb_build_object('role','player','name','Tom Quayle','sport','tennis','account_type','junior','date_of_birth','2013-09-09',
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = 'd3000007-0000-4000-8000-000000000007')));
+-- Ollie has both coaches; Fintan and Isla have Delia; Tom has Rory
+update public.profiles set coach_id = 'd3000001-0000-4000-8000-000000000001'
+ where id in ('d3000003-0000-4000-8000-000000000003', 'd3000004-0000-4000-8000-000000000004', 'd3000006-0000-4000-8000-000000000006');
+insert into public.player_coaches (player_id, coach_id) values ('d3000003-0000-4000-8000-000000000003', 'd3000002-0000-4000-8000-000000000002') on conflict do nothing;
+update public.profiles set coach_id = 'd3000002-0000-4000-8000-000000000002' where id = 'd3000008-0000-4000-8000-000000000008';
+-- Delia's own notes on her players, a squad kept by id, and a squad saved before ids were kept
+insert into public.preferences (id, player_notes, groups) values ('d3000001-0000-4000-8000-000000000001',
+  '{"d3000003-0000-4000-8000-000000000003": "Grips too tight", "d3000004-0000-4000-8000-000000000004": "Left-handed"}',
+  '[{"id":"g1","name":"Saturday squad","members":["Ollie Brannock","Fintan Vale"],"memberIds":["d3000003-0000-4000-8000-000000000003","d3000004-0000-4000-8000-000000000004"],"day":5,"time":"10:00 am","weeks":6},
+    {"id":"g0","name":"Old squad","members":["Ollie Brannock","Fintan Vale"]}]')
+on conflict (id) do update set player_notes = excluded.player_notes, groups = excluded.groups;
+do $t$
+declare
+  k uuid := 'd3000001-0000-4000-8000-000000000001'; l uuid := 'd3000002-0000-4000-8000-000000000002';
+  p uuid := 'd3000003-0000-4000-8000-000000000003'; q uuid := 'd3000004-0000-4000-8000-000000000004';
+  a uuid := 'd3000005-0000-4000-8000-000000000005'; j uuid := 'd3000006-0000-4000-8000-000000000006';
+  j2 uuid := 'd3000008-0000-4000-8000-000000000008';
+  d1 date := (now() at time zone 'Europe/Dublin')::date + 1; x uuid;
+begin
+  -- the lessons: Ollie's with each coach, a group lesson Fintan was at, two nobody was at, Isla's, the clip her
+  -- mother sent for her, and Fintan's own, which Delia has asked to delete
+  insert into public.lessons (coach_id, player_id, focus, lesson_date) values (k, p, 'Short game', d1 - 11) returning id into x;
+  insert into t_15x values ('lp1', to_jsonb(x)); insert into public.lesson_media (lesson_id, kind, storage_path) values (x, 'video', k || '/' || x || '/1-clip.mp4');
+  insert into public.lessons (coach_id, player_id, focus, lesson_date) values (l, p, 'Serve', d1 - 10) returning id into x; insert into t_15x values ('lp2', to_jsonb(x));
+  insert into public.lessons (coach_id, group_name, kind, focus, lesson_date) values (k, 'Saturday squad', 'group', 'Putting', d1 - 9) returning id into x;
+  insert into t_15x values ('lg1', to_jsonb(x)); insert into public.lesson_attendees (lesson_id, player_id) values (x, q);
+  insert into public.lessons (coach_id, group_name, kind, focus, lesson_date) values (k, 'Saturday squad', 'group', 'Chipping', d1 - 8) returning id into x;
+  insert into t_15x values ('lg2', to_jsonb(x)); insert into public.lesson_media (lesson_id, kind, storage_path) values (x, 'photo', k || '/' || x || '/2-photo.jpg');
+  insert into public.lessons (coach_id, group_name, kind, focus, lesson_date) values (k, 'Saturday squad', 'group', 'Bunker play', d1 - 8) returning id into x; insert into t_15x values ('lg3', to_jsonb(x));
+  insert into public.lessons (coach_id, player_id, focus, lesson_date) values (k, j, 'Full swing', d1 - 7) returning id into x;
+  insert into t_15x values ('lj1', to_jsonb(x)); insert into public.lesson_media (lesson_id, kind, storage_path) values (x, 'video', k || '/' || x || '/3-clip.mp4');
+  insert into public.lessons (coach_id, player_id, sent_by, focus, lesson_date) values (k, j, a, 'Practice', d1 - 6) returning id into x;
+  insert into t_15x values ('ls', to_jsonb(x)); insert into public.lesson_media (lesson_id, kind, storage_path) values (x, 'video', a || '/' || x || '/4-clip.mp4');
+  insert into public.lessons (coach_id, player_id, focus, lesson_date) values (k, q, 'Pitching', d1 - 5) returning id into x;
+  insert into t_15x values ('lq', to_jsonb(x)); insert into public.lesson_media (lesson_id, kind, storage_path) values (x, 'video', k || '/' || x || '/5-clip.mp4');
+  -- the diary: two of Ollie's ahead with Delia and one gone by, one with Rory; Fintan's request; the squad's two;
+  -- Isla's one; Tom's one with Rory
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values
+    (k, p, d1, '10:00 am', 'confirmed'), (k, p, d1 + 7, '10:00 am', 'confirmed'), (k, p, d1 - 3, '10:00 am', 'confirmed'),
+    (l, p, d1, '11:00 am', 'confirmed'), (k, q, d1 + 2, '9:00 am', 'requested'), (k, j, d1 + 4, '4:00 pm', 'confirmed'),
+    (l, j2, d1 + 5, '5:00 pm', 'confirmed');
+  insert into public.bookings (coach_id, group_name, kind, booking_date, start_time, status) values
+    (k, 'Saturday squad', 'group', d1 + 3, '10:00 am', 'confirmed'), (k, 'Saturday squad', 'group', d1 + 10, '10:00 am', 'confirmed');
+  insert into public.messages (coach_id, player_id, sender_id, body) values
+    (k, j, k, 'See you Saturday'), (k, j, a, 'Can Isla come at four?'), (k, p, p, 'Running late');
+end $t$;
+-- Delia asks Fintan to delete his Pitching lesson; then everybody's bell is cleared, so what follows is counted alone
+do $t$
+declare lq uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lq');
+begin
+  perform pg_temp.as15('d3000001-0000-4000-8000-000000000001');
+  perform public.lesson_delete_ask(lq, true);
+  perform pg_temp.owner15();
+end $t$;
+delete from public.notifications where user_id::text like 'd3000%' and title not like '% asked to delete %';
+
+-- (a) a coach deletes outright only a lesson with no player; nobody deletes a booking row; a player deletes no lesson
+do $t$
+declare k uuid := 'd3000001-0000-4000-8000-000000000001'; p uuid := 'd3000003-0000-4000-8000-000000000003';
+        lp1 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lp1'); lg3 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lg3');
+        n1 int; n2 int; n3 int; n4 int; n5 int;
+begin
+  perform pg_temp.as15(k);
+  delete from public.lessons where id = lp1; get diagnostics n1 = row_count;
+  delete from public.lessons where id = lg3; get diagnostics n2 = row_count;
+  delete from public.bookings where coach_id = k; get diagnostics n3 = row_count;
+  perform pg_temp.as15(p);
+  delete from public.lessons where id = lp1; get diagnostics n4 = row_count;
+  delete from public.bookings where player_id = p; get diagnostics n5 = row_count;
+  perform pg_temp.owner15();
+  perform pg_temp.say15(n1 = 0 and n2 = 1 and n3 = 0 and n4 = 0 and n5 = 0 and exists (select 1 from public.lessons where id = lp1)
+                        and (select count(*) from public.bookings where coach_id = k) = 7,
+    'a coach deletes outright a lesson with no player, never a player s (that is the ask); nobody deletes a booking row, coach or player',
+    format('direct deletes: player s lesson by coach=%s group=%s bookings by coach=%s lesson by player=%s bookings by player=%s', n1, n2, n3, n4, n5));
+end $t$;
+
+-- (b) the helpers: a group without a person, and who may call what
+do $t$
+declare g jsonb := '{"name":"S","members":["Ann Ash","Bo Bell","Ann Ash"],"memberIds":["11111111-0000-4000-8000-000000000001","11111111-0000-4000-8000-000000000002","11111111-0000-4000-8000-000000000003"]}';
+        old jsonb := '{"name":"Old","members":["Ann Ash","Bo Bell","Ann Ash"]}';
+begin
+  perform pg_temp.say15(
+    public.group_without(g, '11111111-0000-4000-8000-000000000003', 'Ann Ash')
+      = '{"name":"S","members":["Ann Ash","Bo Bell"],"memberIds":["11111111-0000-4000-8000-000000000001","11111111-0000-4000-8000-000000000002"]}'::jsonb
+    and public.group_without(g, '11111111-0000-4000-8000-000000000009', 'Ann Ash', true) = g
+    and public.group_without(old, '11111111-0000-4000-8000-000000000009', 'Ann Ash') = old
+    and public.group_without(old, '11111111-0000-4000-8000-000000000009', 'Ann Ash', true) = '{"name":"Old","members":["Bo Bell","Ann Ash"]}'::jsonb,
+    'a group loses the person s id and the name beside it (never another person of the same name); a group of names alone loses the name once, and only where it is their own coach s',
+    'group_without');
+  perform pg_temp.say15(
+    not has_function_privilege('authenticated', 'public.cancel_ahead(uuid, uuid, text)', 'execute')
+    and not has_function_privilege('authenticated', 'public.group_without(jsonb, uuid, text, boolean)', 'execute')
+    and not has_function_privilege('authenticated', 'public.sweep_named(text, text[])', 'execute')
+    and not has_function_privilege('authenticated', 'public.sweep_batches(text[])', 'execute')
+    and not has_function_privilege('anon', 'public.sweep_named(text, text[])', 'execute')
+    and has_function_privilege('service_role', 'public.sweep_named(text, text[])', 'execute')
+    and has_function_privilege('service_role', 'public.sweep_batches(text[])', 'execute')
+    and has_function_privilege('authenticated', 'public.export_my_data()', 'execute')
+    and not has_function_privilege('anon', 'public.export_my_data()', 'execute')
+    and has_function_privilege('authenticated', 'public.delete_my_account()', 'execute'),
+    'the quiet cancel, the group helper and the sweep s two calls are nobody s to call but the server s; a copy of your data is any signed-in person s, and nobody s signed out',
+    'privileges of the deletion and export functions');
+end $t$;
+
+-- (c) a copy of your data: everything about the person asking, read as them, and nothing about anybody else
+do $t$
+declare q uuid := 'd3000004-0000-4000-8000-000000000004'; a uuid := 'd3000005-0000-4000-8000-000000000005';
+        e jsonb; ea jsonb; anon_said text := 'allowed';
+begin
+  perform pg_temp.as15(q); e := public.export_my_data();
+  perform pg_temp.as15(a); ea := public.export_my_data();
+  perform pg_temp.owner15();
+  insert into t_15x values ('export_q', e), ('export_a', ea);
+  execute 'set local role anon';
+  begin perform public.export_my_data(); exception when insufficient_privilege then anon_said := 'refused'; end;
+  execute 'reset role';
+  perform pg_temp.say15(
+    e -> 'profile' ->> 'name' = 'Fintan Vale' and e ? 'exported_at'
+    and (select array_agg(x ->> 'id' order by x ->> 'id') from jsonb_array_elements(e -> 'lessons') x)
+        = (select array_agg(v #>> '{}' order by v #>> '{}') from t_15x where key in ('lq', 'lg1'))
+    and exists (select 1 from jsonb_array_elements(e -> 'lessons') x, jsonb_array_elements(x -> 'files') f
+                 where f ->> 'storage_path' like '%/5-clip.mp4')
+    and jsonb_array_length(e -> 'bookings') = 3
+    and exists (select 1 from jsonb_array_elements(e -> 'files') f where f ->> 'path' like '%/5-clip.mp4')
+    and jsonb_array_length(e -> 'coaches') = 1 and e -> 'coaches' -> 0 ->> 'coach' = 'Delia Fenwick'
+    and position('Left-handed' in e::text) = 0 and position('Short game' in e::text) = 0 and position('Running late' in e::text) = 0,
+    'a player s copy: their profile, the lessons they took and were at with each lesson s files, their request and the squad s two sessions, their coach — and nothing of their coach s private notes or anybody else s lessons and threads',
+    'the player s export: ' || left(coalesce(e::text, 'null'), 300));
+  perform pg_temp.say15(
+    (select count(*) from jsonb_array_elements(ea -> 'messages') m) = 1 and ea -> 'messages' -> 0 ->> 'body' = 'Can Isla come at four?'
+    and (select array_agg(x ->> 'id') from jsonb_array_elements(ea -> 'lessons') x) = (select array_agg(v #>> '{}') from t_15x where key = 'ls')
+    and (select count(*) from jsonb_array_elements(ea -> 'family' -> 'members') m) = 2 and anon_said = 'refused',
+    'a parent s copy holds the line they wrote in the child s thread and the clip they sent for the child, never the child s own lessons or the coach s lines; signed out it is refused',
+    'the parent s export: ' || left(coalesce(ea::text, 'null'), 300) || ' anon=' || anon_said);
+end $t$;
+
+-- (d) a player deletes their account: each coach told once with the lessons ahead between them, quietly cancelled,
+-- their lessons gone, and their name off the coach's notes and squads
+do $t$
+declare k uuid := 'd3000001-0000-4000-8000-000000000001'; l uuid := 'd3000002-0000-4000-8000-000000000002';
+        p uuid := 'd3000003-0000-4000-8000-000000000003'; q uuid := 'd3000004-0000-4000-8000-000000000004';
+        lp1 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lp1'); lp2 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lp2');
+        pr jsonb; gr jsonb;
+begin
+  perform pg_temp.as15(p); perform public.delete_my_account(); perform pg_temp.owner15();
+  perform pg_temp.say15(
+    (select count(*) from public.notifications where user_id = k) = 1
+    and (select count(*) from public.notifications where user_id = k and kind = 'gone' and title = 'Ollie Brannock left Nosca'
+           and body = '2 lessons ahead cancelled' and data ->> 'screen' = 'roster') = 1
+    and (select count(*) from public.notifications where user_id = l) = 1
+    and (select count(*) from public.notifications where user_id = l and kind = 'gone' and title = 'Ollie Brannock left Nosca' and body = '1 lesson ahead cancelled') = 1,
+    'a player deletes: each coach is told once, "Ollie Brannock left Nosca" with the lessons ahead between them cancelled, and never once a lesson',
+    'player deletion notices: ' || coalesce((select string_agg(user_id::text || ' ' || title || ' · ' || coalesce(body, '-'), ' | ') from public.notifications where user_id in (k, l)), 'none'));
+  perform pg_temp.say15(
+    not exists (select 1 from public.lessons where id in (lp1, lp2)) and not exists (select 1 from public.lesson_media where lesson_id = lp1)
+    and not exists (select 1 from public.bookings where player_id = p) and not exists (select 1 from public.messages where player_id = p),
+    'the player s lessons, their files rows, their bookings and their threads go with the account', 'the player s rows stayed');
+  select pr2.player_notes, pr2.groups into pr, gr from public.preferences pr2 where pr2.id = k;
+  perform pg_temp.say15(
+    not (pr ? p::text) and pr ->> q::text = 'Left-handed'
+    and gr -> 0 -> 'memberIds' = jsonb_build_array(q::text) and gr -> 0 -> 'members' = '["Fintan Vale"]'::jsonb
+    and gr -> 1 -> 'members' = '["Fintan Vale"]'::jsonb,
+    'erasure: the player is off the coach s private notes and both squads, the one kept by id and the one of names alone, and nobody else is',
+    'erasure left: ' || coalesce(pr::text, 'null') || ' ' || coalesce(gr::text, 'null'));
+end $t$;
+
+-- (e) the last adult of a family with a junior deletes: allowed; the junior and the junior's coach are told; her line in
+-- the child's thread and the clip she sent for the child stay the child's; the family stays with the child in it
+do $t$
+declare k uuid := 'd3000001-0000-4000-8000-000000000001'; a uuid := 'd3000005-0000-4000-8000-000000000005'; j uuid := 'd3000006-0000-4000-8000-000000000006';
+        ls uuid := (select (v #>> '{}')::uuid from t_15x where key = 'ls'); fid uuid := (select family_id from public.profiles where id = 'd3000006-0000-4000-8000-000000000006');
+        n int;
+begin
+  delete from public.notifications where user_id in (k, j);
+  perform pg_temp.as15(a); perform public.delete_my_account(); perform pg_temp.owner15();
+  perform pg_temp.say15(
+    (select count(*) from public.notifications where user_id = j and kind = 'gone' and title = 'Maeve Corrib left Nosca'
+       and body = 'Your family has no adult in it now' and data ->> 'screen' = 'family') = 1
+    and (select count(*) from public.notifications where user_id = k and kind = 'gone' and title = 'Isla Corrib''s parent left Nosca'
+       and body = 'No adult looks after Isla''s account now' and data ->> 'screen' = 'player' and data ->> 'id' = j::text) = 1,
+    'the last adult of a family with a junior may still delete: the junior and the junior s coach are told, in words that guess nobody s pronouns',
+    'last adult notices: ' || coalesce((select string_agg(title || ' · ' || coalesce(body, '-'), ' | ') from public.notifications where user_id in (k, j)), 'none'));
+  perform pg_temp.say15(
+    (select count(*) from public.messages where player_id = j and body = 'Can Isla come at four?' and sender_id is null) = 1
+    and (select count(*) from public.messages where player_id = j and sender_id = k) = 1
+    and (select count(*) from public.lessons where id = ls and sent_by is null and player_id = j) = 1
+    and (select count(*) from public.lesson_media where lesson_id = ls and storage_path like a::text || '/%') = 1
+    and (select family_id from public.profiles where id = j) = fid and exists (select 1 from public.families where id = fid)
+    and not exists (select 1 from public.profiles where id = a),
+    'what the parent did for the child stays the child s: her line in the thread (no sender now), the clip she sent with its file s row; the family stays with the child in it',
+    'the parent s deletion took the child s things');
+  -- the line with nobody behind it is the coach's to mark read, as any line the other side wrote
+  perform pg_temp.as15(k);
+  update public.messages set read_at = now() where player_id = j and sender_id is distinct from k and read_at is null;
+  get diagnostics n = row_count;
+  perform pg_temp.owner15();
+  perform pg_temp.say15(n = 1 and (select read_at is not null from public.messages where player_id = j and sender_id is null),
+    'a line whose writer has gone is still marked read by the person it reached', format('marked %s', n));
+end $t$;
+
+-- (f) a junior deletes their account: their adult is told the account was deleted, their coach that they left
+do $t$
+declare l uuid := 'd3000002-0000-4000-8000-000000000002'; b uuid := 'd3000007-0000-4000-8000-000000000007'; j2 uuid := 'd3000008-0000-4000-8000-000000000008';
+begin
+  delete from public.notifications where user_id in (l, b);
+  perform pg_temp.as15(j2); perform public.delete_my_account(); perform pg_temp.owner15();
+  perform pg_temp.say15(
+    (select count(*) from public.notifications where user_id = b and kind = 'gone' and title = 'Tom''s account was deleted' and body is null) = 1
+    and (select count(*) from public.notifications where user_id = l and kind = 'gone' and title = 'Tom Quayle left Nosca' and body = '1 lesson ahead cancelled') = 1
+    and (select count(*) from public.notifications where user_id in (l, b)) = 2,
+    'a junior deletes: their adult is told the account was deleted, their coach that they left with the lesson ahead cancelled',
+    'junior deletion notices: ' || coalesce((select string_agg(title || ' · ' || coalesce(body, '-'), ' | ') from public.notifications where user_id in (l, b)), 'none'));
+end $t$;
+
+-- (g) a coach deletes their account, with an import done and one still filling: the players keep their lessons and their
+-- files under no coach, each player told once with the lessons ahead cancelled, a group's too; the rest goes
+do $t$
+declare k uuid := 'd3000001-0000-4000-8000-000000000001'; q uuid := 'd3000004-0000-4000-8000-000000000004'; j uuid := 'd3000006-0000-4000-8000-000000000006';
+        lg1 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lg1'); lg2 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lg2');
+        lj1 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lj1'); ls uuid := (select (v #>> '{}')::uuid from t_15x where key = 'ls');
+        lq uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lq');
+        bd uuid := gen_random_uuid(); ba uuid := gen_random_uuid(); r record; seen record; asked boolean;
+begin
+  perform pg_temp.as15(k);
+  perform public.import_begin(bd, q, 'golf');
+  perform public.import_lessons(bd, jsonb_build_array(jsonb_build_object('day', to_char(current_date - 40, 'YYYY-MM-DD'), 'focus', 'Putting')), true);
+  perform public.import_begin(ba, q, 'golf');
+  perform public.import_lessons(ba, jsonb_build_array(jsonb_build_object('day', to_char(current_date - 41, 'YYYY-MM-DD'), 'focus', 'Chipping')), false);
+  perform pg_temp.owner15();
+  insert into t_15x values ('bd', to_jsonb(bd)), ('ba', to_jsonb(ba));
+  delete from public.notifications where user_id in (q, j) and title not like '% asked to delete %';
+  asked := exists (select 1 from public.notifications where user_id = q and title like '% asked to delete %')
+           and (select delete_asked_at is not null from public.lessons where id = lq);
+  perform pg_temp.as15(k); perform public.delete_my_account(); perform pg_temp.owner15();
+  perform pg_temp.say15(
+    (select count(*) from public.notifications where user_id = q and kind = 'gone') = 1
+    and (select count(*) from public.notifications where user_id = q and title = 'Delia Fenwick left Nosca'
+           and body = 'Your lessons stay with you · 3 lessons ahead cancelled' and data ->> 'screen' = 'home') = 1
+    and (select count(*) from public.notifications where user_id = j and title = 'Delia Fenwick left Nosca'
+           and body = 'Your lessons stay with you · 1 lesson ahead cancelled') = 1
+    and (select count(*) from public.notifications where user_id in (q, j) and kind in ('booking', 'weather')) = 0,
+    'a coach deletes: each player is told once — "Delia Fenwick left Nosca" · "Your lessons stay with you · 3 lessons ahead cancelled", the squad s two among them — and never once a lesson',
+    'coach deletion notices: ' || coalesce((select string_agg(title || ' · ' || coalesce(body, '-') || ' · ' || kind, ' | ') from public.notifications where user_id in (q, j)), 'none'));
+  perform pg_temp.say15(
+    (select count(*) from public.lessons where id in (lq, lg1, lj1, ls) and coach_id is null) = 4
+    and not exists (select 1 from public.lessons where id = lg2) and not exists (select 1 from public.lesson_media where lesson_id = lg2)
+    and (select count(*) from public.lesson_media where lesson_id in (lq, lj1, ls)) = 3
+    and asked and (select delete_asked_at is null from public.lessons where id = lq)
+    and not exists (select 1 from public.notifications where user_id = q and title like '% asked to delete %')
+    and not exists (select 1 from public.bookings where coach_id = k) and not exists (select 1 from public.messages where coach_id = k)
+    and (select coach_id from public.profiles where id = q) is null and (select coach_id from public.profiles where id = j) is null,
+    'the lessons with a player or with people at them stay with their files under no coach; the one with neither goes; the coach s ask, diary and threads go with them',
+    'coach deletion rows');
+  perform pg_temp.say15(
+    (select coach_id is null and status = 'done' from public.lesson_imports where id = bd)
+    and (select count(*) from public.lessons where import_id = bd and coach_id is null) = 1
+    and not exists (select 1 from public.lesson_imports where id = ba) and not exists (select 1 from public.lessons where import_id = ba),
+    'a finished import stays, so its lessons still say they were imported; one still filling goes with its coach, held lessons and all',
+    'imports after the coach s deletion');
+  perform pg_temp.say15(
+    (select used_at is not null and used_by is null and label is null from public.access_codes where code = 'DELK22'),
+    'the coach s access code stays spent and forgets whom it was for', 'the access code kept its label');
+  -- what the players read now: their lessons, the files of them, no coach's name
+  perform pg_temp.as15(q);
+  select (select count(*) from public.lessons_view v where v.id = lq and v.coach_id is null and v.coach_name is null) as own,
+         (select count(*) from public.lesson_media m where m.lesson_id = lq) as files,
+         (select count(*) from public.lessons_view v where v.id = lg1) as squad into seen;
+  perform pg_temp.as15(j);
+  select (select count(*) from public.lessons_view v where v.id in (lj1, ls)) as kid into r;
+  perform pg_temp.owner15();
+  perform pg_temp.say15(seen.own = 1 and seen.files = 1 and seen.squad = 1 and r.kid = 2,
+    'the player still reads their lesson and its file, and the group lesson they were at, with no coach s name on it; the junior reads both of theirs',
+    format('read after: own=%s files=%s squad=%s junior=%s', seen.own, seen.files, seen.squad, r.kid));
+end $t$;
+
+-- (h) the sweep's two calls, as the server makes them: what a row still names, and which import folders are the first pass's
+do $t$
+declare q uuid := 'd3000004-0000-4000-8000-000000000004';
+        lq uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lq'); lg2 uuid := (select (v #>> '{}')::uuid from t_15x where key = 'lg2');
+        bd text := (select v #>> '{}' from t_15x where key = 'bd'); ba text := (select v #>> '{}' from t_15x where key = 'ba');
+        clip text; m text[]; av text[]; bs text[];
+begin
+  select storage_path into clip from public.lesson_media where lesson_id = lq;
+  update public.profiles set avatar_path = q || '/avatar-1.jpg' where id = q;
+  execute 'set local role service_role';
+  select array_agg(x order by x) into m from public.sweep_named('media', array[clip, clip || '.jpg', 'd3000001-0000-4000-8000-000000000001/' || lg2 || '/2-photo.jpg', 'nobody/x.mp4']) x;
+  select array_agg(x) into av from public.sweep_named('avatars', array[q || '/avatar-1.jpg', q || '/avatar-0.jpg']) x;
+  select array_agg(x) into bs from public.sweep_batches(array[bd, ba, gen_random_uuid()::text]) x;
+  execute 'reset role';
+  perform pg_temp.say15(m = array[clip, clip || '.jpg'] and av = array[q || '/avatar-1.jpg'] and bs = array[bd],
+    'the sweep keeps what a row still names — a lesson s file, its poster, the picture a profile shows — and knows which import folders still have their batch',
+    format('named media=%s avatars=%s batches=%s', m, av, bs));
+end $t$;
+select line from t_15 order by at;
 \echo === done
