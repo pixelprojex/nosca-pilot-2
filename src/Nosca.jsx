@@ -23339,11 +23339,16 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                     {x.side === "C" && x.segs.length ? x.segs.map((sg, si) => {
                       const on = inNote.has(`${mi}|${si}`);
                       return (
+                        /* a line in the note carries the app's one many-of mark, as the day's files above it do; it was a
+                           3px stripe of the accent down its left edge (the directive's §3.13, the design audit) */
                         <button key={si} data-tour="import-day-line" data-in={on ? "1" : "0"} data-held={sg.held ? "1" : "0"} onClick={() => { haptic(6); lib.toggleLine(r.iso, mi, si); }}
-                                className="block w-full text-left active:opacity-60"
-                                style={{ ...TYPE.body, color: t.ink, padding: "2px 0 2px 10px", borderLeft: `3px solid ${on ? t.accent : "transparent"}`, overflowWrap: "anywhere" }}>
-                          {x.body.slice(sg.start, sg.end)}
-                          {sg.held && <span data-held-tag="" style={{ ...TYPE.small, color: CAUTION }}>{` · ${tr("Held back")}`}</span>}
+                                aria-pressed={on} className="flex w-full items-start gap-3 text-left active:opacity-60"
+                                style={{ ...TYPE.body, color: t.ink, padding: "4px 0 4px 13px", overflowWrap: "anywhere" }}>
+                          <span className="flex-1 min-w-0">
+                            {x.body.slice(sg.start, sg.end)}
+                            {sg.held && <span data-held-tag="" style={{ ...TYPE.small, color: CAUTION }}>{` · ${tr("Held back")}`}</span>}
+                          </span>
+                          <span className="shrink-0" aria-hidden="true" style={{ paddingTop: 1 }}><TickBox on={on} /></span>
                         </button>
                       );
                     }) : (x.body ? <p style={{ ...TYPE.body, color: t.ink, paddingLeft: 13, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{x.body}</p> : null)}

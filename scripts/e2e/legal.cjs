@@ -17,6 +17,7 @@
    (h)  a profile read the database refuses: a sentence, the raw words folded
         under Details
    (i)  the bundle carries none of the developer instructions
+   (j)  a write refused in the database's technical words is said as a sentence
    Usage: node legal.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -188,6 +189,24 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       await shot("h-account-error");
       await page.locator("[data-gate-details] summary").click(); await page.waitForTimeout(300);
       check("(h3) …and there for whoever helps, once Details is opened", /relation profiles_x does not exist/.test(await M.rootText(page)), "");
+      db.failRest = null;
+      await ctx.close();
+    }
+    /* ---------- (j) a write the database refuses in its own technical words ---------- */
+    {
+      const db = freshDb();
+      const { ctx, page, shot } = await open(db, { as: COACH });
+      await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
+      await M.tap(page, '[data-tour="profile-pill"]', 900);
+      await M.tap(page, '[data-tour="settings-profile"]', 1000);
+      await page.getByLabel("Name", { exact: true }).fill("Niamh Byrne Walsh");
+      db.failRest = (table, method) => (/^profiles/.test(table) && method === "PATCH"
+        ? { status: 400, body: { code: "23514", message: 'new row for relation "profiles" violates check constraint "profiles_name_check"' } } : null);
+      await M.tap(page, '[data-tour="profile-save"]', 1400);
+      const said = await M.rootText(page);
+      check("(j) a write the database refuses in its own words is said as a sentence with the next step, never the words",
+        /That didn't save\. Try again in a moment, and contact us if it keeps happening\./.test(said) && !/violates|constraint|relation/.test(said), said.slice(0, 300));
+      await shot("j-refused-write");
       db.failRest = null;
       await ctx.close();
     }

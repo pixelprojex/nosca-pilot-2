@@ -193,11 +193,20 @@ const netFail = (e) => NET_FAIL.test(typeof e === "string" ? e : String((e && e.
 const signInWaiting = async () => {
   try { return !!localStorage.getItem("nosca.auth") && !(await supabase.auth.getSession()).data.session; } catch (e) { return false; }
 };
+/* …and a refusal in the database's own technical words ("new row violates check constraint …", "permission denied
+   for table …", a column that is not there) is said as a sentence with the next step, the words themselves going
+   to the console (11 December; the design audit: Log it, sign-up and the uploads showed the server's own text). A
+   refusal the database words for people — the roster guard's, join_coach's, Pilot codes' — passes as it is. */
+const TECHNICAL = /violates|constraint|relation "|column "|syntax error|permission denied|jwt|pgrst\d|duplicate key|null value in|invalid input|schema cache|does not exist/i;
+export const TRY_AGAIN = "That didn't save. Try again in a moment, and contact us if it keeps happening.";
+const messageOf = (e) => (typeof e === "string" ? e : String((e && e.message) || ""));
 const reached = (fn) => async (...args) => {
   const r = await fn(...args);
   if (!r || !r.error) return r;
-  if (!netFail(r.error) && !(await signInWaiting())) return r;
-  return { ...r, error: typeof r.error === "string" ? NO_REACH : { ...r.error, message: NO_REACH } };
+  const say = (m) => ({ ...r, error: typeof r.error === "string" ? m : { ...r.error, message: m } });
+  if (netFail(r.error) || (await signInWaiting())) return say(NO_REACH);
+  if (TECHNICAL.test(messageOf(r.error))) { console.warn("write:", messageOf(r.error)); return say(TRY_AGAIN); }
+  return r;
 };
 const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia", "binLessonForAll", "askDeleteLesson", "setDrill", "setDrills", "updateDrill", "removeDrill", "tickDrill",
   "setTip", "setLessonExtras", "takeRegister", "requestRating", "sendClip", "logPractice", "addBooking", "addBookings", "cancelBooking", "offerTime", "confirmBooking", "callOffDay",
