@@ -117,8 +117,10 @@ function emptyDb() {
     accessMisses: [],     // { at, who, kind } — a code that matched nothing, counted against a guesser ('access' or 'family')
     coachSignup: "code",  // app_settings.coach_signup: "code" (as a project starts) or "open" (no code asked for)
     noAccess: false,      // a project whose SQL has not been re-run: no door — its functions are PGRST202, profiles carry no is_admin, any coach signs up
-    /* where netlify/functions/import-sweep.mjs would have run */
-    sweep() { return importSweep(this); },
+    /* where netlify/functions/import-sweep.mjs would have run: the import's batches, then every file no row names
+       that is two days old (db.now() says when "now" is) */
+    sweep() { const a = importSweep(this); const b = orphanSweep(this); return { ...a, ...b }; },
+    noExport: false,      // a project whose SQL has not been re-run: export_my_data is PGRST202
   };
 }
 const nowIso = (db) => new Date(db.now()).toISOString();
@@ -184,7 +186,7 @@ function addLesson(db, { id = uuid("1e000000"), coachId, playerId = null, groupN
 }
 /* who was at a group lesson — lessons carry a name, not a player */
 function addAttendee(db, { lessonId, playerId }) { const row = { lesson_id: lessonId, player_id: playerId, created_at: nowIso(db) }; db.attendees.push(row); return row; }
-function addMedia(db, { id = uuid("2e000000"), lessonId, kind, path: p, createdAt, importId = null, importHash = null }) { const row = { id, lesson_id: lessonId, kind, storage_path: p, created_at: createdAt || nowIso(db), import_id: importId, import_hash: importHash }; db.media.push(row); db.files.media[p] = db.files.media[p] || { size: 10, type: kind }; return row; }
+function addMedia(db, { id = uuid("2e000000"), lessonId, kind, path: p, createdAt, importId = null, importHash = null }) { const row = { id, lesson_id: lessonId, kind, storage_path: p, created_at: createdAt || nowIso(db), import_id: importId, import_hash: importHash }; db.media.push(row); db.files.media[p] = db.files.media[p] || { size: 10, type: kind, created_at: row.created_at }; return row; }
 function addRequest(db, { id = uuid("ce000000"), playerId, coachId, status = "pending", createdAt, notify: tell = false }) {
   const row = { id, player_id: playerId, coach_id: coachId, status, created_at: createdAt || nowIso(db), decided_at: status === "pending" ? null : nowIso(db) };
   db.requests.push(row); if (tell) onRequestInsert(db, row); return row;
@@ -684,6 +686,207 @@ function importSweep(db) {
   return out;
 }
 
+/* ---------------------------------------------------------------- section 9: an account deleted (11 December) */
+/* a booking still to come: not begun by the clock (the mock's day and minute are the server's) */
+const minutesOf = (t) => { const m = /^\s*(\d{1,2}):(\d{2})\s*([ap]m)\s*$/i.exec(String(t || "")); if (!m) return null; return ((Number(m[1]) % 12) + (/p/i.test(m[3]) ? 12 : 0)) * 60 + Number(m[2]); };
+function bookingAhead(db, b) {
+  const n = new Date(db.now()), today = ymd(n);
+  if (b.booking_date !== today) return b.booking_date > today;
+  const at = minutesOf(b.start_time);
+  return at == null || at > n.getHours() * 60 + n.getMinutes();
+}
+/* cancel_ahead() (part 2's, stubbed in nosca.sql): the lessons ahead between a player and a coach, of a coach with
+   anybody (a group's too), or of a player with any coach, cancelled with the reason — quietly, nosca.quiet holding
+   the booking triggers back, so nobody is told once a lesson */
+function cancelAhead(db, player, coach, reason) {
+  if (!player && !coach) return 0;
+  let n = 0;
+  db.bookings.forEach((b) => {
+    if (!["requested", "confirmed"].includes(b.status) || (player && b.player_id !== player) || (coach && b.coach_id !== coach) || !bookingAhead(db, b)) return;
+    b.status = "cancelled"; b.cancel_reason = reason; n += 1;
+  });
+  return n;
+}
+/* group_without(): a person off a coach's group — the id and the name beside it, or in a group of names alone, where
+   byName says it is their own coach's, the name the first time it is there */
+function groupWithout(g, id, name, byName) {
+  if (!g || typeof g !== "object" || Array.isArray(g)) return g;
+  const ids = Array.isArray(g.memberIds) ? g.memberIds.map(String) : [], names = Array.isArray(g.members) ? g.members : null;
+  const at = ids.indexOf(String(id));
+  const dropName = (list) => { const i = list.indexOf(name); return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)]; };
+  if (at >= 0) {
+    const out = { ...g, memberIds: [...ids.slice(0, at), ...ids.slice(at + 1)] };
+    if (names && names.length === ids.length && names[at] === name) return { ...out, members: [...names.slice(0, at), ...names.slice(at + 1)] };
+    return names && name ? { ...out, members: dropName(names) } : out;
+  }
+  if (ids.length || !byName || !names || !name) return g;
+  return { ...g, members: dropName(names) };
+}
+/* delete_my_account(), as nosca.sql section 9 does it: one transaction — as a player, the lessons ahead cancelled and
+   each coach told once, a junior's adults told; as a coach, the same for each player and a junior's adults, the
+   lessons with a player or with people at them kept under no coach and the rest gone, an import still filling gone;
+   the person off every coach's notes and groups, a used code's label cleared; the last adult of a family with a
+   junior may still go, the junior and the junior's coaches told; then every row only theirs, as the foreign keys
+   say. Files are the sweep's. */
+function deleteAccountIn(db, me) {
+  const mine = db.profiles[me]; if (!mine) return;
+  const LEFT = "Left Nosca", live = ["requested", "confirmed"];
+  const name = nameOf(db, me), first = firstOf(db, me), fid = mine.family_id;
+  const ahead = (n) => (n > 0 ? `${n} ${n === 1 ? "lesson" : "lessons"} ahead cancelled` : null);
+  /* 1 · as a player: the asks left open take their notices with them */
+  const asks = db.bookings.filter((b) => b.player_id === me && b.status === "requested");
+  const reqs = db.requests.filter((r) => r.player_id === me && r.status === "pending");
+  db.notifications = db.notifications.filter((x) => !(x.data && ((x.kind === "booking" && asks.some((b) => b.id === x.data.id && b.coach_id === x.user_id))
+    || (x.kind === "request" && reqs.some((r) => r.id === x.data.id && r.coach_id === x.user_id)))));
+  new Set([...coachIdsOf(db, me), ...db.bookings.filter((b) => b.player_id === me && live.includes(b.status)).map((b) => b.coach_id)]).forEach((c) => {
+    if (!c || c === me) return;
+    const n = cancelAhead(db, me, c, LEFT);
+    if (n > 0 || isCoachOf(db, me, c)) notify(db, c, "gone", `${name} left Nosca`, ahead(n), { screen: "roster" });
+  });
+  cancelAhead(db, me, null, LEFT);
+  adultsFor(db, me).forEach((a) => notify(db, a, "gone", `${first}'s account was deleted`, null, { screen: "family" }));
+  /* 2 · as a coach: each player's lessons ahead, then the groups', each player told once */
+  const counts = new Map();
+  new Set([...Object.values(db.profiles).filter((x) => isCoachOf(db, x.id, me)).map((x) => x.id),
+           ...db.bookings.filter((b) => b.coach_id === me && b.player_id && live.includes(b.status)).map((b) => b.player_id)]).forEach((pl) => {
+    if (pl === me) return;
+    const n = cancelAhead(db, pl, me, LEFT);
+    if (n > 0 || isCoachOf(db, pl, me)) counts.set(pl, n);
+  });
+  const groupsAhead = db.bookings.filter((b) => b.coach_id === me && !b.player_id && live.includes(b.status));
+  cancelAhead(db, null, me, LEFT);
+  const byGroup = {};
+  groupsAhead.filter((b) => b.status === "cancelled" && b.cancel_reason === LEFT).forEach((b) => { byGroup[b.group_name] = (byGroup[b.group_name] || 0) + 1; });
+  Object.entries(byGroup).forEach(([g, k]) => groupMembers(db, me, g).forEach((m) => counts.set(m, (counts.get(m) || 0) + k)));
+  counts.forEach((n, pl) => {
+    notify(db, pl, "gone", `${name} left Nosca`, ["Your lessons stay with you", ahead(n)].filter(Boolean).join(" · "), { screen: "home" });
+    adultsFor(db, pl).forEach((a) => notify(db, a, "gone", `${name} left Nosca`, [`${firstOf(db, pl)} keeps every lesson`, ahead(n)].filter(Boolean).join(" · "), { screen: "family", id: pl }));
+  });
+  /* the coach's lessons with neither a player nor anybody at them go; an import still filling goes */
+  const lonely = db.lessons.filter((l) => l.coach_id === me && !l.player_id && !db.attendees.some((a) => a.lesson_id === l.id)).map((l) => l.id);
+  const filling = (db.imports || []).filter((b) => b.status === "adding" && (b.coach_id === me || b.imported_by === me));
+  dropLessons(db, [...lonely, ...db.lessons.filter((l) => filling.some((b) => b.id === l.import_id)).map((l) => l.id)]);
+  dropMedia(db, (m) => filling.some((b) => b.id === m.import_id));
+  db.imports = (db.imports || []).filter((b) => !filling.includes(b));
+  /* an ask to delete has nobody behind it now: withdrawn, with its notices */
+  db.lessons.forEach((l) => { if (l.coach_id === me && l.delete_asked_at) { l.delete_asked_at = null; db.notifications = db.notifications.filter((x) => !(x.data && x.data.id === l.id && / asked to delete /.test(x.title))); } });
+  /* 3 · erasure */
+  Object.values(db.prefs).forEach((pr) => {
+    if (pr.player_notes && typeof pr.player_notes === "object" && !Array.isArray(pr.player_notes) && me in pr.player_notes) { const pn = { ...pr.player_notes }; delete pn[me]; pr.player_notes = pn; }
+    if (Array.isArray(pr.groups)) pr.groups = pr.groups.map((g) => groupWithout(g, me, name, isCoachOf(db, me, pr.id)));
+  });
+  db.accessCodes.forEach((c) => { if (c.used_by === me) c.label = null; });
+  db.messages.forEach((m) => { if (m.sender_id === me && "sender_name" in m) m.sender_name = null; });
+  /* 4 · the family: the last adult may go, and the juniors and their coaches are told */
+  if (fid) {
+    Object.values(db.profiles).filter((x) => x.family_id === fid && x.id !== me && juniorRow(x, db.now())).forEach((j) => {
+      const adults = adultsFor(db, j.id);
+      if (!adults.includes(me) || adults.some((a) => a !== me)) return;
+      notify(db, j.id, "gone", `${name} left Nosca`, "Your family has no adult in it now", { screen: "family" });
+      coachIdsOf(db, j.id).forEach((c) => { if (c !== me) notify(db, c, "gone", `${nameOf(db, j.id)}'s parent left Nosca`, `No adult looks after ${firstOf(db, j.id)}'s account now`, { screen: "player", id: j.id }); });
+    });
+    mine.family_id = null;
+    if (!Object.values(db.profiles).some((x) => x.family_id === fid)) delete db.families[fid];
+  }
+  /* 5 · the account, and every row only theirs (section 2's foreign keys) */
+  Object.values(db.profiles).forEach((x) => { if (x.coach_id === me) x.coach_id = null; });
+  db.links.filter((l) => l.coach_id === me).forEach((l) => dropLink(db, l.player_id, me));
+  db.links = db.links.filter((l) => l.player_id !== me);
+  db.competitions = db.competitions.filter((c) => c.player_id !== me && !(c.coach_id === me && !c.player_id));
+  db.competitions.forEach((c) => { if (c.coach_id === me) c.coach_id = null; });
+  dropLessons(db, db.lessons.filter((l) => l.player_id === me).map((l) => l.id));
+  db.lessons.forEach((l) => { if (l.coach_id === me) l.coach_id = null; if (l.sent_by === me) l.sent_by = null; if (l.deleted_by === me) l.deleted_by = null; });
+  db.attendees = db.attendees.filter((a) => a.player_id !== me);
+  db.drills = db.drills.filter((d) => d.coach_id !== me && d.player_id !== me);
+  db.tips = db.tips.filter((x) => x.coach_id !== me && x.player_id !== me && (!x.lesson_id || db.lessons.some((l) => l.id === x.lesson_id)));
+  const sessions = new Set(db.sessions.filter((x) => x.coach_id === me).map((x) => x.id));
+  db.sessions = db.sessions.filter((x) => !sessions.has(x.id));
+  db.marks = db.marks.filter((m) => !sessions.has(m.session_id) && m.player_id !== me);
+  const bookings = new Set(db.bookings.filter((b) => b.coach_id === me || b.player_id === me).map((b) => b.id));
+  db.bookings = db.bookings.filter((b) => !bookings.has(b.id));
+  db.bookings.forEach((b) => { if (b.logged_id && !db.lessons.some((l) => l.id === b.logged_id)) b.logged_id = null; });
+  db.absences = db.absences.filter((a) => !bookings.has(a.booking_id) && a.player_id !== me && a.coach_id !== me);
+  db.absences.forEach((a) => { if (a.set_by === me) a.set_by = null; });
+  db.recurring = db.recurring.filter((r) => r.coach_id !== me && r.player_id !== me);
+  db.bookings.forEach((b) => { if (b.recurring_id && !db.recurring.some((r) => r.id === b.recurring_id)) b.recurring_id = null; });
+  db.messages = db.messages.filter((m) => m.coach_id !== me && m.player_id !== me);
+  db.messages.forEach((m) => { if (m.sender_id === me) m.sender_id = null; if (m.lesson_id && !db.lessons.some((l) => l.id === m.lesson_id)) m.lesson_id = null; });
+  db.reviews = db.reviews.filter((r) => r.coach_id !== me && r.player_id !== me);
+  db.requests = db.requests.filter((r) => r.coach_id !== me && r.player_id !== me);
+  db.notifications = db.notifications.filter((x) => x.user_id !== me);
+  db.pushSubs = db.pushSubs.filter((x) => x.user_id !== me);
+  delete db.prefs[me];
+  const imports = new Set((db.imports || []).filter((b) => b.player_id === me).map((b) => b.id));
+  db.imports = (db.imports || []).filter((b) => !imports.has(b.id));
+  db.imports.forEach((b) => { if (b.coach_id === me) b.coach_id = null; if (b.imported_by === me) b.imported_by = null; if (b.removed_by === me) b.removed_by = null; });
+  db.lessons.forEach((l) => { if (imports.has(l.import_id)) l.import_id = null; });
+  db.media.forEach((m) => { if (imports.has(m.import_id)) m.import_id = null; });
+  Object.values(db.families).forEach((f) => { if (f.created_by === me) f.created_by = null; });
+  /* access_codes.used_by is on delete set null: the code stays spent, by nobody now */
+  db.accessCodes.forEach((c) => { if (c.used_by === me) c.used_by = null; if (c.created_by === me) c.created_by = null; });
+  delete db.profiles[me]; for (const k of Object.keys(db.users)) if (db.users[k].id === me) delete db.users[k];
+}
+/* THE SWEEP'S SECOND PASS (netlify/functions/import-sweep.mjs), played on the mock's buckets: in every account's folder
+   (a lesson's folder in it, no deeper) and every import folder whose batch has gone, a file no row names that is two
+   days old by db.now() goes — a lesson's file, a clip's poster and a profile's picture are named. A file with no date
+   (a suite that wrote one by hand), a dot-file and anything else are left. */
+const SWEEP_HOLD_MS = 48 * 3600 * 1000;
+const ACCOUNT_DIR = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function orphanSweep(db) {
+  const t = db.now(); const out = { orphaned: 0, kept: 0 };
+  const named = (bucket, p) => (bucket === "media"
+    ? db.media.some((m) => m.storage_path === p) || (p.endsWith(".jpg") && db.media.some((m) => m.storage_path === p.slice(0, -4)))
+    : Object.values(db.profiles).some((x) => x.avatar_path === p));
+  for (const bucket of ["media", "avatars"]) for (const [p, f] of Object.entries(db.files[bucket] || {})) {
+    const parts = p.split("/");
+    const ours = bucket === "media" && parts[0] === "import"
+      ? parts.length === 3 && ACCOUNT_DIR.test(parts[1]) && !(db.imports || []).some((b) => b.id === parts[1])
+      : ACCOUNT_DIR.test(parts[0]) && parts.length >= 2 && parts.length <= 3;
+    if (!ours || parts[parts.length - 1].startsWith(".")) continue;
+    const at = Math.max(Date.parse(f && f.created_at) || 0, Date.parse(f && f.updated_at) || 0);
+    if (!at || t - at < SWEEP_HOLD_MS) continue;
+    if (named(bucket, p)) { out.kept += 1; continue; }
+    delete db.files[bucket][p]; if (bucket === "media") delete db.posterFiles[p]; out.orphaned += 1;
+  }
+  return out;
+}
+/* export_my_data(), as nosca.sql section 9 answers it: everything about the caller, read as them — the same sections,
+   the rows filtered by what the caller may read (scopeFor) and by what is about them */
+function exportOf(db, me) {
+  const S = scopeFor(db, me); const mine = db.profiles[me]; if (!mine) return null;
+  const nm = (id) => { const x = db.profiles[id]; return x && S.profileVisible(x) ? x.name : null; };
+  const lessons = db.lessons.filter((l) => S.lessonVisible(l) && (l.coach_id === me || l.player_id === me || l.sent_by === me || db.attendees.some((a) => a.lesson_id === l.id && a.player_id === me)));
+  const files = db.media.filter((m) => lessons.some((l) => l.id === m.lesson_id));
+  const groupIds = db.bookings.filter((b) => !b.player_id && b.group_name && groupMembers(db, b.coach_id, b.group_name).includes(me)).map((b) => b.id);
+  const fam = mine.family_id ? db.families[mine.family_id] : null;
+  const by = (k) => (a, b) => String(a[k] || "").localeCompare(String(b[k] || ""));
+  return {
+    exported_at: nowIso(db),
+    profile: { ...mine },
+    family: fam ? { name: fam.name, code: fam.code, created_at: fam.created_at, members: Object.values(db.profiles).filter((x) => x.family_id === fam.id).map((x) => ({ name: x.name, under_18: juniorRow(x, db.now()) })) } : null,
+    coaches: coachIdsOf(db, me).map((c) => ({ player_id: me, coach_id: c, coach: nm(c) })),
+    players: Object.values(db.profiles).filter((x) => isCoachOf(db, x.id, me)).map((x) => ({ player_id: x.id, coach_id: me, player: x.name })),
+    lessons: lessons.slice().sort(by("lesson_date")).map((l) => ({ ...l, coach: nm(l.coach_id), player: l.group_name || nm(l.player_id), files: files.filter((m) => m.lesson_id === l.id) })),
+    bookings: db.bookings.filter((b) => b.coach_id === me || b.player_id === me || groupIds.includes(b.id)).map((b) => ({ ...b, coach: nm(b.coach_id), player: b.group_name || nm(b.player_id) })),
+    not_going: db.absences.filter((a) => a.player_id === me || a.set_by === me),
+    messages: db.messages.filter((m) => S.playerScope(m.player_id) || m.coach_id === me).filter((m) => m.coach_id === me || m.player_id === me || m.sender_id === me)
+      .map((m) => ({ ...m, coach: nm(m.coach_id), player: nm(m.player_id), from: nm(m.sender_id) })),
+    drills: db.drills.filter((d) => d.coach_id === me || d.player_id === me),
+    tips: db.tips.filter((x) => x.coach_id === me || x.player_id === me),
+    competitions: db.competitions.filter((c) => c.coach_id === me || c.player_id === me),
+    standing_lessons: db.recurring.filter((r) => r.coach_id === me || r.player_id === me),
+    reviews: db.reviews.filter((r) => r.coach_id === me || r.player_id === me),
+    registers: db.sessions.filter((x) => x.coach_id === me).map((x) => ({ ...x, marks: db.marks.filter((m) => m.session_id === x.id).map((m) => ({ player: nm(m.player_id), state: m.state })) })),
+    attendance: db.marks.filter((m) => m.player_id === me).map((m) => { const x = db.sessions.find((y) => y.id === m.session_id) || {}; return { register: x.label || null, day: x.session_date || null, state: m.state }; }),
+    requests: db.requests.filter((r) => r.coach_id === me || r.player_id === me).map((r) => ({ ...r, coach: nm(r.coach_id), player: nm(r.player_id) })),
+    imports: (db.imports || []).filter((b) => b.coach_id === me || b.player_id === me || b.imported_by === me),
+    notifications: db.notifications.filter((x) => x.user_id === me),
+    preferences: db.prefs[me] ? { ...db.prefs[me] } : null,
+    devices: db.pushSubs.filter((x) => x.user_id === me).map((x) => ({ endpoint: x.endpoint, browser: x.ua || null, created_at: x.created_at || null })),
+    files: [...new Set(files.map((m) => m.storage_path))].map((path) => ({ bucket: "media", path })).concat(mine.avatar_path ? [{ bucket: "avatars", path: mine.avatar_path }] : []),
+  };
+}
+
 /* ---------------------------------------------------------------- section 5: the sign-up trigger */
 function signupTrigger(db, u) {
   const m = u.meta || {};
@@ -789,22 +992,29 @@ function lessonsView(db) {
   });
 }
 
-/* PostgREST filters the app uses: eq, neq, is, in, gt/gte/lt/lte, order, limit */
+/* PostgREST filters the app uses: eq, neq, is, in, gt/gte/lt/lte, or=(…), order, limit. neq is SQL's <>, which a
+   null never passes — "sender_id.neq.<me>" leaves out a line with no sender, as Postgres does */
+const passes = (x, op, raw) => {
+  if (op === "eq") return x != null && String(x) === raw;
+  if (op === "neq") return x != null && String(x) !== raw;
+  if (op === "is") return raw === "null" ? x == null : raw === "true" ? x === true : raw === "false" ? x === false : false;
+  if (op === "in") return raw.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(x));
+  if (op === "gt") return x > raw; if (op === "gte") return x >= raw; if (op === "lt") return x < raw; if (op === "lte") return x <= raw;
+  return true;
+};
 function applyQuery(rows, url) {
   let out = rows;
   for (const [k, v] of url.searchParams.entries()) {
     if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) continue;
+    /* or=(a.op.v,b.op.v): any of them */
+    if (k === "or") {
+      const terms = String(v).replace(/^\(|\)$/g, "").split(",").map((t) => /^([a-z_]+)\.(eq|neq|is|in|gt|gte|lt|lte)\.(.*)$/s.exec(t)).filter(Boolean);
+      if (terms.length) out = out.filter((r) => terms.some(([, col, op, raw]) => passes(r[col], op, raw)));
+      continue;
+    }
     const m = /^(eq|neq|is|in|gt|gte|lt|lte)\.(.*)$/s.exec(v); if (!m) continue;
     const [, op, raw] = m;
-    out = out.filter((r) => {
-      const x = r[k];
-      if (op === "eq") return String(x) === raw;
-      if (op === "neq") return String(x) !== raw;
-      if (op === "is") return raw === "null" ? x == null : raw === "true" ? x === true : raw === "false" ? x === false : false;
-      if (op === "in") return raw.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(x));
-      if (op === "gt") return x > raw; if (op === "gte") return x >= raw; if (op === "lt") return x < raw; if (op === "lte") return x <= raw;
-      return true;
-    });
+    out = out.filter((r) => passes(r[k], op, raw));
   }
   /* one column or several — "lesson_date.desc,created_at.desc,id.desc" — each breaking the last's ties */
   const order = url.searchParams.get("order");
@@ -906,7 +1116,7 @@ async function attach(page, db, opts = {}) {
     if (p === "/auth/v1/token" && method === "POST") {
       const grant = url.searchParams.get("grant_type");
       if (grant === "password") { const u = db.users[String(body.email || "").toLowerCase()]; db.auth.push({ grant, email: body.email, password: body.password });
-        if (!u || u.password !== body.password || !db.alive) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
+        if (!u || u.password !== body.password) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
         return json(200, session(u, db)); }
       if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); db.auth.push({ grant, ok: !!u }); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
     }
@@ -927,7 +1137,7 @@ async function attach(page, db, opts = {}) {
     if (p === "/auth/v1/resend" && method === "POST") { db.emails.push({ kind: body.type || "signup", to: String(body.email || "").toLowerCase() }); return json(200, {}); }
     if (p === "/auth/v1/user" && method === "PUT") { const u = Object.values(db.users).find((x) => x.id === me()); if (!u) return json(401, { msg: "invalid JWT" }); db.userPuts.push(body); db.auth.push({ method: "PUT", body, by: u.id });
       if (body.password) u.password = body.password; if (body.data) u.meta = { ...u.meta, ...body.data }; return json(200, session(u, db).user); }
-    if (p === "/auth/v1/user" && method === "GET") { const u = Object.values(db.users).find((x) => x.id === me()); return u && db.alive ? json(200, session(u, db).user) : json(401, { msg: "invalid JWT" }); }
+    if (p === "/auth/v1/user" && method === "GET") { const u = Object.values(db.users).find((x) => x.id === me()); return u ? json(200, session(u, db).user) : json(401, { msg: "invalid JWT" }); }
     if (p === "/auth/v1/logout") return json(204, undefined);
 
     /* ---- storage ---- */
@@ -1021,7 +1231,7 @@ async function attach(page, db, opts = {}) {
           return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
         }
         /* an import's file keeps its own size (the file part of the form), as Storage lists it */
-        db.files[bucket][objPath] = { size: hitU ? multipartFileSize(req.postDataBuffer(), hdr["content-type"]) : Number(hdr["content-length"] || 0), type: hdr["content-type"] || "" };
+        db.files[bucket][objPath] = { size: hitU ? multipartFileSize(req.postDataBuffer(), hdr["content-type"]) : Number(hdr["content-length"] || 0), type: hdr["content-type"] || "", created_at: nowIso(db) };
         if (db.uploadLostResponse && db.uploadLostResponse(objPath)) { db.posts.push({ table: "upload", rows: [p], by: me(), lost: true }); return route.abort("connectionreset"); }
         db.posts.push({ table: "upload", rows: [p], by: me() });
         return json(200, { Key: `${bucket}/${objPath}`, Id: uuid("f1000000") }); }
@@ -1357,16 +1567,17 @@ async function attach(page, db, opts = {}) {
         return json(200, coachId ? db.bookings.filter((b) => b.coach_id === coachId && b.player_id !== asker && (b.status === "requested" || b.status === "confirmed"))
           .map((b) => ({ booking_date: b.booking_date, start_time: b.start_time, duration: b.duration })) : []);
       }
+      /* delete_my_account(): the whole of nosca.sql section 9 (deleteAccountIn) — what the account's going does to
+         everybody else, then every row only theirs. db.alive says that an account has gone; each sign-in is its own */
       if (fn === "delete_my_account") {
-        Object.values(db.profiles).forEach((x) => { if (x.coach_id === meId) x.coach_id = null; });
-        /* player_coaches goes with either side's account; a player whose first coach this was takes the next */
-        db.links.filter((l) => l.coach_id === meId).forEach((l) => dropLink(db, l.player_id, meId));
-        db.links = db.links.filter((l) => l.player_id !== meId);
-        const fid = mine.family_id; mine.family_id = null; if (fid && !members(fid)) delete db.families[fid];
-        /* access_codes.used_by is on delete set null: the code stays spent, by nobody now */
-        db.accessCodes.forEach((c) => { if (c.used_by === meId) c.used_by = null; if (c.created_by === meId) c.created_by = null; });
-        delete db.profiles[meId]; for (const k of Object.keys(db.users)) if (db.users[k].id === meId) delete db.users[k];
+        deleteAccountIn(db, meId);
         db.alive = false; db.deletes.push({ table: "account", rows: [meId], by: meId }); return json(204, undefined);
+      }
+      /* export_my_data(): everything about the caller, read as them (security invoker). db.noExport plays a project
+         whose SQL has not been re-run */
+      if (fn === "export_my_data") {
+        if (db.noExport) return json(404, { code: "PGRST202", message: "Could not find the function public.export_my_data without parameters in the schema cache" });
+        return json(200, exportOf(db, meId));
       }
       /* section 10c: the import's functions — none at all on a project whose SQL has not been re-run */
       if (["import_targets", "import_begin", "import_lessons", "undo_import", "import_gate"].includes(fn)) {
@@ -1511,7 +1722,7 @@ async function attach(page, db, opts = {}) {
         return false;
       };
       /* the not-null columns the table would refuse before any policy is asked */
-      const REQUIRED = { lessons: ["coach_id", "focus"], bookings: ["coach_id", "booking_date", "start_time"], messages: ["coach_id", "player_id", "sender_id", "body"], drills: ["coach_id", "player_id", "title"], tips: ["coach_id", "player_id", "title"], lesson_media: ["lesson_id", "kind", "storage_path"], lesson_attendees: ["lesson_id", "player_id"], recurring: ["coach_id", "weekday", "start_time"], competitions: ["name", "event_date"], attendance_sessions: ["coach_id", "label"], attendance_marks: ["session_id", "player_id", "state"], reviews: ["coach_id", "player_id", "rating"] };
+      const REQUIRED = { lessons: ["focus"], bookings: ["coach_id", "booking_date", "start_time"], messages: ["coach_id", "player_id", "body"], drills: ["coach_id", "player_id", "title"], tips: ["coach_id", "player_id", "title"], lesson_media: ["lesson_id", "kind", "storage_path"], lesson_attendees: ["lesson_id", "player_id"], recurring: ["coach_id", "weekday", "start_time"], competitions: ["name", "event_date"], attendance_sessions: ["coach_id", "label"], attendance_marks: ["session_id", "player_id", "state"], reviews: ["coach_id", "player_id", "rating"] };
       /* a project whose SQL has not been re-run: a column the app knows and the table does not */
       const gone = (db.missingColumns && db.missingColumns[table]) || [];
       const badCol = gone.find((k) => rows.some((r) => k in r));
@@ -1612,8 +1823,12 @@ async function attach(page, db, opts = {}) {
       if (table === "drills" || table === "recurring" || table === "tips") gone = gone.filter((r) => r.coach_id === meId);
       if (table === "competitions") gone = gone.filter((r) => S.isCoach ? r.coach_id === meId : r.player_id === meId);
       if (table === "push_subscriptions") gone = gone.filter((r) => r.user_id === meId);
-      /* "lessons: the coach writes them": a lesson is its coach's to remove, and nobody else's (zero rows, no error) */
-      if (table === "lessons") gone = gone.filter((r) => r.coach_id === meId);
+      /* "lessons: the coach deletes a group's" (11 December): a coach deletes outright only a lesson with no player —
+         a player's is the ask (lesson_delete_ask) — and nobody else deletes one (zero rows, no error). A project whose
+         SQL has not been re-run (db.noLessonDelete) still lets a coach delete any of theirs */
+      if (table === "lessons") gone = gone.filter((r) => r.coach_id === meId && (db.noLessonDelete || !r.player_id));
+      /* no policy deletes a booking row: a lesson is cancelled, called off, moved or declined, and the row stays */
+      if (table === "bookings") gone = [];
       if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
       /* "attendance_sessions: the coach takes them": a coach's own registers only */
       if (table === "attendance_sessions") gone = gone.filter((r) => r.coach_id === meId);
@@ -1894,6 +2109,7 @@ module.exports = {
   emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   session, issueLink, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
+  cancelAhead, deleteAccountIn, orphanSweep, exportOf, groupWithout, SWEEP_HOLD_MS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
   factsFit, factsWhole, fingerFit,
 };

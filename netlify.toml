@@ -13,7 +13,9 @@
 # And two for the import (docs/import/SPEC.md):
 #   lesson-import  sorts one day of a chat; answers { ready: false }
 #                  until its key is set
-#   import-sweep   hourly, removes the files no imported lesson names
+#   import-sweep   hourly, removes the files no row names: an import's,
+#                  and since 11 December every account's two days on
+#                  (a deleted lesson's, a deleted account's, a picture)
 # netlify/functions/lib/ is shared code, not an endpoint: Netlify only
 # makes a URL of a subdirectory holding a file of its own name.
 [functions]

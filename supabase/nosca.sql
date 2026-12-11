@@ -172,10 +172,12 @@ create table if not exists public.access_code_misses (
 alter table public.access_code_misses add column if not exists kind text not null default 'access';
 
 -- ---------- lessons ----------
--- A group lesson has no player_id and a group_name instead.
+-- A group lesson has no player_id and a group_name instead. coach_id is
+-- null once the coach's account has gone: the lesson stays the player's
+-- (section 9), under "Former coach".
 create table if not exists public.lessons (
   id          uuid primary key default gen_random_uuid(),
-  coach_id    uuid not null references public.profiles (id) on delete cascade,
+  coach_id    uuid references public.profiles (id) on delete set null,
   player_id   uuid references public.profiles (id) on delete cascade,
   group_name  text,
   kind        text not null default 'private' check (kind in ('private', 'group')),
@@ -459,12 +461,13 @@ alter table public.preferences add column if not exists binned         jsonb;
 
 -- ---------- messages ----------
 -- A thread is one coach and one player. sender_id is whoever wrote the
--- message: the coach, the player, or the player's guardian.
+-- message: the coach, the player, or the player's guardian — null once a
+-- guardian's account has gone, whose lines stay in the child's thread.
 create table if not exists public.messages (
   id         uuid primary key default gen_random_uuid(),
   coach_id   uuid not null references public.profiles (id) on delete cascade,
   player_id  uuid not null references public.profiles (id) on delete cascade,
-  sender_id  uuid not null references public.profiles (id) on delete cascade,
+  sender_id  uuid references public.profiles (id) on delete set null,
   body       text not null,
   read_at    timestamptz,
   created_at timestamptz not null default now()
@@ -526,7 +529,7 @@ create table if not exists public.push_subscriptions (
 -- Everything here changes only through the functions in section 10c.
 create table if not exists public.lesson_imports (
   id          uuid primary key,                       -- the phone's batch id
-  coach_id    uuid not null references public.profiles (id) on delete cascade,
+  coach_id    uuid references public.profiles (id) on delete set null,   -- null once the coach's account has gone (section 9)
   player_id   uuid not null references public.profiles (id) on delete cascade,
   imported_by uuid references public.profiles (id) on delete set null,
   removed_by  uuid references public.profiles (id) on delete set null,
@@ -704,6 +707,21 @@ create index if not exists lesson_media_path_idx   on public.lesson_media (stora
 -- can belong to a player who has none.
 alter table public.profiles     alter column coach_id drop not null;
 alter table public.competitions alter column coach_id drop not null;
+-- A COACH'S DELETED ACCOUNT LEAVES THE PLAYERS THEIR LESSONS (11 December,
+-- the design's part 3). A lesson with a player, or with people marked at it,
+-- is the player's record as much as the coach's, so it outlives the coach's
+-- account with nobody's id on its coach_id ("Former coach" in the app); the
+-- key below is set null where it was cascade. And a line a parent wrote in a
+-- child's thread stays the child's when the parent's account goes: sender_id
+-- is set null, and the app reads such a line as "Parent". delete_my_account()
+-- (section 9) removes the coach's lessons that have neither a player nor
+-- anybody at them before the account goes.
+alter table public.lessons      alter column coach_id  drop not null;
+alter table public.messages     alter column sender_id drop not null;
+-- …and an import of theirs that was finished stays a batch, so the lessons
+-- it brought still say they were imported (the Terms promise every one
+-- does); one still filling goes with the coach (section 9)
+alter table public.lesson_imports alter column coach_id drop not null;
 
 -- ---------- every foreign key, with the right "on delete" ----------
 -- Deleting an account (section 9) removes the auth.users row and lets
@@ -736,7 +754,7 @@ begin
       ('access_codes',        'used_by',     'public.profiles',            'n'),
       ('notifications',       'user_id',     'public.profiles',            'c'),
       ('push_subscriptions',  'user_id',     'public.profiles',            'c'),
-      ('lessons',             'coach_id',    'public.profiles',            'c'),
+      ('lessons',             'coach_id',    'public.profiles',            'n'),   -- the players keep their lessons (section 9)
       ('lessons',             'player_id',   'public.profiles',            'c'),
       ('lesson_media',        'lesson_id',   'public.lessons',             'c'),
       ('drills',              'coach_id',    'public.profiles',            'c'),
@@ -757,10 +775,10 @@ begin
       ('preferences',         'id',          'public.profiles',            'c'),
       ('messages',            'coach_id',    'public.profiles',            'c'),
       ('messages',            'player_id',   'public.profiles',            'c'),
-      ('messages',            'sender_id',   'public.profiles',            'c'),
+      ('messages',            'sender_id',   'public.profiles',            'n'),   -- a parent's line stays the child's
       ('reviews',             'coach_id',    'public.profiles',            'c'),
       ('reviews',             'player_id',   'public.profiles',            'c'),
-      ('lesson_imports',      'coach_id',    'public.profiles',            'c'),
+      ('lesson_imports',      'coach_id',    'public.profiles',            'n'),   -- a finished import stays marked on the players' lessons
       ('lesson_imports',      'player_id',   'public.profiles',            'c'),
       ('lesson_imports',      'imported_by', 'public.profiles',            'n'),
       ('lesson_imports',      'removed_by',  'public.profiles',            'n'),
@@ -2746,16 +2764,115 @@ begin
 end
 $grants$;
 
+-- BEGIN STUB cancel_ahead (part 2 replaces)
+-- THE LESSONS STILL AHEAD, CANCELLED QUIETLY. Every booking still to come
+-- — requested or confirmed, not begun by Ireland's clock — between a
+-- player and a coach (both given), of a coach with anybody, a group's
+-- lessons too (p_player null), or of a player with any coach (p_coach
+-- null): cancelled with the reason, and how many returned. Quiet:
+-- nosca.quiet holds the booking triggers back for the one update
+-- (section 10), so whoever calls it says it once — "2 lessons ahead
+-- cancelled" — never once a lesson. Internal.
+create or replace function public.cancel_ahead(p_player uuid, p_coach uuid, p_reason text)
+returns int language plpgsql security definer set search_path = '' as $fn$
+declare n int := 0; here timestamp := now() at time zone 'Europe/Dublin';
+begin
+  if p_player is null and p_coach is null then return 0; end if;
+  perform set_config('nosca.quiet', 'on', true);
+  update public.bookings b
+     set status = 'cancelled', cancel_reason = left(nullif(btrim(p_reason), ''), 120)
+   where b.status in ('requested', 'confirmed')
+     and (p_player is null or b.player_id = p_player)
+     and (p_coach is null or b.coach_id = p_coach)
+     and (b.booking_date > here::date
+          or (b.booking_date = here::date
+              and coalesce(case when btrim(b.start_time) ~* '^[0-9]{1,2}:[0-9]{2} ?[ap]m$'
+                                then to_timestamp(btrim(b.start_time), 'HH12:MI am')::time end,
+                           time '23:59') > here::time));
+  get diagnostics n = row_count;
+  perform set_config('nosca.quiet', '', true);
+  return n;
+end $fn$;
+revoke all on function public.cancel_ahead(uuid, uuid, text) from public, anon, authenticated;
+-- END STUB cancel_ahead
+
 
 -- ============================================================
--- 9 · DELETING YOUR OWN ACCOUNT
+-- 9 · DELETING YOUR OWN ACCOUNT, AND A COPY OF IT
 --
--- A signed-in person has no rights over auth.users. This runs as its
--- owner and only ever deletes auth.uid() — there is no argument to
--- point it at anyone else. Removing the auth.users row cascades
--- through profiles and every table that hangs off it; the foreign
--- keys in section 2 are what make that safe.
+-- A signed-in person has no rights over auth.users. delete_my_account()
+-- runs as its owner and only ever deletes auth.uid() — there is no
+-- argument to point it at anyone else. Removing the auth.users row
+-- cascades through profiles and every table that hangs off it; the
+-- foreign keys in section 2 are what make that safe.
+--
+-- WHAT ONE ACCOUNT'S DELETION DOES TO EVERYBODY ELSE (11 December, the
+-- design's part 3). One transaction, in this order:
+--   1. as a player: the lessons ahead are cancelled, quietly, and each
+--      coach is told once ("Cian Murphy left Nosca" · "2 lessons ahead
+--      cancelled"); a junior's adults are told the account was deleted;
+--      an ask left open takes its notice with it. Their lessons go;
+--   2. as a coach: the lessons ahead are cancelled, quietly, a group's
+--      too, and each player and a junior's adults are told once ("Niamh
+--      Byrne left Nosca" · "Your lessons stay with you · …"). A lesson
+--      with a player, or with people marked at it, stays with its notes
+--      and its files under "Former coach" (coach_id goes null, section
+--      2); a lesson with neither goes, and so does an import still
+--      filling. The threads, notes on players, drill library, groups,
+--      drills, tips, standing lessons and registers go with the account;
+--   3. erasure: the person comes off every coach's private notes and
+--      groups, and a used access code forgets whom it was for;
+--   4. the family: the last adult of a family with a junior may still go
+--      — erasure is not refused — and the junior and the junior's coaches
+--      are told. The person leaves the family here, never through
+--      leave_family(), whose guards would refuse a last adult;
+--   5. the account, and every row that was only theirs. A clip a parent
+--      sent for a child, and the parent's lines in the child's thread,
+--      stay the child's (sent_by and sender_id go null).
+-- Files are not touched here. The hourly sweep (netlify/functions/
+-- import-sweep.mjs) removes every file no row names once it is two days
+-- old. The app used to delete the account's files first, and a lost
+-- connection between the two left a coach's account standing with every
+-- player's clips gone.
 -- ============================================================
+
+-- A person taken out of a coach's group (preferences.groups keeps each
+-- member's id in memberIds and their name in members, side by side): the
+-- id, and the name at the same place — or where they are not side by
+-- side, the name the first time it is there. A group saved before ids
+-- were kept holds names alone, and loses the name only where p_by_name
+-- says the group is one of the person's own coach's (two people can share
+-- a name). Anything else comes back as it was. Internal.
+create or replace function public.group_without(p_group jsonb, p_id uuid, p_name text, p_by_name boolean default false)
+returns jsonb language plpgsql immutable set search_path = '' as $fn$
+declare
+  ids   jsonb;
+  names jsonb;
+  at    int;
+  g     jsonb := p_group;
+begin
+  if p_group is null or jsonb_typeof(p_group) <> 'object' or p_id is null then return p_group; end if;
+  ids   := case when jsonb_typeof(p_group -> 'memberIds') = 'array' then p_group -> 'memberIds' else '[]'::jsonb end;
+  names := case when jsonb_typeof(p_group -> 'members')   = 'array' then p_group -> 'members'   else null end;
+  select (x.o - 1)::int into at from jsonb_array_elements(ids) with ordinality as x(v, o)
+   where x.v #>> '{}' = p_id::text order by x.o limit 1;
+  if at is not null then
+    g := jsonb_set(g, '{memberIds}', ids - at);
+    if names is not null and jsonb_array_length(names) = jsonb_array_length(ids) and names ->> at is not distinct from p_name then
+      return jsonb_set(g, '{members}', names - at);
+    end if;
+  elsif jsonb_array_length(ids) > 0 or not coalesce(p_by_name, false) then
+    return g;
+  end if;
+  if names is null or p_name is null then return g; end if;
+  at := null;
+  select (x.o - 1)::int into at from jsonb_array_elements(names) with ordinality as x(v, o)
+   where x.v #>> '{}' = p_name order by x.o limit 1;
+  if at is not null then g := jsonb_set(g, '{members}', names - at); end if;
+  return g;
+end $fn$;
+revoke all on function public.group_without(jsonb, uuid, text, boolean) from public, anon, authenticated;
+
 create or replace function public.delete_my_account()
 returns void
 language plpgsql
@@ -2763,41 +2880,151 @@ security definer
 set search_path = ''
 as $fn$
 declare
-  me  uuid := auth.uid();
-  fid uuid;
+  me      uuid := auth.uid();
+  v_name  text;
+  v_first text;
+  fid     uuid;
+  x       uuid;
+  a       uuid;
+  n       int;
+  counts  jsonb := '{}'::jsonb;
+  grp_ids uuid[];
+  g       record;
+  ahead   text;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
-
-  -- People linked to this account keep their own, minus the link. The
-  -- foreign keys would do this anyway; saying it here keeps the intent
-  -- where it can be read. A family left empty goes too. The family is left
-  -- here, not through leave_family(), which refuses the last adult of a
-  -- family with a junior (the family's door, 11 December): erasure is never
-  -- refused.
-  update public.profiles set coach_id = null where coach_id = me;
+  v_name := public.name_of(me);
+  v_first := public.first_name_of(me);
   select p.family_id into fid from public.profiles p where p.id = me;
-  update public.profiles set family_id = null where id = me;
-  if fid is not null and not exists (select 1 from public.profiles where family_id = fid) then
-    delete from public.families where id = fid;
+
+  -- 1 · AS A PLAYER. The asks left open go, and the coach's notice of
+  -- each with them: "asked for a lesson" and "asked to join" would open on
+  -- nothing (the triggers do the same when an ask is taken back).
+  delete from public.notifications nt using public.bookings b
+   where b.player_id = me and b.status = 'requested'
+     and nt.user_id = b.coach_id and nt.kind = 'booking' and nt.data ->> 'id' = b.id::text;
+  delete from public.notifications nt using public.coach_requests r
+   where r.player_id = me and r.status = 'pending'
+     and nt.user_id = r.coach_id and nt.kind = 'request' and nt.data ->> 'id' = r.id::text;
+  -- the lessons ahead with each coach, cancelled quietly, and each coach
+  -- told once — every coach they have, and any other with a lesson ahead
+  for x in select pc.coach_id from public.player_coaches pc where pc.player_id = me
+           union select p.coach_id from public.profiles p where p.id = me and p.coach_id is not null
+           union select b.coach_id from public.bookings b where b.player_id = me and b.status in ('requested', 'confirmed') loop
+    continue when x = me;
+    n := public.cancel_ahead(me, x, 'Left Nosca');
+    if n > 0 or public.is_coach_of(me, x) then
+      perform public.notify(x, 'gone', v_name || ' left Nosca',
+        case when n > 0 then n || case when n = 1 then ' lesson' else ' lessons' end || ' ahead cancelled' end,
+        jsonb_build_object('screen', 'roster'));
+    end if;
+  end loop;
+  perform public.cancel_ahead(me, null, 'Left Nosca');
+  -- a junior's adults: the account they looked after has gone
+  for a in select public.adults_for(me) loop
+    perform public.notify(a, 'gone', v_first || '''s account was deleted', null, jsonb_build_object('screen', 'family'));
+  end loop;
+
+  -- 2 · AS A COACH. The private lessons ahead, player by player…
+  for x in select pc.player_id from public.player_coaches pc where pc.coach_id = me
+           union select p.id from public.profiles p where p.coach_id = me
+           union select b.player_id from public.bookings b
+                  where b.coach_id = me and b.player_id is not null and b.status in ('requested', 'confirmed') loop
+    continue when x = me;
+    n := public.cancel_ahead(x, me, 'Left Nosca');
+    if n > 0 or public.is_coach_of(x, me) then counts := counts || jsonb_build_object(x::text, n); end if;
+  end loop;
+  -- …then the groups' lessons ahead, each counted for the members it
+  -- would have had (group_members reads the coach's groups, still here)
+  select coalesce(array_agg(b.id), '{}') into grp_ids from public.bookings b
+   where b.coach_id = me and b.player_id is null and b.status in ('requested', 'confirmed');
+  perform public.cancel_ahead(null, me, 'Left Nosca');
+  for g in select b.group_name, count(*)::int as k from public.bookings b
+            where b.id = any (grp_ids) and b.status = 'cancelled' and b.cancel_reason = 'Left Nosca'
+            group by b.group_name loop
+    for x in select public.group_members(me, g.group_name) loop
+      counts := counts || jsonb_build_object(x::text, coalesce((counts ->> x::text)::int, 0) + g.k);
+    end loop;
+  end loop;
+  -- …and each player told once, a junior's adults too: the lessons stay
+  for x, n in select e.key::uuid, e.value::int from jsonb_each_text(counts) e loop
+    ahead := case when n > 0 then n || case when n = 1 then ' lesson' else ' lessons' end || ' ahead cancelled' end;
+    perform public.notify(x, 'gone', v_name || ' left Nosca', concat_ws(' · ', 'Your lessons stay with you', ahead),
+      jsonb_build_object('screen', 'home'));
+    for a in select public.adults_for(x) loop
+      perform public.notify(a, 'gone', v_name || ' left Nosca', concat_ws(' · ', public.first_name_of(x) || ' keeps every lesson', ahead),
+        jsonb_build_object('screen', 'family', 'id', x));
+    end loop;
+  end loop;
+  -- a lesson with a player, or with people marked at it, is theirs too and
+  -- stays, under "Former coach"; one with neither was nobody's but the
+  -- coach's, and goes (its files' rows with it; the sweep takes the files)
+  delete from public.lessons l
+   where l.coach_id = me and l.player_id is null
+     and not exists (select 1 from public.lesson_attendees la where la.lesson_id = l.id);
+  -- an import still filling was never anybody else's to read: it goes with
+  -- its coach or its importer, held lessons and file rows and all
+  for x in select b.id from public.lesson_imports b where b.status = 'adding' and (b.coach_id = me or b.imported_by = me) loop
+    delete from public.lessons where import_id = x;
+    delete from public.lesson_media where import_id = x;
+    delete from public.lesson_imports where id = x;
+  end loop;
+  -- an ask to delete has nobody behind it now: withdrawn, and its notices
+  -- with it (trg_lessons_delete_notify)
+  update public.lessons set delete_asked_at = null where coach_id = me and delete_asked_at is not null;
+
+  -- 3 · ERASURE. No name left behind where Nosca can find it: off every
+  -- coach's private notes…
+  update public.preferences pr set player_notes = pr.player_notes - me::text
+   where jsonb_typeof(pr.player_notes) = 'object' and pr.player_notes ? me::text;
+  -- …and every coach's groups: by the id wherever it is kept, and by the
+  -- name in a group of their own coach's saved before ids were
+  update public.preferences pr
+     set groups = (select coalesce(jsonb_agg(public.group_without(e.g, me, v_name, public.is_coach_of(me, pr.id)) order by e.o), '[]'::jsonb)
+                     from jsonb_array_elements(pr.groups) with ordinality as e(g, o))
+   where jsonb_typeof(pr.groups) = 'array'
+     and exists (select 1 from jsonb_array_elements(pr.groups) as e(g)
+                  where (jsonb_typeof(e.g -> 'memberIds') = 'array' and (e.g -> 'memberIds') ? me::text)
+                     or (public.is_coach_of(me, pr.id) and jsonb_typeof(e.g -> 'members') = 'array' and (e.g -> 'members') ? v_name));
+  -- a used access code stays spent, and forgets whom it was for (used_by
+  -- goes with the account)
+  update public.access_codes set label = null where used_by = me;
+  -- a line written in a child's thread reads "Parent" once its writer has
+  -- gone: the first name kept beside it goes too, where a project keeps one
+  -- (messages.sender_name)
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'messages' and column_name = 'sender_name') then
+    execute 'update public.messages set sender_name = null where sender_id = $1' using me;
   end if;
 
+  -- 4 · THE FAMILY. The last adult of a family with a junior may still go;
+  -- each junior they were the one adult of is told, and so are that
+  -- junior's coaches. Out of the family here; a family left empty goes.
+  if fid is not null then
+    for x in select o.id from public.profiles o where o.family_id = fid and o.id <> me and public.is_junior_of(o.id) loop
+      if me in (select public.adults_for(x)) and not exists (select 1 from public.adults_for(x) as y where y <> me) then
+        perform public.notify(x, 'gone', v_name || ' left Nosca', 'Your family has no adult in it now',
+          jsonb_build_object('screen', 'family'));
+        for a in select pc.coach_id from public.player_coaches pc where pc.player_id = x
+                 union select p.coach_id from public.profiles p where p.id = x and p.coach_id is not null loop
+          continue when a = me;
+          perform public.notify(a, 'gone', public.name_of(x) || '''s parent left Nosca',
+            'No adult looks after ' || public.first_name_of(x) || '''s account now', jsonb_build_object('screen', 'player', 'id', x));
+        end loop;
+      end if;
+    end loop;
+    update public.profiles set family_id = null where id = me;
+    delete from public.families f where f.id = fid and not exists (select 1 from public.profiles o where o.family_id = fid);
+  end if;
+
+  -- 5 · THE ACCOUNT. People linked to it keep their own, minus the link
+  -- (the foreign keys would do this anyway; saying it here keeps the
+  -- intent where it can be read).
+  update public.profiles set coach_id = null where coach_id = me;
   -- A coach's own competitions have nobody left to belong to.
   delete from public.competitions where coach_id = me and player_id is null;
-
-  -- Media rows for lessons this person was part of. The files themselves
-  -- are removed by the app before it calls this.
-  delete from public.lesson_media
-  where lesson_id in (select l.id from public.lessons l
-                      where l.coach_id = me or l.player_id = me);
-
-  -- And their place on any group lesson. The row cascades when their
-  -- profile goes, but a coach deleting their account takes the lessons
-  -- with them, so clear both directions explicitly.
-  delete from public.lesson_attendees
-  where player_id = me
-     or lesson_id in (select l.id from public.lessons l where l.coach_id = me);
 
   -- Some projects record who uploaded each file with a key to
   -- auth.users; a file left behind would then hold the account open.
@@ -2815,6 +3042,92 @@ $fn$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------- a copy of everything Nosca holds about you ----------
+-- DOWNLOAD MY DATA (11 December; GDPR Articles 15 and 20). One jsonb of
+-- everything about the person asking: their profile, family and coaches
+-- (a coach's players); the lessons they taught, took, sent or were marked
+-- at, each with its files; their bookings and the group lessons they are
+-- in, and any they said Not going to; the threads they are the coach or
+-- the player of, and every line they wrote in another; their drills,
+-- tips, competitions, standing lessons, reviews, registers, requests,
+-- imports, notifications, preferences and devices; and every file by its
+-- path. Security invoker: it runs as the person, so the policies of
+-- section 12 decide every row and it can hand out nothing they would not.
+-- A child's record is the child's: a parent's copy holds what the parent
+-- wrote and sent for the child, never the child's lessons. Settings ›
+-- Download my data saves it as a file (the app adds the address the
+-- person signs in with, which only the sign-in knows).
+create or replace function public.export_my_data()
+returns jsonb language sql stable security invoker set search_path = '' as $fn$
+  with me as (select auth.uid() as id),
+  ls as (
+    select l.* from public.lessons l, me
+     where l.coach_id = me.id or l.player_id = me.id or l.sent_by = me.id
+        or exists (select 1 from public.lesson_attendees la where la.lesson_id = l.id and la.player_id = me.id)
+  ),
+  fs as (select m.* from public.lesson_media m where m.lesson_id in (select id from ls))
+  select jsonb_build_object(
+    'exported_at', now(),
+    'profile', (select to_jsonb(p) from public.profiles p, me where p.id = me.id),
+    'family', (select jsonb_build_object('name', f.name, 'code', f.code, 'created_at', f.created_at,
+                 'members', (select coalesce(jsonb_agg(jsonb_build_object('name', o.name, 'under_18', public.is_junior_of(o.id)) order by o.name), '[]'::jsonb)
+                               from public.profiles o where o.family_id = f.id))
+               from public.families f join public.profiles p on p.family_id = f.id, me where p.id = me.id),
+    'coaches', (select coalesce(jsonb_agg(to_jsonb(pc) || jsonb_build_object('coach', c.name) order by pc.created_at), '[]'::jsonb)
+                  from public.player_coaches pc join me on pc.player_id = me.id left join public.profiles c on c.id = pc.coach_id),
+    'players', (select coalesce(jsonb_agg(to_jsonb(pc) || jsonb_build_object('player', pl.name) order by pc.created_at), '[]'::jsonb)
+                  from public.player_coaches pc join me on pc.coach_id = me.id left join public.profiles pl on pl.id = pc.player_id),
+    'lessons', (select coalesce(jsonb_agg(to_jsonb(l) || jsonb_build_object(
+                    'coach', c.name, 'player', coalesce(l.group_name, pl.name),
+                    'files', (select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at), '[]'::jsonb) from fs f where f.lesson_id = l.id))
+                  order by l.lesson_date, l.created_at), '[]'::jsonb)
+                  from ls l left join public.profiles c on c.id = l.coach_id left join public.profiles pl on pl.id = l.player_id),
+    'bookings', (select coalesce(jsonb_agg(to_jsonb(b) || jsonb_build_object('coach', c.name, 'player', coalesce(b.group_name, pl.name)) order by b.booking_date, b.start_time), '[]'::jsonb)
+                   from public.bookings b join me on b.coach_id = me.id or b.player_id = me.id
+                          or b.id in (select gb.booking_id from public.my_group_bookings() gb where gb.player_id = me.id)
+                   left join public.profiles c on c.id = b.coach_id left join public.profiles pl on pl.id = b.player_id),
+    'not_going', (select coalesce(jsonb_agg(to_jsonb(ga) order by ga.created_at), '[]'::jsonb)
+                    from public.group_absences ga join me on ga.player_id = me.id or ga.set_by = me.id),
+    'messages', (select coalesce(jsonb_agg(to_jsonb(ms) || jsonb_build_object('coach', c.name, 'player', pl.name, 'from', s.name) order by ms.created_at), '[]'::jsonb)
+                   from public.messages ms join me on ms.coach_id = me.id or ms.player_id = me.id or ms.sender_id = me.id
+                   left join public.profiles c on c.id = ms.coach_id left join public.profiles pl on pl.id = ms.player_id
+                   left join public.profiles s on s.id = ms.sender_id),
+    'drills', (select coalesce(jsonb_agg(to_jsonb(d) order by d.created_at), '[]'::jsonb)
+                 from public.drills d join me on d.coach_id = me.id or d.player_id = me.id),
+    'tips', (select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at), '[]'::jsonb)
+               from public.tips t join me on t.coach_id = me.id or t.player_id = me.id),
+    'competitions', (select coalesce(jsonb_agg(to_jsonb(cp) order by cp.event_date), '[]'::jsonb)
+                       from public.competitions cp join me on cp.coach_id = me.id or cp.player_id = me.id),
+    'standing_lessons', (select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at), '[]'::jsonb)
+                           from public.recurring r join me on r.coach_id = me.id or r.player_id = me.id),
+    'reviews', (select coalesce(jsonb_agg(to_jsonb(rv) order by rv.created_at), '[]'::jsonb)
+                  from public.reviews rv join me on rv.coach_id = me.id or rv.player_id = me.id),
+    'registers', (select coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object('marks',
+                     (select coalesce(jsonb_agg(jsonb_build_object('player', pl.name, 'state', mk.state)), '[]'::jsonb)
+                        from public.attendance_marks mk left join public.profiles pl on pl.id = mk.player_id where mk.session_id = s.id))
+                   order by s.session_date), '[]'::jsonb)
+                    from public.attendance_sessions s join me on s.coach_id = me.id),
+    'attendance', (select coalesce(jsonb_agg(jsonb_build_object('register', s.label, 'day', s.session_date, 'state', mk.state) order by s.session_date), '[]'::jsonb)
+                     from public.attendance_marks mk join me on mk.player_id = me.id
+                     join public.attendance_sessions s on s.id = mk.session_id),
+    'requests', (select coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('coach', c.name, 'player', pl.name) order by r.created_at), '[]'::jsonb)
+                   from public.coach_requests r join me on r.coach_id = me.id or r.player_id = me.id
+                   left join public.profiles c on c.id = r.coach_id left join public.profiles pl on pl.id = r.player_id),
+    'imports', (select coalesce(jsonb_agg(to_jsonb(b) order by b.created_at), '[]'::jsonb)
+                  from public.lesson_imports b join me on b.coach_id = me.id or b.player_id = me.id or b.imported_by = me.id),
+    'notifications', (select coalesce(jsonb_agg(to_jsonb(nt) order by nt.created_at), '[]'::jsonb)
+                        from public.notifications nt join me on nt.user_id = me.id),
+    'preferences', (select to_jsonb(pr) from public.preferences pr, me where pr.id = me.id),
+    'devices', (select coalesce(jsonb_agg(jsonb_build_object('endpoint', ps.endpoint, 'browser', ps.ua, 'created_at', ps.created_at) order by ps.created_at), '[]'::jsonb)
+                  from public.push_subscriptions ps join me on ps.user_id = me.id),
+    'files', (select coalesce(jsonb_agg(jsonb_build_object('bucket', x.bucket, 'path', x.path) order by x.bucket, x.path), '[]'::jsonb)
+                from (select 'media' as bucket, f.storage_path as path from fs f
+                      union select 'avatars', p.avatar_path from public.profiles p, me where p.id = me.id and p.avatar_path is not null) x)
+  );
+$fn$;
+revoke all on function public.export_my_data() from public, anon;
+grant execute on function public.export_my_data() to authenticated;
 
 
 -- ============================================================
@@ -3142,6 +3455,7 @@ declare
   why   text := coalesce(nullif(trim(new.cancel_reason), '') || ' · ', '');
   actor uuid := auth.uid();
 begin
+  if coalesce(current_setting('nosca.quiet', true), '') = 'on' then return coalesce(new, old); end if;
   -- a group's lesson has no player: its members are told once per
   -- statement, by trg_bookings_group_notify and trg_bookings_group_status_notify
   if new.player_id is null then return new; end if;
@@ -3356,6 +3670,7 @@ create or replace function public.trg_bookings_group_status_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
 declare r record; m uuid; a uuid; whn text; what text; grp text; why text; coach text;
 begin
+  if coalesce(current_setting('nosca.quiet', true), '') = 'on' then return coalesce(new, old); end if;
   for r in select n.coach_id, min(trim(n.group_name)) as name, n.status, count(*) as k,
                   min(nullif(trim(n.cancel_reason), '')) as reason,
                   (array_agg(n.id order by n.booking_date, n.created_at, n.id))[1] as first_id,
@@ -4358,6 +4673,26 @@ language sql security definer set search_path = '' as $fn$
   update public.lesson_imports set swept_at = now() where id = p_id;
   delete from public.lesson_imports b where b.id = p_id and b.status = 'removed'
     and not exists (select 1 from public.lesson_media m where m.storage_path like 'import/' || p_id::text || '/%') $fn$;
+-- EVERY FILE NO ROW NAMES (11 December, the design's part 3). The sweep's
+-- second pass lists every account's folder in both buckets, and an import
+-- folder whose batch row has gone, and asks these two before it deletes
+-- anything. sweep_named hands back the paths a row still names: in
+-- "media" a lesson_media.storage_path, or for a .jpg the clip or photo it
+-- is the poster of; in "avatars" a profile's avatar_path. sweep_batches
+-- hands back the batch ids that still have a row — those folders are the
+-- first pass's. Whatever comes back is kept; only what does not, and is
+-- two days old, is deleted, through the Storage API.
+create or replace function public.sweep_named(p_bucket text, p_paths text[]) returns setof text
+language sql stable security definer set search_path = '' as $fn$
+  select u.p from unnest(coalesce(p_paths, '{}'::text[])) as u(p)
+  where (p_bucket = 'media'
+         and (exists (select 1 from public.lesson_media m where m.storage_path = u.p)
+              or (u.p like '%.jpg' and exists (select 1 from public.lesson_media m where m.storage_path = left(u.p, -4)))))
+     or (p_bucket = 'avatars' and exists (select 1 from public.profiles pr where pr.avatar_path = u.p)) $fn$;
+create or replace function public.sweep_batches(p_ids text[]) returns setof text
+language sql stable security definer set search_path = '' as $fn$
+  select u.i from unnest(coalesce(p_ids, '{}'::text[])) as u(i)
+  where exists (select 1 from public.lesson_imports b where b.id::text = u.i) $fn$;
 
 revoke all on function public.import_targets(), public.import_upload_ok(text), public.import_held(uuid),
   public.import_begin(uuid, uuid, text, text), public.import_lessons(uuid, jsonb, boolean),
@@ -4366,11 +4701,11 @@ grant execute on function public.import_targets(), public.import_upload_ok(text)
   public.import_begin(uuid, uuid, text, text), public.import_lessons(uuid, jsonb, boolean),
   public.undo_import(uuid, uuid), public.import_gate(uuid) to authenticated;
 revoke all on function public.import_sweep_due(), public.import_expire(uuid), public.import_refs(uuid),
-  public.import_swept(uuid) from public, anon, authenticated;
+  public.import_swept(uuid), public.sweep_named(text, text[]), public.sweep_batches(text[]) from public, anon, authenticated;
 do $g$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     grant execute on function public.import_sweep_due(), public.import_expire(uuid), public.import_refs(uuid),
-      public.import_swept(uuid) to service_role;
+      public.import_swept(uuid), public.sweep_named(text, text[]), public.sweep_batches(text[]) to service_role;
   end if;
 end $g$;
 
@@ -4417,7 +4752,7 @@ select
   coalesce(mc.audio, 0)::int            as audio,      -- voice notes
   coalesce(mc.n, 0)::int                as media,      -- everything attached
   case when l.kind = 'group' then l.group_name else p.name end as who,
-  c.name                                as coach_name,
+  c.name                                as coach_name,   -- null once the coach's account has gone: "Former coach"
   -- DELETED FOR BOTH SIDES, AND THE COACH'S ASK (5 December). The app reads
   -- lessons here and nowhere else, and these two were written by
   -- lesson_delete() and lesson_delete_ask() without ever being read back:
@@ -4692,10 +5027,25 @@ create policy "lessons: yours, your family's, and the group lessons you were at"
 -- coach writes below: lesson_media, lesson_attendees, drills, tips,
 -- the registers, bookings, competitions and recurring.
 create policy "lessons: the coach writes them" on public.lessons
-  for all to authenticated
+  for insert to authenticated
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
+create policy "lessons: the coach changes them" on public.lessons
+  for update to authenticated
   using (coach_id = auth.uid())
   with check (coach_id = auth.uid()
               and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
+-- A COACH CANNOT QUIETLY DELETE A PLAYER'S LESSON (11 December). This was
+-- "for all", so a coach could delete outright any lesson they had written
+-- — a former player's, a player's own practice or sent clip — and the
+-- player was told nothing. A lesson with a player is deleted for both only
+-- through the ask (lesson_delete_ask, the player's yes in lesson_delete, 29
+-- November); a lesson with no player, a group's, is still its coach's to
+-- delete. The app has asked first since 29 November, so nothing it does is
+-- refused.
+create policy "lessons: the coach deletes a group's" on public.lessons
+  for delete to authenticated
+  using (coach_id = auth.uid() and player_id is null);
 
 -- A PLAYER SENDS A PRACTICE CLIP. The row is theirs to insert — for
 -- themselves, or an adult's for a junior in their family — marked
@@ -4855,8 +5205,22 @@ create policy "bookings: yours, your family's, and your coach's group slots" on 
 -- since left may be called off — cancelled, or for the weather with the
 -- rest of its day; the status and the reason, with booking_unchanged()
 -- holding everything else — and nothing more.
+-- NOBODY DELETES A BOOKING ROW (11 December). This was "for all", so a
+-- coach could delete a lesson from both diaries with no reason and no
+-- word to the player. The app never deletes one: a lesson is cancelled
+-- (with its reason, and the other side told), called off, moved or
+-- declined, and the row stays as the record. So insert and update only;
+-- a booking goes with an account (section 9) and nothing else.
 create policy "bookings: the coach manages the diary" on public.bookings
-  for all to authenticated
+  for insert to authenticated
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach()
+                        else public.my_player(player_id)
+                             or (status in ('cancelled', 'weather') and public.is_coach()
+                                 and public.booking_unchanged(id, coach_id, player_id, booking_date, start_time, duration, kind, note))
+                   end));
+create policy "bookings: the coach changes the diary" on public.bookings
+  for update to authenticated
   using (coach_id = auth.uid())
   with check (coach_id = auth.uid()
               and (case when player_id is null then public.is_coach()
@@ -4978,15 +5342,18 @@ create policy "messages: send as yourself in your own thread" on public.messages
   );
 
 -- Marking as read is the only change allowed, and only by a recipient.
+-- "is distinct from", never "<>": a line whose writer's account has gone
+-- carries no sender (section 2), and "<>" against nobody is null — the
+-- line would stay unread for ever on every phone it reached.
 create policy "messages: a recipient marks it read" on public.messages
   for update to authenticated
   using (
-    sender_id <> auth.uid()
+    sender_id is distinct from auth.uid()
     and (coach_id = auth.uid() or player_id = auth.uid()
          or player_id in (select public.my_family_ids()))
   )
   with check (
-    sender_id <> auth.uid()
+    sender_id is distinct from auth.uid()
     and (coach_id = auth.uid() or player_id = auth.uid()
          or player_id in (select public.my_family_ids()))
   );
@@ -5454,6 +5821,7 @@ with
                         'code_of', 'coach_signup_open', 'find_access_code', 'claim_access_code', 'is_admin',
                         'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup',
                         'pilot_feedback_cap',
+                        'cancel_ahead', 'group_without', 'export_my_data', 'sweep_named', 'sweep_batches',
                         'caller_address', 'code_wait', 'code_missed', 'is_family_adult', 'family_has_junior', 'family_has_adult',
                         'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
                         'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',

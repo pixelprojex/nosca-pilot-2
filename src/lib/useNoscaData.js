@@ -118,9 +118,13 @@ const toLesson = (r, attendeeIds = []) => {
     playerId: r.player_id,
     /* who taught it. A coach may also be somebody's player, so "my
        lessons" and "the lessons I gave" are two different lists and
-       both are in here. */
+       both are in here. A coach whose account has gone leaves the lesson
+       with nobody's id on it (11 December): the player keeps it, under
+       "Former coach" — never the coach they have now, which every reader
+       of a lesson's coach falls back on */
     coachId: r.coach_id,
-    coach: r.coach_name,
+    coach: r.coach_name || (r.coach_id ? null : "Former coach"),
+    coachGone: !r.coach_id,
     date: `${String(dt.getDate()).padStart(2, "0")} ${MONTHS[dt.getMonth()]}`,
     iso: r.lesson_date,
     ratingRequested: !!r.rating_requested,
@@ -223,6 +227,8 @@ export function useNoscaData(profile) {
   const [loadError, setLoadError] = useState(null);
   const [roster, setRoster] = useState([]);
   const [lessons, setLessons] = useState([]);
+  /* whether the last lessons read was every page of them: a page lost leaves a list a download must not be judged by */
+  const lessonsWhole = useRef(true);
   const [drills, setDrills] = useState([]);
   const [drillsDue, setDrillsDue] = useState(false);
   const dueProbed = useRef(false);
@@ -399,7 +405,8 @@ export function useNoscaData(profile) {
       const r = await supabase.from("lessons_view").select("*")
         .order("lesson_date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false })
         .range(from, from + 999);
-      if (r.error) return from === 0 ? r : { data: out, error: null };
+      /* a later page lost keeps the pages read, and says the list is not whole (the purge of downloads asks) */
+      if (r.error) return from === 0 ? r : { data: out, error: null, partial: true };
       for (const x of r.data || []) if (!seen.has(x.id)) { seen.add(x.id); out.push(x); }
       if (!r.data || r.data.length < 1000) return { data: out, error: null };
     }
@@ -722,6 +729,7 @@ export function useNoscaData(profile) {
         since: (() => { const d = new Date(p.created_at); return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; })(),
       })));
 
+      lessonsWhole.current = !lRes.partial;
       setLessons((lRes.data || []).map((r) => {
         const l = toLesson(r, attendeesBy[r.id] || []);
         /* who imported it, where it was not the coach: the provenance line
@@ -2031,10 +2039,12 @@ export function useNoscaData(profile) {
     setThreads((v) => v.map((t) => (t.playerId === playerId
       ? { ...t, unread: 0, messages: t.messages.map((m) => ({ ...m, unread: false })) }
       : t)));
+    /* a line whose writer's account has gone carries no sender (11 December), and "<>" against nobody is null:
+       it would never be marked, and the badge never clear */
     const { error } = await supabase.from("messages")
       .update({ read_at: new Date().toISOString() })
       .eq("player_id", playerId)
-      .neq("sender_id", profile.id)
+      .or(`sender_id.is.null,sender_id.neq.${profile.id}`)
       .is("read_at", null)
       .select("id");
     if (error) await load();
@@ -2404,46 +2414,21 @@ export function useNoscaData(profile) {
     return {};
   };
 
-  /* Deletes this account and everything belonging to it, for good.
-     Uploaded files go first — storage objects can't be reached once
-     their rows are gone — then the database call removes the account
-     itself and cascades through every table. */
+  /* DELETES THIS ACCOUNT, FOR GOOD — the database first (11 December). One
+     call, one transaction: what the account's going does to everybody else
+     is delete_my_account()'s (nosca.sql section 9) — the lessons ahead
+     cancelled and the other side told, a coach's lessons kept by the players
+     they were with, a parent's clips and lines kept by the child. The files
+     are the hourly sweep's: every file no row names any more goes once it is
+     two days old (netlify/functions/import-sweep.mjs). The app used to list
+     and remove the account's own folders first, and a lost connection
+     between the two left a coach's account standing with every player's
+     clips gone; nor can a phone tell which of its files another account's
+     lessons still name. What only the phone holds it removes once the
+     database has said the account is gone: its downloads and their files,
+     the posters, the kept copy, the outbox, an import's manifest, and every
+     key filed under the account's id. */
   const deleteAccount = async () => {
-    try {
-      /* Files live at <person>/<lesson>/<file>. A storage listing is
-         one level deep and removing a folder path deletes nothing, so
-         each lesson folder is listed in turn and the full file paths
-         are removed. An entry with no id is a folder; one with an id
-         is a file. */
-      /* EVERY FOLDER, NOT THE FIRST HUNDRED (5 December). A listing answers
-         a hundred entries unless it is asked for more, and this asked once:
-         a coach with more lessons than that deleted their account and left
-         the files of every lesson past the hundredth in the bucket, with no
-         row anywhere that named them. Listed a thousand at a time until a
-         short page, as the import lists its folder, and removed a hundred at
-         a time. */
-      const bucket = supabase.storage.from("media");
-      const listAll = async (store, prefix) => {
-        const out = [];
-        for (let offset = 0; ; offset += 1000) {
-          const { data: page, error } = await store.list(prefix, { limit: 1000, offset });
-          if (error || !page) break;
-          out.push(...page);
-          if (page.length < 1000) break;
-        }
-        return out;
-      };
-      const removeAll = async (store, list) => { for (let i = 0; i < list.length; i += 100) await store.remove(list.slice(i, i + 100)); };
-      const paths = [];
-      for (const entry of await listAll(bucket, profile.id)) {
-        if (entry.id) { paths.push(`${profile.id}/${entry.name}`); continue; }
-        for (const f of await listAll(bucket, `${profile.id}/${entry.name}`)) if (f.id) paths.push(`${profile.id}/${entry.name}/${f.name}`);
-      }
-      await removeAll(bucket, paths);
-      const pics = supabase.storage.from("avatars");
-      await removeAll(pics, (await listAll(pics, profile.id)).filter((f) => f.id).map((f) => `${profile.id}/${f.name}`));
-    } catch (e) { /* nothing uploaded, or already gone */ }
-
     const { error } = await supabase.rpc("delete_my_account");
     if (error) return { error: { message: error.message } };
     /* AND WHAT THIS PHONE KEPT OF IT (5 December). The account went and its
@@ -2460,6 +2445,19 @@ export function useNoscaData(profile) {
     } catch (e) { /* private mode */ }
     await supabase.auth.signOut();
     return {};
+  };
+
+  /* DOWNLOAD MY DATA (11 December; GDPR Articles 15 and 20): everything Nosca
+     holds about this person as one object. export_my_data() reads it as them
+     (security invoker), so it holds nothing the policies would not hand them;
+     the address they sign in with is the sign-in's, and joins it here. A
+     project whose SQL has not been re-run says it isn't available yet. */
+  const exportMyData = async (email) => {
+    const { data: d, error } = await supabase.rpc("export_my_data");
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make the file. Please try again.") } };
+    if (!d || typeof d !== "object") return { error: { message: "Couldn't make the file. Please try again." } };
+    const { exported_at: at, ...rest } = d;
+    return { data: { about: "Everything Nosca holds about you", exported_at: at || new Date().toISOString(), email: email || null, ...rest } };
   };
 
   /* Verifies the password belongs to this account, by signing in again
@@ -2744,8 +2742,8 @@ export function useNoscaData(profile) {
     me, avatarUrl: avatarUrl(me?.avatar_path || null), uploadAvatar, removeAvatar,
     uploads, retryUploads, dismissUploads,
     roster, lessons: shownLessons, drills: shownDrills, tips: shownTips, registers, registerDays, registersByDay,
-    /* when the last load reached the server — never the kept copy */
-    loadedAt: offline ? 0 : goodAt,
+    /* when the last load reached the server — never the kept copy — and whether its lessons were every one */
+    loadedAt: offline ? 0 : goodAt, lessonsWhole: lessonsWhole.current,
     bookings: shownBookings, competitions, recurring, prefs, threads: shownThreads,
     reviewSummary, myReview, reviews, busyByPlayer,
     coachAvailability: scopeTo ? (hoursByCoach[scopeTo] || {}) : coachAvailability,
@@ -2760,7 +2758,7 @@ export function useNoscaData(profile) {
     joinCoach, respondToRequest, cancelRequest, leaveCoach,
     createFamily, joinFamily, renameFamily, leaveFamily,
     answerFamilyRequest, cancelFamilyRequest, newFamilyCode, removeFamilyMember,
-    verifyPassword, deleteAccount, lookupCode,
+    verifyPassword, deleteAccount, exportMyData, lookupCode,
     /* the pilot's door, for the founder's own account */
     listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */

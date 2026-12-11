@@ -1,6 +1,9 @@
 /* ACCOUNT DELETION, end to end: You → Account (the first row) → Delete account →
-   wrong password refused → right password: files removed by full path
-   from both buckets, delete_my_account called, signed out, landing.
+   wrong password refused → right password: delete_my_account called FIRST
+   and the app removes no file itself (11 December: a lost connection between
+   the two left an account standing with its files gone) — the hourly sweep
+   removes every file no row names once it is two days old — signed out,
+   landing.
    Usage: node delete-account.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -21,7 +24,7 @@ function freshDb() {
   M.addMedia(db, { lessonId: LESSON_A, kind: "video", path: `${UID}/${LESSON_A}/1-clip.mp4` });
   M.addMedia(db, { lessonId: LESSON_A, kind: "audio", path: `${UID}/${LESSON_A}/2-note.m4a` });
   M.addMedia(db, { lessonId: LESSON_B, kind: "photo", path: `${UID}/${LESSON_B}/3-photo.jpg` });
-  db.files.avatars[`${UID}/avatar-1725000000000.jpg`] = { size: 10 };
+  db.files.avatars[`${UID}/avatar-1725000000000.jpg`] = { size: 10, created_at: new Date(db.now()).toISOString() };
   /* A HUNDRED AND THIRTY MORE LESSONS, A CLIP AND ITS POSTER ON EACH (5 December). A storage listing answers a
      hundred entries unless asked for more (the mock's does too), and the delete asked once: every folder past
      the hundredth kept its files after the account had gone. */
@@ -29,7 +32,7 @@ function freshDb() {
     const id = `11000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
     M.addLesson(db, { id, coachId: UID, date: "2026-07-01", focus: "Chipping", groupName: "Tuesday group" });
     M.addMedia(db, { lessonId: id, kind: "video", path: `${UID}/${id}/1-clip.mp4` });
-    db.files.media[`${UID}/${id}/1-clip.mp4.jpg`] = { size: 10 };
+    db.files.media[`${UID}/${id}/1-clip.mp4.jpg`] = { size: 10, created_at: new Date(db.now()).toISOString() };
   }
   return db;
 }
@@ -75,15 +78,15 @@ const { check, summary } = M.checker("delete-account");
       await pw.first().fill("secret12"); await page.locator("div.z-40").getByRole("button", { name: /Delete/ }).last().click(); await page.waitForTimeout(3000);
       t = await text();
       check("delete_my_account is called with the right password", !db.alive && db.rpcs.some((r) => r.fn === "delete_my_account"), JSON.stringify(db.rpcs.map((r) => r.fn)));
-      const gone = db.deletes.filter((d) => d.table === "storage:media").flatMap((d) => d.rows);
-      const want = [`${UID}/${LESSON_A}/1-clip.mp4`, `${UID}/${LESSON_A}/2-note.m4a`, `${UID}/${LESSON_B}/3-photo.jpg`];
-      check("all three media files were listed by folder and removed by full path", want.every((w) => gone.includes(w)) && Object.keys(db.files.media).length === 0, JSON.stringify(gone));
-      const left = Object.keys(db.files.media);
-      check(`a coach with more than a hundred lessons leaves no file behind: ${3 + MANY * 2} files in ${2 + MANY} folders, every one removed, a hundred at a time at most`,
-        left.length === 0 && gone.length === 3 + MANY * 2 && db.deletes.filter((d) => d.table === "storage:media").every((d) => d.rows.length <= 100), `${left.length} left of ${3 + MANY * 2}, ${gone.length} removed · ${left.slice(0, 2).join(" ")}`);
-      const pics = db.deletes.filter((d) => d.table === "storage:avatars").flatMap((d) => d.rows);
-      check("the profile picture was removed from the avatars bucket too", pics.includes(`${UID}/avatar-1725000000000.jpg`) && Object.keys(db.files.avatars).length === 0, JSON.stringify(pics));
-      check("the storage removals happened before the account call", db.log.findIndex((l) => /DELETE \/storage\/v1\/object\/media/.test(l)) < db.log.findIndex((l) => /rpc\/delete_my_account/.test(l)), db.log.filter((l) => /storage|delete_my/.test(l)).join(" ; "));
+      const fromApp = db.deletes.filter((d) => /^storage:/.test(d.table)).flatMap((d) => d.rows);
+      check("the app removes no file itself, before the account or after it: the account goes first, in one call",
+        fromApp.length === 0 && Object.keys(db.files.media).length === 3 + MANY * 2 && db.log.filter((l) => /DELETE \/storage\//.test(l)).length === 0, `${fromApp.length} removed by the app`);
+      /* THE HOURLY SWEEP, two days on: every file no row names goes — a coach's group lessons nobody was at went with the
+         account, so all of their files and posters do, and the picture of an account that is gone */
+      const wasNow = db.now; db.now = () => wasNow() + 49 * 3600000;
+      const sw = db.sweep(); db.now = wasNow;
+      check(`two days on, the sweep removes every file no row names: ${3 + MANY * 2} files in ${2 + MANY} folders and the profile picture, none left`,
+        Object.keys(db.files.media).length === 0 && Object.keys(db.files.avatars).length === 0 && sw.orphaned === 3 + MANY * 2 + 1, JSON.stringify(sw));
       const after = await kept(); const ui = await page.evaluate(() => localStorage.getItem("nosca.ui.reduceMotion"));
       check("(k2) the account gone, the phone keeps nothing of it: no last load, no key under its id — and the phone's own settings are untouched", !!after && after.snap === false && after.keys.length === 0 && ui === "false", `${JSON.stringify(after)} · ui ${ui}`);
       check("signed out", db.log.some((c) => c.includes("/auth/v1/logout")));
