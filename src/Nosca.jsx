@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
 import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
-import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
+import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate, irishToday, irishDayOf } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
 import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
 import { pushSupport, subscribePush, unsubscribePush, currentSubscription } from "./lib/push";
@@ -81,7 +81,7 @@ import {
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
   ListChecks, Download, Palette, PenLine, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon } from "lucide-react";
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon, UserCheck } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -8681,7 +8681,199 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
   );
 }
 
-function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop }) {
+/* ==================================================================
+   GROWING UP: SIXTEEN AND EIGHTEEN (11 December)
+   docs/plans/2026-12-11-growing-up-and-parting.md, part 1. The founder:
+   "when they turn 16, they begin to get more controls … a month before,
+   they get told, it's like Revolut … your parent needs to accept this …
+   when they become 18, they move on to the adult account". From the
+   sixteenth birthday, once one adult of the family has said yes, a junior
+   books, asks to move, answers Not going, messages their coach, sends a
+   clip and leaves a coach; the adults still see everything until 18. The
+   database decides (nosca.sql 10d, manages_self); these are the screens.
+   The words never guess a person's pronouns: "Saoirse can book lessons
+   and message the coach", never "her coach".
+================================================================== */
+/* names as a sentence says them: "Orla", "Orla and Dara", "Orla, Dara and Seán" */
+const andNames = (list) => { const xs = (list || []).filter(Boolean); return xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} ${tr("and")} ${xs[xs.length - 1]}`; };
+/* a date of birth with its year, as a birth date is written: "14 Mar 2010" */
+const fmtBirth = (iso) => { const [y, m, d] = String(iso || "").split("-").map(Number); return y && m && d ? `${d} ${MONTHS_FULL[m - 1].slice(0, 3)} ${y}` : ""; };
+
+/* THE ADULTS' CARD: from thirty days before the junior's 16th birthday until one adult has answered — and after a Not
+   yet, again only once the junior asks again — on Family and at the top of the child's own screen. The child and the
+   day, one line, and Allow (the screen's one deep key) beside Not yet (the quiet key). Silence is never a yes. */
+function GrowingCard({ kid, onAnswer, tour = "growing-card" }) {
+  const t = useT();
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState("");
+  const s = kid && kid.step;
+  if (!s || !s.card) return null;
+  const first = String(kid.name || "").split(" ")[0];
+  const answer = async (yes) => {
+    if (busy) return;
+    setBusy(yes ? "yes" : "no"); setErr("");
+    const r = onAnswer ? await onAnswer(kid, yes) : null;
+    setBusy(null);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+  };
+  return (
+    <Card tour={tour} className="px-5 pt-5 pb-4" style={{ marginBottom: SPACE.block }}>
+      <div data-growing-kid={kid.id}>
+        <p style={{ ...TYPE.title, color: t.ink, overflowWrap: "break-word" }}>
+          {s.age != null && s.age >= 16 ? `${first} ${tr("is 16")}` : `${first} ${tr("turns 16 on")} ${fmtIsoDay(s.sixteen)}`}
+        </p>
+        <p className="mt-1.5" style={{ ...TYPE.body, lineHeight: 1.45, color: t.sub }}>
+          {`${tr("Let")} ${first} ${tr("book lessons and message the coach? You'll still see everything until 18.")}`}
+        </p>
+        {s.askedAgain && <p className="mt-1.5" style={{ ...TYPE.small, color: t.sub }}>{`${first} ${tr("asked again")}`}</p>}
+        {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <div className="flex gap-2.5 mt-4">
+          <div className="flex-1 min-w-0"><Button tour="growing-allow" disabled={!!busy} onClick={() => answer(true)}>{busy === "yes" ? "…" : tr("Allow")}</Button></div>
+          <div className="flex-1 min-w-0"><Button tone="quiet" tour="growing-not-yet" disabled={!!busy} onClick={() => answer(false)}>{busy === "no" ? "…" : tr("Not yet")}</Button></div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/* ON THE CHILD'S SCREEN, for an adult: Books and messages, once allowed — since when and who allowed it, and a switch
+   that turns it off (with a plain confirm); and the Date of birth, the adults' to set ("Add" where there is none:
+   nothing about 16 or 18 happens until there is one). Settings' own rows in a white group. */
+function GrowingRows({ kid, onSwitchOff, onDob }) {
+  const t = useT();
+  if (!kid) return null;
+  const s = kid.step;
+  const today = irishToday();
+  const since = s && s.allowed ? (() => {
+    const okDay = s.okAt ? irishDayOf(s.okAt) : null;
+    const from = s.sixteen && (!okDay || s.sixteen > okDay) ? s.sixteen : okDay;
+    return from ? `${from > today ? tr("From") : tr("Since")} ${fmtIsoDay(from)}` : null;
+  })() : null;
+  return (
+    <div className="nsc-group" data-tour="kid-growing" style={{ marginBottom: SPACE.block }}>
+      {s && s.allowed && (
+        <Row tour="kid-books-messages" label={tr("Books and messages")}
+             sub={[since, s.okByName ? `${s.okByName} ${tr("allowed it")}` : null].filter(Boolean).join(" · ") || null}
+             right={<span data-tour="kid-books-messages-switch"><Toggle on label={tr("Books and messages")} onChange={(v) => { if (!v && onSwitchOff) onSwitchOff(kid); }} /></span>} />
+      )}
+      <Row tour="kid-dob" label={tr("Date of birth")} last chevron
+           value={kid.dateOfBirth ? fmtBirth(kid.dateOfBirth) : tr("Add")} valueColor={kid.dateOfBirth ? undefined : t.accent}
+           onToggle={onDob ? () => onDob(kid) : undefined} />
+    </div>
+  );
+}
+
+/* THE DATE OF BIRTH, set or corrected by an adult (nosca.sql set_junior_birthday): day · month · year, the boxes
+   sign-up asks with. Never in the future, never across 18 — the database's words when it refuses. The junior and
+   the other adults are told it changed, never what it is. */
+function KidDobBody({ kid, onSave, close, done }) {
+  const t = useT();
+  const was = (kid && kid.dateOfBirth) || "";
+  const [d0, m0, y0] = was ? [was.slice(8, 10), was.slice(5, 7), was.slice(0, 4)] : ["", "", ""];
+  const [dd, setDd] = useState(d0); const [mm, setMm] = useState(m0); const [yy, setYy] = useState(y0);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const mRef = useRef(null), yRef = useRef(null);
+  const first = String((kid && kid.name) || "").split(" ")[0];
+  const iso = (() => {
+    const d = Number(dd), m = Number(mm), y = Number(yy);
+    if (!d || !m || yy.length !== 4 || m > 12 || d > 31) return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  })();
+  const same = iso && iso === was;
+  const save = async () => {
+    if (!iso || busy || same) return;
+    setBusy(true); setErr("");
+    const r = await onSave(kid, iso);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    close();
+    if (done) done(tr("Saved"), `${first}${tr("'s date of birth")}`);
+  };
+  return (
+    <div data-tour="kid-dob-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Date of birth")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{`${tr("For")} ${first}`}</p>
+      <div className="flex items-center gap-2 mb-3" data-tour="kid-dob-boxes">
+        <DobBox value={dd} onChange={(v) => { setDd(v); setErr(""); }} ph={tr("DD")} len={2} bad={!!err} onDone={() => mRef.current && mRef.current.focus()} />
+        <DobBox ref={mRef} value={mm} onChange={(v) => { setMm(v); setErr(""); }} ph={tr("MM")} len={2} bad={!!err} onDone={() => yRef.current && yRef.current.focus()} />
+        <DobBox ref={yRef} value={yy} onChange={(v) => { setYy(v); setErr(""); }} ph={tr("YYYY")} len={4} bad={!!err} />
+      </div>
+      <div className="mb-4" style={{ minHeight: 22 }}>
+        {err ? <p data-tour="kid-dob-error" style={{ ...TYPE.small, color: DANGER }}>{err}</p>
+             : iso ? <p style={{ ...TYPE.small, color: t.sub }}>{fmtBirth(iso)}</p> : null}
+      </div>
+      <Button tour="kid-dob-save" disabled={!iso || busy || same} onClick={save}>{busy ? "…" : tr("Save")}</Button>
+    </div>
+  );
+}
+
+/* SWITCHING THE STEP OFF: a plain confirm, the one sheet's. Switch off is the one red key, Keep it on the way back;
+   the junior is told who did. */
+function StepOffBody({ kid, onConfirm, close, done }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const first = String((kid && kid.name) || "").split(" ")[0];
+  const go = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    const r = await onConfirm(kid, false);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    close();
+    if (done) done(tr("Switched off"), first, DANGER);
+  };
+  return (
+    <div data-tour="step-off-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Books and messages")}</h2>
+      <p className="mb-6" style={{ ...TYPE.body, lineHeight: 1.45, color: t.sub }}>
+        {`${first} ${tr("books lessons and messages the coach through you again, and is told who switched it off.")}`}
+      </p>
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <div className="mb-2.5"><Button tone="danger" tour="step-off-confirm" disabled={busy} onClick={go}>{busy ? "…" : tr("Switch off")}</Button></div>
+      <Button tone="quiet" tour="step-off-keep" onClick={() => close()}>{tr("Keep it on")}</Button>
+    </div>
+  );
+}
+
+/* THE JUNIOR'S CARD, in the profile pill's sheet under their own row, while it matters: from thirty days before 16
+   until the step is on (waiting for a parent · who said not yet, and Ask again from its thirtieth day · from when it
+   is on), and from thirty days before 18 the day the account becomes theirs alone. Nothing at other times. */
+function JuniorStepCard({ step, onAsk }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const s = step;
+  if (!s) return null;
+  let title = null, line = null, ask = false;
+  if (s.soon18 && s.eighteen) { title = `${tr("Your account becomes yours alone on")} ${fmtIsoDay(s.eighteen)}`; line = tr("Your parents stop seeing your lessons and messages then"); }
+  else if (!s.open || s.inEffect) return null;
+  else if (s.allowed) { title = `${tr("From")} ${fmtIsoDay(s.sixteen)} ${tr("you can book lessons and message your coach")}`; line = s.okByName ? `${s.okByName} ${tr("allowed it")}` : null; }
+  else if (s.said && !s.askedAgain) {
+    title = tr("At 16 you can book lessons and message your coach, once a parent allows it");
+    line = `${s.noByName || tr("A parent")} ${s.switchedOff ? tr("switched it off") : tr("said not yet")}`;
+    ask = true;
+  } else { title = tr("At 16 you can book lessons and message your coach, once a parent allows it"); line = tr("Waiting for a parent"); }
+  const askAgain = async () => {
+    if (busy || !onAsk) return;
+    setBusy(true); setErr("");
+    const r = await onAsk();
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+  };
+  return (
+    <Card tour="growing-junior" className="px-5 py-4 mb-3">
+      <p style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.4, color: t.ink, overflowWrap: "break-word" }}>{title}</p>
+      {line && <p data-tour="growing-junior-line" className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{line}</p>}
+      {ask && !s.canAsk && s.askFrom && <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{`${tr("You can ask again from")} ${fmtIsoDay(s.askFrom)}`}</p>}
+      {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {ask && s.canAsk && <div className="mt-3"><Button tone="quiet" tour="growing-ask" disabled={busy} onClick={askAgain}>{busy ? "…" : tr("Ask again")}</Button></div>}
+    </Card>
+  );
+}
+
+function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop,
+                     growing = null }) {
   const t = useT();
   if (!kid) return null;
   const first = (n) => (n || "").split(" ")[0];
@@ -10125,10 +10317,10 @@ function ViewToggle({ value, onChange, tour }) {
     </div>
   );
 }
-function Toggle({ on, onChange }) {
+function Toggle({ on, onChange, label }) {
   const t = useT();
   return (
-    <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} className="rounded-full shrink-0 relative"
+    <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} aria-label={label} className="rounded-full shrink-0 relative"
             style={{ width: 50, height: 30, background: on ? t.accent : "#D9D9DE", transition: "background 280ms cubic-bezier(.22,1,.36,1)" }}>
       <span className="absolute rounded-full" style={{ width: 26, height: 26, top: 2, left: on ? 22 : 2, background: "#fff",
                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)", transition: "left 200ms cubic-bezier(.32,.72,0,1)" }} />
@@ -17726,7 +17918,9 @@ function JuvenileJoin({ sport, onDone, onBack }) {
 const NOTIF_ICON = { booking: CalendarDays, request: UserPlus, message: MessageCircle, lesson: FileText,
                      weather: CloudRain, comp: Trophy, drill: ListChecks, tip: Lightbulb, family: Users, rating: Star, clip: VideoIcon, practice: ListChecks,
                      /* a request answered ("Niamh Byrne accepted you", "… can't take you on") carries the request's glyph */
-                     accepted: UserPlus, declined: UserPlus };
+                     accepted: UserPlus, declined: UserPlus,
+                     /* growing up (11 December): 16 and 18 — a person and a tick, the account's standing */
+                     growing: UserCheck };
 
 /* Everything a coach has ever logged, searchable. Fifty players over a
    season is a lot of lessons to scroll, so search and filters carry it. */
@@ -22530,7 +22724,9 @@ function PushPrompt({ userId, say }) {
    then for an evening the sport's one colour.) */
 const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, accepted: HUE.teal, declined: HUE.teal, family: HUE.teal,
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
-                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue };
+                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue,
+                    /* growing up (11 December): people and setting up, the teal */
+                    growing: HUE.teal };
 /* the face of a row of the bell, and how many rows are drawn at a time */
 const BELL_FACE = 40, BELL_SHOWN = 30;
 /* the day a notice landed, as the bell heads it: Today, Yesterday, then
