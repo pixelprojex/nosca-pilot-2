@@ -1030,7 +1030,8 @@ const cut = (page) => page.evaluate(() => {
       await c2.page.locator(sel("today-archive")).click(); await c2.page.waitForTimeout(1200);
       await c2.page.locator("[data-focus]", { hasText: /^Full swing · Pitching$/ }).first().click(); await c2.page.waitForTimeout(1800);
       const vs = (await c2.page.locator(sel("lesson-voices")).innerText().catch(() => "")).replace(/\s+/g, " ");
-      const thumbs = await c2.page.$$eval(`${sel("lesson-clip")} button[aria-pressed]`, (els) => els.map((e) => e.getAttribute("aria-label")));
+      /* the strip: under the clip on a paper page, under the ways where the clip stands on its stage (10 December) */
+      const thumbs = await c2.page.$$eval(`${sel("lesson-clip")} button[aria-pressed], [data-stage-strip] button[aria-pressed]`, (els) => els.map((e) => e.getAttribute("aria-label")));
       const cut = await c2.page.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('[data-tour="lesson-voices"], [data-tour="lesson-voices"] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -0.5 || r.right > w + 0.5); }).length; });
       check("(x6) on the lesson's page a voice note is in its own list with its words, never a thumbnail among the clips", /Voice note/.test(vs) && /Hands ahead at impact\./.test(vs) && thumbs.length === 2 && !thumbs.includes("Voice note") && cut === 0, `${vs} · ${thumbs.join(",")} · cut ${cut}`);
       await c2.shot("x6-voices");

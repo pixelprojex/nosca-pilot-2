@@ -256,15 +256,16 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     await shot("h-log-media");
     check("(h) the log's Video, Photo and Voice are the icon alone, each named for VoiceOver", media.length === 3 && media.every((m) => m.text === "" && m.svg), JSON.stringify(media));
 
-    /* (k) the Logged burst: the tick's disc wears a fine ring of the card's gold set in from its edge, a medal's rim */
+    /* (k) the Logged burst: the medal's disc wears a fine ring of the card's gold set in from its edge, a medal's rim — since
+       10 December the cast gold piece at its heart where the tick was, one slow light passing across it */
     {
       const area = page.getByRole("button", { name: "Chipping", exact: true });
       if (await area.count()) { await area.first().click(); await page.waitForTimeout(300); }
       await page.getByRole("button", { name: "Log it", exact: true }).click(); await page.waitForTimeout(1700);
-      const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-foil]'); return d ? { shadow: getComputedStyle(d).boxShadow, bg: getComputedStyle(d).backgroundColor } : null; });
+      const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-foil]'); return d ? { shadow: getComputedStyle(d).boxShadow, bg: getComputedStyle(d).backgroundColor, cast: !!d.querySelector('[data-mark="cast"]'), glint: !!d.querySelector('[data-burst-glint]') } : null; });
       await shot("k-burst");
-      check("(k) the Logged burst's tick sits in the accent's disc with a fine ring of the card's gold set in from its edge",
-        !!disc && disc.bg === ACCENT && disc.shadow.includes(`${FOIL} 0px 0px 0px 6.5px inset`) && disc.shadow.includes(`${ACCENT} 0px 0px 0px 5px inset`), JSON.stringify(disc));
+      check("(k) the Logged burst's medal is the accent's disc with a fine ring of the card's gold set in from its edge, the cast gold piece at its heart",
+        !!disc && disc.bg === ACCENT && disc.shadow.includes(`${FOIL} 0px 0px 0px 6.5px inset`) && disc.shadow.includes(`${ACCENT} 0px 0px 0px 5px inset`) && disc.cast && disc.glint, JSON.stringify(disc));
     }
 
     await ctx.close();

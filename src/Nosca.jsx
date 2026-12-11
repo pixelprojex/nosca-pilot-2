@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useContext, createContext } from "react";
+import { flushSync } from "react-dom";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
 import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
@@ -226,6 +227,95 @@ const dropMemory = (key) => { SCREEN_SEEN.delete(key); for (const k of [...SCREE
 const dropDeeperMemory = (depth) => { for (const k of [...SCREEN_SEEN]) if (Number(k.split(":")[0]) > depth) SCREEN_SEEN.delete(k); for (const k of [...SCREEN_MEMORY.keys()]) if (Number(k.split(":")[0]) > depth) SCREEN_MEMORY.delete(k); };
 /* a piece of screen state that is still there when the screen comes back */
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* THE PUSH, THE POP AND THE LESSON THAT OPENS OUT OF ITS PICTURE (10 December, the Premium Design Directive §10:
+   "motion is functional — use it to show where something came from, where it went"). The founder: "There's no
+   more dynamics that I asked for". A screen pushed used to slide 24px in over a screen already gone; now it is the
+   phone's own push — the new screen comes in from the right edge over the one it leaves, which drifts a third of
+   the way left and dims under it, and Back plays it in reverse — drawn by the browser's view transitions, so the
+   screen left behind is a picture for a third of a second and never a second copy of its rows. A lesson opened
+   from its row's poster or a feed card grows out of that picture into the lesson's stage while the screens
+   cross over (`nsc-hero`), and goes back into it on Back. Where the browser has no view transitions (an iPhone
+   before iOS 18), under Reduce Motion (the phone's or the app's own) and in the walkthrough's showcase the screen
+   changes as it always did: the short slide, or a cut. A gesture's Back (the edge swipe) has moved the screen
+   already and takes no transition on top of it. */
+let VT_NOW = false;            // true while a view transition's update renders: the screen it brings in plays no slide of its own
+let HERO_FROM = null;          // the picture a tap began on, for the push that follows it
+let HERO_OPENED = null;        // the lesson's route that grew out of its picture, so its Back goes into it again
+const LESSON_ROUTE = /^c?lesson:/;
+const onScreenNow = (el) => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth; };
+const hasPicture = (el) => !!(el && el.querySelector && el.querySelector("img, video"));
+if (typeof window !== "undefined" && typeof document !== "undefined" && !window.__nscHero) {
+  window.__nscHero = true;
+  /* the tap that may open a lesson: which picture it began on — a lesson row's poster, a feed card's clip */
+  document.addEventListener("click", (e) => {
+    const from = e.target && e.target.closest ? e.target.closest("[data-vt-from]") : null;
+    const pic = from && from.querySelector("[data-vt-poster]");
+    /* the picture's own shape, so the stage it grows into stands at that shape from its first frame */
+    const m = pic && pic.querySelector("img, video");
+    const ratio = m ? (m.naturalWidth && m.naturalHeight ? m.naturalWidth / m.naturalHeight : m.videoWidth && m.videoHeight ? m.videoWidth / m.videoHeight : null) : null;
+    HERO_FROM = pic ? { el: pic, at: Date.now(), ratio } : null;
+  }, true);
+}
+/* the shape the stage opens at, handed over by the picture the lesson grew out of (once, and only just now) */
+let HERO_RATIO = null;
+const takeHeroRatio = () => { const h = HERO_RATIO; HERO_RATIO = null; return h && Date.now() - h.at < 2000 ? h.ratio : null; };
+/* THE MOVES KEEP THEIR ORDER. A view transition runs its update a frame later, once the old screen is captured, so
+   a move made in the same moment as one on its way (Back and a tab at once, Back and a push) joins its queue
+   rather than landing first — `pop(); push("archive")` would otherwise have pushed the archive and then popped
+   it. `navNow` is the same rule for a move that never transitions (a tab). */
+let NAV_QUEUE = null;
+const VT_GRACE_MS = 300;
+const navNow = (update) => { if (NAV_QUEUE) NAV_QUEUE.push(update); else update(); };
+function viewMove(kind, update, { to = null, from = null, calm = false } = {}) {
+  const root = typeof document !== "undefined" ? document.documentElement : null;
+  if (NAV_QUEUE) { HERO_FROM = null; NAV_QUEUE.push(update); return; }
+  if (!root || typeof document.startViewTransition !== "function" || calm || reducedMotion() || root.dataset.vt) { HERO_FROM = null; update(); return; }
+  /* a push to a lesson from a picture tapped a moment ago grows out of that picture */
+  let hero = null;
+  if (kind === "push" && to && LESSON_ROUTE.test(to) && HERO_FROM && Date.now() - HERO_FROM.at < 1500 && hasPicture(HERO_FROM.el) && onScreenNow(HERO_FROM.el)) {
+    hero = HERO_FROM.el;
+    if (HERO_FROM.ratio) HERO_RATIO = { ratio: HERO_FROM.ratio, at: Date.now() };
+    HERO_OPENED = to;
+  }
+  HERO_FROM = null;
+  /* Back from a lesson that grew out of its picture goes back into it; any other Back is the phone's pop */
+  const stage = kind === "pop" && from && from === HERO_OPENED ? document.querySelector("[data-vt-stage]") : null;
+  if (kind === "pop") HERO_OPENED = null;
+  const lessonId = stage && from ? from.split(":")[1] : null;
+  let named = null;
+  const clean = () => { delete root.dataset.vt; delete root.dataset.vtStage; if (hero) hero.style.viewTransitionName = ""; if (named) named.style.viewTransitionName = ""; };
+  root.dataset.vt = hero ? "hero" : stage && onScreenNow(stage) ? "back" : kind;
+  if (hero) hero.style.viewTransitionName = "nsc-hero";
+  if (root.dataset.vt === "back") root.dataset.vtStage = "";
+  const queue = (NAV_QUEUE = [update]);
+  /* every move queued with this one, in the order made; once, whichever comes first — the transition's own call
+     (a frame or two), or VT_GRACE_MS on, so a phone too busy to draw the frame still moves when tapped */
+  const flush = () => {
+    if (NAV_QUEUE !== queue) return false;
+    NAV_QUEUE = null;
+    VT_NOW = true;
+    try { flushSync(() => queue.forEach((u) => u())); } finally { VT_NOW = false; }
+    return true;
+  };
+  const grace = setTimeout(flush, VT_GRACE_MS);
+  let vt;
+  try {
+    vt = document.startViewTransition(() => {
+      clearTimeout(grace);
+      if (hero) root.dataset.vtStage = "";                   // the new page's stage takes the picture's name
+      else if (root.dataset.vt === "back") delete root.dataset.vtStage;
+      flush();
+      if (root.dataset.vt === "back" && lessonId) {
+        const p = [...document.querySelectorAll("[data-vt-poster-for]")].find((x) => x.getAttribute("data-vt-poster-for") === lessonId && hasPicture(x) && onScreenNow(x));
+        if (p) { p.style.viewTransitionName = "nsc-hero"; named = p; }
+      }
+    });
+  } catch (e) { clearTimeout(grace); clean(); if (NAV_QUEUE === queue) { NAV_QUEUE = null; queue.forEach((u) => u()); } return; }
+  /* a transition the browser skips (another began, the page went to the background) still runs its update; its
+     promises are answered here so nothing is said in the console */
+  vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
+  vt.finished.then(clean, clean);
+}
 /* NOTHING IS CUT AT 320. The narrowest phones (the first SE, the small
    Androids) are the one width the app changes shape for: the header's
    pill drops its first name there (`useNarrow`), because it was the one
@@ -1772,6 +1862,18 @@ export const TYPE = {
      narrow bold sets "Wednesday 30 September" in 336, on one line at 390
      and on two at 320, never cut (it was the system face at 30/700) */
   screen:   { fontFamily: serif,   fontSize: 30, lineHeight: 1.12, letterSpacing: "-0.012em", fontWeight: 620, ...SOFT },
+  /* THE MONUMENT (10 December, the Premium Design Directive §4.1: "a single
+     confidently large headline with strong size contrast against the body
+     text", one per screen). The founder, of the restyle before it: "you made
+     the text smaller"; of the app that morning: "It's not premium yet". So the
+     one headline of each major screen — the coach's day, a player's Lessons,
+     a lesson's title, a player's name, the Diary, Chat, Progress and the
+     other tabs — is Fraunces, the founder's cut, at 44 on a 390 phone where
+     it was 30: 36 at 320, 46 at most, held to the phone's width so it wraps
+     whole and is never cut. Tight (−0.02em) and close-set (1.05), as a large
+     display line is; balanced, so a date or a name of two lines breaks
+     evenly. Nothing else on the screen grows. */
+  monument: { fontFamily: serif,   fontSize: "clamp(36px, 11.3vw, 46px)", lineHeight: 1.05, letterSpacing: "-0.02em", fontWeight: 620, textWrap: "balance", overflowWrap: "break-word", ...SOFT },
   /* A HEADING INSIDE A PAGE OR A SHEET (24 November): a section of a
      screen (RowHead — Today, Actions, Coming up) and every sheet's title,
      in the bold serif at 22. It was TYPE.section's 20 and TYPE.title's
@@ -2561,12 +2663,32 @@ function useLoad(ms = 560) {
   useEffect(() => { const x = setTimeout(() => setDone(true), ms); return () => clearTimeout(x); }, [ms]);
   return done;
 }
+/* a skeleton's shimmer is slow and quiet (10 December, the directive's §10: "a subtle, slow shimmer"): 2.4s, where it
+   ran at 1.3 */
 function Bone({ w = "100%", h = 14, r = 8, mb = 0 }) {
   const t = useT();
   return (
     <div style={{ width: w, height: h, borderRadius: r, marginBottom: mb, background: t.hair,
                   backgroundImage: `linear-gradient(90deg, ${t.hair} 0%, ${t.wash} 50%, ${t.hair} 100%)`,
-                  backgroundSize: "220% 100%", animation: "shim 1.3s ease-in-out infinite" }} />
+                  backgroundSize: "220% 100%", animation: "shim 2.4s ease-in-out infinite" }} />
+  );
+}
+/* A SKELETON IS THE LAYOUT IT STANDS FOR (10 December, the directive's §10: "skeleton loaders should match the final
+   layout precisely"). A list that is coming is its own white card with its own rows in their places — the poster's
+   box or the face's disc, the name's line and the grey line's under it — where it was one grey slab of no shape. */
+function RowsSkeleton({ rows = 3, face = false, head = false, tour }) {
+  return (
+    <div data-tour={tour} data-skeleton="" aria-hidden="true">
+      {head && <div style={{ marginBottom: SPACE.tight, paddingTop: 4 }}><Bone w="34%" h={18} r={6} /></div>}
+      <div className="nsc-list" style={{ marginBottom: SPACE.block }}>
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="flex items-center gap-3.5" style={{ minHeight: face ? 64 : 72, paddingTop: 8, paddingBottom: 8 }}>
+            <Bone w={face ? 44 : 56} h={face ? 44 : 56} r={face ? 22 : 8} />
+            <span className="flex-1 min-w-0"><Bone w={`${62 - i * 9}%`} h={15} mb={8} /><Bone w="38%" h={12} /></span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 /* AN EMPTY STATE IS A LINE, AND ONE LINE (C19). A screen whose list is
@@ -2619,6 +2741,20 @@ export const DOOR_PHOTOS = ["golf", "tennis", "rowing", "equestrian"];
 export const sportPhoto = (sport) => (DOOR_PHOTOS.includes(sport) ? `/sport/${sport}-hero.webp` : null);
 /* the card's deep ground: the sport's lead taken toward black */
 const deepOf = (c) => MIX(c, "#000000", 0.42);
+/* STUDIO LIGHT ON THE DEEP CARDS (10 December, the Premium Design Directive §4.3 and §8: "soft, layered and
+   realistic … a tight contact shadow plus a broad ambient one"). A deep card keeps its solid ledge, first in its
+   shadow as every suite reads it, and gains what a lit object has: under the ledge a contact shadow and a broad
+   ambient one at a tenth of the ink and less (never the grey cloud the founder sent away on 28 November: tight and
+   faint, it reads as the card standing on the page), and on its face the light from above — a fine lit line along
+   its top edge, brightest over the middle and gone at the corners, and the faintest fall of light down the face. */
+export const DEEP_AMBIENT = "0 2px 4px rgba(14,22,17,0.10), 0 18px 32px -14px rgba(14,22,17,0.10)";
+const StudioLight = ({ edge = true, z = 0 }) => (
+  <span aria-hidden="true" data-studio-light="" className="absolute inset-0" style={{ borderRadius: "inherit", pointerEvents: "none", zIndex: z,
+        background: "radial-gradient(130% 85% at 22% -12%, rgba(255,255,255,0.085) 0%, rgba(255,255,255,0) 58%)" }}>
+    {edge && <span className="absolute" style={{ top: 0, left: 18, right: 18, height: 1,
+                     background: "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.34) 50%, rgba(255,255,255,0) 100%)" }} />}
+  </span>
+);
 /* on the deep ground the header's glyphs are white, the mark the card's gold
    and the pill a darker glass of the ground */
 export const ON_PHOTO = (t) => ({ ...t, ink: "#FFFFFF", sub: "rgba(255,255,255,0.9)", faint: "rgba(255,255,255,0.86)", trace: "rgba(255,255,255,0.6)",
@@ -2677,6 +2813,7 @@ export function AboutCard({ tour = "home-about", style }) {
             className="relative w-full overflow-hidden text-left"
             style={{ borderRadius: 20, background: ground, boxShadow: p.rest, padding: "22px 20px 22px 22px", marginBottom: LIP_H,
                      transition: "transform 140ms ease-out, box-shadow 140ms ease-out", ...style }}>
+      <StudioLight />
       <Pinstripes at="top" />
       {/* the second corner small, clear of the gold mark (28 November, the evening — gold on gold read as one smudge) */}
       <Pinstripes w={56} h={38} d={ABOUT_CORNER} at="bottom" opacity={0.42} />
@@ -2702,8 +2839,9 @@ function EmptyHero({ Icon, sport, children, tour, action, className = "" }) {
   const deep = deepOf(t.accent);
   return (
     <div data-tour={tour} data-empty-hero="" className={className} style={{ paddingTop: SPACE.tight, paddingBottom: SPACE.row }}>
-      <div className="relative overflow-hidden" style={{ height: 200, borderRadius: 22, background: `linear-gradient(160deg, ${MIX(deep, t.accent, 0.35)} 0%, ${deep} 62%)`,
-                                                          boxShadow: CARD_SHADOW, animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+      <div className="relative overflow-hidden" style={{ height: 200, borderRadius: 20, background: `linear-gradient(160deg, ${MIX(deep, t.accent, 0.35)} 0%, ${deep} 62%)`,
+                                                          boxShadow: `${CARD_SHADOW}, ${DEEP_AMBIENT}`, animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+        <StudioLight />
         <Pinstripes at="top" opacity={0.58} />
         <span aria-hidden="true" data-hero-disc="" className="absolute flex items-center justify-center rounded-full"
               style={{ top: 20, left: 20, width: 52, height: 52, border: `1px solid ${FOIL}`, background: "rgba(8,12,8,0.18)" }}>
@@ -2751,6 +2889,13 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
     .nsc-day > *:last-child { border-bottom: none !important; }
     @keyframes setIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
     @keyframes shim{0%{background-position:120% 0}100%{background-position:-120% 0}}
+    @keyframes stageShim{0%{transform:translateX(-100%)}100%{transform:translateX(220%)}}
+    /* a count ticking to its new figure (Tally) */
+    @keyframes medalIn{from{opacity:0;transform:translateY(10px) scale(.86)}to{opacity:1;transform:none}}
+    @keyframes tallyIn{from{transform:translateY(70%);opacity:0}to{transform:none;opacity:1}}
+    @keyframes tallyOut{from{transform:none;opacity:1}to{transform:translateY(-70%);opacity:0}}
+    @keyframes tallyInDown{from{transform:translateY(-70%);opacity:0}to{transform:none;opacity:1}}
+    @keyframes tallyOutDown{from{transform:none;opacity:1}to{transform:translateY(70%);opacity:0}}
     @keyframes sp{to{transform:rotate(360deg)}}
     @keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
     @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
@@ -2767,9 +2912,10 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
     @keyframes dashRun{0%{stroke-dashoffset:0;opacity:0}10%{opacity:.5}85%{opacity:.5}100%{stroke-dashoffset:-108;opacity:0}}
     @keyframes fadeIn{from{opacity:0}to{opacity:1}}
     @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-    @keyframes tickIn{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+    /* NOTHING PASSES ITS MARK (10 December, the directive's §10: "nothing bounces playfully"): every pop, stamp and tick lands on the app's ease-out and settles — the same moments, the bounce gone */
+    @keyframes tickIn{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
     @keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-    @keyframes starPop{0%{transform:scale(.55)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
+    @keyframes starPop{0%{transform:scale(.72);opacity:.5}100%{transform:scale(1);opacity:1}}
     @keyframes rowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
     @keyframes liftIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
     @keyframes slideIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
@@ -2779,10 +2925,33 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
        an app. Tabs do not slide, because on iOS they never have. */
     @keyframes pushIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
     @keyframes popIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+    /* THE PHONE'S PUSH (10 December, viewMove): the screen is one picture of its own while it moves, the tab bar and
+       the rest stay where they are; the new screen comes in over the old, which drifts left and dims under it, on the
+       phone's own curve (an ease-out, nothing past its mark); Back the same in reverse. A lesson from its picture:
+       the picture grows into the stage while the screens cross over, and back into it on Back. */
+    html[data-vt] [data-vt-screen] { view-transition-name: nsc-screen; }
+    html[data-vt-stage] [data-vt-stage] { view-transition-name: nsc-hero; }
+    ::view-transition-group(nsc-screen) { overflow: clip; animation-duration: 380ms; animation-timing-function: cubic-bezier(.32,.72,0,1); }
+    ::view-transition-old(nsc-screen), ::view-transition-new(nsc-screen) { mix-blend-mode: normal; height: 100%; }
+    html[data-vt="push"]::view-transition-old(nsc-screen) { animation: nscDrift 380ms cubic-bezier(.32,.72,0,1) both; }
+    html[data-vt="push"]::view-transition-new(nsc-screen) { animation: nscSlideIn 380ms cubic-bezier(.32,.72,0,1) both; box-shadow: -10px 0 30px rgba(0,0,0,0.13); }
+    html[data-vt="pop"]::view-transition-old(nsc-screen) { animation: nscSlideOut 340ms cubic-bezier(.32,.72,0,1) both; z-index: 2; box-shadow: -10px 0 30px rgba(0,0,0,0.13); }
+    html[data-vt="pop"]::view-transition-new(nsc-screen) { animation: nscUndrift 340ms cubic-bezier(.32,.72,0,1) both; z-index: 1; }
+    html[data-vt="hero"]::view-transition-old(nsc-screen), html[data-vt="back"]::view-transition-old(nsc-screen) { animation: nscRecede 360ms cubic-bezier(.32,.72,0,1) both; }
+    html[data-vt="hero"]::view-transition-new(nsc-screen), html[data-vt="back"]::view-transition-new(nsc-screen) { animation: nscArrive 420ms cubic-bezier(.32,.72,0,1) both; }
+    ::view-transition-group(nsc-hero) { animation-duration: 440ms; animation-timing-function: cubic-bezier(.32,.72,0,1); border-radius: 16px; overflow: clip; }
+    ::view-transition-old(nsc-hero), ::view-transition-new(nsc-hero) { height: 100%; object-fit: cover; animation-duration: 440ms; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 240ms; }
+    @keyframes nscDrift { to { transform: translateX(-28%); filter: brightness(.9); } }
+    @keyframes nscSlideIn { from { transform: translateX(100%); } }
+    @keyframes nscSlideOut { to { transform: translateX(100%); } }
+    @keyframes nscUndrift { from { transform: translateX(-28%); filter: brightness(.9); } }
+    @keyframes nscRecede { to { opacity: 0; transform: scale(.975); } }
+    @keyframes nscArrive { from { opacity: 0; } }
     @keyframes countUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
     @keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     @keyframes nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
-    @keyframes ringPop{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+    @keyframes ringPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
     @keyframes tickDraw{to{stroke-dashoffset:0}}
     @keyframes haloOut{0%{transform:scale(.6);opacity:.55}100%{transform:scale(2.4);opacity:0}}
     @keyframes celebFade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
@@ -2806,22 +2975,22 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
     @keyframes joinLeft{0%{transform:translateX(-46px);opacity:0}55%{opacity:1}100%{transform:translateX(0);opacity:1}}
     @keyframes joinRight{0%{transform:translateX(46px);opacity:0}55%{opacity:1}100%{transform:translateX(0);opacity:1}}
     @keyframes contentRise{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
-    @keyframes figureCount{0%{opacity:0;transform:translateY(12px) scale(.94)}60%{opacity:1;transform:translateY(-2px) scale(1.02)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes figureCount{0%{opacity:0;transform:translateY(10px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
     @keyframes shimmerOnce{0%{transform:translateX(-140%)}100%{transform:translateX(240%)}}
     /* --- motion added this pass --- */
     /* a tick that draws itself rather than appearing */
-    @keyframes checkPop{0%{transform:scale(.4) rotate(-14deg);opacity:0}55%{transform:scale(1.14) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+    @keyframes checkPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
     /* a count that lands rather than switches */
-    @keyframes countIn{0%{transform:translateY(-7px) scale(.82);opacity:0}60%{transform:translateY(1px) scale(1.06)}100%{transform:translateY(0) scale(1);opacity:1}}
+    @keyframes countIn{0%{transform:translateY(-6px);opacity:0}100%{transform:translateY(0);opacity:1}}
     /* the accent bar under a fold as it opens */
     /* a row settling into place under your thumb */
     @keyframes settle{0%{transform:translateY(9px);opacity:0}100%{transform:translateY(0);opacity:1}}
     /* the quiet pulse on something that needs a decision */
     /* a card lifting as it becomes the active one in the deck */
-    @keyframes stampIn{0%{transform:scale(2.4) rotate(-14deg);opacity:0}55%{transform:scale(.92) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+    @keyframes stampIn{0%{transform:scale(1.16);opacity:0}100%{transform:scale(1);opacity:1}}
     @keyframes shockwave{0%{transform:scale(.2);opacity:.7;border-width:14px}100%{transform:scale(2.6);opacity:0;border-width:1px}}
     @keyframes streakUp{0%{transform:translateY(24px);opacity:0}100%{transform:translateY(0);opacity:1}}
-    @keyframes tally{0%{transform:translateY(14px) scale(.7);opacity:0}60%{transform:translateY(-3px) scale(1.06);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+    @keyframes tally{0%{transform:translateY(12px);opacity:0}100%{transform:translateY(0);opacity:1}}
     /* Honour the system setting. Everything still works, it just stops
        moving — which is the point of the preference. */
     .calm *, .calm *::before, .calm *::after {
@@ -2849,18 +3018,12 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
     }
     `}</style>
 );
+/* the family's page while it loads: its sections as they will stand — a heading over a card of people, twice */
 function HomeSkeleton() {
   return (
     <div className="px-6">
-      <Bone h={92} r={22} mb={16} />
-      <Card className="p-5 mb-4">
-        <div className="flex gap-4">
-          {[0,1,2].map((i) => (<div key={i} className="flex-1"><Bone w="70%" h={10} mb={10} /><Bone w="55%" h={26} r={10} /></div>))}
-        </div>
-        <div className="mt-5"><Bone h={70} r={14} /></div>
-      </Card>
-      <Bone w="34%" h={11} mb={14} />
-      <Bone h={190} r={24} />
+      <RowsSkeleton head face rows={2} />
+      <RowsSkeleton head face rows={2} />
     </div>
   );
 }
@@ -3196,7 +3359,7 @@ function DrillTimer({ seconds, onDone }) {
                            transition: "width 950ms linear" }} />
           </span>
         </span>
-        {left <= 0 && <Check size={19} color={STEADY} strokeWidth={2.1} style={{ animation: "tickIn 380ms cubic-bezier(.34,1.56,.64,1)" }} />}
+        {left <= 0 && <Check size={19} color={STEADY} strokeWidth={2.1} style={{ animation: "tickIn 380ms cubic-bezier(.22,1,.36,1)" }} />}
       </div>
     </div>
   );
@@ -3810,7 +3973,7 @@ function RecordTransfer({ name, fromCoach, toCoach, onDone, close }) {
       <div className="flex flex-col gap-2 mb-5">
         {RECORD_PARTS.filter((r) => parts.includes(r.id)).map((r) => (
           <div key={r.id} className="flex items-center gap-3 px-4 py-3" style={{ borderRadius: R.control, background: t.wash }}>
-            <Check size={14} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.28,1.4,.5,1) both" }} />
+            <Check size={14} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.22,1,.36,1) both" }} />
             <span className="flex-1" style={{ fontFamily: ui, fontSize: 13.5, color: t.ink }}>{tr(r.label)}</span>
             {r.sensitive && <span className="rounded-full px-2 py-0.5" style={{ background: `${DANGER}18`, fontFamily: ui, fontSize: 12, fontWeight: 600, color: DANGER }}>{tr("Sensitive")}</span>}
           </div>
@@ -4125,7 +4288,7 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
                   {[1,2,3,4,5].map((n) => (
                     <span key={n} className="rounded-full" style={{ width: 8, height: 8,
                                    background: n <= Math.round(avg) ? t.accent : t.hair,
-                                   animation: `ringPop 420ms cubic-bezier(.34,1.56,.64,1) ${n * 60}ms both` }} />
+                                   animation: `ringPop 420ms cubic-bezier(.22,1,.36,1) ${n * 60}ms both` }} />
                   ))}
                 </span>
                 <span style={{ fontFamily: ui, fontSize: 12.5, color: t.faint }}>
@@ -4265,6 +4428,7 @@ function MediaRow({ item, cfg, sport, onAnnotate, onTranscribe, onRemove, delay 
 /* The coach's moment. Deliberately not the same as booking —
    this one lands like a stamp and counts up what the day amounted to.
    It is the reward for the one job the whole app exists to make easy. */
+const BURST_CAST = 70;   // the cast gold piece at the medal's heart, across
 function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, onDone }) {
   const t = useT();
   const first = (lesson.who[0] || "").split(" ")[0];
@@ -4345,28 +4509,44 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
     <div className="absolute inset-0 grid px-9" aria-live="polite"
          onClick={() => { if (waits) { haptic(6); onDone && onDone(); } }}
          style={{ zIndex: 70, background: t.page, opacity: 1, gridTemplateRows: "1fr auto 1fr", justifyItems: "center", overflowY: "auto",
-                  animation: waits ? "fadeIn 320ms ease both" : "celebFade 1900ms ease backwards" }}>
+                  animation: waits ? "fadeIn 240ms ease-out both" : "celebFade 1900ms ease backwards" }}>
       <div className="w-full flex flex-col items-center" style={{ gridRow: 2 }}>
-        <span className="rounded-full flex items-center justify-center shrink-0"
+        {/* THE ONE SIGNATURE MOMENT (10 December, the directive's §4.6: "the moment a coach publishes a lesson …
+            beautiful and brief"). The medal is the house's own: the sport's colour in its fine rim of the card's
+            gold, the light falling on its face, and at its heart the cast gold piece — the splash's own picture —
+            across which one slow light passes, as it does on the splash. It settles in on the app's ease-out, with
+            nothing past its mark (it was a stamp that overshot and a tally that bounced); Logged is the screen's
+            monument under it; the day's count ticks on by one. All of it done inside a second and a half. */}
+        <span className="relative rounded-full flex items-center justify-center shrink-0 overflow-hidden"
               /* a fine ring of the card's foil set in from the disc's edge, as
                  a medal's rim — the gold's one moment in the log (FOIL) */
-              data-foil=""
-              style={{ width: 94, height: 94, background: t.accent,
-                       boxShadow: `inset 0 0 0 5px ${t.accent}, inset 0 0 0 6.5px ${FOIL}, ${lipOf(LIP(t.accent), 4)}`,
-                       animation: "stampIn 620ms cubic-bezier(.34,1.56,.64,1) both" }}>
-          <Check size={42} color={t.onAccent} strokeWidth={2.1} />
+              data-foil="" data-burst-medal=""
+              style={{ width: 112, height: 112, background: t.accent,
+                       boxShadow: `inset 0 0 0 5px ${t.accent}, inset 0 0 0 6.5px ${FOIL}, ${lipOf(LIP(t.accent), 4)}, ${DEEP_AMBIENT}`,
+                       animation: "medalIn 560ms cubic-bezier(.22,1,.36,1) both" }}>
+          <StudioLight edge={false} />
+          <span className="relative" data-burst-cast="" style={{ width: BURST_CAST, height: BURST_CAST * 0.625, lineHeight: 0 }}>
+            <Mark cast ground="dark" size={BURST_CAST} />
+            {/* one slow, soft light across the piece: a band moved by transform alone, seen only through the rings */}
+            <span aria-hidden="true" className="absolute inset-0 overflow-hidden" data-burst-glint=""
+                  style={{ pointerEvents: "none", WebkitMaskImage: SPLASH_MASK, maskImage: SPLASH_MASK, WebkitMaskSize: "100% 100%", maskSize: "100% 100%", WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat" }}>
+              <span style={{ position: "absolute", top: "-30%", bottom: "-30%", left: 0, width: "34%", mixBlendMode: "screen",
+                             background: "linear-gradient(90deg, rgba(255,244,214,0) 0%, rgba(255,244,214,0.16) 30%, rgba(255,250,236,0.5) 50%, rgba(255,244,214,0.16) 70%, rgba(255,244,214,0) 100%)",
+                             transform: "translateX(-170%) skewX(-16deg)", animation: "castGlint 1100ms cubic-bezier(.45,0,.35,1) 420ms both" }} />
+            </span>
+          </span>
         </span>
 
-        <div className="text-center" style={{ marginTop: AIR, animation: "streakUp 520ms cubic-bezier(.22,1,.36,1) 460ms both" }}>
-          <div style={{ ...TYPE.screen, color: t.ink }}>{tr("Logged")}</div>
+        <div className="text-center" style={{ marginTop: AIR, animation: "fadeUp 440ms cubic-bezier(.22,1,.36,1) 180ms both" }}>
+          <div data-monument="" style={{ ...TYPE.monument, color: t.ink }}>{tr("Logged")}</div>
         </div>
 
-        {/* what it amounted to, counting in, centred under Logged */}
+        {/* what it amounted to, centred under Logged */}
         <div className="w-full flex flex-col items-center text-center gap-1.5" style={{ marginTop: AIR_ROWS }}>
           {rows.map((parts, i) => (
             <span key={i} data-burst-row={i ? "focus" : "who"}
                   style={{ ...TYPE.body, color: t.sub, textWrap: "balance", maxWidth: "100%",
-                           animation: `tally 420ms cubic-bezier(.34,1.56,.64,1) ${700 + i * 110}ms both` }}>
+                           animation: `fadeUp 420ms cubic-bezier(.22,1,.36,1) ${300 + i * 80}ms both` }}>
               {parts.map((part, j) => (
                 <React.Fragment key={j}>
                   {j > 0 && " "}
@@ -4384,24 +4564,24 @@ function PublishedBurst({ lesson, tally, onAskRating, onLogNext, remaining = 0, 
             itself, so the wrapper is what keeps the tap from the page's dismiss */}
         {onLogNext && (
           <div className="w-full" onClick={(e) => e.stopPropagation()}
-               style={{ marginTop: AIR, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1150ms both" }}>
+               style={{ marginTop: AIR, animation: "fadeUp 440ms cubic-bezier(.22,1,.36,1) 480ms both" }}>
             <Button onClick={() => { soft(); onLogNext(); }}>{`${tr("Log next")} · ${remaining} ${tr("left")}`}</Button>
           </div>
         )}
       </div>
 
-      {/* the foot: the running count for the day, and the rating key under it */}
+      {/* the foot: the running count for the day, ticking on by one, and the rating key under it */}
       <div className="w-full flex flex-col items-center" style={{ gridRow: 3, alignSelf: "end", paddingTop: SPACE.row,
              paddingBottom: onAskRating ? FOOT : `calc(${ASK_H}px + ${FOOT})` }}>
-        <div className="flex items-baseline gap-2" style={{ animation: "streakUp 560ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
-          <span style={{ fontFamily: serif, fontSize: 38, fontWeight: 600, ...FIG, color: t.accent }}>{tally}</span>
+        <div className="flex items-baseline gap-2" style={{ animation: "fadeUp 440ms cubic-bezier(.22,1,.36,1) 560ms both" }}>
+          <span data-burst-tally="" style={{ fontFamily: serif, fontSize: 38, fontWeight: 600, ...FIG, color: t.accent }}><Tally value={tally} from={Math.max(0, Number(tally) - 1)} delay={820} /></span>
           <span style={{ ...TYPE.caption, color: t.sub }}>
             {tr("logged today")}
           </span>
         </div>
 
         {onAskRating && (
-          <div className="w-full flex flex-col items-stretch gap-2" style={{ marginTop: ASK_GAP, animation: "fadeUp 520ms cubic-bezier(.22,1,.36,1) 1250ms both" }}>
+          <div className="w-full flex flex-col items-stretch gap-2" style={{ marginTop: ASK_GAP, animation: "fadeUp 440ms cubic-bezier(.22,1,.36,1) 600ms both" }}>
             {ask === "error" && <span data-tour="burst-ask-error" style={{ ...TYPE.caption, color: DANGER, textAlign: "center" }}>{askErr}</span>}
             {/* the white key on its grey ledge; once asked, the chosen answer with its tick */}
             <button key={askOff ? "off" : "on"} onClick={askNow} disabled={askOff} data-ask={ask}
@@ -4445,7 +4625,7 @@ function NewLessonArrival({ lesson, coach, onOpen }) {
 
       <span className="rounded-full flex items-center justify-center"
             style={{ width: 86, height: 86, background: t.accent, boxShadow: `0 12px 40px ${t.accent}55`,
-                     animation: "stampIn 660ms cubic-bezier(.34,1.56,.64,1) both" }}>
+                     animation: "stampIn 660ms cubic-bezier(.22,1,.36,1) both" }}>
         <Play size={34} color={t.onAccent} strokeWidth={2.1} />
       </span>
 
@@ -5179,7 +5359,8 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
       const age = performance.now() - t0;
       if (el) {
         const er = el.getBoundingClientRect();
-        const box = { x: (er.left - fr.left) / scale, y: (er.top - fr.top) / scale, w: er.width / scale, h: er.height / scale };
+        /* a target on the lesson's deep stage (the clips) is ringed in white: the sport's colour vanished on it */
+        const box = { x: (er.left - fr.left) / scale, y: (er.top - fr.top) / scale, w: er.width / scale, h: er.height / scale, deep: !!el.closest("[data-stage-bleed]") };
         const off = box.y < 0 || box.y + box.h > FRAME_H;
         const quiet = frameSettled(el, root);
         if (!quiet) { still = 0; seen = box; }
@@ -5227,7 +5408,7 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
             {ring && (
               <div data-tour-ring="" data-for={step.target} aria-hidden="true"
                    style={{ position: "absolute", left: ring.x - 5, top: ring.y - 5, width: ring.w + 10, height: ring.h + 10,
-                            borderRadius: 16, border: `2.5px solid ${t.accent}`, ["--ring"]: `${t.accent}66`,
+                            borderRadius: 16, border: `2.5px solid ${ring.deep ? "#FFFFFF" : t.accent}`, ["--ring"]: ring.deep ? "rgba(255,255,255,0.4)" : `${t.accent}66`,
                             boxSizing: "border-box", pointerEvents: "none", zIndex: 100,
                             animation: "tourPulse 1.5s ease-in-out infinite" }} />
             )}
@@ -5544,7 +5725,7 @@ function PhotoSheet({ name, current, onSet, onClear, close, say }) {
       <div className="flex justify-center mb-7">
         <span className="rounded-full flex items-center justify-center"
               style={{ width: 96, height: 96, background: current || t.wash,
-                       animation: "ringPop 460ms cubic-bezier(.28,1.3,.5,1) both" }}>
+                       animation: "ringPop 460ms cubic-bezier(.22,1,.36,1) both" }}>
           <span style={{ ...TYPE.hero, fontSize: 34, color: current ? "#fff" : t.sub }}>
             {(name || "").split(" ").map((x) => x[0]).slice(0, 2).join("")}
           </span>
@@ -5566,8 +5747,8 @@ function PhotoSheet({ name, current, onSet, onClear, close, say }) {
                   className="rounded-full active:opacity-80"
                   style={{ width: 44, height: 44, background: c, willChange: "transform",
                            border: current === c ? `2.5px solid ${t.ink}` : "none",
-                           transition: "transform 150ms cubic-bezier(.34,1.56,.64,1)",
-                           animation: `ringPop 400ms cubic-bezier(.28,1.3,.5,1) ${i * 45}ms both` }}
+                           transition: "transform 150ms cubic-bezier(.22,1,.36,1)",
+                           animation: `ringPop 400ms cubic-bezier(.22,1,.36,1) ${i * 45}ms both` }}
                   aria-label={c} />
         ))}
       </div>
@@ -5604,7 +5785,7 @@ function DefaultSport({ name, mine, current, onPick, close }) {
                 <span className="block" style={{ ...TYPE.subhead, color: t.ink }}>{sp.label}</span>
                 <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: t.faint }}>{c.coach}</span>
               </span>
-              {on && <Check size={17} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.28,1.4,.5,1) both" }} />}
+              {on && <Check size={17} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.22,1,.36,1) both" }} />}
             </button>
           );
         })}
@@ -5869,7 +6050,7 @@ function Announcement({ kind, title, body, action, actionLabel, onDismiss }) {
                        animation: "shockwave 2.4s cubic-bezier(.2,.6,.3,1) infinite" }} />
         <span className="rounded-full flex items-center justify-center"
               style={{ width: 76, height: 76, background: `${tone}14`,
-                       animation: "stampIn 520ms cubic-bezier(.28,1.3,.5,1) both" }}>
+                       animation: "stampIn 520ms cubic-bezier(.22,1,.36,1) both" }}>
           <Ico size={29} color={tone} strokeWidth={1.7} />
         </span>
       </span>
@@ -6204,7 +6385,7 @@ function Attendance({ lessons, roster, groups = [], taken, chosen, onSubmit, clo
               </span>
               {reg
                 ? <Check size={16} color={STEADY} strokeWidth={2.4}
-                         style={{ animation: "checkPop 380ms cubic-bezier(.28,1.4,.5,1) both" }} />
+                         style={{ animation: "checkPop 380ms cubic-bezier(.22,1,.36,1) both" }} />
                 : <ChevronRight size={14} color={t.trace || t.faint} />}
             </button>
           );
@@ -6667,7 +6848,9 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
   const box = useRef(null);
   const want = given && isVisual(given) && !phone ? `${given.path}|${given.poster || ""}|${given.url || ""}` : "";
   useEffect(() => (want ? whenNear(box.current, () => ensurePoster(given, lessonId)) : undefined), [want]);
-  const fade = { objectFit: "cover", opacity: ready ? 1 : 0, transition: "opacity 260ms ease" };
+  /* ONE GRADE FOR EVERY PICTURE (10 December, the directive's §9: "a consistent colour grade"): a breath more colour
+     and contrast on every poster, so a phone's flat frame and a bright one sit together in a list */
+  const fade = { objectFit: "cover", opacity: ready ? 1 : 0, transition: "opacity 260ms ease", filter: "saturate(1.06) contrast(1.04)" };
   /* A LESSON WITH NOTHING FILMED IS AN ENAMEL TILE (28 November, late; the founder, of this box and the feed's
      card: "we could do a slightly better job on them … ensure that that looks very good as well"): the sport's
      cloth tone filled, standing on a two-point foot of itself made deeper inside the box (so no row moves), the
@@ -6692,6 +6875,8 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
     : <Play size={10} color="#fff" fill="#fff" style={{ marginLeft: 1 }} />;
   return (
     <span ref={box} className="relative block shrink-0 overflow-hidden" aria-hidden="true" data-poster-src={src ? (phone ? "phone" : "net") : "none"}
+          /* the picture a lesson opens out of, and goes back into (viewMove) */
+          data-vt-poster="" data-vt-poster-for={lessonId != null ? String(lessonId) : undefined}
           style={{ width: size, height: size, borderRadius: radius, background: flat ? t.wash : paleOf(t.accent) }}>
       {!flat && !src && (
         <span className="absolute inset-0 flex items-center justify-center"><SportGlyph sport={sport} size={Math.round(size * 0.42)} color={t.accent} /></span>
@@ -6702,6 +6887,11 @@ function Poster({ item: given, size = 56, radius = 8, sport, lessonId = null, pe
           decoded here, over the pale */}
       {!flat && !src && item.type === "video" && !item.path && /^blob:/.test(item.url || "") &&
         <video src={`${item.url}#t=0.001`} muted playsInline preload="metadata" onLoadedData={() => setReady(true)} className="absolute inset-0 w-full h-full" style={fade} />}
+      {/* …and the studio's light on it: brighter at the top, a shade deeper at the foot, inside a hairline ring that
+          holds a pale frame's edge on the white card — one treatment for every picture box */}
+      {!flat && src && <span aria-hidden="true" data-grade="" className="absolute inset-0" style={{ borderRadius: "inherit", pointerEvents: "none",
+                               background: "linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 36%, rgba(0,0,0,0) 64%, rgba(0,0,0,0.09) 100%)",
+                               boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.09), inset 0 1px 0 rgba(255,255,255,0.12)", opacity: ready ? 1 : 0, transition: "opacity 260ms ease" }} />}
       {glyph && (src || flat) && (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="rounded-full flex items-center justify-center" style={{ width: 22, height: 22, background: flat ? t.ink : "rgba(0,0,0,0.45)" }}>{glyph}</span>
@@ -6877,7 +7067,7 @@ function LessonRow({ lesson: l, poster, need, onOpen, onDownload, showWho, first
       {/* `lead`: what stands before the poster (Select's tick box); `trail`: what
           takes the disc's and the chevron's place (Recently deleted's Restore);
           with nothing to open the row is not a button */}
-      <Main data-tour={first ? "log-row" : undefined} aria-pressed={pressed} onClick={onOpen ? () => { haptic(8); soft(); onOpen(l); } : undefined}
+      <Main data-tour={first ? "log-row" : undefined} data-vt-from="" aria-pressed={pressed} onClick={onOpen ? () => { haptic(8); soft(); onOpen(l); } : undefined}
               className={`flex-1 min-w-0 flex items-center gap-3.5 text-left ${onOpen ? "active:opacity-50" : ""}`}
               style={{ paddingTop: 8, paddingBottom: 8, ...(trail ? { flexBasis: 200 } : null) }}>
         {lead}
@@ -7122,7 +7312,7 @@ function Evidence({ item, live, mark, muted = true, rate = 1, onProgress, onAuto
             <span className="rounded-full flex items-center justify-center"
                   style={{ width: 64, height: 64, background: blocked ? "rgba(255,255,255,0.92)" : "rgba(20,24,26,0.5)",
                            border: blocked ? "none" : "0.5px solid rgba(255,255,255,0.35)",
-                           animation: "countIn 360ms cubic-bezier(.28,1.4,.5,1) backwards" }}>
+                           animation: "countIn 360ms cubic-bezier(.22,1,.36,1) backwards" }}>
               <Play size={24} color={blocked ? "#111" : "#fff"} strokeWidth={2} style={{ marginLeft: 3 }} />
             </span>
           </button>
@@ -7328,7 +7518,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
   const titleSize = oneLine >= 27 ? 27 : oneLine >= 21 ? Math.floor(oneLine) : Math.max(16, Math.min(22, Math.floor((2 * panelW) / (PER * chars))));
 
   return (
-    <div data-feed-card={index} className="relative"
+    <div data-feed-card={index} className="relative" data-vt-from=""
          style={{ height: "100%", scrollSnapAlign: "start", scrollSnapStop: "always", overflow: "hidden" }}>
 
       {media === null || (media === undefined && live && (lesson.media ?? lesson.videos ?? 0) > 0) ? (
@@ -7343,7 +7533,7 @@ const FeedCard = React.memo(function FeedCard({ lesson, active, index, media, on
         /* `near` decides whether the heavy elements are mounted, never
            whether the person sees their own footage: swapping a drawn
            field in for a real clip is what read as "it didn't upload". */
-        <div ref={rail} onScroll={onRailScroll}
+        <div ref={rail} onScroll={onRailScroll} data-vt-poster="" data-vt-poster-for={lesson.id != null ? String(lesson.id) : undefined}
              className="absolute inset-0 flex overflow-x-auto"
              style={{ scrollSnapType: "x mandatory", overscrollBehaviorX: "contain", scrollbarWidth: "none" }}>
           {items.map((it, i) => (
@@ -7669,7 +7859,7 @@ function AttendanceScreen({ role, cfg, records, rule, pop }) {
                   </svg>
                   <span className="absolute flex flex-col items-center">
                     <span style={{ ...TYPE.figure, fontSize: 34, color: t.ink,
-                                   animation: "countIn 520ms cubic-bezier(.28,1.4,.5,1) 260ms both" }}>{pct}</span>
+                                   animation: "countIn 520ms cubic-bezier(.22,1,.36,1) 260ms both" }}>{pct}</span>
                     <span style={{ ...TYPE.caption, color: t.faint }}>{tr("Per cent")}</span>
                   </span>
                 </span>
@@ -7758,7 +7948,8 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
                    style={{ minHeight: 104, padding: "20px 18px 20px 20px", marginBottom: SPACE.block + LIP_H, borderRadius: 20, background: deepOf(t.accent),
                             /* its own solid ledge, as the Next card stands on (28 November, the
                                final hour): a long blurred shadow read as a glow behind the card */
-                            boxShadow: lipOf(LIP(deepOf(t.accent)), LIP_H), animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                            boxShadow: `${lipOf(LIP(deepOf(t.accent)), LIP_H)}, ${ENAMEL}, ${DEEP_AMBIENT}`, animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                <StudioLight />
                 <Pinstripes at="top" />
                 <span className="relative shrink-0 inline-flex rounded-full" style={{ boxShadow: `0 0 0 2px ${FOIL}` }}><Avatar name={coachName || "?"} size={58} /></span>
                 <span className="relative flex-1 min-w-0">
@@ -8363,7 +8554,7 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
 
   if (!family) {
     return (
-      <Screen title={tr("Family")} right={right}>
+      <Screen monument title={tr("Family")} right={right}>
         <div className="px-6 flex flex-col items-center text-center pt-6">
           <span className="rounded-full flex items-center justify-center mb-6" style={{ width: 70, height: 70, background: t.wash }}><Users size={26} color={t.sub} strokeWidth={1.5} /></span>
           <p style={{ ...TYPE.title, color: t.ink }}>{tr("No family yet")}</p>
@@ -8409,7 +8600,7 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
   };
 
   return (
-    <Screen title={family.displayName} right={right}
+    <Screen monument title={family.displayName} right={right}
             /* the Diary's Manage, the same key: a quiet key beside the title (it
                was the bare word the Diary's was until 28 November, so the two
                Manages in the app were drawn two ways) */
@@ -8515,7 +8706,8 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
   /* crisp (28 November, the final hour): the card stands on its own solid
      ledge and nothing else — the long blurred shadow under it read as a
      glow behind the one card on a white page */
-  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS) : null;
+  /* its solid ledge first, then the studio light's contact and ambient shadows (10 December) */
+  const p = onOpen ? press3d(LIP(deep), LIP_H, LIP_PRESS, DEEP_AMBIENT) : null;
   const Comp = onOpen ? "button" : "div";
   const day = b.date === todayIso ? tr("Today") : fmtIsoDay(b.date);
   return (
@@ -8523,8 +8715,9 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
           onClick={onOpen ? () => { haptic(7); soft(); onOpen(b); } : undefined}
           className="w-full flex items-center gap-3.5 text-left"
           style={{ position: "relative", overflow: "hidden", background: deep, borderRadius: 20, padding: "18px 16px 20px 18px",
-                   marginBottom: SPACE.block + LIP_H, boxShadow: p ? p.rest : lipOf(LIP(deep), LIP_H),
+                   marginBottom: SPACE.block + LIP_H, boxShadow: p ? p.rest : `${lipOf(LIP(deep), LIP_H)}, ${DEEP_AMBIENT}`,
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+      <StudioLight />
       <CardFoil strong />
       <span className="relative block flex-1 min-w-0" style={{ zIndex: 1 }}>
         <span className="block" data-foil-word="" style={{ ...TYPE.eyebrow, color: foil }}>{b.status === "requested" ? tr("Requested") : tr("Next")} · {day}</span>
@@ -8551,7 +8744,7 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={first(kid.name)} onBack={pop}
+      <Screen monument title={first(kid.name)} onBack={pop}
               meta={kid.coachName ? `${tr("with")} ${kid.coachName}${kid.sport && SPORTS[kid.sport] ? ` · ${SPORTS[kid.sport].label}` : ""}` : tr("No coach yet")}>
         <div className="px-6">
           {/* THE NEXT LESSON IS THE SCREEN'S ONE CARD (28 November, the render
@@ -8761,7 +8954,7 @@ function Celebration({ label, sub, onDone, tone = "accent" }) {
                        animation: "tickDraw 460ms cubic-bezier(.35,0,.15,1) 700ms both" }} />
       </svg>
 
-      <div className="mt-7 px-10 text-center" style={{ animation: "labelUp 620ms cubic-bezier(.34,1.56,.64,1) 880ms both" }}>
+      <div className="mt-7 px-10 text-center" style={{ animation: "labelUp 620ms cubic-bezier(.22,1,.36,1) 880ms both" }}>
         <div style={{ ...TYPE.screen, color: t.ink }}>{label}</div>
         {sub && <div className="mt-2" style={{ fontFamily: ui, fontSize: 13.5, color: t.faint }}>{sub}</div>}
       </div>
@@ -9202,7 +9395,7 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
       </button>
 
       {open && (
-        <div style={{ animation: "liftIn 380ms cubic-bezier(.34,1.56,.64,1) both" }}>
+        <div style={{ animation: "liftIn 380ms cubic-bezier(.22,1,.36,1) both" }}>
           {/* the numbers */}
           {/* A group has no file, and f.done is 0 for every real
               account — the roster is where a real count lives. */}
@@ -9653,7 +9846,10 @@ const TAB_AIR = (() => { try { return !isStandalone() && !isNative() && platform
    beside them. Its ink starts at the text margin, like theirs ends. */
 const HEADER_MARK = { size: 36, weight: 3 };
 
-function Screen({ title, meta, onBack, right, action, children, large = true, bare, fill, hero, heroH = 0 }) {
+/* `monument`: the screen's one headline is the monument (TYPE.monument); `lead`: a head of the screen's own drawn in
+   PageHead's place (the player file's face over its band), the compact title coming in once the page has scrolled
+   `leadShrink` under the bar */
+function Screen({ title, meta, onBack, right, action, children, large = true, bare, fill, hero, heroH = 0, monument = false, lead = null, leadShrink = 120 }) {
   const t = useT();
   const nav = useContext(NavCtx);
   /* THE COMPACT TITLE IS WHOLE AT 320 (28 November, the final hour). The
@@ -9697,7 +9893,9 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
      picture, clear, in white and the gold mark, until the page has scrolled
      the picture away — then it is the page's own solid bar again */
   const overHero = !!hero && y < heroH - 70;
-  const shrunk = hero ? !overHero : (y > 24 || !large) && !bare;
+  /* with a `lead` of its own (the player file's face and name) the compact title comes in only once the large
+     name has gone under the bar — never two names on the screen at once */
+  const shrunk = hero ? !overHero : (y > (lead ? leadShrink : 24) || !large) && !bare;
   const photoT = useMemo(() => ON_PHOTO(t), [t]);
   const ht = overHero ? photoT : t;
   return (
@@ -9736,11 +9934,12 @@ function Screen({ title, meta, onBack, right, action, children, large = true, ba
           is one stage and a bar rather than a scroll */}
       <div ref={body} data-scroll={fill ? undefined : "screen"} data-seen={seen.current ? "" : undefined} className={fill ? "flex-1 min-h-0 flex flex-col overflow-hidden" : "flex-1 overflow-y-auto"} onScroll={onScroll}
            onTouchStart={onTouch} onWheel={onTouch} onPointerDown={onTouch}>
-        {large && !bare && (
-          <div className="pb-7" style={{ opacity: y > 24 ? 0 : 1, transition: "opacity 180ms" }}>
-            <PageHead title={title} meta={meta} action={action} />
+        {large && !bare && !lead && (
+          <div className={monument ? "pb-8" : "pb-7"} style={{ opacity: y > 24 ? 0 : 1, transition: "opacity 180ms" }}>
+            <PageHead title={title} meta={meta} action={action} monument={monument} />
           </div>
         )}
+        {large && !bare && lead}
         {hero && <HeroYCtx.Provider value={y}>{hero}</HeroYCtx.Provider>}
         {!large && !fill && !hero && <div style={{ height: 8 }} />}
         {children}
@@ -9754,7 +9953,8 @@ function SwipeBack({ onBack, children }) {
   const st = useRef(null); const box = useRef(null);
   const down = (e) => { const r = box.current?.getBoundingClientRect(); if (!r || e.clientX - r.left > 60) return; st.current = { x: e.clientX, y: e.clientY }; };
   const move = (e) => { if (!st.current) return; if (Math.abs(e.clientY - st.current.y) > 60) { st.current = null; setDx(0); return; } setDx(Math.max(0, Math.min(e.clientX - st.current.x, 240))); };
-  const up = () => { if (dx > 80) { haptic(12); onBack(); } setDx(0); st.current = null; };
+  /* the edge swipe has moved the screen itself: its Back takes no view transition on top (viewMove) */
+  const up = () => { if (dx > 80) { haptic(12); onBack({ gesture: true }); } setDx(0); st.current = null; };
   return (
     <div ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerLeave={up}
          className="h-full relative overflow-hidden" style={{ touchAction: "pan-y" }}>
@@ -9769,27 +9969,92 @@ function SwipeBack({ onBack, children }) {
     </div>
   );
 }
+/* THE SHEET FOLLOWS THE FINGER AND GOES WITH A FLICK (10 December, the directive's §10). It rises on the phone's own
+   ease-out with the scrim coming up under it, as it did; now it is held as a sheet of paper is: drawn down by its
+   handle, or by its body once that is scrolled to its top, it follows the finger one for one — a touch of give if
+   drawn up — and the scrim lightens as it goes; let go past a third of its height, or with a flick down (the
+   speed of the finger's last tenth of a second, read off the events' own times, not the distance — so a pause and
+   then a flick is a flick, and a finger that stopped before it let go is not), and it goes; otherwise it settles
+   back, and a drag the phone takes back (a cancelled pointer or touch) always settles back. A drag that starts
+   across (a strip of chips) or inside a scroll that is not at its top is the sheet's content's, never the
+   sheet's. */
+const SHEET_FLICK = 0.55;   // px a millisecond: a flick down, whatever the distance
+const FLICK_WINDOW = 100;   // ms: how much of the end of a drag its speed is read over
 function Sheet({ open, onClose, children }) {
   useEffect(() => { if (open) haptic(9); }, [open]);
   const t = useT();
-  const [dy, setDy] = useState(0);
-  const st = useRef(null);
+  const [dy, setDyState] = useState(0);
+  const dyNow = useRef(0), closeNow = useRef(onClose);
+  closeNow.current = onClose;
+  const setDy = (v) => { dyNow.current = v; setDyState(v); };
+  const st = useRef(null);            // the drag: { y0, x0, clock, trail: [[y, t]…], body }
+  const panel = useRef(null), body = useRef(null);
   useEffect(() => { if (open) setDy(0); }, [open]);
-  const down = (e) => { st.current = e.clientY; };
-  const move = (e) => { if (st.current == null) return; setDy(Math.max(0, e.clientY - st.current)); };
-  const up = () => { if (dy > 88) { haptic(); onClose(); } setDy(0); st.current = null; };
+  const pull = (raw) => (raw >= 0 ? raw : -Math.min(22, Math.sqrt(-raw) * 2.2));
+  /* the finger's own times, off its events: a busy moment on the phone delays the handler, never the finger (the
+     phone's clock for a drag whose events carry no time on it) */
+  const clockOf = (e) => (e && e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 60000 ? "event" : "now");
+  const when = (e) => (st.current && st.current.clock === "event" ? e.timeStamp : performance.now());
+  const note = (y, at) => { const d = st.current; if (!d) return; d.trail.push([y, at]); if (d.trail.length > 16) d.trail.shift(); };
+  const speed = (at) => {
+    const tr0 = st.current && st.current.trail; if (!tr0 || tr0.length < 2) return 0;
+    const last = tr0[tr0.length - 1];
+    if (at - last[1] > FLICK_WINDOW) return 0;                 // the finger had stopped before it let go
+    let first = tr0[tr0.length - 2];
+    for (let k = tr0.length - 2; k >= 0 && last[1] - tr0[k][1] <= FLICK_WINDOW; k--) first = tr0[k];
+    return last[1] > first[1] ? (last[0] - first[0]) / (last[1] - first[1]) : 0;
+  };
+  const release = (at) => {
+    const d = st.current; if (!d) return;
+    const h = (panel.current && panel.current.offsetHeight) || 600, drawn = dyNow.current;
+    const went = drawn > Math.min(140, h / 3) || (speed(at) > SHEET_FLICK && drawn > 12);
+    st.current = null;
+    if (went) { haptic(); if (closeNow.current) closeNow.current(); }
+    setDy(0);
+  };
+  const settle = () => { st.current = null; setDy(0); };
+  /* the handle: a pointer, held to the handle wherever the finger goes */
+  const down = (e) => { st.current = { y0: e.clientY, x0: e.clientX, clock: clockOf(e), trail: [] }; note(e.clientY, when(e)); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } };
+  const move = (e) => { if (!st.current || st.current.body) return; note(e.clientY, when(e)); setDy(pull(e.clientY - st.current.y0)); };
+  const up = (e) => { if (st.current && !st.current.body) release(when(e)); };
+  const cancel = () => { if (st.current && !st.current.body) settle(); };
+  /* the body: a touch drawn down from its top takes the sheet; anything else stays the content's */
+  useEffect(() => {
+    const el = body.current; if (!el) return undefined;
+    const ts = (e) => { if (!open || e.touches.length !== 1) return; const p = e.touches[0]; st.current = { y0: p.clientY, x0: p.clientX, clock: clockOf(e), trail: [], body: true, top: el.scrollTop <= 0, taken: false }; note(p.clientY, when(e)); };
+    const tm = (e) => {
+      const d = st.current; if (!d || !d.body) return; const p = e.touches[0]; const ddy = p.clientY - d.y0, ddx = p.clientX - d.x0;
+      if (!d.taken) {
+        if (!d.top || Math.abs(ddy) < 8) return;
+        if (ddy < 0 || Math.abs(ddx) > Math.abs(ddy)) { st.current = null; return; }
+        d.taken = true; d.y0 = p.clientY;
+      }
+      if (e.cancelable) e.preventDefault();
+      note(p.clientY, when(e)); setDy(pull(p.clientY - d.y0));
+    };
+    const te = (e) => { const d = st.current; if (!d || !d.body) return; if (d.taken) release(when(e)); else st.current = null; };
+    const tc = () => { const d = st.current; if (!d || !d.body) return; if (d.taken) settle(); else st.current = null; };
+    el.addEventListener("touchstart", ts, { passive: true });
+    el.addEventListener("touchmove", tm, { passive: false });
+    el.addEventListener("touchend", te, { passive: true });
+    el.addEventListener("touchcancel", tc, { passive: true });
+    return () => { el.removeEventListener("touchstart", ts); el.removeEventListener("touchmove", tm); el.removeEventListener("touchend", te); el.removeEventListener("touchcancel", tc); };
+  }, [open]);
+  const dragging = !!(st.current && (!st.current.body || st.current.taken));
+  const h0 = (panel.current && panel.current.offsetHeight) || 600;
   return (
     <div className="absolute inset-0 z-40" style={{ pointerEvents: open ? "auto" : "none" }}>
       {/* the scrim and the shadow are neutral black, as iOS's are — they
-          carried the old green-black the white app has left behind */}
+          carried the old green-black the white app has left behind; held
+          down by a finger the scrim lightens with the sheet */}
       <div data-sheet-scrim onClick={() => { haptic(7); onClose && onClose(); }} className="absolute inset-0" style={{ background: "rgba(0,0,0,0.3)",
-                       opacity: open ? 1 : 0, transition: "opacity 280ms" }} />
-      <div className="absolute left-0 right-0 bottom-0 overflow-hidden"
+                       opacity: open ? Math.max(0, 1 - Math.max(0, dy) / h0) : 0, transition: dragging ? "none" : "opacity 320ms cubic-bezier(.32,.72,0,1)" }} />
+      <div ref={panel} className="absolute left-0 right-0 bottom-0 overflow-hidden"
            style={{ background: t.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, transform: `translateY(${open ? dy : 760}px)`,
-                    transition: st.current != null ? "none" : "transform 380ms cubic-bezier(.32,.72,0,1)", boxShadow: "0 -10px 44px rgba(20,20,28,0.14)" }}>
+                    transition: dragging ? "none" : "transform 380ms cubic-bezier(.32,.72,0,1)", boxShadow: "0 -10px 44px rgba(20,20,28,0.14)" }}>
         {/* the grab handle in the trace grey: on the hairline it read 1.2:1
             and the sheet's one affordance all but vanished */}
-        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} className="flex justify-center py-3.5" style={{ touchAction: "none", cursor: "grab" }}>
+        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} className="flex justify-center py-3.5" style={{ touchAction: "none", cursor: "grab" }}>
           <span className="rounded-full" style={{ width: 40, height: 5, background: "#C7C7CC" }} />
         </div>
         {/* as tall as the phone allows: 540 on a 667 phone, 704 on an 844 and
@@ -9797,7 +10062,7 @@ function Sheet({ open, onClose, children }) {
             sheet's Edit and the peek's second row of keys in half. The
             tallest (704 and the 33 of the handle) stays under the 760 the
             closed sheet is parked at and inside the walkthrough's 780 */}
-        <div data-sheet className="px-6 pb-7 overflow-y-auto" style={{ maxHeight: "max(540px, min(calc(100dvh - 140px), 704px))" }}>{children}</div>
+        <div ref={body} data-sheet className="px-6 pb-7 overflow-y-auto" style={{ maxHeight: "max(540px, min(calc(100dvh - 140px), 704px))", overscrollBehaviorY: "contain" }}>{children}</div>
       </div>
     </div>
   );
@@ -9826,7 +10091,7 @@ function Toast({ msg }) {
         {m && m.done && (
           <span className="rounded-full flex items-center justify-center shrink-0"
                 style={{ width: 19, height: 19, background: m.tone || STEADY,
-                         animation: "checkPop 320ms cubic-bezier(.28,1.4,.5,1) both" }}>
+                         animation: "checkPop 320ms cubic-bezier(.22,1,.36,1) both" }}>
             <Check size={12} color="#fff" strokeWidth={3} />
           </span>
         )}
@@ -10086,8 +10351,10 @@ function VoiceArea({ value, onChange, ph, rows = 3, max = 0 }) {
    one animation on a parent — a fill-mode on the wrapper holds its
    own end state over the inline opacity in the cascade, which is
    exactly the bug `headerSettle` caused for as long as it existed. */
-const PageHead = ({ title, meta, action, tour, pad = true, onTap }) => {
+const PageHead = ({ title, meta, action, tour, pad = true, onTap, monument = false }) => {
   const t = useT();
+  /* the monument stands on more air and a longer rule, in proportion to it (10 December) */
+  const big = !!monument;
   /* Where the head itself is the way into a screen — the player's home
      opens on when they are next on, and tapping it opens the diary —
      the block IS the control, so it renders as one and the title drops
@@ -10100,20 +10367,22 @@ const PageHead = ({ title, meta, action, tour, pad = true, onTap }) => {
     <>
       <span className="flex items-start gap-3" style={{ display: "flex" }}>
         <span className="flex-1 min-w-0">
-          <Head className="block" style={{ ...TYPE.screen, color: t.ink, marginLeft: -1.5, display: "block",
+          <Head className="block" data-monument={big ? "" : undefined} style={{ ...(big ? TYPE.monument : TYPE.screen), color: t.ink, marginLeft: big ? -2 : -1.5, display: "block",
                        animation: `setIn 260ms ${MOTION.curve} backwards` }}>{title}</Head>
-          {/* the business card's gold rule under the name (28 November) — an ornament, 28 by 2, never a line across */}
-          <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10,
+          {/* the business card's gold rule under the name (28 November) — an ornament, 28 by 2, never a line across;
+              under the monument 36, in proportion (10 December) */}
+          <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: big ? 36 : 28, height: 2, borderRadius: 1, background: FOIL, marginTop: big ? 14 : 10,
                        transformOrigin: "left", animation: `ruleIn 520ms ${MOTION.curve} 120ms backwards` }} />
-          {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: SPACE.tight, display: "block",
+          {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: big ? 12 : SPACE.tight, display: "block",
                                animation: `setIn 260ms ${MOTION.curve} 60ms backwards` }}>{meta}</span>}
         </span>
-        {action && <span className="shrink-0">{action}</span>}
+        {/* beside the monument the action stands on its first line's middle */}
+        {action && <span className="shrink-0" style={big ? { marginTop: 3 } : undefined}>{action}</span>}
       </span>
     </>
   );
   return (
-    <Block data-tour={tour} onClick={onTap} className={`${pad ? "px-6 pt-5" : ""} ${onTap ? "w-full text-left active:opacity-60" : ""}`.trim()}>
+    <Block data-tour={tour} onClick={onTap} className={`${pad ? (big ? "px-6 pt-6" : "px-6 pt-5") : ""} ${onTap ? "w-full text-left active:opacity-60" : ""}`.trim()}>
       {head}
     </Block>
   );
@@ -10512,9 +10781,32 @@ const CountPill = ({ n, hue }) => {
     <span data-count-pill="" className="shrink-0 inline-flex items-center justify-center"
           style={{ minWidth: 30, height: 26, padding: "0 9px", borderRadius: 13, background: "#FFFFFF", border: `${EDGE_W}px solid var(--card-ring, ${KEY_RING(t)})`,
                    /* the figure in the ink, whatever the row (28 November, the evening): four rows' counts in four colours were the rainbow the founder turned down */
-                   fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{n}</span>
+                   fontFamily: ui, fontSize: 14, fontWeight: 700, color: t.ink, fontVariantNumeric: "tabular-nums" }}><Tally value={n} /></span>
   );
 };
+/* A FIGURE THAT CHANGES TICKS TO ITS NEW VALUE (10 December, the directive's §10: motion that shows what changed). A
+   count that goes up rolls up — the old figure lifting out as the new one rises into its place — and one that goes
+   down rolls down, in 240ms on the app's ease-out, nothing past its mark; a figure seen for the first time is simply
+   there, unless it is handed where it came from (`from`, the burst's day counting on by one). Tabular, so the
+   figures never shift their neighbours. Reduce Motion lands it at once. */
+function Tally({ value, from = null, delay = 0, style }) {
+  const [cur, setCur] = useState(() => (from != null ? from : value));
+  const [prev, setPrev] = useState(null);
+  const up = useRef(true);
+  useEffect(() => {
+    if (String(value) === String(cur)) return undefined;
+    const roll = () => { up.current = Number(value) >= Number(cur) || isNaN(Number(value)); setPrev(cur); setCur(value); };
+    if (!delay) { roll(); return undefined; }
+    const tm = setTimeout(roll, delay); return () => clearTimeout(tm);
+  }, [value]);
+  useEffect(() => { if (prev == null) return undefined; const tm = setTimeout(() => setPrev(null), 280); return () => clearTimeout(tm); }, [prev]);
+  return (
+    <span data-tally="" className="relative inline-flex" style={{ ...FIG, overflow: "hidden", verticalAlign: "bottom", ...style }}>
+      <span key={`n${cur}`} style={{ display: "inline-block", animation: prev != null ? `${up.current ? "tallyIn" : "tallyInDown"} 240ms cubic-bezier(.22,1,.36,1) both` : "none" }}>{cur}</span>
+      {prev != null && <span aria-hidden="true" key={`o${prev}`} className="absolute" style={{ left: 0, top: 0, animation: `${up.current ? "tallyOut" : "tallyOutDown"} 240ms cubic-bezier(.22,1,.36,1) both` }}>{prev}</span>}
+    </span>
+  );
+}
 const HomeRow = ({ label, value, tone, onPress, tour, boxed = false, danger = false, pill = false, hue }) => {
   const t = useT();
   return (
@@ -11090,7 +11382,7 @@ const IconBtn = ({ C, onOpen, label, count, tour }) => {
             style={{ width: "var(--stop, 33px)", height: "100%" }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
       <C size={21} color={t.ink} strokeWidth={2.4} />
-      {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}>{count}</span>)}
+      {count > 0 && (<span className="absolute rounded-full flex items-center justify-center" style={{ top: -7, right: -6, minWidth: 20, height: 20, padding: "0 5px", background: DANGER, border: `2px solid ${TINT(t)}`, fontFamily: ui, fontSize: 12, fontWeight: 700, color: "#fff" }}><Tally value={count} /></span>)}
     </button>
   );
 };
@@ -12281,7 +12573,7 @@ function PlayerHome({ conn, lessons, go, push, right, nextBooking, upcoming = []
                     className="w-full text-left relative overflow-hidden px-5 py-5 active:opacity-70"
                     style={{ borderRadius: R.surface, background: t.surface, willChange: "transform",
                              border: `1px solid ${HAIR(t.ink, 0.12)}`, marginBottom: SPACE.block,
-                             transition: "transform 200ms cubic-bezier(.34,1.56,.64,1)" }}>
+                             transition: "transform 200ms cubic-bezier(.22,1,.36,1)" }}>
               {/* It was a filled slab of the accent with the mark
                   watermarked into the corner — the loudest thing on the
                   screen, and a second accent where a screen gets one.
@@ -12469,7 +12761,7 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
     : (l, i) => { const own = (ownMedia && ownMedia[i]) || []; return own[0] || ((l.videos || 0) > 0 ? { type: "sim" } : null); };
   const needFor = (l) => (liveMedia && onNeedMedia && !(l.id in liveMedia) && (l.media ?? l.videos ?? 0) > 0) ? () => onNeedMedia(l) : null;
   return (
-    <Screen title={tr("Lessons")} right={right}
+    <Screen monument title={tr("Lessons")} right={right}
             /* Select, top right of the list: there only while there is a lesson to pick; Done while picking */
             action={ready && canPick ? (
               <button data-tour="lessons-select" aria-pressed={picking} onClick={() => { haptic(6); if (picking) endPicking(); else setPicking(true); }} className="active:opacity-40"
@@ -12481,7 +12773,8 @@ function PlayerLog({ cfg, lessons, push, right, prefs, setPrefs, sport, ownMedia
                    onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
       </div>)}
       {!ready ? (
-        <div className="px-6"><Bone h={220} r={20} /></div>
+        /* the list it stands for, row by row (10 December) */
+        <div className="px-6"><RowsSkeleton rows={4} /></div>
       ) : lessons.length === 0 ? (
         <>
           <EmptyHero className="px-6" sport={sport} tour="lessons-empty" action={emptyAction}>{tr("No lessons yet")}</EmptyHero>
@@ -12621,13 +12914,13 @@ function lessonLogHtml({ lesson, coach, who, media = [], drills = [], tip }) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(lesson.focus)} · ${e(when)}</title>
 <style>
-  body{margin:0;background:#FAF7F0;color:#1A1815;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
-  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#8A857C}
-  h1{font-size:34px;line-height:1.05;letter-spacing:-.03em;font-weight:400;margin:10px 0 6px}
+  .eyebrow{font-size:13px;font-weight:600;color:#6E6E73}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:10px 0 8px}
   .meta{color:#6B6560;font-size:14px;margin:0 0 28px}
   section{border-top:1px solid rgba(26,24,21,.13);padding:20px 0}
-  h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8A857C;font-weight:600;margin:0 0 10px}
+  h2{font-size:13px;color:#6E6E73;font-weight:600;margin:0 0 10px}
   p,li{font-size:16px;margin:0 0 8px}
   ul{padding-left:18px;margin:0}
   a{color:#1A1815}
@@ -12748,13 +13041,13 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${e(name)} · ${e(BRAND)} report</title>
 <style>
-  body{margin:0;background:#FAF7F0;color:#1A1815;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
-  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#8A857C}
-  h1{font-size:34px;line-height:1.05;letter-spacing:-.03em;font-weight:400;margin:10px 0 6px}
+  .eyebrow{font-size:13px;font-weight:600;color:#6E6E73}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:10px 0 8px}
   .meta{color:#6B6560;font-size:14px;margin:0 0 28px}
   section{border-top:1px solid rgba(26,24,21,.13);padding:20px 0}
-  h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8A857C;font-weight:600;margin:0 0 10px}
+  h2{font-size:13px;color:#6E6E73;font-weight:600;margin:0 0 10px}
   p,li{font-size:16px;margin:0 0 8px}
   ul{padding-left:18px;margin:0}
   .q{color:#6B6560}
@@ -12820,21 +13113,78 @@ const STAGE_MAX = 460;
    the voice notes and the note down the page under the reader's thumb; a
    clip's stage has always held 200 under its shimmer until its shape is
    known, and a still now does the same, then stands at its own shape */
-function StagePhoto({ url }) {
+function StagePhoto({ url, bleed = false }) {
   const [shown, setShown] = useState(false);
   return (
-    <div className="relative flex justify-center" style={{ minHeight: shown ? 0 : 200 }}>
-      {!shown && <div className="absolute inset-0"><Bone h={200} r={16} /></div>}
-      <img src={url} alt="" className="block" decoding="async" onLoad={() => setShown(true)} onError={() => setShown(true)}
-           style={{ borderRadius: 16, maxHeight: STAGE_MAX, maxWidth: "100%", width: "auto", height: "auto", background: "#0B0F10", visibility: shown ? "visible" : "hidden" }} />
+    <div className="relative flex justify-center" style={{ minHeight: shown ? 0 : (bleed ? STAGE_HOLD : 200) }} data-vt-stage={bleed && !shown ? "" : undefined}>
+      {!shown && (bleed ? <StageBone /> : <div className="absolute inset-0"><Bone h={200} r={16} /></div>)}
+      <img src={url} alt="" className="block" decoding="async" onLoad={() => setShown(true)} onError={() => setShown(true)} data-vt-stage={bleed && shown ? "" : undefined}
+           style={{ borderRadius: 16, maxHeight: bleed ? STAGE_BLEED_MAX : STAGE_MAX, maxWidth: "100%", width: "auto", height: "auto", background: "#0B0F10", visibility: shown ? "visible" : "hidden",
+                    ...(bleed ? { boxShadow: STAGE_CLIP_SHADOW } : null) }} />
     </div>
   );
 }
-function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
+/* THE STAGE RUNS THE WIDTH (10 December, the Premium Design Directive §4.2, layering and depth). On a lesson with
+   something filmed the clip stands on the card's deep ground (`deepOf`, the next lesson's own), the ground running
+   edge to edge under the header, the clip on it at its own shape — never cropped, never a black bar either side on
+   the paper — in a soft two-layer shadow with a hairline of light round it; and the page's paper rises over the
+   ground's foot with the lesson's title, the monument, set on its edge, the ways on (Mark it up · Compare · Study)
+   the first keys under it and the strip of the lesson's files under them, as the page always read. The ground
+   keeps STAGE_LIP clear under the clip for the paper to lift over, so nothing of the clip is ever under it. The
+   clip gives way to the phone (the screen less 404 and its own insets, never under 180), so the stage, the title
+   and the ways all stand on the first screen — clear of the raised plus — on an iPhone opened from its Home
+   Screen as in a browser, and the stage and the title at 320 by 568. */
+const SAFE_Y = "env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)";
+const STAGE_BLEED_MAX = `max(180px, min(460px, calc(100dvh - 404px - ${SAFE_Y})))`, STAGE_HOLD = `max(160px, min(300px, calc(100dvh - 404px - ${SAFE_Y})))`, STAGE_LIP = 28;
+const STAGE_CLIP_SHADOW = "0 0 0 1px rgba(255,255,255,0.07), 0 2px 4px rgba(0,0,0,0.22), 0 22px 44px -16px rgba(0,0,0,0.55)";
+/* the clip's place while its shape is not known yet: the same box on the ground, a breath of light passing slowly */
+const StageBone = () => (
+  <div className="absolute inset-0 overflow-hidden" aria-hidden="true" data-stage-bone="" style={{ borderRadius: 16, background: "rgba(255,255,255,0.06)" }}>
+    <span className="absolute inset-y-0" style={{ left: 0, width: "60%", background: "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0) 100%)",
+                                                  animation: "stageShim 2.2s ease-in-out infinite" }} />
+  </div>
+);
+/* the ways on from a clip: talk over it and draw on it (the coach's), set it beside another of the player's clips
+   (either side's), and study it — slow, a frame at a time, a loop (either side's) */
+function StageWays({ item, onAnnotate, onCompare, onStudy, style = null }) {
+  const t = useT();
+  if (!item || !item.id || item.type !== "video" || !(onAnnotate || onCompare || onStudy)) return null;
+  const three = !!(onAnnotate && onCompare && onStudy);
+  /* THREE WORDS OF THREE LENGTHS (28 November): in equal thirds "Mark it up" had 71 of the 82 it
+     needs at 320 and read "Mark it…". Each key is as wide as its word asks and they share what is
+     left, so all three are whole at 320; two keys stay equal halves */
+  const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px",
+                ...(three ? { flex: "1 1 auto" } : null) };
+  return (
+    <div className="flex gap-2 mt-3" data-tour="lesson-ways" style={style || undefined}>
+      {onAnnotate && (
+        <button data-tour="lesson-markup" onClick={() => { haptic(8); soft(); onAnnotate(item); }}
+                className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
+          {!three && <PenLine size={16} color={t.ink} strokeWidth={2.2} />}<span className="truncate">{tr("Mark it up")}</span>
+        </button>
+      )}
+      {onCompare && (
+        <button data-tour="lesson-compare" onClick={() => { haptic(8); soft(); onCompare(item); }}
+                className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
+          {!three && <Columns2 size={16} color={t.ink} strokeWidth={1.8} />}<span className="truncate">{tr("Compare")}</span>
+        </button>
+      )}
+      {onStudy && (
+        <button data-tour="lesson-study" onClick={() => { haptic(8); soft(); onStudy(item); }}
+                className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
+          {!three && <Film size={16} color={t.ink} strokeWidth={1.8} />}<span className="truncate">{tr("Study")}</span>
+        </button>
+      )}
+    </div>
+  );
+}
+function LessonStage({ item, onAnnotate, onCompare, onStudy, bleed = false }) {
   const t = useT();
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
-  const [ratio, setRatio] = useState(null);
+  /* a lesson that grew out of its poster opens on the poster's own shape, so the stage stands there from its first
+     frame and the picture lands where the clip is (viewMove, 10 December) */
+  const [ratio, setRatio] = useState(() => { const handed = bleed ? takeHeroRatio() : null; return item && item.type === "video" ? handed : null; });
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const url = item && item.url;
@@ -12843,7 +13193,9 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
      shimmer until the clip's header had come down (posters.js) */
   const phonePoster = usePosterUrl(item && item.type === "video" ? item.path : null);
   const stagePoster = phonePoster || (item && item.type === "video" && item.poster) || null;
-  useEffect(() => { setPlaying(false); setRatio(null); setFailed(false); }, [url]);
+  /* a new clip on the stage starts over; the first, as it mounts, keeps the shape it was handed */
+  const firstRun = useRef(true);
+  useEffect(() => { if (firstRun.current) { firstRun.current = false; return; } setPlaying(false); setRatio(null); setFailed(false); }, [url]);
   if (!item) return null;
   if (item.type === "video") {
     const wide = ratio != null && ratio >= 1;
@@ -12851,26 +13203,28 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
        never a shimmering skeleton for ever */
     if (failed) {
       return (
-        <div className="flex items-center justify-between px-4" style={{ minHeight: 64, borderRadius: 16, background: t.wash }}>
-          <span style={{ ...TYPE.small, color: t.sub }}>{tr("Couldn't load this clip")}</span>
-          <button onClick={() => { haptic(6); setFailed(false); setTries((n) => n + 1); }} className="active:opacity-60" style={{ ...TYPE.small, fontWeight: 600, color: t.ink }}>{tr("Try again")}</button>
+        <div className="flex items-center justify-between px-4" style={{ minHeight: 64, borderRadius: 16, background: bleed ? "rgba(255,255,255,0.08)" : t.wash }}>
+          <span style={{ ...TYPE.small, color: bleed ? "rgba(255,255,255,0.86)" : t.sub }}>{tr("Couldn't load this clip")}</span>
+          <button onClick={() => { haptic(6); setFailed(false); setTries((n) => n + 1); }} className="active:opacity-60" style={{ ...TYPE.small, fontWeight: 600, color: bleed ? "#FFFFFF" : t.ink }}>{tr("Try again")}</button>
         </div>
       );
     }
+    const tall = bleed ? STAGE_BLEED_MAX : STAGE_MAX;
     return (
       <>
-      <div className="relative flex justify-center" style={{ minHeight: ratio ? 0 : 200 }}>
-        {!ratio && <div className="absolute inset-0"><Bone h={200} r={16} /></div>}
+      <div className="relative flex justify-center" style={{ minHeight: ratio ? 0 : (bleed ? STAGE_HOLD : 200) }} data-vt-stage={bleed && !ratio ? "" : undefined}>
+        {!ratio && (bleed ? <StageBone /> : <div className="absolute inset-0"><Bone h={200} r={16} /></div>)}
         {!ratio && stagePoster && <img src={stagePoster} alt="" decoding="async" aria-hidden="true" style={{ display: "none" }}
                                        onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setRatio((r) => r || i.naturalWidth / i.naturalHeight); }} />}
         <video ref={ref} key={`${item.url}#${tries}`} src={item.url} poster={stagePoster || undefined} data-stage-poster={stagePoster ? (phonePoster ? "phone" : "net") : "none"} playsInline preload="metadata" controls={playing}
+               data-vt-stage={bleed && ratio ? "" : undefined}
                onLoadedMetadata={(e) => { const v = e.currentTarget; setRatio((v.videoWidth || 1) / (v.videoHeight || 1)); }}
                onError={() => setFailed(true)}
                onPlay={() => setPlaying(true)} onEnded={() => setPlaying(false)}
                className="block"
-               style={{ borderRadius: 16, background: "#0B0F10", maxHeight: STAGE_MAX, maxWidth: "100%",
-                        width: wide ? "100%" : "auto", height: wide ? "auto" : STAGE_MAX,
-                        visibility: ratio ? "visible" : "hidden" }} />
+               style={{ borderRadius: 16, background: "#0B0F10", maxHeight: tall, maxWidth: "100%",
+                        width: wide ? "100%" : "auto", height: wide ? "auto" : tall,
+                        visibility: ratio ? "visible" : "hidden", ...(bleed ? { boxShadow: STAGE_CLIP_SHADOW } : null) }} />
         {ratio && !playing && (
           <button onClick={() => { haptic(8); const v = ref.current; if (v) { v.muted = false; v.play().catch(() => {}); } }} aria-label={tr("Play")}
                   className="absolute inset-0 flex items-center justify-center active:opacity-70">
@@ -12880,45 +13234,12 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
           </button>
         )}
       </div>
-      {/* the ways in: talk over this clip and draw on it (the coach's),
-          set it beside another of this player's clips (either side's),
-          and study it — slow, a frame at a time, a loop (either side's).
-          Three words in one row on a phone: the glyphs go when all three
-          are there, so no label is cut. */}
-      {item.id && (onAnnotate || onCompare || onStudy) && (() => {
-        const three = !!(onAnnotate && onCompare && onStudy);
-        /* THREE WORDS OF THREE LENGTHS (28 November): in equal thirds "Mark it up" had 71 of the 82 it
-           needs at 320 and read "Mark it…". Each key is as wide as its word asks and they share what is
-           left, so all three are whole at 320; two keys stay equal halves */
-        const btn = { minHeight: 46, borderRadius: R.control, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.body, fontWeight: 600, color: t.ink, padding: "0 6px",
-                      ...(three ? { flex: "1 1 auto" } : null) };
-        return (
-        <div className="flex gap-2 mt-3" data-tour="lesson-ways">
-          {onAnnotate && (
-            <button data-tour="lesson-markup" onClick={() => { haptic(8); soft(); onAnnotate(item); }}
-                    className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
-              {!three && <PenLine size={16} color={t.ink} strokeWidth={2.2} />}<span className="truncate">{tr("Mark it up")}</span>
-            </button>
-          )}
-          {onCompare && (
-            <button data-tour="lesson-compare" onClick={() => { haptic(8); soft(); onCompare(item); }}
-                    className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
-              {!three && <Columns2 size={16} color={t.ink} strokeWidth={1.8} />}<span className="truncate">{tr("Compare")}</span>
-            </button>
-          )}
-          {onStudy && (
-            <button data-tour="lesson-study" onClick={() => { haptic(8); soft(); onStudy(item); }}
-                    className="flex-1 min-w-0 flex items-center justify-center gap-2 n-key" style={btn}>
-              {!three && <Film size={16} color={t.ink} strokeWidth={1.8} />}<span className="truncate">{tr("Study")}</span>
-            </button>
-          )}
-        </div>
-        );
-      })()}
+      {/* the ways in, under the clip; on the stage's ground they stand with the strip (LessonDetail) */}
+      {!bleed && <StageWays item={item} onAnnotate={onAnnotate} onCompare={onCompare} onStudy={onStudy} />}
       </>
     );
   }
-  if (item.type === "photo") return <StagePhoto key={item.url} url={item.url} />;
+  if (item.type === "photo") return <StagePhoto key={item.url} url={item.url} bleed={bleed} />;
   if (item.type === "audio") {
     return (
       <div className="flex flex-col items-center justify-center gap-4 px-6" style={{ borderRadius: 16, height: 150, background: t.wash }}>
@@ -12930,7 +13251,7 @@ function LessonStage({ item, onAnnotate, onCompare, onStudy }) {
   }
   /* the harness's drawn clip */
   return (
-    <div style={{ borderRadius: 16, overflow: "hidden", background: "#0B0F10" }}>
+    <div data-vt-stage={bleed ? "" : undefined} style={{ borderRadius: 16, overflow: "hidden", background: "#0B0F10", ...(bleed ? { boxShadow: STAGE_CLIP_SHADOW } : null) }}>
       <Clip angle={item.angle || tr("Clip")} />
       {onAnnotate && (
         <button onClick={() => { haptic(8); onAnnotate(item); }} className="w-full flex items-center justify-center gap-2 active:opacity-60"
@@ -12966,6 +13287,11 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
   const [moreVoices, setMoreVoices] = useState(false);
   const [rmVoice, setRmVoice] = useState(null);
   const current = list[Math.min(a, Math.max(0, list.length - 1))];
+  /* the stage runs the width for what was filmed or photographed (the harness's drawn clip too), and while a
+     lesson that carries files is still coming down; voice notes alone keep the paper page */
+  const visual = (x) => !!x && (x.type === "video" || x.type === "photo" || x.type === "sim" || (!x.type && x.angle));
+  const bleed = loading ? (lesson.media ?? lesson.videos ?? 0) > 0 : visual(current);
+  const deep = deepOf(t.accent);
   /* things set alongside this lesson: within half an hour of it being logged */
   const near = (x) => !!(lesson.createdAt && x.createdAt && Math.abs(new Date(x.createdAt) - new Date(lesson.createdAt)) < 30 * 60 * 1000);
   const drillsHere = live
@@ -13014,25 +13340,44 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             ))}
           </div>
         )}
-        <div className="px-6" onClick={() => { if (menu) setMenu(false); }}>
-          {/* what this is */}
-          <div className="mb-5" style={{ animation: "fadeUp 420ms cubic-bezier(.22,1,.36,1) both" }}>
-            <span className="block truncate" style={{ ...TYPE.small, color: t.sub }}>
-              {/* a clip the player sent says so first: who sent it to the coach, who the player sent it to */}
-              {sentByPlayer(lesson) && withWhom
-                ? `${role === "coach" ? tr("Sent by") : tr("Sent to")} ${withWhom} · ${when}`
-                : <>{when}{withWhom ? ` · ${withWhom}` : ""}{groupLesson ? ` · ${tr("Group")}` : ""}</>}
-            </span>
+        {/* THE STAGE RUNS THE WIDTH, AND THE PAGE RISES OVER IT (10 December, the directive's §4.2): a clip or a
+            still stands on the card's deep ground edge to edge under the header — the clip at its own shape, its
+            strip and its ways under it — and the paper lifts over the ground's foot with the title on its edge.
+            A lesson of voice notes alone, or of nothing filmed, keeps the paper page as it was */}
+        {bleed && (
+          <div data-stage-bleed="" onClick={() => { if (menu) setMenu(false); }}
+               style={{ position: "relative", isolation: "isolate", background: deep, padding: `14px 24px ${STAGE_LIP + 20}px` }}>
+            {/* the stage's own light from above, behind everything on it */}
+            <StudioLight edge={false} z={-1} />
+            {/* the clip, on the page's gutters: what the walkthrough rings as the clips */}
+            <div data-tour="lesson-clip">
+              {loading
+                ? <div className="relative" data-vt-stage="" style={{ minHeight: STAGE_HOLD }}><StageBone /></div>
+                : <LessonStage bleed item={current} onAnnotate={onAnnotate} onCompare={onCompare} onStudy={onStudy} />}
+            </div>
+          </div>
+        )}
+        <div className="px-6" onClick={() => { if (menu) setMenu(false); }} data-stage-paper={bleed ? "" : undefined}
+             style={bleed ? { position: "relative", marginTop: -STAGE_LIP, background: t.page, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 24 } : { paddingTop: 8 }}>
+          {/* what this is: the title, the monument, first — on the paper's edge where there is a stage — and the day
+              and who under it */}
+          <div className="mb-5">
             {/* the dot rides with the first word of the area after it, so a line of the title never ends
                 on it ("Short game ·" over "Putting" at 320); the words read as they always did */}
-            <h1 className="mt-2" style={{ ...TYPE.screen, color: t.ink }}>
+            <h1 data-monument="" style={{ ...TYPE.monument, color: t.ink, marginLeft: -2 }}>
               {String(lesson.focus || "").split(" · ").map((area, i) => {
                 if (!i) return area;
                 const [head, ...rest] = area.split(" ");
                 return <React.Fragment key={i}>{" "}<span style={{ whiteSpace: "nowrap" }}>{`· ${head}`}</span>{rest.length ? ` ${rest.join(" ")}` : ""}</React.Fragment>;
               })}
             </h1>
-            <LessonTags lesson={lesson} cfg={cfg} className="mt-2.5" />
+            <span className="block truncate" style={{ ...TYPE.small, color: t.sub, marginTop: 12 }}>
+              {/* a clip the player sent says so first: who sent it to the coach, who the player sent it to */}
+              {sentByPlayer(lesson) && withWhom
+                ? `${role === "coach" ? tr("Sent by") : tr("Sent to")} ${withWhom} · ${when}`
+                : <>{when}{withWhom ? ` · ${withWhom}` : ""}{groupLesson ? ` · ${tr("Group")}` : ""}</>}
+            </span>
+            <LessonTags lesson={lesson} cfg={cfg} className="mt-3" />
             {/* an imported lesson says so, and who brought it in */}
             {importLine && (
               <span data-tour="lesson-imported" className="flex flex-wrap items-center gap-x-3 mt-2" style={{ ...TYPE.small, color: t.sub }}>
@@ -13045,8 +13390,22 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             {standing && <span data-tour="clip-standing" className="block mt-2.5" style={{ ...TYPE.small, color: t.faint }}>{standing}</span>}
           </div>
 
-          {/* the clip, and the others as thumbnails — the ring says which */}
-          {loading ? (
+          {/* the ways on from the clip on the stage — Mark it up · Compare · Study — the first keys on the paper, and
+              the lesson's other files under them, the chosen one ringed (the order the page always had) */}
+          {bleed && !loading && ((current && current.id && current.type === "video" && (onAnnotate || onCompare || onStudy)) || list.length > 1) && (
+            <div className="mb-6" style={{ marginTop: -6 }}>
+              <StageWays item={current} onAnnotate={onAnnotate} onCompare={onCompare} onStudy={onStudy} style={{ marginTop: 0 }} />
+              {list.length > 1 && (
+                /* the strip scrolls, so it clips: 3 of room all round for the chosen one's 2px ring,
+                   taken back in the margin so the first thumbnail stays on the page's left edge */
+                <div data-stage-strip="" className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: "none", padding: "3px 3px 5px", margin: "9px -3px 0" }}>
+                  {list.map((it, i) => <MediaThumb key={it.id || i} item={it} index={i} on={i === a} onPick={setA} />)}
+                </div>
+              )}
+            </div>
+          )}
+          {/* the clip, and the others as thumbnails — the ring says which — where it is not on the stage */}
+          {bleed ? null : loading ? (
             <div className="mb-6"><Bone h={200} r={16} /></div>
           ) : list.length > 0 ? (
             <div className="mb-6" data-tour="lesson-clip" style={{ animation: "fadeUp 420ms cubic-bezier(.22,1,.36,1) 60ms both" }}>
@@ -14799,7 +15158,7 @@ function FamilyDashboard({ profiles, conns, practice, tips, bookings, activeProf
                        borderLeft: big && rained ? `2.5px solid ${DANGER}` : "none",
                        borderBottom: big ? "none" : `0.5px solid ${HAIR(t.ink, 0.14)}`,
                        marginBottom: big ? 8 : 0,
-                       transition: "transform 150ms cubic-bezier(.34,1.56,.64,1)" }}>
+                       transition: "transform 150ms cubic-bezier(.22,1,.36,1)" }}>
         <Avatar name={p.name} size={big ? 40 : 34} tint={photos[p.id]} />
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-2">
@@ -14826,7 +15185,7 @@ function FamilyDashboard({ profiles, conns, practice, tips, bookings, activeProf
   };
 
   return (
-    <Screen title={tr("Family")} meta={`${all.length} ${tr("playing")}`} right={right}>
+    <Screen monument title={tr("Family")} meta={`${all.length} ${tr("playing")}`} right={right}>
       {!ready ? <HomeSkeleton /> : (
         <div className="px-6">
           {rest.length > 0 && (
@@ -15388,8 +15747,10 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
       {banner}
       <div className="px-6 pt-3">
 
-        <div style={{ marginBottom: SPACE.section }}>
-          <PageHead pad={false} title={dateLine} />
+        {/* THE DAY IS THE MONUMENT (10 December): the date the screen's one large headline, on real air above
+            and under it — it was 30 under the next card's 36, two sizes competing for the first look */}
+        <div style={{ marginBottom: 48, paddingTop: 8 }}>
+          <PageHead pad={false} monument title={dateLine} />
         </div>
 
         {/* ---- NO BOARD (18 November) ----
@@ -15445,12 +15806,14 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
               /* on its own solid ledge and nothing under it (28 November, the final hour): a soft
                  shadow 36px across hung a grey cloud under the day's one coloured card, the blur
                  every other card gave up for Duolingo's crisp ledge the same evening */
-              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS);
+              /* its solid ledge first, then the studio light's contact and ambient shadows (10 December) */
+              const card = press3d(LIP(deepOf(t.accent)), LIP_H, LIP_PRESS, DEEP_AMBIENT);
               return (
                 <div data-tour="today-next" data-next-card={marked === liveNow ? "now" : "next"} {...card.handlers}
                      style={{ position: "relative", overflow: "hidden", background: deepOf(t.accent), borderRadius: 20, boxShadow: card.rest,
                               marginBottom: todayRows.length > 1 ? 14 + LIP_H : SPACE.block, paddingLeft: 18, paddingRight: 16,
                               transition: "transform 140ms ease-out, box-shadow 140ms ease-out", animation: `setIn ${MOTION.move}ms ${MOTION.curve} backwards` }}>
+                  <StudioLight />
                   <CardFoil strong />
                   <OnAccent>
                     <NextCard l={marked} live={marked === liveNow} until={marked === liveNow ? null : untilText(marked.hoursUntil ?? 1) || null} avatar={avatarFor(marked)}
@@ -16626,7 +16989,7 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
        The tile stays, because it says what it does. */
     /* "2 players · 0 groups" counted something that is not there. A meta
        line carries values, and nought is not one. */
-    <Screen title={L.roster} right={right}>
+    <Screen monument title={L.roster} right={right}>
       {/* no count under the title: the list says how many (21 November) */}
       <div className="px-6" style={{ marginBottom: SPACE.section }}>
         <TileGrid cols={2}>
@@ -16841,7 +17204,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
   const firstPoint = p.points[0], lastPoint = p.points[p.points.length - 1];
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={title} onBack={pop} meta={meta}>
+      <Screen monument title={title} onBack={pop} meta={meta}>
         <div className="px-6 pb-8" data-tour="progress">
           {n === 0 ? (
             <EmptyLine>{tr("No lessons yet")}</EmptyLine>
@@ -16998,6 +17361,9 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
   );
 }
 
+/* the file's band runs the width under the header's row, 92 tall; the face 96 across, half of it over the band's
+   foot; the compact name comes into the bar once the large one has gone under it */
+const PLAYER_BAND = 92, PLAYER_FACE = 96, PLAYER_TITLE_AT = 176;
 function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop, push, say, assignDrills, assignTip, onLog, live, lessons, player, onOpenLesson, onAllLessons, cfg, liveMedia, onNeedMedia, sport, onDownload, note, onNote, onImport = null, importValue = null }) {
   const t = useT();
   const seeded = !useLive();
@@ -17058,6 +17424,31 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
       <ChevronRight size={14} color={t.accent} strokeWidth={2.4} className="shrink-0" />
     </button>
   ) : metaText;
+  /* THE PLAYER'S FACE OVER THE FILE'S BAND (10 December, the directive's §4.2, layering and depth): the file opens
+     on the business card's deep ground running the width under the header's row — its pinstripes in the corner,
+     the light falling on it from the top — and the player's face, large, in a white ring and the card's gold, lifts
+     over the band's lower edge on a soft two-layer shadow. Under it the name is the screen's monument on the one
+     left edge, the gold rule, and the level's chip, the door to Progress, as before. */
+  const hero = (
+    <div data-tour="player-hero" data-player-hero="" style={{ marginBottom: 32 }}>
+      <div aria-hidden="true" className="relative overflow-hidden" data-player-band="" style={{ height: PLAYER_BAND, background: deepOf(t.accent) }}>
+        <StudioLight edge={false} />
+        <CardFoil strong />
+      </div>
+      <div className="px-6 relative" style={{ marginTop: -PLAYER_FACE / 2 }}>
+        <span className="inline-flex rounded-full" data-player-face=""
+              style={{ boxShadow: `0 0 0 4px ${t.page}, 0 0 0 5.5px ${FOIL}, 0 2px 4px rgba(16,24,18,0.10), 0 16px 32px -10px rgba(16,24,18,0.22)` }}>
+          <Avatar name={name} size={PLAYER_FACE} />
+        </span>
+        <div style={{ marginTop: 20 }}>
+          <h1 data-monument="" style={{ ...TYPE.monument, color: t.ink, marginLeft: -2 }}>{name}</h1>
+          <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 36, height: 2, borderRadius: 1, background: FOIL, marginTop: 14,
+                       transformOrigin: "left", animation: `ruleIn 520ms ${MOTION.curve} 120ms backwards` }} />
+          {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: 12 }}>{meta}</span>}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <SwipeBack onBack={pop}>
@@ -17068,7 +17459,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
                       right={<button onClick={() => { haptic(6); pop(); }} aria-label={tr("Back")} className="flex items-center justify-center active:opacity-50" style={{ width: 36, height: 36 }}><ChevronLeft size={22} color={t.ink} strokeWidth={2.1} /></button>} />
         </div>
       ) : (
-      <Screen title={name} onBack={pop} meta={meta}>
+      <Screen title={name} onBack={pop} lead={hero} leadShrink={PLAYER_TITLE_AT}>
         <div className="px-6 pb-2">
 
           {/* the four things a coach opened this file to do, before
@@ -18465,7 +18856,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
   const allDone = items.length > 0 && todo === 0;
   useEffect(() => { if (allDone) { hapticCommit(); swell(); } }, [allDone]);
   return (
-    <Screen title={tr("Drills")} right={right}>
+    <Screen monument title={tr("Drills")} right={right}>
       {items.length === 0 ? (
         <EmptyHero className="px-6" Icon={ListChecks} tour="drills-empty">{tr("No drills yet")}</EmptyHero>
       ) : (
@@ -18593,7 +18984,7 @@ function CoachPractice({ items, sheet, push, right, live, roster, drills, onRemo
     ? (roster || []).map((r) => { const mine = (drills || []).filter((d) => d.playerId === r.id); return { id: r.id, name: r.name, done: mine.filter((d) => d.done).length, total: mine.length, list: mine }; })
     : ROSTER.map((r) => r.name === "Marcus Tran" ? { id: r.id, name: r.name, done: marcusDone, total: items.length } : { id: r.id, name: r.name, done: r.pr ? r.pr[0] : 0, total: r.pr ? r.pr[1] : 0 });
   return (
-    <Screen title={tr("Drills")} right={right}>
+    <Screen monument title={tr("Drills")} right={right}>
       <div className="px-6 mb-6">
         <button onClick={() => { haptic(10); sheet(); }} className="w-full p-5 flex items-center gap-4 text-left n-key" style={{ borderRadius: R.surface, border: `${EDGE_W}px solid ${KEY_RING(t)}`, position: "relative", zIndex: 1, borderLeft: `2px solid ${t.accent}` }}>
           <span className="flex-1"><span className="block" style={{ fontFamily: display, fontSize: 20, color: t.ink }}>{tr("Set drills")}</span><span className="block mt-0.5" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{tr("Choose who, and what they practise")}</span></span>
@@ -19250,7 +19641,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
        did. The verb stays the title ("Book", as the request sheet's), and
        who it is for is the grey line under it, as the For strip names each
        face, beside the coach whose hours these are — two facts, never cut */
-    <Screen title={forName ? tr("Book") : L_CAL(role, readOnly)} right={right}
+    <Screen monument title={forName ? tr("Book") : L_CAL(role, readOnly)} right={right}
             meta={role === "coach" ? "" : [forName ? `${tr("For")} ${forName}` : null, conn ? `with ${conn.coach}` : null].filter(Boolean).join(" · ")}
             /* the coach's one door to what runs the Diary: a word beside the
                title, as the family screen's Manage is — never a glyph, never
@@ -19730,7 +20121,7 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
                </>} />
   );
   return (
-    <Screen title={tr("Chat")} right={right}
+    <Screen monument title={tr("Chat")} right={right}
             action={canStart ? (
               <HeaderAdd tour="chat-new" label={tr("New message")} onTap={() => { hapticCommit(); soft(); onNew && onNew(); }} />) : null}>
       <div className="px-6 pb-2">
@@ -20921,7 +21312,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         )}
         {pushOn && (
           <div className="px-6 mb-5">
-            <div className="flex items-center gap-2 px-1"><Check size={14} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.28,1.4,.5,1) both" }} />
+            <div className="flex items-center gap-2 px-1"><Check size={14} color={STEADY} strokeWidth={2.1} style={{ animation: "checkPop 420ms cubic-bezier(.22,1,.36,1) both" }} />
               <span style={{ fontFamily: ui, fontSize: 12.5, color: t.sub }}>{tr("Push is on for this device")}</span></div>
           </div>
         )}
@@ -24623,11 +25014,19 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      neither slides nor remounts — a pushed screen gets its own. */
   const depth = stack.length;
   const lastDepth = useRef(depth);
-  const [pushDir, setPushDir] = useState(0);
-  useEffect(() => {
-    setPushDir(depth > lastDepth.current ? 1 : depth < lastDepth.current ? -1 : 0);
+  /* THE SCREEN'S OWN ENTRANCE IS DECIDED ONCE, AS IT MOUNTS (10 December): the side it came from, read off the depth
+     it came from in the same render — it was read a render late, so a Back to a pushed screen began on pushIn — and
+     none at all where a view transition is moving it (viewMove), or it would slide in again inside the picture. Kept
+     per screen, so a later render never starts it again. */
+  const wrapKey = depth > 1 ? screen : `root:${stack[0]}`;
+  const wrapAnim = useRef({ key: null, anim: "none" });
+  if (wrapAnim.current.key !== wrapKey) {
+    const dir = wrapAnim.current.key === null ? 0 : depth > lastDepth.current ? 1 : depth < lastDepth.current ? -1 : 0;
     lastDepth.current = depth;
-  }, [depth]);
+    wrapAnim.current = { key: wrapKey, anim: VT_NOW ? "none" : (depth > 1 || dir < 0)
+      ? `${dir < 0 ? "popIn" : "pushIn"} 300ms cubic-bezier(.32,.72,0,1) both`
+      : "tabIn 260ms cubic-bezier(.22,1,.36,1) backwards" };
+  }
   /* THE COACH'S name — for a coach that is themselves, for a player the
      person coaching them. Never use this for "who is signed in": that is
      myName below. Passing coachName to the header avatar is what made
@@ -25214,14 +25613,20 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                       setTimeout(() => setToast(null), 1600); };
   /* a fresh push starts at the top; a pop lets go of the screen it
      leaves; a tab switch keeps every tab's own place */
-  const push = (s) => { haptic(6); dropMemory(`${stack.length + 1}:${s}`); setStack((k) => [...k, s]); };
-  const pop = () => { dropMemory(`${stack.length}:${stack[stack.length - 1]}`); setStack((k) => (k.length > 1 ? k.slice(0, -1) : k)); };
+  /* the push and the pop move as the phone's do (viewMove, 10 December); the walkthrough's showcase, Reduce Motion
+     and a gesture's Back (`{ gesture: true }`, the edge swipe that has moved the screen already) take none */
+  const push = (s) => { haptic(6); dropMemory(`${stack.length + 1}:${s}`);
+                        const go1 = () => setStack((k) => [...k, s]);
+                        if (sc) go1(); else viewMove("push", go1, { to: s, calm: reduceMotion }); };
+  const pop = (opts) => { const leaving = stack[stack.length - 1]; dropMemory(`${stack.length}:${leaving}`);
+                          const back1 = () => setStack((k) => (k.length > 1 ? k.slice(0, -1) : k));
+                          if (sc || stack.length < 2 || (opts && opts.gesture === true)) navNow(back1); else viewMove("pop", back1, { from: leaving, calm: reduceMotion }); };
   /* a tab: back to that root where it was; the tab you are already on,
      at its root, goes to its top — the phone's own convention */
   const go = (s) => {
     haptic(6); dropDeeperMemory(1);
     if (stack.length === 1 && stack[0] === s) { dropMemory(`1:${s}`); window.dispatchEvent(new CustomEvent("nosca:top")); return; }
-    setStack([s]);
+    navNow(() => setStack([s]));   /* after a Back or a push on its way, never before it (viewMove) */
   };
   /* THE IMPORT: offered only with all four of the SQL, the function's key, somebody to import for, and an
      account that is not a junior's; the job's context, refreshed on every render; where Import lands */
@@ -26376,7 +26781,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     }[flow];
   } else if (juvenile && (screen === "messages" || screen.startsWith("thread:"))) {
     body = (
-      <Screen title={tr("Chat")} right={slimRight}>
+      <Screen monument title={tr("Chat")} right={slimRight}>
         <div className="px-6">
           <div className="py-12 text-center">
             <p style={{ ...TYPE.body, color: theme.faint }}>{tr("Handled by your parent")}</p>
@@ -27232,7 +27637,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
         )}
         </>)}
 
-        <div className="overflow-hidden w-full flex flex-col relative"
+        <div className={`overflow-hidden w-full flex flex-col relative${reduceMotion ? " calm" : ""}`} /* the app's own Reduce motion reaches the sheet, the burst and the toast too (10 December), not the screen alone */
              /* THE FRAME NEVER SCROLLS. Its only overflow is the closed sheet
                 parked below it, and an overflow-hidden box still scrolls
                 programmatically — a focus, a scrollIntoView, iOS making room
@@ -27267,12 +27672,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
             {familyGuide && inApp
               ? <FamilyGuide juvenile={juvenile} name={activeProfile?.name || signupName || "there"} onDone={() => setFamilyGuide(false)} />
               : (
-                <div key={depth > 1 ? screen : `root:${stack[0]}`} className="h-full"
+                <div key={wrapKey} className="h-full" data-vt-screen={sc ? undefined : ""}
                      /* a pushed screen slides in, a popped one slides back, and a
-                        tab arrives with a short rise — never a hard cut */
-                     style={{ animation: depth > 1 || pushDir < 0
-                       ? `${pushDir < 0 ? "popIn" : "pushIn"} 300ms cubic-bezier(.32,.72,0,1) both`
-                       : "tabIn 260ms cubic-bezier(.22,1,.36,1) backwards" }}>
+                        tab arrives with a short rise — never a hard cut; where the
+                        phone's push carries it (viewMove), nothing of its own */
+                     style={{ animation: wrapAnim.current.anim }}>
                   {body}
                 </div>
               )}
