@@ -116,6 +116,8 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       check("(c4) …and names a mailbox for a person's rights, the site's support address, with Delete account beside it",
         new RegExp(`Email ${SUPPORT.replace(".", "\\.")} and we will reply within one month\\. You can also delete your account yourself`).test(pv) && pv.includes(`contact at ${SUPPORT}.`), pv.slice(pv.indexOf("Your rights"), pv.indexOf("Your rights") + 260));
       check("(c5) …and the Data Protection Commission by its address", /Data Protection Commission \(dataprotection\.ie\)/.test(pv), "");
+      check("(c7) …and its Import paragraph says the coach's own voice notes go to a speech service where Nosca writes them down (the live sites answer ready), never that no voice note is sent",
+        /Where Nosca writes voice notes down, the coach's own voice notes go the same way to a speech service/.test(pv) && !/no video, photo or voice note is sent/.test(pv), pv.slice(pv.indexOf("Import If"), pv.indexOf("Import If") + 700));
       await shot("c-privacy-390");
       await page.keyboard.press("Escape"); await page.waitForTimeout(500);
       check("(c6) Escape closes it too", (await reader(page, "privacy").count()) === 0, "");
