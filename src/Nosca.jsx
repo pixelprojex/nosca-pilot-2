@@ -7897,6 +7897,14 @@ function AttendanceScreen({ role, cfg, records, rule, pop }) {
    Who they are, and one honest way to say something about them —
    whenever the player chooses to, not only when asked. A five-star tap
    and an optional line, nothing more ceremonial than that. */
+/* THE COACH'S RATING, SAID PLAINLY (11 December): "Rated 4.6 out of 5 by 3 players" from three reviews, and below
+   that only how many there are — an average of one or two is not a rating anybody should read as one. One review
+   per player per coach (submitReview), so the count is players. */
+export const ratingLine = (sum) => {
+  if (!sum || !sum.count) return "";
+  if (sum.count < 3) return `${sum.count} ${sum.count === 1 ? tr("review") : tr("reviews")}`;
+  return `${tr("Rated")} ${sum.average.toFixed(1)} ${tr("out of 5 by")} ${sum.count} ${tr("players")}`;
+};
 function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeaveCoach, juvenile, pop }) {
   const t = useT();
   const [rating, setRating] = useState(myReview?.rating || 0);
@@ -7924,7 +7932,9 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Your coach")} onBack={pop}
-              meta={reviewSummary ? `${reviewSummary.average.toFixed(1)} ★ · ${reviewSummary.count} ${reviewSummary.count === 1 ? tr("review") : tr("reviews")}` : ""}>
+              /* a rating says its scale and who gave it, and an average only from three reviews (11 December; the
+                 directive's §12: "4.6 ★" was a pictograph and a bare figure, and one review's 5.0 read as a verdict) */
+              meta={ratingLine(reviewSummary)}>
         <div className="px-6">
           {/* THE COACH IS A CARD (28 November, the render of the player's
               side): the business card's deep ground, its gold pinstripes in
