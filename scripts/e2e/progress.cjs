@@ -59,6 +59,15 @@ function monthsWithLessons() {
   return set.size;
 }
 
+/* THE FILE IS THE APP'S WHITE PAGE (11 December, the design audit): its colours only the app's neutral ink and greys,
+   no capitals spaced out, and the name a word in its prose — it was a cream page with warm greys and spaced capitals */
+const NEUTRAL_INK = ["#FFFFFF", "#1C1C1E", "#5F5F65", "#6E6E73", "#EBEBF0"];
+const fileLook = (h) => {
+  const cols = [...new Set((h.match(/#[0-9A-Fa-f]{6}\b/g) || []).map((c) => c.toUpperCase()))];
+  return { white: /body\{[^}]*background:#FFFFFF/.test(h), other: cols.filter((c) => !NEUTRAL_INK.includes(c)),
+           shout: /text-transform|letter-spacing:\s*(0?\.\d*[1-9]|[1-9])|rgba\(/i.test(h), name: /Saved from Nosca/.test(h) && !/NOSCA/.test(h) };
+};
+const plainPage = (lk) => lk.white && lk.other.length === 0 && !lk.shout && lk.name;
 const { check, results, summary } = M.checker("progress");
 
 (async () => {
@@ -115,6 +124,7 @@ const { check, results, summary } = M.checker("progress");
       const html = dl ? fs.readFileSync(await dl.path(), "utf8") : "";
       check("(f3) the report is one .html page naming the player and the coach", !!dl && /^nosca-report-cian-murphy-\d{4}-\d\d-\d\d\.html$/.test(dl.suggestedFilename()) && html.includes("Cian Murphy") && html.includes("Niamh Byrne"), dl ? dl.suggestedFilename() : "no download");
       check("(f4) …and carries the level then and now, the lessons, the areas, the drills, the tip and every lesson", /HI 16\.4/.test(html) && /from HI 20\.1/.test(html) && /8 lessons/.test(html) && /Short game — 4/.test(html) && /2 of 3 done/.test(html) && /3 of 4 lessons · missed Sat 12 Sep/.test(html) && html.includes("Gate drill") && html.includes("Trust the shallow") && html.includes("Every lesson") && html.includes("Driving notes."), html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 300));
+      check("(f4b) …on the app's white page: the neutral ink and greys alone, its labels in sentence case, Nosca a word in its prose", plainPage(fileLook(html)), JSON.stringify(fileLook(html)));
       await tap(page, '[aria-label="Back"]', 900);
       check("(g) Back lands on the player file", /Cian Murphy/.test(await text()) && (await page.locator('[data-tour="player-progress"]').count()) === 1);
       /* (g2) 24 November: the level under the name is the door to Progress as well, 44 to a finger —

@@ -12904,7 +12904,11 @@ const mediaLabel = (it, i, all) => {
 /* A LESSON LOG, AS A FILE
 
    One self-contained HTML page: the date, who, the focus, the notes,
-   and links to the media. It is the person's own record, so it leaves
+   and links to the media. White, in the app's own neutral ink and greys
+   (#1C1C1E, #5F5F65, #6E6E73, the rule #EBEBF0), its labels in sentence
+   case, and the name Nosca as a word — it was a cream page with warm
+   greys and spaced capitals (the design audit, 10 December; "never a
+   cream page again"). It is the person's own record, so it leaves
    through the share sheet where there is one (iOS puts it into Files,
    Notes or Mail), otherwise as a plain download, otherwise in a new
    tab. Nothing in it is invented — a section with nothing to say is
@@ -12927,16 +12931,16 @@ function lessonLogHtml({ lesson, coach, who, media = [], drills = [], tip }) {
 <style>
   body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
-  .eyebrow{font-size:13px;font-weight:600;color:#6E6E73}
+  .eyebrow{font-size:13px;font-weight:600;color:#5F5F65}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:10px 0 8px}
-  .meta{color:#6B6560;font-size:14px;margin:0 0 28px}
-  section{border-top:1px solid rgba(26,24,21,.13);padding:20px 0}
-  h2{font-size:13px;color:#6E6E73;font-weight:600;margin:0 0 10px}
+  .meta{color:#5F5F65;font-size:14px;margin:0 0 28px}
+  section{border-top:1px solid #EBEBF0;padding:20px 0}
+  h2{font-size:13px;color:#5F5F65;font-weight:600;margin:0 0 10px}
   p,li{font-size:16px;margin:0 0 8px}
   ul{padding-left:18px;margin:0}
-  a{color:#1A1815}
-  .note{font-size:12.5px;color:#8A857C;margin-top:10px}
-  footer{margin-top:40px;font-size:12px;color:#8A857C}
+  a{color:#1C1C1E}
+  .note{font-size:12.5px;color:#6E6E73;margin-top:10px}
+  footer{margin-top:40px;font-size:12px;color:#6E6E73}
 </style></head><body><main>
   <div class="eyebrow">${e(NAME)} · ${e(lesson.type === "Group" ? "Group lesson" : "Lesson")}</div>
   <h1>${e(lesson.focus)}</h1>
@@ -13054,15 +13058,15 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
 <style>
   body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
-  .eyebrow{font-size:13px;font-weight:600;color:#6E6E73}
+  .eyebrow{font-size:13px;font-weight:600;color:#5F5F65}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:10px 0 8px}
-  .meta{color:#6B6560;font-size:14px;margin:0 0 28px}
-  section{border-top:1px solid rgba(26,24,21,.13);padding:20px 0}
-  h2{font-size:13px;color:#6E6E73;font-weight:600;margin:0 0 10px}
+  .meta{color:#5F5F65;font-size:14px;margin:0 0 28px}
+  section{border-top:1px solid #EBEBF0;padding:20px 0}
+  h2{font-size:13px;color:#5F5F65;font-weight:600;margin:0 0 10px}
   p,li{font-size:16px;margin:0 0 8px}
   ul{padding-left:18px;margin:0}
-  .q{color:#6B6560}
-  footer{margin-top:40px;font-size:12px;color:#8A857C}
+  .q{color:#5F5F65}
+  footer{margin-top:40px;font-size:12px;color:#6E6E73}
 </style></head><body><main>
   <div class="eyebrow">${e(NAME)} · ${e(cfg && cfg.label ? cfg.label : "")} report</div>
   <h1>${e(name)}</h1>
