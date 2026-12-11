@@ -6,12 +6,12 @@
  * line is a WhatsApp header. A zip is never read whole — zip.js reads its
  * directory, then each entry only when it is asked for (a poster, a
  * preview, an upload), one at a time. Any read error at any stage is the
- * paused state: "Couldn't read the file · choose it again", never a Retry
+ * paused state: "Couldn't read the file. Choose it again.", never a Retry
  * that cannot succeed.
  */
 import { looksLikeChat } from "./whatsapp.js";
 
-export const READ_ERROR = "Couldn't read the file · choose it again";
+export const READ_ERROR = "Couldn't read the file. Choose it again.";
 let zipLib = null;
 async function zipjs() {
   if (!zipLib) {

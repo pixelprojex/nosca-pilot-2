@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Copy, Share2 } from "lucide-react";
-import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, tr, ui, display, TYPE, SPACE, STEADY, DANGER, Button, haptic, LIP, lipOf, FOIL, Pinstripes, wedgePath } from "../Nosca";
+import { ThemeCtx, NEUTRAL_PAPER as NEUTRAL, NAME, tr, ui, display, TYPE, SPACE, STEADY, DANGER, Button, haptic, LIP, lipOf, FOIL, Pinstripes, wedgePath } from "../Nosca";
 import { BRAND as BRAND_GREEN } from "../lib/brandmark";
 import { joinLink, shareOrCopy, copyText } from "../lib/share";
 import { isStandalone } from "../lib/install";
@@ -47,9 +47,9 @@ export default function Arrival({ role, profile, data, onDone }) {
   const share = async () => {
     if (!code) return;
     const text = isCoach
-      ? `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${code}`
-      : `${tr("Join our family on")} ${BRAND}. ${tr("Code")} ${code}`;
-    const r = await shareOrCopy({ title: `${tr("Join me on")} ${BRAND}`, text, url });
+      ? `${tr("Join me on")} ${NAME}. ${tr("Code")} ${code}`
+      : `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`;
+    const r = await shareOrCopy({ title: `${tr("Join me on")} ${NAME}`, text, url });
     if (r === "shared") flash(tr("Shared"));
     else if (r === "copied") flash(tr("Link copied"));
     else if (r === "failed") flash(tr("Couldn't share"), true);

@@ -118,6 +118,35 @@ seeded data and no account.
   `€` is in the import's list of payment words to take out of a chat
   (the `job` chunk), and its only "Subscription" is the browser's own
   push names (`getSubscription`, the worker's `oldSubscription`).
+  **It shows nothing that did not happen either (11 December, the design
+  audit's Appendix D).** Removed:
+  - the coach's three invented reviews (its Reviews reads "No reviews
+    yet", as a real coach with none does);
+  - "watched 95%", "100 lessons on Nosca", "Handicap down to 12.4" and
+    "12°C, light wind";
+  - Connections: the whole screen of integrations Nosca does not have
+    (Apple Health, TrackMan, Strava, Playtomic, Concept2), with its row
+    and route;
+  - "They join free";
+  - "revenue";
+  - the "now live" line;
+  - "Pays in cash";
+  - Competitions' "Worth sharpening" block;
+  - the categories of notices Nosca never sends.
+  Its seeded times and days are the app's own forms ("9:15 am", "Wed 22
+  Jul"), never "20 min ago" or "09:15". A seed that claims a result, a
+  figure or an integration is the founder's product speaking. If it is
+  not true of the live app, it does not go in.
+- **The name in a sentence is Nosca; NOSCA is drawn (11 December).**
+  - `NAME` ("Nosca") is the word inside every sentence: the invitations
+    ("Join me on Nosca"), the exported files, a mail's subject, the legal
+    pages.
+  - `BRAND` ("NOSCA") and `BRAND_NAME` are the wordmark as drawn: the
+    splash's word, the lockups, the business card.
+  - The exported lesson log and season report are the app's white page in
+    its neutral greys, their labels in sentence case. `core-loop.cjs` (b)
+    and `progress.cjs` (f4b) fail on any other colour, any spaced
+    capitals, or "NOSCA".
 - **Profile pictures are listed by nobody (5 December, the systems
   audit).** The `avatars` bucket is public, so a picture's own address
   (`<account id>/avatar-<time>.jpg`, given out only by a profile row the
@@ -278,8 +307,8 @@ seeded data and no account.
   that: a root tab with no sheet, so the reload ended the upload behind
   the coach's back, and a mark-up take still being made was simply
   gone. `uploadsMoving()` (any item of `data.uploads` uploading or
-  making) keeps the app quiet-not, and Sync by hand says "Uploading ·
-  try again in a moment". And a file the project had no room for was
+  making) keeps the app quiet-not, and Sync by hand says "Uploading.
+  Try again in a moment." And a file the project had no room for was
   told it was "Too big for the storage limit (50 MB)" — "quota
   exceeded" matched the size rule's `exceeded`: no room is asked first,
   as the import already asked it, and reads "Storage is full".
@@ -567,6 +596,57 @@ seeded data and no account.
   keys of a sport the same colour" (the colour and class studies) and the
   plus's eight colours under "One deep key a screen; every other key
   filled"; `keys.cjs` (a), (a2) read the one family.
+- **The paperwork is true, readable and public (11 December).** The design
+  audit's "fix regardless" list, first part. What a later session keeps:
+  - **The legal pages say what the code does** (`LEGAL`, dated 11 December
+    2026). Fixed:
+    - "18, which is Ireland's digital age of consent" was false (it is 16).
+      The Terms said 16 where sign-up asks 18.
+    - The Privacy Policy promised a consent step before a coach records a
+      health note, and health notes deleted when coaching ends. Neither
+      exists.
+    - "Visible only to the coach, the player and the managing parent" left
+      out a junior's other adults and the people at a group lesson.
+    Now:
+    - a player under 18 joins with a parent's or guardian's family code
+      (Auth.jsx);
+    - a junior's adults read the junior's lessons, drills, tips and coach
+      thread;
+    - a coach's own notes are the coach's alone;
+    - a group lesson is read by the people at it.
+    The Terms gained Coaches (before Content: `import.cjs` (v10) reads
+    Content, Import, Money in that order). The unlinked `record` and
+    `messaging` pages are gone; they described group threads, deleting a
+    message for everyone and reporting one. **A line that stops being true
+    comes off in the same commit as the code that changed it.**
+  - **The contact** is `PRIVACY_CONTACT`: the support address the site sets
+    (`VITE_SUPPORT_EMAIL`), else privacy@nosca.app, which appears nowhere
+    else. Still the founder's to confirm, and not invented here: "Nosca is
+    an Irish company", "Registered in Ireland", and who the data controller
+    is.
+  - **One reader** (`LegalText`): the app's 16px body in the ink at a line of
+    1.5, a measure of 34em, each section under `TYPE.head`. It was 14.5px
+    grey.
+  - **Where it is read:**
+    - Settings;
+    - over sign-up's form (`LegalReader` in Auth.jsx). The line reads "By
+      creating an account you agree to the Terms. The Privacy Policy
+      explains how your details are used." with both as links, the form
+      kept as typed;
+    - signed out or in, at **/terms** and **/privacy** (the gate in App.jsx,
+      like /install): the address the stores ask for, the other page one
+      tap away (`legal-other`), Back to "/" pushed.
+  - **No developer instruction reaches a person.**
+    - "Run supabase/nosca.sql", "No VAPID key configured", "service worker"
+      and "subscription" (which reads as a payment) are now sentences with
+      the next step.
+    - "The coach's app needs updating" is now "… isn't available yet".
+    - The server's own words go to the console.
+    - The account error page folds the database's words under Details.
+    - Not changed: the first load's "Couldn't load your data" still shows
+      what it said (`refresh.cjs` (i)), and Recurring's "The database needs
+      updating …" line (`recurring.cjs`).
+  `legal.cjs` (31).
 - **The premium pass: monumental type, a layered stage, studio light,
   the phone's own motion (10 December, live).** The founder, of the
   Premium Design Directive: "That entire text set… you didn't implement
@@ -1588,8 +1668,8 @@ seeded data and no account.
   (`lesson_delete_ask`, `delete_asked_at`; `LessonAskDeleteBody`,
   `lesson-ask-delete`, which also withdraws it): the player's page for
   the lesson reads "<Coach> asked to delete this lesson" with **Keep**
-  and **Delete** (`lesson-delete-asked`), the coach's "Asked to delete ·
-  waiting on the player" (`lesson-delete-waiting`).
+  and **Delete** (`lesson-delete-asked`), the coach's "Asked to delete.
+  Waiting on the player." (`lesson-delete-waiting`).
   `trg_lessons_delete_notify` tells the player and a junior's adults of
   the ask, tells the coach "Cian Murphy kept a lesson" or "Cian Murphy
   deleted a lesson", and takes the asking notice with the answer; the
@@ -1647,8 +1727,8 @@ seeded data and no account.
     it (`lesson-voices`: three, then "Show all N"), each with its words
     and, for the coach, Remove; the feed leaves them out of a lesson that
     has clips (`feedOnly`). A lesson of voice notes alone is as it was.
-  - The Import screen's running block says "Videos take a while to upload
-    · the lessons reach the player once every file is in", and the
+  - The Import screen's running block says "Videos take a while to upload.
+    The lessons reach the player once every file is in.", and the
     Imported toast ends "videos may take a moment to show".
   `scripts/e2e/voice-text.mjs`; `import.cjs` (x1)–(x6), (w4);
   behaviour.sql 10's import waves and 8i.
@@ -5130,7 +5210,7 @@ seeded data and no account.
   last day, the areas most worked on), on both sides and in the
   season report. The `lessons_kind_check` constraint is replaced to
   admit 'practice' where a project still has the first one; until the
-  founder re-runs the SQL, Save says the coach's app needs updating.
+  founder re-runs the SQL, Save says logging a practice isn't available yet.
   Tennispreneur's whole product is a player's journal the coach reads
   and comments on; Ace It carries a practice log with a coach
   dashboard. `scripts/e2e/practice.cjs`; behaviour.sql 8e.

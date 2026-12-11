@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuthProvider, useAuth } from "./lib/AuthContext";
-import Auth, { AuthShell } from "./pages/Auth";
+import Auth, { AuthShell, LegalReader } from "./pages/Auth";
 import Arrival from "./pages/Arrival";
 import InstallPage from "./pages/Install";
-import Nosca, { ThemeCtx, NEUTRAL, TYPE, DANGER, Button, haptic } from "./Nosca";
+import Nosca, { ThemeCtx, NEUTRAL, TYPE, Button, haptic } from "./Nosca";
 import { useNoscaData, avatarUrl, localDate } from "./lib/useNoscaData";
 import { registerSw, syncSubscription } from "./lib/push";
 import { supabase } from "./lib/supabase";
@@ -36,6 +36,17 @@ const isInstallUrl = () => typeof window !== "undefined" && !isDemoUrl() && (
   /^\/install\/?$/i.test(window.location.pathname)
   || new URLSearchParams(window.location.search).has("install")
 );
+
+/* /terms AND /privacy (11 December): the Terms and the Privacy Policy, readable by anyone, signed in or
+   not: from the website's foot, from a link a person is sent, and as the privacy policy's address the App
+   Store and Google Play ask for. The app's own words (`LEGAL` in Nosca.jsx) in sign-up's reader. Back goes to
+   the app's front door, pushed, so the browser's Back returns to the page; the other page is one tap away.
+   Never in the design harness. */
+const legalAt = () => {
+  if (typeof window === "undefined" || isDemoUrl()) return null;
+  const m = window.location.pathname.match(/^\/(terms|privacy)\/?$/i);
+  return m ? m[1].toLowerCase() : null;
+};
 
 /* /install OPENED FROM A HOME SCREEN. iOS can keep the address an app
    was added from, so the installed app may open at /install — where the
@@ -250,9 +261,10 @@ function Gate() {
   useEffect(() => { if (session && invite && invite.kind === "access") setInvite(null); }, [!!session]);
   /* /install, read once and then followed as the address moves (Back from sign-up returns to the guide) */
   const [onInstall, setOnInstall] = useState(installAtStart);
+  const [onLegal, setOnLegal] = useState(legalAt);
   const [authStart, setAuthStart] = useState(null);
   useEffect(() => {
-    const read = () => setOnInstall(isInstallUrl());
+    const read = () => { setOnInstall(isInstallUrl()); setOnLegal(legalAt()); };
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
   }, []);
@@ -263,6 +275,16 @@ function Gate() {
     flushSync(() => { setAuthStart("who"); setOnInstall(false); });
     window.scrollTo(0, 0);
   });
+  const leaveLegal = () => crossFade(() => {
+    try { window.history.pushState(null, "", "/"); } catch (e) { /* the swap stands without it */ }
+    flushSync(() => setOnLegal(null));
+    window.scrollTo(0, 0);
+  });
+  const otherLegal = () => {
+    const next = onLegal === "terms" ? "privacy" : "terms";
+    try { window.history.pushState(null, "", `/${next}`); } catch (e) { /* the page still changes */ }
+    setOnLegal(next);
+  };
   /* signed in inside this app at least once: a Home Screen app on an iPhone opens on sign-in, saying why, only before that */
   useEffect(() => {
     if (!session) return;
@@ -280,6 +302,7 @@ function Gate() {
   // The design harness needs no account — it is for us, not for users.
   if (demo) return <Nosca demo />;
   if (onInstall) return <InstallPage onLeave={leaveInstall} />;
+  if (onLegal) return <LegalReader key={onLegal} doc={onLegal} onClose={leaveLegal} onOther={otherLegal} />;
 
   if (session === undefined) return null;
   if (!session) return <Auth invite={invite} onInviteUsed={inviteUsed} start={authStart} />;
@@ -295,12 +318,17 @@ function Gate() {
   if (profile) return <SignedIn profile={profile} signOut={signOut} email={session?.user?.email} invite={invite && invite.kind !== "access" ? invite : null} onInviteUsed={inviteUsed} />;
 
   /* The database refused or failed the read. This is a fault to be
-     fixed, not something the person did — so it says what the
-     database said, rather than blaming their account. */
+     fixed, not something the person did — so it never blames their
+     account, and what the database said is kept for whoever helps them,
+     folded under Details (11 December: "The database returned:" and the
+     raw error in red monospace were the first words a person read). */
   if (loadError && !loadingProfile) {
     return (
-      <GatePage title="Couldn't load your account" sub="The database returned:" onRetry={() => window.location.reload()} onSignOut={signOut}>
-        <p style={{ ...TYPE.small, lineHeight: 1.5, color: DANGER, fontFamily: "ui-monospace, monospace", overflowWrap: "anywhere" }}>{loadError}</p>
+      <GatePage title="Couldn't load your account" sub="Try again in a moment, and contact us if it keeps happening." onRetry={() => window.location.reload()} onSignOut={signOut}>
+        <details data-gate-details="">
+          <summary className="cursor-pointer" style={{ ...TYPE.small, fontWeight: 600, color: NEUTRAL.sub, padding: "12px 0" }}>Details</summary>
+          <p style={{ ...TYPE.small, lineHeight: 1.5, color: NEUTRAL.sub, fontFamily: "ui-monospace, monospace", overflowWrap: "anywhere" }}>{loadError}</p>
+        </details>
       </GatePage>
     );
   }
@@ -314,7 +342,7 @@ function Gate() {
   if (needsProfile && !loadingProfile) {
     return (
       <GatePage title="Couldn't load your account" onRetry={refreshProfile} onSignOut={signOut}
-                sub="Your account is there, but its details couldn't be read. If nosca.sql hasn't been run in Supabase yet, that's the reason — run it, then press Try again." />
+                sub="Your account is there, but its details couldn't be read. Try again in a moment, and contact us if it keeps happening." />
     );
   }
 

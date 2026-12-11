@@ -357,6 +357,10 @@ html:has(.hdr__more[open]){overflow:hidden}
 @media (hover:hover){.foot__nav a:hover::after{transform:scaleX(1)}}
 .foot__small{font-size:13px;line-height:1.5;color:var(--on-green-2)}
 .foot__note::before{content:"\00a0·\00a0"}
+/* the Privacy Policy and the Terms (11 December): the app's own pages, read signed out at /privacy and /terms; the
+   site takes feedback into the database, so the policy is a link at its foot (the design audit) */
+.foot__legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;margin-top:-8px}
+.foot__legal a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-size:13px;line-height:1;color:var(--on-green-2);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 @media (max-width:519px){.foot__note{display:block}.foot__note::before{content:none}.foot__nav{gap:0}.foot__nav a{padding:0 9px}.foot__nav a::after{left:9px;right:9px}}
 
 /* ───────────── 10. the film reel: what the scroll-driven pieces stand on ─────────────

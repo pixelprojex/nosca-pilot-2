@@ -289,8 +289,8 @@ const { check, results, summary } = M.checker("drill-library");
         await page.waitForTimeout(1200);
         const r1 = await libRows(page);
         const kept = await page.locator('input[placeholder="Drill name"]').first().inputValue().catch(() => "");
-        check("(c9) a refused write is said and pretends nothing: no Saved, no Wedge ladder in the list, the name still in the field",
-              !/Saved/.test(t1) && /does not exist/.test(t1) && !r1.includes("Wedge ladder") && r1.length === GOLF && kept === "Wedge ladder", JSON.stringify({ toast: t1.match(/Saved|column[^.]*exist/), rows: r1.length, kept }));
+        check("(c9) a refused write is said — in a sentence, never the database's words (11 December) — and pretends nothing: no Saved, no Wedge ladder in the list, the name still in the field",
+              !/Saved/.test(t1) && /That didn't save\. Try again in a moment/.test(t1) && !/does not exist/.test(t1) && !r1.includes("Wedge ladder") && r1.length === GOLF && kept === "Wedge ladder", JSON.stringify({ toast: t1.match(/Saved|That didn't save[^.]*\.|column[^.]*exist/), rows: r1.length, kept }));
         await ctx.close();
       }
       {
@@ -301,7 +301,7 @@ const { check, results, summary } = M.checker("drill-library");
         const t2 = await text();
         await page.waitForTimeout(1200);
         const r2 = await libRows(page);
-        check("(c10) a refused bin is said and leaves the drill where it was — no Removed", binned && !/Removed/.test(t2) && /does not exist/.test(t2) && r2.includes("Gate drill") && r2.length === GOLF, JSON.stringify({ binned, toast: t2.match(/Removed|column[^.]*exist/), rows: r2.length }));
+        check("(c10) a refused bin is said in a sentence and leaves the drill where it was — no Removed", binned && !/Removed/.test(t2) && /That didn't save\. Try again in a moment/.test(t2) && !/does not exist/.test(t2) && r2.includes("Gate drill") && r2.length === GOLF, JSON.stringify({ binned, toast: t2.match(/Removed|That didn't save[^.]*\.|column[^.]*exist/), rows: r2.length }));
         await ctx.close();
       }
 
@@ -499,8 +499,8 @@ const { check, results, summary } = M.checker("drill-library");
         await page.waitForTimeout(1500);
         const r1 = await rowsT(page);
         const kept = await page.locator('input[placeholder="Tip"]').first().inputValue().catch(() => "");
-        check("(k9) a refused write is said and pretends nothing: no Saved, the four as they were, the line still in the field",
-              !/Saved/.test(t1) && /does not exist/.test(t1) && JSON.stringify(r1) === JSON.stringify(STARTER) && kept === "Keep the head still", JSON.stringify({ toast: t1.match(/Saved|column[^.]*exist/), r1, kept }));
+        check("(k9) a refused write is said in a sentence and pretends nothing: no Saved, the four as they were, the line still in the field",
+              !/Saved/.test(t1) && /That didn't save\. Try again in a moment/.test(t1) && !/does not exist/.test(t1) && JSON.stringify(r1) === JSON.stringify(STARTER) && kept === "Keep the head still", JSON.stringify({ toast: t1.match(/Saved|That didn't save[^.]*\.|column[^.]*exist/), r1, kept }));
         await ctx.close();
       }
     }

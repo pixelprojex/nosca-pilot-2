@@ -110,7 +110,7 @@ const { check, results, summary } = M.checker("rating");
       await logOne(page);
       await burst(page).locator('button[data-ask]').dispatchEvent("click"); await page.waitForTimeout(1000);
       const err = burst(page).locator('[data-tour="burst-ask-error"]');
-      check("(i) a refused ask is said on the burst, and the tap is offered again", (await err.count()) === 1 && /rating_requested/.test(M.norm(await err.innerText())) && (await burst(page).locator('button[data-ask="error"]').count()) === 1 && /Try again/.test(M.norm(await burst(page).innerText())), M.norm(await burst(page).innerText().catch(() => "gone")).slice(0, 200));
+      check("(i) a refused ask is said on the burst — in a sentence, never the column's name (11 December) — and the tap is offered again", (await err.count()) === 1 && /That didn't save\. Try again in a moment/.test(M.norm(await err.innerText())) && !/rating_requested/.test(M.norm(await err.innerText())) && (await burst(page).locator('button[data-ask="error"]').count()) === 1 && /Try again/.test(M.norm(await burst(page).innerText())), M.norm(await burst(page).innerText().catch(() => "gone")).slice(0, 200));
       check("(j) …and no notification went out", !db2.notifications.some((x) => x.kind === "rating"));
       await shot("05-refused");
       await ctx.close();

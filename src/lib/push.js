@@ -156,11 +156,14 @@ function sameKey(subscription, keyBytes) {
 function reasonFor(err) {
   const name = err && err.name;
   const message = (err && err.message) || "";
-  if (name === "NotAllowedError") return "Permission declined";
-  if (name === "AbortError") return "The browser's push service didn't answer — try again in a moment";
-  if (name === "InvalidStateError") return "This browser already holds a subscription for a different key — turn notifications off and on again";
-  if (name === "SecurityError") return "Notifications need a secure (https) address";
-  return message ? `Couldn't turn notifications on (${message})` : "Couldn't turn notifications on";
+  /* plain sentences with the next step: "VAPID", "service worker" and "subscription" (which reads as a payment)
+     were said to people (the design audit, 10 December); the browser's own words go to the console */
+  if (message) console.info("push:", name || "", message);
+  if (name === "NotAllowedError") return DECLINED;
+  if (name === "AbortError") return "Couldn't reach the notification service. Try again in a moment.";
+  if (name === "InvalidStateError") return "Turn notifications off and on again to finish setting them up.";
+  if (name === "SecurityError") return "Notifications can't be turned on from this address.";
+  return AGAIN;
 }
 
 function rowFor(subscription, userId) {
@@ -175,14 +178,18 @@ function rowFor(subscription, userId) {
   };
 }
 
+const DECLINED = "Notifications were declined. Allow them for Nosca in this phone's settings, then try again.";
+const AGAIN = "Couldn't turn notifications on for this phone. Close Nosca, open it again and try once more.";
+const NOT_YET = "Notifications can't be turned on in this version of Nosca yet.";
+const OFF_AGAIN = "Couldn't turn notifications off. Try again in a moment.";
 async function saveRow(supabase, row) {
   const { data, error } = await supabase
     .from("push_subscriptions")
     .upsert(row, { onConflict: "endpoint" })
     .select();
-  if (error) return { ok: false, reason: error.message || "The subscription wasn't saved" };
+  if (error) { console.info("push: row", error.message || error); return { ok: false, reason: "Couldn't turn notifications on. Try again in a moment." }; }
   // An update blocked by RLS returns success with zero rows.
-  if (!data || data.length === 0) return { ok: false, reason: "The subscription wasn't saved" };
+  if (!data || data.length === 0) return { ok: false, reason: "Couldn't turn notifications on. Try again in a moment." };
   return { ok: true };
 }
 
@@ -219,16 +226,16 @@ export async function subscribePush(supabase, userId) {
     const support = pushSupport();
     if (support === "unsupported") return { ok: false, reason: "This browser can't receive notifications" };
     if (support === "ios-home-screen") {
-      return { ok: false, reason: "On iPhone and iPad, add Nosca to your Home Screen first (Share → Add to Home Screen), then turn notifications on from there" };
+      return { ok: false, reason: "On an iPhone or iPad, add Nosca to your Home Screen first, then turn notifications on from there." };
     }
-    if (support === "denied") return { ok: false, reason: "Notifications are blocked for this site in your browser settings" };
+    if (support === "denied") return { ok: false, reason: "Notifications are blocked for Nosca in this browser's settings. Allow them there, then try again." };
     if (!supabase) return { ok: false, reason: "Not connected" };
     if (!userId) return { ok: false, reason: "Not signed in" };
 
     const key = vapidKey();
-    if (!key) return { ok: false, reason: "No VAPID key configured" };
+    if (!key) return { ok: false, reason: NOT_YET };
     let keyBytes;
-    try { keyBytes = urlBase64ToUint8Array(key); } catch { return { ok: false, reason: "The VAPID key is not valid" }; }
+    try { keyBytes = urlBase64ToUint8Array(key); } catch { console.info("push: the public key is not valid"); return { ok: false, reason: NOT_YET }; }
 
     /* PERMISSION FIRST. Safari ties the prompt to a live user gesture,
        and registering plus waiting for the worker can take longer than
@@ -236,11 +243,11 @@ export async function subscribePush(supabase, userId) {
        Nothing below depends on the order. */
     let permission = window.Notification.permission;
     if (permission === "default") permission = await requestPermission();
-    if (permission !== "granted") return { ok: false, reason: "Permission declined" };
+    if (permission !== "granted") return { ok: false, reason: DECLINED };
 
     const reg = await registerSw();
-    if (!reg) return { ok: false, reason: "Couldn't start the service worker" };
-    if (!(await whenActive(reg))) return { ok: false, reason: "The service worker didn't start — reload and try again" };
+    if (!reg) return { ok: false, reason: AGAIN };
+    if (!(await whenActive(reg))) return { ok: false, reason: AGAIN };
     if (!reg.pushManager) return { ok: false, reason: "This browser can't receive notifications" };
 
     let subscription = await reg.pushManager.getSubscription();
@@ -297,7 +304,7 @@ export async function unsubscribePush(supabase) {
       const endpoint = await nativePushOff();
       if (supabase && endpoint) {
         const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-        if (error) return { ok: false, reason: error.message || "The subscription wasn't removed" };
+        if (error) { console.info("push: row", error.message || error); return { ok: false, reason: OFF_AGAIN }; }
       }
       return { ok: true };
     }
@@ -307,11 +314,12 @@ export async function unsubscribePush(supabase) {
     try { await subscription.unsubscribe(); } catch { /* the row still goes */ }
     if (supabase && endpoint) {
       const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-      if (error) return { ok: false, reason: error.message || "The subscription wasn't removed" };
+      if (error) { console.info("push: row", error.message || error); return { ok: false, reason: OFF_AGAIN }; }
     }
     return { ok: true };
   } catch (err) {
-    return { ok: false, reason: (err && err.message) || "Couldn't turn notifications off" };
+    if (err && err.message) console.info("push:", err.message);
+    return { ok: false, reason: OFF_AGAIN };
   }
 }
 

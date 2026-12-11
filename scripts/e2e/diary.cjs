@@ -489,7 +489,7 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       await tap(page, '[aria-label="Your profile"]');
       await M.toSetting(page, "settings-reviews"); await click(page, "Reviews");
       const t15 = await leak("coach reviews"); await shot("37-coach-reviews");
-      check("(i) Reviews shows the coach's real review, not testimonials", t15.includes("Cian Murphy") && t15.includes("Brilliant with the short game.") && t15.includes("5.0 · 1 reviews") && !t15.includes("Marcus T."), t15.slice(0, 200));
+      check("(i) Reviews shows the coach's real review, not testimonials — one review is a count, never an average (a rating from three)", t15.includes("Cian Murphy") && t15.includes("Brilliant with the short game.") && /(^|\s)1 review(\s|$)/.test(t15) && t15.includes("Your rating shows on your profile from three reviews.") && !/5\.0|1 reviews/.test(t15) && !t15.includes("Marcus T."), t15.slice(0, 200));
       await back(page);
       /* one row, straight to the mail app: no Help screen between */
       await M.toSetting(page, "settings-contact");

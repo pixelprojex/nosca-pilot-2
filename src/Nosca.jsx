@@ -87,6 +87,12 @@ import {
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
 ================================================================== */
 export const BRAND = "NOSCA";
+/* THE NAME IN A SENTENCE (11 December, the design audit): the word is
+   NOSCA only where it is drawn — the mark's lockups, the splash's word,
+   the business card — and Nosca wherever it is read inside a sentence:
+   the invitation a person sends, the files a person keeps, a mail's
+   subject. "Join me on NOSCA" read as a shout in a message thread. */
+export const NAME = "Nosca";
 /* ABOUT NOSCA: the company's website, built into the same deploy at
    /about/ (website/ in this repository). The founder: "There should be a
    button that is easily findable … that says about on it … and it brings
@@ -141,11 +147,11 @@ const SWATCHES = [
 const PLAYER_FILE = {
   "Marcus Tran":  { done: 12, lastFocus: "Chipping", lastOn: "14 Jun",
                     tip: "Trust the shallow", note: "Prefers mornings" },
-  "Priya Ellis":  { done: 8,  lastFocus: "Full swing", lastOn: "02 Jun",
-                    tip: "Tempo over speed", note: "Pays in cash" },
+  "Priya Ellis":  { done: 8,  lastFocus: "Full swing", lastOn: "2 Jun",
+                    tip: "Tempo over speed", note: "" },
   "Dan Okafor":   { done: 5,  lastFocus: "Putting", lastOn: "18 May",
                     tip: "Same routine every putt", note: "New to the game" },
-  "Sofia Reyes":  { done: 3,  lastFocus: "Full swing", lastOn: "04 May",
+  "Sofia Reyes":  { done: 3,  lastFocus: "Full swing", lastOn: "4 May",
                     tip: "Commit to the shape", note: "" },
   "Tom Beckett":  { done: 1,  lastFocus: "Chipping", lastOn: "20 Apr",
                     tip: null, note: "Left-handed" },
@@ -417,7 +423,7 @@ const EVENTS = {
    app tracks the dates — it never stores the disclosure itself. */
 const CREDENTIALS = [
   { id: "vetting",  name: "Garda Vetting",        body: "National Vetting Bureau", expires: "14 Mar 2028", months: 31, required: true },
-  { id: "safe1",    name: "Safeguarding 1",       body: "Sport Ireland",           expires: "02 Nov 2026", months: 15, required: true },
+  { id: "safe1",    name: "Safeguarding 1",       body: "Sport Ireland",           expires: "2 Nov 2026", months: 15, required: true },
   { id: "firstaid", name: "First Aid",            body: "Irish Red Cross",         expires: "20 Sep 2026", months: 13 },
   { id: "insure",   name: "Public liability",     body: "Coaching Ireland",        expires: "31 Dec 2026", months: 16 },
   { id: "pga",      name: "Coaching qualification", body: "PGA Ireland",           expires: null, months: null },
@@ -498,15 +504,15 @@ const HOUSEHOLD = {
   history: {
     "Ruairí Lavelle": [
       { d: "18 Jul", focus: "Chipping", note: "Bump and run from a tight lie.", videos: 2 },
-      { d: "04 Jul", focus: "Full swing",    note: "Held the finish. Cleanest strike in months.", videos: 1 },
+      { d: "4 Jul", focus: "Full swing",    note: "Held the finish. Cleanest strike in months.", videos: 1 },
       { d: "20 Jun", focus: "Full swing",  note: "Five iron from 180. Trap it.", videos: 2 },
-      { d: "06 Jun", focus: "Putting",    note: "Pace on the long ones.", videos: 0 },
+      { d: "6 Jun", focus: "Putting",    note: "Pace on the long ones.", videos: 0 },
       { d: "23 May", focus: "On course",  note: "Played nine. Course management.", videos: 1 },
     ],
     "Mairéad O'Hanlon": [
       { d: "21 Jul", focus: "Serve",   note: "Second serve with more shape.", videos: 1 },
       { d: "14 Jul", focus: "Net game", note: "Doubles positioning with Lorcan feeding.", videos: 2 },
-      { d: "07 Jul", focus: "Return",  note: "Split-step timing.", videos: 0 },
+      { d: "7 Jul", focus: "Return",  note: "Split-step timing.", videos: 0 },
     ],
     "Cathal Lavelle": [
       { d: "17 Jul", focus: "Everything", note: "Two hours. Driver, irons, wedges, putter. Long way to go but he'll get there.", videos: 3 },
@@ -536,9 +542,9 @@ const HOUSEHOLD = {
   ],
 
   alerts: [
-    { who: "Niall Furlong", what: "Called off Cathal's 6pm — range is flooded", when: "20 min ago", kind: "weather" },
-    { who: "Lorcan Devlin", what: "New tip for Ailbhe · recover to the middle", when: "1 hour ago", kind: "tip" },
-    { who: "Junior squad", what: "Lorcan: Bring a spare grip on Saturday", when: "2 hours ago", kind: "group" },
+    { who: "Niall Furlong", what: "Called off Cathal's 6:00 pm — range is flooded", when: "8:40 am", kind: "weather" },
+    { who: "Lorcan Devlin", what: "New tip for Ailbhe · recover to the middle", when: "8:00 am", kind: "tip" },
+    { who: "Junior squad", what: "Lorcan: Bring a spare grip on Saturday", when: "7:00 am", kind: "group" },
     { who: "Lorcan Devlin", what: "Three of yours are drawn at Fernbank on Monday", when: "Yesterday", kind: "comp" },
   ],
 };
@@ -596,8 +602,8 @@ function buildArchive(cfg, live) {
 }
 
 const SEED_REQUESTS = [
-  { name: "Aoife Brennan", when: "12m ago", note: "Code RD4K9P" },
-  { name: "Cian Murphy",   when: "2h ago",  note: "Code RD4K9P" },
+  { name: "Aoife Brennan", when: "Fri 24 Jul", note: "Code RD4K9P" },
+  { name: "Cian Murphy",   when: "Fri 24 Jul", note: "Code RD4K9P" },
 ];
 
 /* Ireland set the GDPR digital age of consent at 16, which is what
@@ -1247,7 +1253,7 @@ export const SPORTS = {
       { id: "orange", label: "Orange ball · U9" },
       { id: "green", label: "Green ball · U10" },
       { id: "yellow", label: "Yellow ball" },
-      { id: "wtn", label: "WTN", input: true, tag: "WTN", hint: "40 beginner → 1" },
+      { id: "wtn", label: "WTN", input: true, tag: "WTN", hint: "40 for a beginner, to 1" },
     ],
     extras: [
       { id: "level", label: "Tournament level", options: ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Level 7"] },
@@ -1747,7 +1753,7 @@ const COACHES = {
 /* Interface strings. Keys are deliberately few and heavily reused, so a
    new language is one block rather than a scattered hunt. */
 export const STRINGS = {
-  en: { today:"Today", calendar:"Calendar", log:"Log", roster:"Roster", chats:"Chat", home:"Home", lessons:"Lessons", practice:"Practice", family:"Family", you:"You", settings:"Settings", search:"Search", alerts:"Alerts", save:"Save", cancel:"Cancel", done:"Done", skip:"Skip", continue:"Continue", publish:"Log it", back:"Back", language:"Language", region:"Country", appearance:"Appearance", darkMode:"Dark mode", textSize:"Text size", sound:"Sound", haptics:"Haptics", logLesson:"Log lesson", workingOn:"Working on", nextLesson:"Next lesson", players:"players", showOriginal:"Show original", showTranslation:"Show translation", translatedFor:"Translated for you", whereAreYou:"Country", yourLanguage:"Your language", yourSport:"Your sport", whichAreYou:"Which are you?", coach:"Coach", player:"Player", whoIsItFor:"Who is it for?", forMe:"It's for me", forMyChild:"It's for my child", imUnder18:"I'm under 18", yourDetails:"Your details", fullName:"Full name", email:"Email", mobile:"Mobile", password:"Password", dateOfBirth:"Date of birth", haveAccount:"Have an account?", signIn:"Sign in", getStarted:"Begin", teachAndEarn:"You teach and get paid", takeLessons:"You take lessons — always free", manageChild:"You manage someone under 18", parentSetUp:"A parent has already set you up", overEighteen:"You're 18 or over" },
+  en: { today:"Today", calendar:"Calendar", log:"Log", roster:"Roster", chats:"Chat", home:"Home", lessons:"Lessons", practice:"Practice", family:"Family", you:"You", settings:"Settings", search:"Search", alerts:"Alerts", save:"Save", cancel:"Cancel", done:"Done", skip:"Skip", continue:"Continue", publish:"Log it", back:"Back", language:"Language", region:"Country", appearance:"Appearance", darkMode:"Dark mode", textSize:"Text size", sound:"Sound", haptics:"Haptics", logLesson:"Log lesson", workingOn:"Working on", nextLesson:"Next lesson", players:"players", showOriginal:"Show original", showTranslation:"Show translation", translatedFor:"Translated for you", whereAreYou:"Country", yourLanguage:"Your language", yourSport:"Your sport", whichAreYou:"Which are you?", coach:"Coach", player:"Player", whoIsItFor:"Who is it for?", forMe:"It's for me", forMyChild:"It's for my child", imUnder18:"I'm under 18", yourDetails:"Your details", fullName:"Full name", email:"Email", mobile:"Mobile", password:"Password", dateOfBirth:"Date of birth", haveAccount:"Have an account?", signIn:"Sign in", getStarted:"Begin", manageChild:"You manage someone under 18", parentSetUp:"A parent has already set you up", overEighteen:"You're 18 or over" },
 };
 
 
@@ -2495,26 +2501,20 @@ function nextOccurrences(dowTarget, count, c = HARNESS_CALENDAR) {
 ================================================================== */
 const NOTIFS = {
   coach: [
-    { k: "booking",  icon: Calendar,   t: "Priya Ellis booked Wed 29 Jul", s: "5:30 pm · private", when: "9m", fresh: true },
-    { k: "practice", icon: ListChecks, t: "Marcus completed the ladder drill", s: "3 of 3 done this week", when: "1h", fresh: true },
-    { k: "video",    icon: Eye,        t: "Marcus watched 95% of your review", s: "Short game · 14 Jun", when: "2h", fresh: true },
-    { k: "risk",     icon: Clock,      t: "Dan Okafor hasn't booked in 21 days", s: "Consider a check-in", when: "Yesterday" },
-    { k: "milestone",icon: Check,      t: "You've coached 100 lessons on Nosca", s: "Since February", when: "Wed" },
+    { k: "booking",  icon: Calendar,   t: "Priya Ellis booked Wed 29 Jul", s: "5:30 pm · private", when: "8:51 am", fresh: true },
+    { k: "practice", icon: ListChecks, t: "Marcus completed the ladder drill", s: "3 of 3 done this week", when: "8:00 am", fresh: true },
   ],
   player: [
-    { k: "lesson",   icon: FileText,   t: "Ray published your short game review", s: "2 clips · 14 Jun", when: "20m", fresh: true },
-    { k: "practice", icon: ListChecks, t: "Two drills still to do this week", s: "Set by Ray", when: "3h" },
-    { k: "booking",  icon: Calendar,   t: "Lesson tomorrow at 4:30 pm", s: "12°C, light wind", when: "Yesterday" },
-    { k: "milestone",icon: Check,      t: "Handicap down to 12.4", s: "From 14.1 in February", when: "Mon" },
+    { k: "lesson",   icon: FileText,   t: "Ray logged your short game lesson", s: "2 clips · 14 Jun", when: "8:40 am", fresh: true },
+    { k: "practice", icon: ListChecks, t: "Two drills still to do this week", s: "Set by Ray", when: "6:00 am" },
+    { k: "booking",  icon: Calendar,   t: "Lesson tomorrow · 4:30 pm", s: "Ray Doyle", when: "Yesterday" },
   ],
 };
 const NOTIF_CATS = {
   coach:  [["Bookings", "New, cancelled and rescheduled"], ["Weekly calendar check", "Every Sunday, to confirm the week ahead"], ["Drills", "When they complete drills"],
-           ["Video engagement", "When they watch a review"],
-           ["Who needs attention", "Inactivity and follow-ups"], ["Milestones", "Streaks and anniversaries"]],
-  player: [["Lessons", "When your coach publishes"], ["Drills", "New drills and reminders"],
-           ["Bookings", "Reminders and changes"], ["Messages", "Direct from your coach"],
-           ["Milestones", "Progress worth celebrating"], ["Product news", "Occasional updates"]],
+           ["Who needs attention", "Inactivity and follow-ups"]],
+  player: [["Lessons", "When your coach logs one"], ["Drills", "New drills and reminders"],
+           ["Bookings", "Reminders and changes"], ["Messages", "Direct from your coach"]],
 };
 
 /* ==================================================================
@@ -2554,69 +2554,62 @@ const readMsg = (id) => {
 
 const THREADS = {
   coach: [
-    { name: "Priya Ellis",   lastId: "m5",  when: "09:15",     unread: 2 },
-    { name: "Marcus Tran",   lastId: "m3",  when: "11:42",     unread: 0 },
+    { name: "Priya Ellis",   lastId: "m5",  when: "9:15 am",   unread: 2 },
+    { name: "Marcus Tran",   lastId: "m3",  when: "11:42 am",  unread: 0 },
     { name: "Dan Okafor",    lastId: "m7",  when: "Yesterday", unread: 0 },
-    { name: "Summer clinic", lastId: "m9",  when: "Wed",       unread: 0, group: true, n: 9 },
   ],
-  player: [{ name: "Ray Doyle", lastId: "m11", when: "11:42", unread: 1 }],
+  player: [{ name: "Ray Doyle", lastId: "m11", when: "11:42 am", unread: 1 }],
 };
 const SEEDS = {
-  "Marcus Tran":  [{ from: "player", id: "m1", at: "11:31" }, { from: "coach", id: "m2", at: "11:38" }, { from: "player", id: "m3", at: "11:42" }],
-  "Priya Ellis":  [{ from: "player", id: "m4", at: "09:12" }, { from: "player", id: "m5", at: "09:15" }],
-  "Dan Okafor":   [{ from: "coach", id: "m6", at: "17:20" }, { from: "player", id: "m7", at: "18:40" }],
-  "Summer clinic":[{ from: "coach", id: "m8", at: "12:10" }, { from: "coach", id: "m9", at: "12:11" }],
-  "Ray Doyle":    [{ from: "coach", id: "m10", at: "11:40" }, { from: "coach", id: "m11", at: "11:42" }],
+  "Marcus Tran":  [{ from: "player", id: "m1", at: "11:31 am" }, { from: "coach", id: "m2", at: "11:38 am" }, { from: "player", id: "m3", at: "11:42 am" }],
+  "Priya Ellis":  [{ from: "player", id: "m4", at: "9:12 am" }, { from: "player", id: "m5", at: "9:15 am" }],
+  "Dan Okafor":   [{ from: "coach", id: "m6", at: "5:20 pm" }, { from: "player", id: "m7", at: "6:40 pm" }],
+  "Ray Doyle":    [{ from: "coach", id: "m10", at: "11:40 am" }, { from: "coach", id: "m11", at: "11:42 am" }],
 };
 const REPLIES = {
   coach:  ["Grand, that works.", "Thanks Ray.", "See you then."],
   player: ["No problem, I'll sort it.", "That works, see you then.", "Grand, I'll have it booked."],
 };
 
+/* THE PAPERWORK, TRUE (11 December). The design audit found the Privacy Policy saying three things the app
+   does not do: 18 as "Ireland's digital age of consent" (it is 16), a consent step before a coach records a
+   health note (there is none) and health notes deleted when coaching ends (nothing deletes them). The Terms
+   said 16 where sign-up says 18, and "visible only to the coach, the player and the managing parent" left out
+   a junior's other adults and the people at a group lesson. Each line now says what the code does: a player
+   under 18 joins with a parent's or guardian's family code (Auth.jsx), a junior's adults read the junior's
+   lessons, drills, tips and coach thread, a coach's own notes on a player are the coach's alone
+   (`player_notes`), a group lesson is read by the people at it (`my_lesson_ids()`). A line that stops being
+   true comes off. Two unlinked pages that described a product Nosca is not (group threads, deleting a message
+   for everyone, reporting one) are gone. The data controller's name and the contact mailbox are the founder's
+   to confirm (docs/cycles/2026-12-11.md): the contact is the support address the site sets, and the
+   privacy@ address only where it sets none. Read in the app (Settings), from sign-up's line, and signed out
+   at /terms and /privacy (`LegalText` here, `LegalReader` in Auth.jsx, the gate in App.jsx). */
+const PRIVACY_CONTACT = SUPPORT_EMAIL || "privacy@nosca.app";
 const LEGAL = {
-  terms: { title: "Terms of Service", updated: "Last updated 1 July 2026", body: [
-    ["Agreement", `These terms govern your use of ${BRAND}. By creating an account you accept them. If you use ${BRAND} on behalf of a club or academy, you confirm you may bind that organisation.`],
-    ["Accounts", "You must be 16 or older to hold an account, or have a parent or guardian create one on your behalf. A parent account may add linked profiles for their children. Keep your login details private."],
-    ["Coach and player relationship", `Coaching is arranged directly between coaches and players. ${BRAND} provides the software; it does not employ coaches, supervise lessons, or guarantee outcomes.`],
-    ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it, and show it to the people you share it with."],
-    ["Money", `${BRAND} does not process lesson fees — what a coach charges and how they collect it stays between them and their players.`],
-    ["Ending your account", "You can close your account at any time from Settings. We may suspend accounts that breach these terms or put other people at risk."],
+  terms: { title: "Terms of Service", updated: "Last updated 11 December 2026", body: [
+    ["Agreement", "These terms govern your use of Nosca. By creating an account you agree to them. If you use Nosca on behalf of a club or academy, you confirm you may bind that organisation."],
+    ["Accounts", "Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them. While Nosca is in its pilot, a coach's account may need an access code from us. Keep your password to yourself."],
+    ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes."],
+    ["Coaches", "A coach is responsible for what they write about a player. Record what the coaching needs, keep it confidential, and keep injury and medical details to what the coaching needs."],
+    ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it and show it to the people you share it with."],
+    ["Money", "Nosca does not process lesson fees. What a coach charges, and how they collect it, stays between them and their players."],
+    ["Ending your account", "You can delete your account at any time: in Settings, open your account and tap Delete account. We may suspend an account that breaches these terms or puts other people at risk."],
     ["Governing law", "These terms are governed by the laws of Ireland, and the Irish courts have jurisdiction."],
   ]},
-  privacy: { title: "Privacy Policy", updated: "Last updated 1 July 2026", body: [
-    ["Who we are", `${BRAND} is an Irish company and the data controller for the information described here. Reach our data protection contact at privacy@nosca.app.`],
-    ["What we collect", "Your name, email, mobile and date of birth; lessons, video, audio, drills, notes and messages; and basic device and usage information."],
-    ["Health and injury information", "Coaching notes often touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data and carries a higher bar than ordinary personal data. We ask for your explicit consent before a coach can record it against your profile, we never use it for anything but delivering your coaching, and you can withdraw that consent or delete the notes at any time."],
-    ["Coaches' obligations", "A coach recording health information about a player is a controller of that data in their own right. Our terms require coaches to collect only what coaching genuinely needs, keep it confidential, and delete it when a player leaves. We provide the tools; the coach remains responsible for what they write."],
-    ["Children", `Accounts are for people aged ${CONSENT_AGE} and over, which is Ireland's digital age of consent. A younger player takes part through a profile managed by their parent or guardian, who can see that profile's lessons, notes and coach messages. Coaches are told when a profile is parent-managed.`],
-    ["Video, audio and messages", "Lesson media and messages are visible only to the coach, the player, and — for a parent-managed profile — the managing parent. Everything is encrypted in transit and at rest."],
-    ["Your rights", "Under GDPR you can request access to your data, correct it, export it, restrict how it's used, or have it erased. Use Data & permissions in Settings, or email us. We respond within one month."],
-    ["Retention", "We keep your content while your account is open, and delete it within 30 days of closure unless we must keep records for tax or legal reasons. Health-related notes are deleted as soon as a coaching relationship ends."],
-    ["Complaints", "If you are unhappy with how we handle your data you can complain to the Irish Data Protection Commission."],
-  ]},
-  record: { title: "Your sporting record", updated: "Portability and sharing", body: [
-    ["What it is", "Everything logged about your coaching: lessons, video, drills, stats and any notes. Taken together it is a record of how you have developed, and it belongs to you."],
-    ["Changing or adding a coach", "You choose what a new coach can see, part by part, before they see anything. Nothing transfers automatically. If you would rather start fresh, that is a valid choice and we do not push against it."],
-    ["What your previous coach keeps", "A coach retains their own record of lessons they personally gave. That is their work and their own legal record, and sharing your file with someone new does not erase it. They lose access to anything logged after you leave."],
-    ["Injury and health notes", "Treated as special category data under GDPR Article 9. It is never included by default, is marked separately whenever you are choosing, and requires you to opt in explicitly each time."],
-    ["Withdrawing access", "You can withdraw sharing at any time in Settings. Access ends immediately. Anything the new coach had already downloaded is outside our control, which is why the choice is presented carefully in the first place."],
-    ["Where this comes from", "Article 20 of the GDPR gives you the right to receive your data and have it moved to another provider. This feature exists to make that right usable rather than theoretical."],
-    ["Under-18s", "Where a profile is parent-managed, the parent makes these decisions. When the young person turns 18 and takes over the account, the choices become theirs."],
-  ]},
-  messaging: { title: "Messaging privacy", updated: "How the messaging centre works", body: [
-    ["What messaging is for", "Direct messages carry short, practical things — a change of time, a closed court, running late. Lessons, drills and progress notes have their own place in the app and are not part of this."],
-    ["Who can read a message", "Only the people in the conversation: the coach and the player, or every member of a group thread. Nobody at Nosca reads your messages as a matter of course, and we do not use their contents for advertising, profiling or training AI models."],
-    ["Parent-managed profiles", "Where a player's profile is managed by a parent, that parent can read the coach's messages to that profile. Both the coach and the player are told this is the case. It is a deliberate safeguarding decision, not a technical accident, and it cannot be switched off while the profile is parent-managed."],
-    ["Group threads", "Anyone added to a group can read everything sent to that group from the moment they join. They cannot see messages sent before they joined. Leaving a group ends their access immediately."],
-    ["Storage and encryption", "Messages are encrypted in transit and at rest on servers in the European Union. They are stored so that you can scroll back through your own history — this is not end-to-end encrypted messaging, and you should not use it for anything you would not want restored from a backup."],
-    ["Attachments", "Photos you attach follow the same rules as the message itself. They are not added to a player's lesson record unless you put them there deliberately."],
-    ["Health and personal information", "Please keep injury details, medical information and anything similar in a coaching note rather than a message. Notes carry the explicit-consent protections that special category data requires under GDPR; a casual message does not."],
-    ["Retention and deletion", "Deleting a message removes it for everyone in the conversation. Closing your account deletes your messages within 30 days. Reported messages are held for up to 90 days so we can investigate."],
-    ["Reporting", "Any message can be reported. Reports are reviewed by a person, not automatically, and we may suspend an account that puts someone at risk — particularly where a minor is involved."],
+  privacy: { title: "Privacy Policy", updated: "Last updated 11 December 2026", body: [
+    ["Who we are", `Nosca is an Irish company and the data controller for the information described here. Reach our data protection contact at ${PRIVACY_CONTACT}.`],
+    ["What we collect", "Your name and email address; your date of birth if you join as a player; your mobile number if you give it; the lessons, video, photos, voice notes, drills, tips, notes and messages you and your coach add; your bookings and your settings; and, if you turn notifications on, the address your phone or browser gives us for sending them. Our hosting providers keep short technical logs, such as IP addresses, to keep the service secure."],
+    ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, and by the adults in a junior's family, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
+    ["Coaches' responsibilities", "A coach who records health information about a player is a controller of that information in their own right. Our terms ask coaches to record only what the coaching needs and to keep it confidential. We provide the tools; the coach remains responsible for what they write."],
+    ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them. A coach sees that a player is under 18 when they ask to join."],
+    ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, and, for a group lesson, by the people who were at it. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. Everything is encrypted in transit and at rest."],
+    ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
+    ["Retention", "We keep your content while your account is open, and delete it within 30 days of closure unless we must keep records for tax or legal reasons."],
+    ["Complaints", "If you are unhappy with how we handle your data, you can complain to the Data Protection Commission (dataprotection.ie)."],
   ]},
   data: { title: "Data & permissions", updated: "What the app asks for and why", body: [
     ["Camera", "Needed to record lesson video in the app. Only used while the camera screen is open."],
-    ["Microphone", "Needed for voice notes. Recording only starts when you tap the record button."],
+    ["Microphone", "Needed for voice notes and for dictation. It listens only after you tap the record button or a microphone."],
     ["Photos", "Needed to pick existing clips from your library. We only read the files you choose."],
     /* TRUE, NOT PROMISED (24 November, the class study): there are no payments, no messaging note to open, and no
        switch per kind of notice — the three lines said all three. A parent reads this page; it says what the app does */
@@ -2624,7 +2617,7 @@ const LEGAL = {
     ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them. A message to a group goes into each member's own thread, so no family reads another's."],
     ["Sound", "A handful of short confirmation tones. Off switches it everywhere."],
     ["Notes on a player", "A coach's own notes on a player are the coach's alone: the player and their family never read them. A lesson's write-up is shared with the player, so it keeps injury and medical details to what the coaching needs."],
-    ["Your data", "Request an export or deletion of everything tied to your account at any time."],
+    ["Your data", `For a copy of everything tied to your account, email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
   ]},
   licences: { title: "Licences", updated: "Open-source software used in this app", body: [
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
@@ -4167,19 +4160,6 @@ function EventsScreen({ sport, cfg, role, pop, say, live, comps, onAdd, onRemove
               )}
             </React.Fragment>
           ))}
-
-          {!live && all.length > 0 && all[0].days <= 21 && (
-            <Tile className="px-5 py-[18px] mt-4" delay={200}>
-              <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>
-                {tr("Between now and then")}
-              </div>
-              <p style={{ fontFamily: display, fontSize: 15.5, lineHeight: 1.65, color: t.ink }}>
-                {role === "coach"
-                  ? `${tr("About")} ${Math.max(1, Math.round(all[0].days / 7))} ${tr("sessions left before")} ${all[0].name}. ${tr("Worth sharpening")} ${cfg.focus[0].label.toLowerCase()}.`
-                  : `${tr("About")} ${Math.max(1, Math.round(all[0].days / 7))} ${tr("sessions left. Your coach is building towards it.")}`}
-              </p>
-            </Tile>
-          )}
         </div>
       </Screen>
     </SwipeBack>
@@ -4257,29 +4237,33 @@ function Credentials({ pop, say }) {
    work — on the profile a prospective player sees. */
 function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
   const t = useT();
-  const seeded = [
-    { who: "Marcus T.", score: 5, when: "Jul", text: "Completely changed how I practise. The video breakdowns are worth it on their own.", tags: ["Clear", "Practical"] },
-    { who: "Priya E.",  score: 5, when: "Jun", text: "Patient, and explains the why. My handicap is down four in a season.", tags: ["Encouraging"] },
-    { who: "Dan O.",    score: 4, when: "Jun", text: "Good structure to every session. Would like a bit more on course management.", tags: ["Well paced"] },
-  ];
-  /* a real coach's own reviews, as their players wrote them — or none */
+  /* a real coach's own reviews, as their players wrote them — or none. The
+     harness carries none: its three were invented praise, and the public
+     reads the harness as the product (the design audit, 11 December). */
   const reviews = live
     ? (given || []).map((r) => ({ who: r.who, score: r.rating, when: r.when, text: r.comment, tags: [] }))
-    : seeded;
+    : [];
   const avg = reviews.length ? (reviews.reduce((n, r) => n + r.score, 0) / reviews.length).toFixed(1) : "–";
   const share = async () => {
     hapticCommit();
     if (!live) { say(tr("Link copied — share it anywhere")); return; }
     if (!code) return;
-    const r = await shareOrCopy({ title: `${tr("Join me on")} ${BRAND}`, text: `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${code}`, url: joinLink("coach", code) });
+    const r = await shareOrCopy({ title: `${tr("Join me on")} ${NAME}`, text: `${tr("Join me on")} ${NAME}. ${tr("Code")} ${code}`, url: joinLink("coach", code) });
     if (r === "shared") say(tr("Shared")); else if (r === "copied") say(tr("Link copied")); else if (r === "failed") say(tr("Couldn't share."));
   };
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Reviews")} onBack={pop} meta={reviews.length ? `${avg} · ${reviews.length} ${tr("reviews")}` : ""}>
+      {/* the rating as the player's Your coach says it (`ratingLine`): an average only from three reviews, and below
+          that the tile says when one will show (11 December; it read "5.0 · 1 reviews" over a big 5.0) */}
+      <Screen title={tr("Reviews")} onBack={pop} meta={ratingLine({ count: reviews.length, average: Number(avg) })}>
         <div className="px-6 pb-2">
-          <Tile className="px-5 py-5 mb-4">
+          {reviews.length > 0 && reviews.length < 3 && (
+            <Tile className="px-5 py-5 mb-4" tour="reviews-soon">
+              <p style={{ ...TYPE.body, color: t.ink }}>{tr("Your rating shows on your profile from three reviews.")}</p>
+            </Tile>
+          )}
+          {reviews.length >= 3 && <Tile className="px-5 py-5 mb-4">
             <div className="flex items-center gap-4">
               <span style={{ fontFamily: display, fontSize: 40, lineHeight: 1, letterSpacing: "-0.035em", color: t.ink,
                              animation: "countUp 620ms cubic-bezier(.22,1,.36,1) both" }}>{avg}</span>
@@ -4296,9 +4280,9 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
                 </span>
               </span>
             </div>
-          </Tile>
+          </Tile>}
 
-          {live && reviews.length === 0 && (
+          {reviews.length === 0 && (
             <p className="py-10 text-center" style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.faint }}>{tr("No reviews yet")}</p>
           )}
 
@@ -5453,59 +5437,6 @@ function Walkthrough({ role, juvenile, isParent, sport, onClose }) {
 }
 
 
-/* Research flagged these as table stakes for serious amateurs. Nothing
-   is claimed to be connected that isn't — each one says plainly whether
-   it is on, and what it would bring in. */
-const SOURCES = {
-  golf:       [{ id: "health", name: "Apple Health", what: "Rounds walked, heart rate", on: true },
-               { id: "tm", name: "TrackMan", what: "Session data by CSV", on: false },
-               { id: "congu", name: "Handicap record", what: "Your playing handicap", on: false }],
-  tennis:     [{ id: "health", name: "Apple Health", what: "Court time and effort", on: true },
-               { id: "utr", name: "Universal Tennis", what: "Your UTR and results", on: false }],
-  rowing:     [{ id: "c2", name: "Concept2 Logbook", what: "Every erg piece and split", on: false },
-               { id: "health", name: "Apple Health", what: "Heart rate and calories", on: true },
-               { id: "strava", name: "Strava", what: "On-water sessions", on: false }],
-  squash:     [{ id: "health", name: "Apple Health", what: "Court time and effort", on: true }],
-  padel:      [{ id: "playtomic", name: "Playtomic", what: "Your level and matches", on: false },
-               { id: "health", name: "Apple Health", what: "Court time and effort", on: true }],
-  equestrian: [{ id: "health", name: "Apple Health", what: "Ride time and effort", on: true },
-               { id: "strava", name: "Strava", what: "Hacks and rides", on: false }],
-};
-
-function Sources({ sport, pop, say }) {
-  const t = useT();
-  const [list, setList] = useState(SOURCES[sport] || []);
-  return (
-    <SwipeBack onBack={pop}>
-      <Screen title={tr("Connections")} onBack={pop}
-              meta={`${list.filter((x) => x.on).length} ${tr("of")} ${list.length} ${tr("on")}`}>
-        <div className="px-6 pb-2">
-          {list.map((src, i) => (
-            <Tile key={src.id} accent={src.on ? t.accent : null} className="px-5 py-4 mb-2.5" delay={i * 60}>
-              <div className="flex items-center gap-3.5">
-                <span className="rounded-xl flex items-center justify-center shrink-0"
-                      style={{ width: 42, height: 42, background: src.on ? `${t.accent}0F` : t.wash }}>
-                  <Bell size={17} color={src.on ? t.accent : t.faint} strokeWidth={1.6} />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block truncate" style={{ ...TYPE.body, color: t.ink }}>{src.name}</span>
-                  <span className="block mt-0.5 truncate" style={{ ...TYPE.caption, color: t.faint }}>{tr(src.what)}</span>
-                </span>
-                <Toggle on={src.on} onChange={(v) => { haptic(9); soft();
-                          setList(list.map((x) => (x.id === src.id ? { ...x, on: v } : x)));
-                          say(v ? `${src.name} ${tr("connected")}` : `${src.name} ${tr("disconnected")}`); }} />
-              </div>
-            </Tile>
-          ))}
-          <p className="mt-5 px-1 pb-4" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.65, color: t.faint }}>
-            {""}
-          </p>
-        </div>
-      </Screen>
-    </SwipeBack>
-  );
-}
-
 /* Research called this the single highest-leverage thing for a solo
    coach: people don't announce that they're drifting away, they just
    stop booking. Surfacing that early is worth more than any new
@@ -5633,8 +5564,8 @@ function ParentDigest({ profiles, cfg, pop, stats }) {
    when they have five minutes. It is the only feature here that earns
    money without either party being on court. */
 const CHECKIN_SEED = [
-  { id: 1, who: "Marcus Tran", when: "2 days ago", note: "Tried the shallower shaft. Feels odd at the top.", state: "waiting", secs: 8 },
-  { id: 2, who: "Priya Ellis", when: "5 days ago", note: "Wedge from 60. Better contact I think?", state: "answered", secs: 11,
+  { id: 1, who: "Marcus Tran", when: "Wed 22 Jul", note: "Tried the shallower shaft. Feels odd at the top.", state: "waiting", secs: 8 },
+  { id: 2, who: "Priya Ellis", when: "Sun 19 Jul", note: "Wedge from 60. Better contact I think?", state: "answered", secs: 11,
     reply: "Much better. Keep the chest turning through — you stalled it on the last two." },
 ];
 
@@ -7902,6 +7833,14 @@ function AttendanceScreen({ role, cfg, records, rule, pop }) {
    Who they are, and one honest way to say something about them —
    whenever the player chooses to, not only when asked. A five-star tap
    and an optional line, nothing more ceremonial than that. */
+/* THE COACH'S RATING, SAID PLAINLY (11 December): "Rated 4.6 out of 5 by 3 players" from three reviews, and below
+   that only how many there are — an average of one or two is not a rating anybody should read as one. One review
+   per player per coach (submitReview), so the count is players. */
+export const ratingLine = (sum) => {
+  if (!sum || !sum.count) return "";
+  if (sum.count < 3) return `${sum.count} ${sum.count === 1 ? tr("review") : tr("reviews")}`;
+  return `${tr("Rated")} ${sum.average.toFixed(1)} ${tr("out of 5 by")} ${sum.count} ${tr("players")}`;
+};
 function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeaveCoach, juvenile, pop }) {
   const t = useT();
   const [rating, setRating] = useState(myReview?.rating || 0);
@@ -7929,7 +7868,9 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Your coach")} onBack={pop}
-              meta={reviewSummary ? `${reviewSummary.average.toFixed(1)} ★ · ${reviewSummary.count} ${reviewSummary.count === 1 ? tr("review") : tr("reviews")}` : ""}>
+              /* a rating says its scale and who gave it, and an average only from three reviews (11 December; the
+                 directive's §12: "4.6 ★" was a pictograph and a bare figure, and one review's 5.0 read as a verdict) */
+              meta={ratingLine(reviewSummary)}>
         <div className="px-6">
           {/* THE COACH IS A CARD (28 November, the render of the player's
               side): the business card's deep ground, its gold pinstripes in
@@ -8094,7 +8035,7 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
           </p>
           {onOpenFamily && (
             <button data-tour="nocoach-family" onClick={() => { haptic(6); onOpenFamily(); }} className="mt-6 active:opacity-50"
-                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>{familyName ? `${tr("Meanwhile, your family")} · ${familyName}` : familyWord}</button>
+                    style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>{familyName ? tr("Meanwhile, open your family") : familyWord}</button>
           )}
         </div>
         <div className="px-7 shrink-0" style={{ paddingBottom: "max(28px, env(safe-area-inset-bottom, 28px))" }}>
@@ -8200,7 +8141,7 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
       )}
       <button onClick={() => { haptic(6); close(); }} className="w-full active:opacity-60"
               style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, color: t.sub }}>
-        {found && !already ? tr("Not now") : tr("OK")}
+        {found && !already ? tr("Not now") : tr("Close")}
       </button>
     </>
   );
@@ -8406,7 +8347,7 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
   const share = async () => {
     if (!code) return;
     haptic(8); soft();
-    const r = await shareOrCopy({ title: `${tr("Join our family on")} ${BRAND}`, text: `${tr("Join our family on")} ${BRAND}. ${tr("Code")} ${code}`, url });
+    const r = await shareOrCopy({ title: `${tr("Join our family on")} ${NAME}`, text: `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`, url });
     if (r === "shared") say && say(tr("Shared"));
     else if (r === "copied") say && say(tr("Link copied"));
     else if (r === "failed") say && say(tr("Couldn't share. Copy the code instead."));
@@ -12055,7 +11996,7 @@ export function CreateAccount({ role, step = 3, onDone, onBack, busy }) {
           <Field label={L.password} value={pass} onChange={setPass} onBlur={() => mark("pass")} ph="At least 6 characters" Icon={Lock} type="password" error={errPass} reveal />
         </div>
         <p className="mt-5 text-center pb-6" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.5, color: t.faint }}>
-          By continuing you accept the {BRAND} Terms and Privacy Policy.
+          By creating an account you agree to the Terms. The Privacy Policy explains how your details are used.
         </p>
       </div>
     </Frame>
@@ -12093,10 +12034,10 @@ function CoachCode({ sport, club, onDone, onBack }) {
   const t = useT(); const s = SPORTS[sport];
   useEffect(() => { chime(); }, []);
   return (
-    <Frame step={stepOf("coach", "code")} steps={stepsIn("coach")} onBack={onBack} footer={<Button tone="ink" onClick={onDone}>{tr("Go to dashboard")}</Button>}>
+    <Frame step={stepOf("coach", "code")} steps={stepsIn("coach")} onBack={onBack} footer={<Button tone="ink" onClick={onDone}>{tr("Continue")}</Button>}>
       <div className="pt-8">
         <Headline>{tr("You're set up")}</Headline>
-        <Sub>Share this with players. They join free, in seconds.</Sub>
+        <Sub>Share this with players.</Sub>
         <div className="flex flex-col items-center mt-9">
           <div style={{ fontFamily: display, fontSize: 44, letterSpacing: "0.16em", color: t.ink }}>RD4K9P</div>
           <div className="rounded-3xl mt-6 p-5" style={{ border: `1px solid ${t.hair}` }}><QrSvg accent={s.theme.accent} /></div>
@@ -12893,7 +12834,11 @@ const mediaLabel = (it, i, all) => {
 /* A LESSON LOG, AS A FILE
 
    One self-contained HTML page: the date, who, the focus, the notes,
-   and links to the media. It is the person's own record, so it leaves
+   and links to the media. White, in the app's own neutral ink and greys
+   (#1C1C1E, #5F5F65, #6E6E73, the rule #EBEBF0), its labels in sentence
+   case, and the name Nosca as a word — it was a cream page with warm
+   greys and spaced capitals (the design audit, 10 December; "never a
+   cream page again"). It is the person's own record, so it leaves
    through the share sheet where there is one (iOS puts it into Files,
    Notes or Mail), otherwise as a plain download, otherwise in a new
    tab. Nothing in it is invented — a section with nothing to say is
@@ -12916,18 +12861,18 @@ function lessonLogHtml({ lesson, coach, who, media = [], drills = [], tip }) {
 <style>
   body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
-  .eyebrow{font-size:13px;font-weight:600;color:#6E6E73}
+  .eyebrow{font-size:13px;font-weight:600;color:#5F5F65}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:10px 0 8px}
-  .meta{color:#6B6560;font-size:14px;margin:0 0 28px}
-  section{border-top:1px solid rgba(26,24,21,.13);padding:20px 0}
-  h2{font-size:13px;color:#6E6E73;font-weight:600;margin:0 0 10px}
+  .meta{color:#5F5F65;font-size:14px;margin:0 0 28px}
+  section{border-top:1px solid #EBEBF0;padding:20px 0}
+  h2{font-size:13px;color:#5F5F65;font-weight:600;margin:0 0 10px}
   p,li{font-size:16px;margin:0 0 8px}
   ul{padding-left:18px;margin:0}
-  a{color:#1A1815}
-  .note{font-size:12.5px;color:#8A857C;margin-top:10px}
-  footer{margin-top:40px;font-size:12px;color:#8A857C}
+  a{color:#1C1C1E}
+  .note{font-size:12.5px;color:#6E6E73;margin-top:10px}
+  footer{margin-top:40px;font-size:12px;color:#6E6E73}
 </style></head><body><main>
-  <div class="eyebrow">${e(BRAND)} · ${e(lesson.type === "Group" ? "Group lesson" : "Lesson")}</div>
+  <div class="eyebrow">${e(NAME)} · ${e(lesson.type === "Group" ? "Group lesson" : "Lesson")}</div>
   <h1>${e(lesson.focus)}</h1>
   <p class="meta">${e(when)}${coach ? ` · ${e(coach)}` : ""}${who ? ` · ${e(who)}` : ""}${importedByLine(lesson, true) ? ` · ${e(importedByLine(lesson, true))}` : ""}</p>
   ${section("Sub-focus", subs.length ? `<p>${subs.map(e).join(" · ")}</p>` : "")}
@@ -12936,9 +12881,9 @@ function lessonLogHtml({ lesson, coach, who, media = [], drills = [], tip }) {
   ${section("Takeaway", tip ? `<p>${e(tip)}</p>` : "")}
   ${section("Media", media.length
     ? `<ul>${media.map((m, i) => `<li><a href="${e(m.url)}">${e(mediaLabel(m, i, media))}</a></li>`).join("")}</ul>`
-      + `<p class="note">These links open for about an hour after this file was made. The clips themselves stay in ${e(BRAND)}.</p>`
+      + `<p class="note">These links open for about an hour after this file was made. The clips themselves stay in ${e(NAME)}.</p>`
     : "")}
-  <footer>Saved from ${e(BRAND)}</footer>
+  <footer>Saved from ${e(NAME)}</footer>
 </main></body></html>`;
 }
 const fileSlug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -13039,21 +12984,21 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
   const list = p.rows.slice().reverse().map(({ l, d }) => `<li><strong>${e(longDay(d))}</strong> — ${e(l.focus || "")}${stageOf(cfg, l) ? ` · ${e(stageOf(cfg, l))}` : ""}${importedByLine(l, true) ? ` · ${e(importedByLine(l, true))}` : ""}${l.note ? `<br><span class="q">${e(String(l.note).split("\n")[0])}</span>` : ""}</li>`).join("");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(name)} · ${e(BRAND)} report</title>
+<title>${e(name)} · ${e(NAME)} report</title>
 <style>
   body{margin:0;background:#FFFFFF;color:#1C1C1E;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   main{max-width:640px;margin:0 auto;padding:40px 24px 64px}
-  .eyebrow{font-size:13px;font-weight:600;color:#6E6E73}
+  .eyebrow{font-size:13px;font-weight:600;color:#5F5F65}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:40px;line-height:1.05;letter-spacing:-.02em;font-weight:700;margin:10px 0 8px}
-  .meta{color:#6B6560;font-size:14px;margin:0 0 28px}
-  section{border-top:1px solid rgba(26,24,21,.13);padding:20px 0}
-  h2{font-size:13px;color:#6E6E73;font-weight:600;margin:0 0 10px}
+  .meta{color:#5F5F65;font-size:14px;margin:0 0 28px}
+  section{border-top:1px solid #EBEBF0;padding:20px 0}
+  h2{font-size:13px;color:#5F5F65;font-weight:600;margin:0 0 10px}
   p,li{font-size:16px;margin:0 0 8px}
   ul{padding-left:18px;margin:0}
-  .q{color:#6B6560}
-  footer{margin-top:40px;font-size:12px;color:#8A857C}
+  .q{color:#5F5F65}
+  footer{margin-top:40px;font-size:12px;color:#6E6E73}
 </style></head><body><main>
-  <div class="eyebrow">${e(BRAND)} · ${e(cfg && cfg.label ? cfg.label : "")} report</div>
+  <div class="eyebrow">${e(NAME)} · ${e(cfg && cfg.label ? cfg.label : "")} report</div>
   <h1>${e(name)}</h1>
   <p class="meta">${e(span)}${coach ? ` · ${e(coach)}` : ""}</p>
   ${section("Level", level)}
@@ -13064,7 +13009,7 @@ function seasonReportHtml({ name, coach, cfg, lessons, drills = [], tips = [], t
   ${section("Practice", practice.length ? `<p>${practice.length} ${practice.length === 1 ? "session" : "sessions"} logged</p>` : "")}
   ${section("Tips", tipList)}
   ${section("Every lesson", list ? `<ul>${list}</ul>` : "")}
-  <footer>Saved from ${e(BRAND)}</footer>
+  <footer>Saved from ${e(NAME)}</footer>
 </main></body></html>`;
 }
 async function shareSeasonReport({ name, coach, cfg, lessons, drills, tips, today, say, attendance, practice }) {
@@ -13584,7 +13529,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
                 </div>
               </div>
             )}
-            {lesson.deleteAskedAt && role === "coach" && <p data-tour="lesson-delete-waiting" style={{ marginTop: SPACE.row, ...TYPE.small, color: t.sub }}>{tr("Asked to delete · waiting on the player")}</p>}
+            {lesson.deleteAskedAt && role === "coach" && <p data-tour="lesson-delete-waiting" style={{ marginTop: SPACE.row, ...TYPE.small, color: t.sub }}>{tr("Asked to delete. Waiting on the player.")}</p>}
             {mayBin && !lesson.deleteAskedAt && <div style={{ marginTop: SPACE.row }}><Button tone="dangerQuiet" tour="lesson-delete" onClick={() => bin.ask(lesson, pop)}>{tr("Delete")}</Button></div>}
           </div>
           {/* the last control clears the tab bar */}
@@ -16541,7 +16486,7 @@ function Wizard({ cfg, sport, prefill, groups, captured, setCaptured, onAnnotate
                       if (rec.file) setVideos((v) => v.map((x) => (x.jobId === job.id ? { at: x.at, angle: tr("Mark-up"), secs: 0, file: rec.file, name: rec.file.name } : x)));
                       else {
                         setVideos((v) => v.map((x) => (x.jobId === job.id ? { at: x.at, angle: orig.angle || tr("Clip"), secs: orig.secs || 0, file: orig.file, name: orig.name } : x)));
-                        if (say) say(`${tr("Couldn't make the mark-up")}${rec.failed ? ` · ${rec.failed}` : ""}`);
+                        if (say) say(`${tr("Couldn't make the mark-up.")}${rec.failed ? ` ${rec.failed}` : ""}`);
                       }
                     } });
                     wizJobs.current.push(job);
@@ -17225,7 +17170,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
                   </div>
                   {p.points.length > 1
                     ? <LevelLine points={p.points} tag={p.inputStage.tag} color={t.accent} ink={t.ink} faint={t.trace || t.faint} />
-                    : <p style={{ ...TYPE.small, color: t.sub }}>{fmtDayYear(firstPoint.d)} · {tr("one reading so far")}</p>}
+                    : <p style={{ ...TYPE.small, color: t.sub }}>{tr("One reading so far, on")} {fmtDayYear(firstPoint.d)}</p>}
                 </div>
               </div>
             )}
@@ -18566,7 +18511,7 @@ function ImportRoster({ close, say, noun, nouns, code }) {
   const joinCode = code || (live ? null : FAMILY_CODE);
   const link = joinCode ? joinLink("coach", joinCode) : "";
   const shown = link.replace(/^https?:\/\//, "");
-  const text = joinCode ? `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${joinCode}` : "";
+  const text = joinCode ? `${tr("Join me on")} ${NAME}. ${tr("Code")} ${joinCode}` : "";
   const routes = [
     { id: "wa", label: "WhatsApp", Icon: MessageCircle },
     { id: "sms", label: tr("Messages"), Icon: Send },
@@ -18580,7 +18525,7 @@ function ImportRoster({ close, say, noun, nouns, code }) {
     const body = `${text} ${link}`;
     const href = id === "wa" ? `https://wa.me/?text=${encodeURIComponent(body)}`
       : id === "sms" ? `sms:?&body=${encodeURIComponent(body)}`
-      : `mailto:?subject=${encodeURIComponent(`${tr("Join me on")} ${BRAND}`)}&body=${encodeURIComponent(body)}`;
+      : `mailto:?subject=${encodeURIComponent(`${tr("Join me on")} ${NAME}`)}&body=${encodeURIComponent(body)}`;
     if (id === "wa") window.open(href, "_blank", "noopener"); else window.location.href = href;
   };
   /* Only where the phone offers a contact picker; otherwise the row is
@@ -20919,8 +20864,7 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
       [!live && { label: tr("Photo"), tour: "settings-photo", onTap: () => onPhoto && onPhoto(), keys: ["picture", "profile"] },
        !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
        !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
-       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") },
-       !live && { label: tr("Connections"), tour: "settings-sources", onTap: () => push("sources") }],
+       !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") }],
       [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
     ] },
     /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
@@ -20941,7 +20885,7 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
        /* one row, straight to the mail app: a screen of two rows that
           each opened it was three taps for one thing */
        (!live || SUPPORT_EMAIL) && { label: tr("Contact us"), sub: live ? SUPPORT_EMAIL : null, tour: "settings-contact", keys: ["email", "support", "help", "problem", "faq"],
-         onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${BRAND}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; } }],
+         onTap: () => { if (!live) { push("support"); return; } window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`${NAME}: ${tr("a question")}`)}&body=${encodeURIComponent(`\n\n—\n${NAME} ${VERSION}`)}`; } }],
       /* which build this phone is running: a home-screen app can carry
          yesterday's bundle until it is fully relaunched — and the way to
          the newest one by hand: the same check the app runs on every
@@ -21175,7 +21119,7 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
         ? { Name: me.name || "", Phone: me.phone || "", Club: me.club || "" }
         : { Name: me.name || "", Phone: me.phone || "" })
     : role === "coach"
-    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.example", Phone: "+353 20 915 0167", Qualifications: "PGA Professional, Level 3", Bio: "Twelve years coaching, mostly short game." }
+    ? { Name: "Ray Doyle", Email: "ray@hollowbrook.example", Phone: "+353 20 915 0167", Qualifications: "PGA Professional, Level 3" }
     : { Name: "Marcus Tran", Email: "marcus.tran@example.com", Phone: "+353 20 915 0142" });
   const [busy, setBusy] = useState(false);
   const save = async () => {
@@ -21207,7 +21151,6 @@ function Details({ role, pop, say, me, onSave, onChangePassword }) {
           {me && me.email && (
             <p className="px-2 mb-5" style={{ fontFamily: ui, fontSize: 12.5, lineHeight: 1.6, color: t.faint }}>{tr("Signed in as")} {me.email}</p>
           )}
-          {role === "player" && (<p className="px-2 mb-5" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.6, color: t.faint }}>Handicap and WTN now live under your stats — tap "Edit stats" on your home screen.</p>)}
           {onChangePassword && <Card><Row label={tr("Change password")} chevron last onToggle={onChangePassword} /></Card>}
         </div>
       </Screen>
@@ -21226,7 +21169,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         {more.map((r, i) => <SettingRow key={r.label} r={r} last={i === more.length - 1} open={openPick} setOpen={setOpenPick} />)}
       </div></div>
     </>
-  ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map((c, i) => i < cats.length - 1)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
+  ); const cats = NOTIF_CATS[role]; const [state, setState] = useState(cats.map(() => true)); const [mode, setMode] = useState("Instant"); const [quiet, setQuiet] = useState(true);
   /* A real account: the in-app list always works; the switch here is
      for the phone hearing about things while Nosca is closed. What the
      switch can say depends on the browser, and it says exactly that. */
@@ -21261,7 +21204,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
   const CHOICES = [["instant", tr("As they happen"), null],
                    ["digest",  tr("Once a day"),     tr("One summary each morning")],
                    ["quiet",   tr("Only urgent"),    tr("Cancellations, bookings, requests and messages")]];
-  const why = support === "ios-home-screen" ? tr("On an iPhone, add Nosca to your Home Screen first (Share → Add to Home Screen) and open it from there.")
+  const why = support === "ios-home-screen" ? tr("On an iPhone, add Nosca to your Home Screen first, then open it from there. Settings › Add to Home Screen shows how.")
     : support === "denied" ? (isNative() ? tr("Notifications are off for Nosca in the phone's Settings. Turn them on there, then come back.") : tr("Notifications are blocked for this site in your browser's settings. Allow them there, then come back."))
     : support === "unsupported" ? (isNative() ? tr("Notifications aren't set up in this build of the app yet.") : tr("This browser can't receive notifications while the app is closed."))
     : null;
@@ -21318,8 +21261,7 @@ function Notifications({ role, pop, pushOn, setPushOn, live, notify, setNotify, 
         )}
         <div className="px-6 mb-6"><Segmented options={["Instant", "Daily digest"]} value={mode} onChange={setMode} /></div>
         {mode === "Daily digest" && (<div className="px-6 mb-6"><Card className="p-5">
-          <p style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.sub }}>One summary at 7:00 am: {role === "coach" ? "today's lessons, new messages, videos to review, completed drills and revenue." : "your lessons, drills still to do and anything coming up."}</p>
-          <button className="mt-4 active:opacity-50" style={{ fontFamily: ui, fontSize: 13.5, fontWeight: 600, color: t.accent }}>{tr("Change delivery time")}</button>
+          <p style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.sub }}>One summary at 7:00 am: {role === "coach" ? "today's lessons, new messages, videos to review and completed drills." : "your lessons, drills still to do and anything coming up."}</p>
         </Card></div>)}
         <Eyebrow>{tr("Categories")}</Eyebrow>
         <div className="px-6 mb-6"><Card>{cats.map(([l, s], i) => (<Row key={l} label={l} sub={s} last={i === cats.length - 1} right={<Toggle on={state[i]} onChange={(v) => setState(state.map((x, j) => (j === i ? v : x)))} />} />))}</Card></div>
@@ -21796,9 +21738,10 @@ function InstallScreen({ pop }) {
     </SwipeBack>
   );
 }
-/* THE IMPORT'S PARAGRAPH (docs/import/SPEC.md), a draft for legal review: Privacy and
-   Messaging gain it, and the EU-servers sentence its exception — only once the region and
-   the confirmed retention are filled in at switch-on, so nothing reads a placeholder.
+/* THE IMPORT'S PARAGRAPH (docs/import/SPEC.md), a draft for legal review: Privacy gains it
+   (the Messaging page that carried it too, and its EU-servers sentence, went on 11 December)
+   — only once the region and the confirmed retention are filled in at switch-on, so nothing
+   reads a placeholder.
    Filled for the launch (28 November): the region is Netlify Functions' default, which the
    founder has not changed; the retention is Anthropic's privacy centre's for the API (inputs
    and outputs deleted within 30 days unless flagged under its usage policy or kept longer by
@@ -21819,40 +21762,52 @@ const withImportLegal = (d, key) => {
     return { ...d, body: [...d.body.slice(0, k), row, ...d.body.slice(k)] }; };
   if (key === "terms") return put("Content", true, ["Import", IMPORT_TERMS]);
   if (key === "data") return put("Your data", false, ["Import", IMPORT_DATA]);
-  if (key !== "privacy" && key !== "messaging") return d;
-  const para = `If you import a chat, it is read on your phone. To sort it into lessons, only the coach's messages from it are sent, through Nosca's server (Netlify, ${IMPORT_LEGAL.region}), to Anthropic, which processes them in the United States. Before they leave your phone, names Nosca can recognise, phone numbers, email addresses, links and places are taken out, and lines with common health and payment words are held back. No other person's messages and no video, photo or voice note is sent. ${IMPORT_LEGAL.retention} Anthropic does not use them to train its models. Nosca keeps none of the chat, only the lessons you choose to import. A player or parent can import a chat with their coach only if the coach allows it, and every lesson they import is marked as theirs. We do this in our legitimate interest in keeping the coaching record the coach and the family asked for. Anyone an import is about can remove it, which also removes its files from Nosca.`;
-  return { ...d, body: [...d.body.map(([h, p]) => [h, p.replace("on servers in the European Union.", "on servers in the European Union, except as described under Import.")]), ["Import", para]] };
+  if (key !== "privacy") return d;
+  const para = `If you import a chat, it is read on your phone. To sort it into lessons, only the coach's messages from it are sent, through Nosca's server (Netlify, ${IMPORT_LEGAL.region}), to Anthropic, which processes them in the United States. Before they leave your phone, names Nosca can recognise, phone numbers, email addresses, links and places are taken out, and lines with common health and payment words are held back. No other person's messages and no video or photo is sent. Where Nosca writes voice notes down, the coach's own voice notes go the same way to a speech service, which turns them into words; nobody else's are sent. ${IMPORT_LEGAL.retention} Anthropic does not use them to train its models. Nosca keeps none of the chat, only the lessons you choose to import. A player or parent can import a chat with their coach only if the coach allows it, and every lesson they import is marked as theirs. We do this in our legitimate interest in keeping the coaching record the coach and the family asked for. Anyone an import is about can remove it, which also removes its files from Nosca.`;
+  return { ...d, body: [...d.body, ["Import", para]] };
 };
+/* THE LEGAL PAGES' WORDS, ONE WAY WHEREVER THEY ARE READ (11 December): in Settings, over sign-up's form and
+   signed out at /terms and /privacy. The app's 16px body in the ink at a reading line of 1.5, a measure of about
+   seventy characters, each section under the system's head. It was 14.5px grey at 1.65, the smallest and
+   faintest long text in the app (the design audit, 10 December; the directive: "Statutory pages are set in the
+   same refined typography, with clear headings and comfortable reading measure"). */
+export const legalDoc = (key) => withImportLegal(LEGAL[key] || LEGAL.terms, key);
+export function LegalText({ docKey }) {
+  const t = useT(); const d = legalDoc(docKey);
+  return (
+    <div data-legal={docKey} style={{ maxWidth: "34em" }}>
+      {d.body.map(([h, p]) => (<section key={h} style={{ marginBottom: 28 }}>
+        {/* a section's head, never a title: the system's own heading (20/600 since the 22:00 release; seven of
+            them at 24/700 down one page read as seven titles) */}
+        <h3 style={{ ...TYPE.head, color: t.ink, marginBottom: 6 }}>{h}</h3>
+        <p style={{ ...TYPE.body, lineHeight: 1.5, color: t.ink }}>{p}</p></section>))}
+      <p style={{ ...TYPE.caption, color: t.sub, paddingTop: 4 }}>Nosca · Registered in Ireland</p>
+    </div>
+  );
+}
 function Legal({ docKey, pop }) {
-  const t = useT(); const d = withImportLegal(LEGAL[docKey] || LEGAL.terms, docKey);
+  const d = legalDoc(docKey);
   return (
     <SwipeBack onBack={pop}>
       <Screen title={d.title} onBack={pop} meta={d.updated}>
-        <div className="px-6 pb-4">
-          {d.body.map(([h, p]) => (<div key={h} className="mb-6">
-            {/* a section's head, never a title: the system's own heading (20/600 since the 22:00 release; seven of
-                them at 24/700 down one page read as seven titles) */}
-            <h3 className="mb-1.5" style={{ ...TYPE.head, color: t.ink }}>{h}</h3><p style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.65, color: t.sub }}>{p}</p></div>))}
-          <p className="pt-2" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{BRAND} · Registered in Ireland</p>
-        </div>
+        <div className="px-6 pb-4"><LegalText docKey={docKey} /></div>
       </Screen>
     </SwipeBack>
   );
 }
 function Support({ pop, say, live }) {
-  const t = useT(); const faqs = ["How do I connect to my coach?", "How do family profiles work?", "Where do my videos go?", "How do drills and tips work?"];
+  const t = useT();
   /* A real account gets the one thing that works: a mail to the support
-     address, with a subject for a problem. The questions and the seeded
-     address are the harness's. */
-  const mail = (subject) => { window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`\n\n—\n${BRAND} ${VERSION}`)}`; };
+     address, with a subject for a problem. The seeded address is the
+     harness's; its questions, which opened nothing, went (11 December). */
+  const mail = (subject) => { window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`\n\n—\n${NAME} ${VERSION}`)}`; };
   return (
     <SwipeBack onBack={pop}>
       <Screen title={tr("Help")} onBack={pop} meta={live ? "" : tr("We usually reply within a day")}>
         <div className="px-6 pb-2">
-          {!live && (<><div className="-mx-6"><Eyebrow>{tr("Common questions")}</Eyebrow></div><Card className="mb-6">{faqs.map((f, i) => <Row key={f} label={f} chevron last={i === faqs.length - 1} onToggle={() => {}} />)}</Card></>)}
           <div className="-mx-6"><Eyebrow>{tr("Get in touch")}</Eyebrow></div><Card>
-            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${BRAND}: ${tr("a question")}`) : say("Opens your mail app"))} />
-            <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${BRAND}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
+            <Row label={tr("Email support")} sub={live ? SUPPORT_EMAIL : "help@example.com"} chevron onToggle={() => (live ? mail(`${NAME}: ${tr("a question")}`) : say("Opens your mail app"))} />
+            <Row label={tr("Report a problem")} chevron last onToggle={() => (live ? mail(`${NAME}: ${tr("a problem")}`) : say("Thanks — we'll look into it"))} />
           </Card>
         </div>
       </Screen>
@@ -21910,7 +21865,7 @@ function PilotCodes({ data, pop, say }) {
   const copy = async (code) => { haptic(8); const ok = await copyText(linkOf(code)); say(ok ? tr("Link copied") : tr("Couldn't copy")); };
   const share = async (code) => {
     haptic(8); soft();
-    const r = await shareOrCopy({ title: `${BRAND} · ${tr("access code")}`, text: `${tr("Welcome to the Nosca pilot. Your access code is")} ${code}.`, url: linkOf(code) });
+    const r = await shareOrCopy({ title: `${NAME} · ${tr("access code")}`, text: `${tr("Welcome to the Nosca pilot. Your access code is")} ${code}.`, url: linkOf(code) });
     if (r === "shared") say(tr("Shared"));
     else if (r === "copied") say(tr("Link copied"));
     else if (r === "failed") say(tr("Couldn't share. Copy the link instead."));
@@ -22076,7 +22031,7 @@ function InviteBody({ code, say }) {
   const share = async () => {
     if (!code) return;
     haptic(8);
-    const r = await shareOrCopy({ title: `${tr("Join me on")} ${BRAND}`, text: `${tr("Join me on")} ${BRAND}. ${tr("Code")} ${code}`, url });
+    const r = await shareOrCopy({ title: `${tr("Join me on")} ${NAME}`, text: `${tr("Join me on")} ${NAME}. ${tr("Code")} ${code}`, url });
     if (r === "shared") say(tr("Invite shared"));
     else if (r === "copied") say(tr("Link copied"));
     else if (r === "failed") say(tr("Couldn't share. Copy the code instead."));
@@ -22368,7 +22323,7 @@ function PushPrompt({ userId, say }) {
                 style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.accent }}>{busy ? "…" : tr("Turn on")}</button>
       )}
       <button onClick={() => { haptic(6); remember(); setState("hidden"); }} className="shrink-0 active:opacity-60"
-              style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.faint }}>{state === "ask" ? tr("Not now") : tr("OK")}</button>
+              style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.faint }}>{state === "ask" ? tr("Not now") : tr("Dismiss")}</button>
     </div></div>
   );
 }
@@ -22956,7 +22911,7 @@ function ImportStopBody({ inCount, total, onStop, onKeep, onRemoveAll, close }) 
           <div className="mt-2.5"><Button tone="dangerQuiet" tour="import-remove-all" disabled={busy} onClick={run(onRemoveAll)}>{tr("Remove all")}</Button></div>
         </>
       ) : <Button tone="danger" tour="import-stop-go" disabled={busy} onClick={run(onStop)}>{tr("Stop")}</Button>}
-      <button onClick={close} className="w-full mt-2.5 active:opacity-60" style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Carry on")}</button>
+      <button onClick={close} className="w-full mt-2.5 active:opacity-60" style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Keep importing")}</button>
     </>
   );
 }
@@ -23095,7 +23050,7 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               <div className="nsc-day px-4 py-4" data-tour="import-running">
                 <ImportBanner pill={false} />
                 <p className="mt-2" style={{ ...TYPE.small, color: t.sub }}>{tr("Keep Nosca open until this is done")}</p>
-                <p className="mt-1" data-tour="import-delay" style={{ ...TYPE.small, color: t.sub }}>{tr("Videos take a while to upload · the lessons reach the player once every file is in")}</p>
+                <p className="mt-1" data-tour="import-delay" style={{ ...TYPE.small, color: t.sub }}>{tr("Videos take a while to upload. The lessons reach the player once every file is in.")}</p>
                 <div className="mt-3"><Button tone="dangerQuiet" tour="import-stop" onClick={() => {
                   const r = mine.run || {};
                   openSheet(<ImportStopBody inCount={r.lessonsDone || 0} total={r.lessons || 0} close={closeSheet}
@@ -23243,8 +23198,8 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
               {missing && <p data-tour="import-missing" className="mt-3" style={{ ...TYPE.small, color: t.sub }}>{tr(missing)}</p>}
               <div data-tour="import-consent" className="mt-3">
                 <p style={{ ...TYPE.small, color: t.sub }}>{lib.voiceOn()
-                  ? `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted, and their voice notes to a speech service to be written down · no photo or video is sent")}`
-                  : `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted · no photo, video or voice note is sent")}`}</p>
+                  ? `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted, and their voice notes to a speech service to be written down. No photo or video is sent.")}`
+                  : `${tr("Only")} ${firstOfName(coachName) || tr("the coach")}${tr("'s messages go to Anthropic to be sorted. No photo, video or voice note is sent.")}`}</p>
                 <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{tr("Names Nosca knows, numbers, links and common health and payment words are taken out")}</p>
               </div>
               <div className="mt-2 flex flex-wrap gap-x-5">
@@ -23330,11 +23285,16 @@ function ImportScreen({ data, me, role, cfg, pop, push, say, done, openSheet, cl
                     {x.side === "C" && x.segs.length ? x.segs.map((sg, si) => {
                       const on = inNote.has(`${mi}|${si}`);
                       return (
+                        /* a line in the note carries the app's one many-of mark, as the day's files above it do; it was a
+                           3px stripe of the accent down its left edge (the directive's §3.13, the design audit) */
                         <button key={si} data-tour="import-day-line" data-in={on ? "1" : "0"} data-held={sg.held ? "1" : "0"} onClick={() => { haptic(6); lib.toggleLine(r.iso, mi, si); }}
-                                className="block w-full text-left active:opacity-60"
-                                style={{ ...TYPE.body, color: t.ink, padding: "2px 0 2px 10px", borderLeft: `3px solid ${on ? t.accent : "transparent"}`, overflowWrap: "anywhere" }}>
-                          {x.body.slice(sg.start, sg.end)}
-                          {sg.held && <span data-held-tag="" style={{ ...TYPE.small, color: CAUTION }}>{` · ${tr("Held back")}`}</span>}
+                                aria-pressed={on} className="flex w-full items-start gap-3 text-left active:opacity-60"
+                                style={{ ...TYPE.body, color: t.ink, padding: "4px 0 4px 13px", overflowWrap: "anywhere" }}>
+                          <span className="flex-1 min-w-0">
+                            {x.body.slice(sg.start, sg.end)}
+                            {sg.held && <span data-held-tag="" style={{ ...TYPE.small, color: CAUTION }}>{` · ${tr("Held back")}`}</span>}
+                          </span>
+                          <span className="shrink-0" aria-hidden="true" style={{ paddingTop: 1 }}><TickBox on={on} /></span>
                         </button>
                       );
                     }) : (x.body ? <p style={{ ...TYPE.body, color: t.ink, paddingLeft: 13, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{x.body}</p> : null)}
@@ -24424,7 +24384,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const syncBuild = async () => {
     /* an import running reads a file the reload would lose: it is finished or stopped first */
     if (importBusy()) { hapticWarn(); say(tr("Importing · wait or stop it first")); return; }
-    if (uploadsMoving()) { hapticWarn(); say(tr("Uploading · try again in a moment")); return; }
+    if (uploadsMoving()) { hapticWarn(); say(tr("Uploading. Try again in a moment.")); return; }
     if (!BUILT_AT) return;
     const r = await serverBuild();
     if (r === "newer") { say(tr("Updating…")); window.location.reload(); return; }
@@ -24526,9 +24486,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       }
       return next;
     });
-    setSeries((list) => list.map((x) => (affected.some((a) => a.who === x.who) ? { ...x, total: x.total + 1 } : x)));
     setCalledOff(`${DAY_NAMES[dowToday]} ${affected[0] ? affected[0].time : ""}`);
-    setCeleb({ label: tr("Called off"), sub: `${affected.length} ${tr("told, packages extended")}`, tone: DANGER });
+    setCeleb({ label: tr("Called off"), sub: `${affected.length} ${affected.length === 1 ? tr("lesson") : tr("lessons")} · ${tr("everyone told")}`, tone: DANGER });
   };
   /* Focus suggestions in flight, and what has been agreed per person. */
   /* Gated at the initialiser, the way `series`, `requests` and the
@@ -24657,8 +24616,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
 
   const [toolRows, setToolRows] = useState(Object.fromEntries(Object.entries(TOOLS).map(([k, v]) => [k, v.rows])));
   const [waitlist, setWaitlist] = useState([
-    { name: "Niamh Cronin", wants: "Weekday evenings", when: "3d ago", match: "Wed 29 Jul, 5:30 pm" },
-    { name: "Eoin Hayes",   wants: "Saturday mornings", when: "1w ago" },
+    { name: "Niamh Cronin", wants: "Weekday evenings", when: "Tue 21 Jul", match: "Wed 29 Jul, 5:30 pm" },
+    { name: "Eoin Hayes",   wants: "Saturday mornings", when: "Fri 17 Jul" },
   ]);
   const [pushOn, setPushOn] = useState(false);
   const [firstRun, setFirstRun] = useState(true);
@@ -24881,7 +24840,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
         if (!c || !c.count) { hapticWarn(); say(tr("Couldn't cancel those.")); return; }
       }
       const r = await data.removeRecurring(rec.id);
-      if (r && r.error) { hapticWarn(); say(n ? tr("Lessons cancelled · couldn't end the arrangement") : (r.error.message || tr("Couldn't end that."))); return; }
+      if (r && r.error) { hapticWarn(); say(n ? tr("The lessons are cancelled, but the arrangement wasn't ended. Tap End again.") : (r.error.message || tr("Couldn't end that. Try again in a moment."))); return; }
       done(tr("Ended"), line, DANGER); return;
     }
     const gone = new Set(picked.map((b) => b.id));
@@ -25825,7 +25784,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
          so the lesson is never left without it, and the mark-up is on
          Today as failed, with a Retry that renders it again */
       if (!rec.origSent && rec.src.file) { rec.origSent = true; data.addLessonMedia(rec.lessonId, [rec.src.file]).catch(() => {}); }
-      data.noteUpload(key, { lessonId: rec.lessonId, name: tr("Mark-up"), kind: "video", status: "failed", error: `${rec.failed || tr("Couldn't make the mark-up")} · ${tr("the clip went up as filmed")}` });
+      data.noteUpload(key, { lessonId: rec.lessonId, name: tr("Mark-up"), kind: "video", status: "failed", error: `${rec.failed || tr("Couldn't make the mark-up.")} ${tr("The clip went up as filmed.")}` });
       data.onUploadRetry(key, () => { data.noteUpload(key, { status: "making", error: null }); run(null); });
     };
     TAKES.current.set(id, rec);
@@ -27229,8 +27188,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       });
     });
     body = <AttendanceScreen role={role} cfg={cfg} records={rows} rule={prefs.attendance} pop={pop} />;
-  } else if (screen === "sources") {
-    body = <Sources sport={sport} pop={pop} say={say} />;
   } else if (screen === "credentials") {
     body = <Credentials pop={pop} say={say} />;
   } else if (screen === "reviews") {
@@ -27471,7 +27428,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     }[screen] || coachToday;
   } else if (!conn) {
     body = (
-      <Screen title={`Morning, ${activeProfile.name.split(" ")[0]}`} right={navRight}>
+      <Screen title={activeProfile.name.split(" ")[0]} right={navRight}>
         <div className="px-6">
           <Card className="p-8 text-center">
             <p style={{ fontFamily: display, fontSize: 19, color: theme.ink }}>{tr("No coach connected yet")}</p>
@@ -27599,7 +27556,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Player offered a new time", () => { setRole("player"); setRescheduleFor("Thursday 5:30 pm"); setStack(["home"]); setSheet("reschedule"); }],
               ["Lesson waiting to be logged", () => { setRole("coach"); setStack(["today"]); }],
               ["Logging — attendance first", () => { setRole("coach"); setPrefill({ who: "Marcus Tran", m: 7, d: 24, time: "11:00 am", kind: "Private" }); setStack(["log"]); }],
-              ["Just published — drills and a tip", () => { setRole("coach"); setPublished({ type: "private", who: ["Marcus Tran"], focus: "Chipping", focusIds: ["chip"], subs: [], videos: [], note: null, attend: "showed" }); setStack(["published"]); }],
+              ["Just logged — drills and a tip", () => { setRole("coach"); setPublished({ type: "private", who: ["Marcus Tran"], focus: "Chipping", focusIds: ["chip"], subs: [], videos: [], note: null, attend: "showed" }); setStack(["published"]); }],
               ["Focus suggestion to approve", () => { setRole("coach"); setFocusReqs([{ who: "Priya Ellis", focus: "Chipping", note: "Losing shots around the green." }]); setStack(["today"]); }],
               ["Player suggesting a focus", () => { setRole("player"); setStack(["home"]); setSheet("suggest"); }],
               ["Player rating a lesson", () => { setRole("player"); setStack(["home"]); setSheet("rate"); }],
@@ -27612,7 +27569,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Comparing two lessons", () => { setRole("player"); setStack(["log"]); setSheet("compare"); }],
               ["Working offline", () => { setOffline(true); setRole("coach"); setStack(["today"]); }],
               ["Group lesson to log", () => { setRole("coach"); setPrefill({ who: "Summer clinic", m: 7, d: 24, time: "2:00 pm", kind: "Group · 9" }); setStack(["log"]); }],
-              ["Package running low", () => { setRole("player"); setStack(["home"]); }],
+              ["Player home", () => { setRole("player"); setStack(["home"]); }],
               ["Loading screen", () => { setLoader(true); }],
               ["Called off — rain", () => setAnnounce({ kind: "weather", title: tr("Tonight is off"),
                  body: tr("The range is flooded. Niall has offered Thursday at the same time."),
@@ -27625,7 +27582,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               ["Walkthrough — parent", () => { setRole("player"); setProfiles([{ id: 1, name: "Marcus Tran", age: null }, { id: 2, name: "Ellie Tran", age: 14 }]); setTour(true); }],
               ["Walkthrough — under 18", () => { setRole("player"); setJuvenile(true); setTour(true); }],
               ["Player: new lesson lands", () => { setRole("player"); setArrival({ focus: "Chipping", videos: 2 }); }],
-              ["Coach: lesson published", () => { setRole("coach"); setLogged(3); setBurst({ who: ["Marcus Tran"], focus: "Chipping", videos: [1, 2], nextDrills: ["Ladder drill"], nextTip: "Trust the shallow" }); }],
+              ["Coach: lesson logged", () => { setRole("coach"); setLogged(3); setBurst({ who: ["Marcus Tran"], focus: "Chipping", videos: [1, 2], nextDrills: ["Ladder drill"], nextTip: "Trust the shallow" }); }],
             ].map(([label, act]) => (
               <button key={label} onClick={() => { haptic(8); soft(); setCeleb(null); setSplash(false); act(); setScenarios(false); }}
                       className="w-full text-left px-3 py-2.5 active:opacity-60"
@@ -27649,10 +27606,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                       height: demo ? 768 : sc ? 780 : "100dvh",
                       borderRadius: demo ? 34 : 0, background: theme.page,
                    ...(reduceMotion ? { ["--motion"]: "none" } : {}), border: demo ? "6px solid #05070A" : "none", boxShadow: demo ? "0 2px 8px rgba(0,0,0,0.4), 0 40px 100px rgba(0,0,0,0.62)" : "none" }}>
-          {/* A drawn clock and battery belong to a mockup, not to a real
-              app — the device already shows both, and a second one
-              showing the wrong time is worse than none. Kept for the
-              design harness, where the phone frame needs them; omitted
+          {/* A drawn clock belongs to a mockup, not to a real app — the
+              device already shows one, and a second showing the wrong
+              time is worse than none. Kept for the design harness, where
+              the phone frame needs it (its battery read an invented 82%,
+              and went on 11 December); omitted
               entirely in the product, replaced by safe-area padding so
               content clears the real status bar. */}
           {demo ? (
@@ -27660,9 +27618,6 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               <span style={{ fontFamily: ui, fontSize: 12.5, fontWeight: 700,
                              color: bleed ? "#fff" : theme.ink,
                              textShadow: bleed ? "0 1px 4px rgba(0,0,0,0.6)" : "none" }}>9:41</span>
-              <span style={{ fontFamily: ui, fontSize: 12.5,
-                             color: bleed ? "rgba(255,255,255,0.9)" : theme.ink,
-                             textShadow: bleed ? "0 1px 4px rgba(0,0,0,0.6)" : "none" }}>82%</span>
             </div>
           ) : (
             /* the feed runs under the status bar too: its own controls sit below it */
@@ -28005,9 +27960,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                 return;
                                               }
                                               setCancelNotice({ from: role === "coach" ? coachName : (activeProfile || {}).name, lesson: cancelling, reason, offer });
-                                              /* comes back to the package, unlike a no show */
-                                              setSeries((list) => list.map((x) => (cancelling && cancelling.includes(x.who) ? { ...x, total: x.total + 1 } : x)));
-                                              done(tr("Cancelled"), tr("Returned to their package."), DANGER); }}
+                                              done(tr("Cancelled"), offer ? `${tr("Rebooked")} ${offer}` : role === "coach" ? tr("Their diary is updated.") : tr("Your coach is told."), DANGER); }}
                                             close={() => setSheet(null)} />
               : sheet === "compare" ? <VideoCompare cfg={cfg} lessons={role === "coach" ? cfg.lessons : playerLessons}
                                             onClose={() => setSheet(null)} />

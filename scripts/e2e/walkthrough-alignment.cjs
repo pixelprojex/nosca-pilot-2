@@ -40,7 +40,7 @@ async function main() {
     if (role === "coach") await page.click("text=Lesson waiting to be logged");
     else if (role === "parent") { await page.click("text=Brand-new player"); }
     else if (role === "under18") { await page.click("text=Under-18 account"); }
-    else await page.click("text=Package running low");
+    else await page.click("text=Player home");
     await sleep(900);
     const before = await page.evaluate(() => {
       const cur = document.querySelector('[aria-current="page"]');

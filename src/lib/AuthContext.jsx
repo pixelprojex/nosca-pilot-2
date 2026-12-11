@@ -138,7 +138,7 @@ export function AuthProvider({ children }) {
       if (cached) { setLoadError(null); setProfile(cached); setLoadingProfile(false); return; }
       loadedFor.current = null;
       setProfile(null);
-      setLoadError((e && e.message) || "Couldn't reach the database.");
+      setLoadError((e && e.message) || "Couldn't reach the server. Check your connection and try again.");
       setNeedsProfile(false);
     }
     setLoadingProfile(false);

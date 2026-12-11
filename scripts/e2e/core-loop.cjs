@@ -45,6 +45,15 @@ function freshDb() {
 }
 
 const allowedFor = { coach: ["Niamh Byrne", "Cian Murphy", "Saoirse Kelly", "Orla Kelly", "QW7X2M"], adult: ["Cian Murphy", "Niamh Byrne"], parent: ["Orla Kelly", "Saoirse Kelly", "Niamh Byrne"], junior: ["Saoirse Kelly", "Orla Kelly", "Niamh Byrne"] };
+/* THE FILE IS THE APP'S WHITE PAGE (11 December, the design audit): its colours only the app's neutral ink and greys,
+   no capitals spaced out, and the name a word in its prose — it was a cream page with warm greys and spaced capitals */
+const NEUTRAL_INK = ["#FFFFFF", "#1C1C1E", "#5F5F65", "#6E6E73", "#EBEBF0"];
+const fileLook = (h) => {
+  const cols = [...new Set((h.match(/#[0-9A-Fa-f]{6}\b/g) || []).map((c) => c.toUpperCase()))];
+  return { white: /body\{[^}]*background:#FFFFFF/.test(h), other: cols.filter((c) => !NEUTRAL_INK.includes(c)),
+           shout: /text-transform|letter-spacing:\s*(0?\.\d*[1-9]|[1-9])|rgba\(/i.test(h), name: /Saved from Nosca/.test(h) && !/NOSCA/.test(h) };
+};
+const plainPage = (lk) => lk.white && lk.other.length === 0 && !lk.shout && lk.name;
 const { check, results, summary } = M.checker("core-loop");
 const leaks = [];
 
@@ -105,6 +114,7 @@ const leaks = [];
       check("(b) Share as a file fires a download of an .html file", !!dl && /\.html$/.test(dl.suggestedFilename()), dl ? dl.suggestedFilename() : "no download");
       check("(b) the file carries the lesson's focus, notes, coach and media links", html.includes("Putting") && html.includes("Pace on the long ones first.") && html.includes("Niamh Byrne") && html.includes("1-swing.mp4") && html.includes("Voice note"), html.slice(0, 200));
       check("(b) the file carries no seeded text", !M.SEEDED.some((s) => html.includes(s)), M.SEEDED.filter((s) => html.includes(s)).join(","));
+      check("(b) …and it is the app's white page: the neutral ink and greys alone, its labels in sentence case, Nosca a word in its prose", plainPage(fileLook(html)), JSON.stringify(fileLook(html)));
       if (dl) fs.copyFileSync(file, path.join(outDir, "lesson-log.html"));
       await page.waitForTimeout(600);
       check("(1) the opened lesson has a Back control (pop is wired)", (await page.locator('[aria-label="Back"]').count()) === 1);
