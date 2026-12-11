@@ -45,6 +45,37 @@ export const LINK_ERROR = (() => {
   } catch (e) { return null; }
 })();
 
+/* AN EMAIL'S LINK, HELD FOR A TAP (11 December). The sign-up and reset emails link to the app's own page,
+   /confirm?token_hash=…&type=email|recovery (supabase/email/*.html), not to Supabase's verify address: a mail
+   scanner that opens every link in a new email to check it (Microsoft Defender's Safe Links, a school's, a club's)
+   spent the one-time link before the person could, and they met "That link has expired or was already used"
+   (Supabase's own docs: "Email prefetching"). Opening this page spends nothing; only the person's tap does
+   (ConfirmLink in pages/Auth.jsx, verifyOtp). So the link is read here, before anything else, kept in memory and
+   for the tab (a reload before the tap still has it) and taken out of the address. The links already in people's
+   inboxes still come back the old way and are read as they always were (the library, LINK_ERROR above). */
+const HELD_KEY = "nosca.link";
+const LINK_TYPES = ["email", "signup", "recovery"];
+export const HELD_LINK = (() => {
+  try {
+    if (typeof window === "undefined") return null;
+    if (window.location.pathname.replace(/\/+$/, "") === "/confirm") {
+      const q = new URLSearchParams(window.location.search);
+      const tokenHash = q.get("token_hash"), type = q.get("type");
+      try { window.history.replaceState(window.history.state, "", "/"); } catch (e) { /* the address stays as it is */ }
+      if (tokenHash && LINK_TYPES.includes(type)) {
+        const held = { tokenHash, type };
+        try { window.sessionStorage.setItem(HELD_KEY, JSON.stringify(held)); } catch (e) { /* kept in memory only */ }
+        return held;
+      }
+      return null;
+    }
+    const kept = JSON.parse(window.sessionStorage.getItem(HELD_KEY) || "null");
+    return kept && kept.tokenHash && LINK_TYPES.includes(kept.type) ? kept : null;
+  } catch (e) { return null; }
+})();
+/* the link is spent, refused or set aside: a reload is the front door again */
+export const dropHeldLink = () => { try { window.sessionStorage.removeItem(HELD_KEY); } catch (e) { /* nothing kept */ } };
+
 export const supabase = createClient(url, anonKey, {
   auth: {
     persistSession: true,

@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuthProvider, useAuth } from "./lib/AuthContext";
-import Auth, { AuthShell, LegalReader } from "./pages/Auth";
+import Auth, { AuthShell, LegalReader, ConfirmLink } from "./pages/Auth";
 import Arrival from "./pages/Arrival";
 import InstallPage from "./pages/Install";
 import Nosca, { ThemeCtx, NEUTRAL, TYPE, Button, haptic } from "./Nosca";
-import { useNoscaData, avatarUrl, localDate } from "./lib/useNoscaData";
+import { useNoscaData, avatarUrl, juniorBy } from "./lib/useNoscaData";
 import { registerSw, syncSubscription } from "./lib/push";
-import { supabase } from "./lib/supabase";
+import { supabase, HELD_LINK } from "./lib/supabase";
 import { BrandLoader } from "./lib/brandmark.jsx";
 import { isStandalone } from "./lib/install";
 
@@ -106,22 +106,6 @@ const INVITE = (() => {
   return access ? { kind: "access", code: access } : join ? { kind: "coach", code: join } : { kind: "family", code: family };
 })();
 
-/* Whole years between a date of birth and today. Used only to decide
-   whether booking and messaging should be handled by the coach instead
-   of the player themselves — the database enforces the same rule
-   independently, so this is what drives the interface, not the only
-   thing standing between a minor and those actions. */
-function isUnder18(dob) {
-  if (!dob) return false;
-  const b = localDate(dob);
-  const now = new Date();
-  let age = now.getFullYear() - b.getFullYear();
-  const beforeBirthday = now.getMonth() < b.getMonth()
-    || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate());
-  if (beforeBirthday) age--;
-  return age < 18;
-}
-
 /* Set by Auth the moment an account is created; read here once and
    cleared, so the arrival screen shows exactly one time. */
 const readArrival = () => {
@@ -151,6 +135,7 @@ function SignedIn({ profile, signOut, email, invite, onInviteUsed }) {
      this prop's identity changes, and SignedIn re-renders on every data
      refresh — so a fresh object each render would send the coach back
      to Today after every save. Memoised on the fields it is made of. */
+  const freshMe = data.me && data.me.id === profile.id ? data.me : null;
   const account = useMemo(() => ({
     id: profile.id, role: profile.role, name: profile.name, sport: profile.sport,
     accountType: profile.account_type,
@@ -163,14 +148,17 @@ function SignedIn({ profile, signOut, email, invite, onInviteUsed }) {
     bio: profile.bio || null,
     dateOfBirth: profile.date_of_birth || null,
     avatarUrl: avatarUrl(profile.avatar_path || null),
-    /* Either answer marks someone as a minor: what they chose at
-       sign-up, or what their date of birth says. Trusting only the
-       date would miss a junior who mistyped it; trusting only the
-       choice would miss one who picked "adult player" by accident. */
-    juvenile: profile.role === "player"
-      && (profile.account_type === "junior" || isUnder18(profile.date_of_birth)),
+    /* WHO IS A JUNIOR (11 December, growing up; nosca.sql junior_by): the
+       date of birth first — under 18 on Ireland's calendar — and only with
+       no date what they chose at sign-up. Either answer used to mark a
+       minor for ever, and an 18-year-old stayed one. Read off the fresh row
+       the data loads (the sign-in's copy until then), so the morning a
+       junior turns 18 and the job makes the account theirs, the next load
+       is an adult's app. The database enforces the same rule on its own. */
+    juvenile: juniorBy(freshMe || profile),
   }), [profile.id, profile.role, profile.name, profile.sport, profile.account_type, profile.is_admin,
-       profile.phone, profile.club, profile.bio, profile.avatar_path, profile.date_of_birth, email]);
+       profile.phone, profile.club, profile.bio, profile.avatar_path, profile.date_of_birth, email,
+       freshMe && freshMe.role, freshMe && freshMe.account_type, freshMe && freshMe.date_of_birth]);
 
   if (data.loading) return <BrandLoader />;
 
@@ -263,6 +251,8 @@ function Gate() {
   const [onInstall, setOnInstall] = useState(installAtStart);
   const [onLegal, setOnLegal] = useState(legalAt);
   const [authStart, setAuthStart] = useState(null);
+  /* an email's link held for a tap (HELD_LINK, lib/supabase.js): its page stands before everything else */
+  const [heldLink, setHeldLink] = useState(HELD_LINK);
   useEffect(() => {
     const read = () => { setOnInstall(isInstallUrl()); setOnLegal(legalAt()); };
     window.addEventListener("popstate", read);
@@ -303,6 +293,7 @@ function Gate() {
   if (demo) return <Nosca demo />;
   if (onInstall) return <InstallPage onLeave={leaveInstall} />;
   if (onLegal) return <LegalReader key={onLegal} doc={onLegal} onClose={leaveLegal} onOther={otherLegal} />;
+  if (heldLink) return <ConfirmLink link={heldLink} onDone={(next) => { if (next && next.start) setAuthStart(next.start); setHeldLink(null); }} />;
 
   if (session === undefined) return null;
   if (!session) return <Auth invite={invite} onInviteUsed={inviteUsed} start={authStart} />;

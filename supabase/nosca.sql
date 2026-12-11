@@ -78,6 +78,20 @@ alter table public.profiles add column if not exists bio           text;
 --   where id = (select id from auth.users where lower(email) = lower('you@example.com'))
 --   returning name, is_admin;
 alter table public.profiles add column if not exists is_admin      boolean not null default false;
+-- THE SIXTEEN STEP (11 December, growing up). From a junior's sixteenth
+-- birthday, once one adult of the family has said yes, the junior books
+-- lessons and messages their coaches themselves (manages_self_of, section
+-- 7). The answers live on the junior's own row, written only by section
+-- 10d's functions — none of them is in the update grant of section 12:
+--   self_ok_at · self_ok_by    the last yes, and whose it was
+--   self_no_at · self_no_by    the last Not yet or switch-off, and whose
+--   self_asked_at              the junior asking again after a Not yet
+-- The latest answer stands: allowed while the yes is newer than any no.
+alter table public.profiles add column if not exists self_ok_at    timestamptz;
+alter table public.profiles add column if not exists self_ok_by    uuid references public.profiles (id) on delete set null;
+alter table public.profiles add column if not exists self_no_at    timestamptz;
+alter table public.profiles add column if not exists self_no_by    uuid references public.profiles (id) on delete set null;
+alter table public.profiles add column if not exists self_asked_at timestamptz;
 
 -- ---------- families ----------
 -- Created on purpose, by whoever wants one, from You → Family. The
@@ -93,6 +107,33 @@ create table if not exists public.families (
   created_at timestamptz not null default now()
 );
 alter table public.profiles add column if not exists family_id uuid references public.families (id) on delete set null;
+
+-- ---------- family_requests: the family's door ----------
+-- THE FAMILY'S DOOR (11 December; docs/plans/2026-12-11-growing-up-and-parting.md,
+-- part 4). A family code admitted anybody who had it, at once, as an adult of
+-- every child in the family: their lessons, their clips, their coach threads,
+-- and the coach's messages as the parent. Now an adult who enters the code of a
+-- family with a junior in it ASKS, and an adult already in it answers
+-- (join_family, answer_family_request, section 8); until then the asker reads
+-- nothing of the family. A junior, and anybody joining a family with no junior,
+-- still joins at once. One row per ask, written only by section 8's functions
+-- and the sign-up trigger (section 5); a person has one ask waiting at a time.
+--   family_name  the family as it was named when they asked: the asker may not
+--                read the family's own row until they are in it
+create table if not exists public.family_requests (
+  id          uuid primary key default gen_random_uuid(),
+  family_id   uuid not null references public.families (id) on delete cascade,
+  person_id   uuid not null references public.profiles (id) on delete cascade,
+  status      text not null default 'pending'
+              check (status in ('pending', 'accepted', 'declined', 'cancelled')),
+  family_name text,
+  created_at  timestamptz not null default now(),
+  decided_at  timestamptz,
+  decided_by  uuid references public.profiles (id) on delete set null
+);
+alter table public.family_requests add column if not exists family_name text;
+create unique index if not exists family_requests_open_key on public.family_requests (person_id) where status = 'pending';
+create index if not exists family_requests_family_idx on public.family_requests (family_id);
 
 -- ---------- coach_requests ----------
 -- A player entering a coach's code asks; the coach accepts or declines.
@@ -139,12 +180,18 @@ create table if not exists public.access_code_misses (
   at  timestamptz not null default now(),
   who text
 );
+-- …and a FAMILY code that matched nothing (11 December, the family's door):
+-- counted the same way, apart — 'access' or 'family' — so a guesser at one
+-- door never shuts the other
+alter table public.access_code_misses add column if not exists kind text not null default 'access';
 
 -- ---------- lessons ----------
--- A group lesson has no player_id and a group_name instead.
+-- A group lesson has no player_id and a group_name instead. coach_id is
+-- null once the coach's account has gone: the lesson stays the player's
+-- (section 9), under "Former coach".
 create table if not exists public.lessons (
   id          uuid primary key default gen_random_uuid(),
-  coach_id    uuid not null references public.profiles (id) on delete cascade,
+  coach_id    uuid references public.profiles (id) on delete set null,
   player_id   uuid references public.profiles (id) on delete cascade,
   group_name  text,
   kind        text not null default 'private' check (kind in ('private', 'group')),
@@ -314,6 +361,42 @@ insert into public.player_coaches (player_id, coach_id)
 select p.id, p.coach_id from public.profiles p where p.coach_id is not null and p.coach_id <> p.id
 on conflict do nothing;
 
+-- ---------- former_links ----------
+-- A PLAYER AND A COACH WHO HAVE PARTED (11 December, parting ways). Either
+-- side ends a link, at once and alone: the player leaves (for a junior, an
+-- adult of the family; a junior who manages themselves, themselves), or the
+-- coach removes a player from the roster. Nothing between them is lost: the
+-- lessons stay with both, the thread stays readable, and this row lets each
+-- still read the other's name and picture for the lessons between them
+-- (past_name_of, past_people). When it ended and who ended it; written only
+-- by part_ways() (section 8), and taken away when the two link again (the
+-- coach's yes in respond_to_request). Read by the two of them and a junior's
+-- adults; no client writes it.
+create table if not exists public.former_links (
+  player_id uuid not null references public.profiles (id) on delete cascade,
+  coach_id  uuid not null references public.profiles (id) on delete cascade,
+  ended_at  timestamptz not null default now(),
+  ended_by  uuid references public.profiles (id) on delete set null,
+  primary key (player_id, coach_id)
+);
+create index if not exists former_links_coach on public.former_links (coach_id);
+
+-- ---------- lesson_shares ----------
+-- EARLIER LESSONS, SHARED WITH A NEW COACH (11 December). A player, or an
+-- adult for a junior, shares the lessons they had with other coaches with a
+-- coach they have now: the new coach reads them, read-only, for as long as
+-- they coach that player. Nothing moves, and the old coach is neither asked
+-- nor told; their own notes and the old thread never travel. Written only by
+-- share_lessons() and unshare_lessons() (section 8).
+create table if not exists public.lesson_shares (
+  lesson_id  uuid not null references public.lessons (id) on delete cascade,
+  coach_id   uuid not null references public.profiles (id) on delete cascade,
+  shared_by  uuid references public.profiles (id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (lesson_id, coach_id)
+);
+create index if not exists lesson_shares_coach on public.lesson_shares (coach_id);
+
 -- ---------- competitions ----------
 -- A player's own upcoming events, or a coach's own (player_id null).
 -- coach_id is optional: a player can add one before they have a coach,
@@ -428,12 +511,13 @@ alter table public.preferences add column if not exists binned         jsonb;
 
 -- ---------- messages ----------
 -- A thread is one coach and one player. sender_id is whoever wrote the
--- message: the coach, the player, or the player's guardian.
+-- message: the coach, the player, or the player's guardian — null once a
+-- guardian's account has gone, whose lines stay in the child's thread.
 create table if not exists public.messages (
   id         uuid primary key default gen_random_uuid(),
   coach_id   uuid not null references public.profiles (id) on delete cascade,
   player_id  uuid not null references public.profiles (id) on delete cascade,
-  sender_id  uuid not null references public.profiles (id) on delete cascade,
+  sender_id  uuid references public.profiles (id) on delete set null,
   body       text not null,
   read_at    timestamptz,
   created_at timestamptz not null default now()
@@ -441,6 +525,12 @@ create table if not exists public.messages (
 
 -- a line in the thread that carries a lesson — "Sent a clip" opens it
 alter table public.messages add column if not exists lesson_id uuid references public.lessons (id) on delete set null;
+-- WHO WROTE IT, AS THEY WERE NAMED THEN (11 December, growing up): filled
+-- by trg_messages_sender_name (section 10d) as each line is written. A
+-- parent's line in a junior's thread keeps the parent's name after the
+-- junior turns 18 and leaves the family, when neither the graduate nor the
+-- coach may read that parent's row any more.
+alter table public.messages add column if not exists sender_name text;
 
 -- ---------- reviews ----------
 -- One per player per coach; leaving another replaces it.
@@ -495,7 +585,7 @@ create table if not exists public.push_subscriptions (
 -- Everything here changes only through the functions in section 10c.
 create table if not exists public.lesson_imports (
   id          uuid primary key,                       -- the phone's batch id
-  coach_id    uuid not null references public.profiles (id) on delete cascade,
+  coach_id    uuid references public.profiles (id) on delete set null,   -- null once the coach's account has gone (section 9)
   player_id   uuid not null references public.profiles (id) on delete cascade,
   imported_by uuid references public.profiles (id) on delete set null,
   removed_by  uuid references public.profiles (id) on delete set null,
@@ -673,6 +763,21 @@ create index if not exists lesson_media_path_idx   on public.lesson_media (stora
 -- can belong to a player who has none.
 alter table public.profiles     alter column coach_id drop not null;
 alter table public.competitions alter column coach_id drop not null;
+-- A COACH'S DELETED ACCOUNT LEAVES THE PLAYERS THEIR LESSONS (11 December,
+-- the design's part 3). A lesson with a player, or with people marked at it,
+-- is the player's record as much as the coach's, so it outlives the coach's
+-- account with nobody's id on its coach_id ("Former coach" in the app); the
+-- key below is set null where it was cascade. And a line a parent wrote in a
+-- child's thread stays the child's when the parent's account goes: sender_id
+-- is set null, and the app reads such a line as "Parent". delete_my_account()
+-- (section 9) removes the coach's lessons that have neither a player nor
+-- anybody at them before the account goes.
+alter table public.lessons      alter column coach_id  drop not null;
+alter table public.messages     alter column sender_id drop not null;
+-- …and an import of theirs that was finished stays a batch, so the lessons
+-- it brought still say they were imported (the Terms promise every one
+-- does); one still filling goes with the coach (section 9)
+alter table public.lesson_imports alter column coach_id drop not null;
 
 -- ---------- every foreign key, with the right "on delete" ----------
 -- Deleting an account (section 9) removes the auth.users row and lets
@@ -696,13 +801,16 @@ begin
       ('profiles',            'coach_id',    'public.profiles',            'n'),
       ('profiles',            'family_id',   'public.families',            'n'),
       ('families',            'created_by',  'public.profiles',            'n'),
+      ('family_requests',     'family_id',   'public.families',            'c'),
+      ('family_requests',     'person_id',   'public.profiles',            'c'),
+      ('family_requests',     'decided_by',  'public.profiles',            'n'),
       ('coach_requests',      'player_id',   'public.profiles',            'c'),
       ('coach_requests',      'coach_id',    'public.profiles',            'c'),
       ('access_codes',        'created_by',  'public.profiles',            'n'),
       ('access_codes',        'used_by',     'public.profiles',            'n'),
       ('notifications',       'user_id',     'public.profiles',            'c'),
       ('push_subscriptions',  'user_id',     'public.profiles',            'c'),
-      ('lessons',             'coach_id',    'public.profiles',            'c'),
+      ('lessons',             'coach_id',    'public.profiles',            'n'),   -- the players keep their lessons (section 9)
       ('lessons',             'player_id',   'public.profiles',            'c'),
       ('lesson_media',        'lesson_id',   'public.lessons',             'c'),
       ('drills',              'coach_id',    'public.profiles',            'c'),
@@ -723,16 +831,22 @@ begin
       ('preferences',         'id',          'public.profiles',            'c'),
       ('messages',            'coach_id',    'public.profiles',            'c'),
       ('messages',            'player_id',   'public.profiles',            'c'),
-      ('messages',            'sender_id',   'public.profiles',            'c'),
+      ('messages',            'sender_id',   'public.profiles',            'n'),   -- a parent's line stays the child's
       ('reviews',             'coach_id',    'public.profiles',            'c'),
       ('reviews',             'player_id',   'public.profiles',            'c'),
-      ('lesson_imports',      'coach_id',    'public.profiles',            'c'),
+      ('lesson_imports',      'coach_id',    'public.profiles',            'n'),   -- a finished import stays marked on the players' lessons
       ('lesson_imports',      'player_id',   'public.profiles',            'c'),
       ('lesson_imports',      'imported_by', 'public.profiles',            'n'),
       ('lesson_imports',      'removed_by',  'public.profiles',            'n'),
       ('import_usage',        'user_id',     'public.profiles',            'c'),
       ('lessons',             'import_id',   'public.lesson_imports',      'n'),
-      ('lesson_media',        'import_id',   'public.lesson_imports',      'n')
+      ('lesson_media',        'import_id',   'public.lesson_imports',      'n'),
+      ('former_links',        'player_id',   'public.profiles',            'c'),
+      ('former_links',        'coach_id',    'public.profiles',            'c'),
+      ('former_links',        'ended_by',    'public.profiles',            'n'),
+      ('lesson_shares',       'lesson_id',   'public.lessons',             'c'),
+      ('lesson_shares',       'coach_id',    'public.profiles',            'c'),
+      ('lesson_shares',       'shared_by',   'public.profiles',            'n')
     ) as t (tbl, col, ref, del)
   loop
     ok := false;
@@ -867,6 +981,12 @@ drop function if exists public.coach_availability() cascade;   -- now takes a pl
 drop function if exists public.coach_availability(uuid) cascade;
 drop function if exists public.coach_busy_slots(uuid) cascade;
 drop function if exists public.leave_coach();
+-- (11 December, parting ways) leave_coach now names the player too — an adult
+-- leaves for a junior — and answers how many lessons ahead it cancelled. The
+-- one-argument form goes: beside the new one, a call with one or no argument
+-- would be ambiguous. The hook passes named arguments, so an older app's
+-- { p_coach } reaches the new one.
+drop function if exists public.leave_coach(uuid);
 
 
 -- ============================================================
@@ -980,7 +1100,9 @@ alter table public.profiles drop column if exists family_code cascade;
 -- phone, coach_code, family_code, access_code.
 --
 -- A coach code becomes a request the coach sees and accepts; a family
--- code joins the family at once (it is shared within a household). A
+-- code joins the family at once for a junior, or into a family with no
+-- junior in it, and is an ask an adult in the family answers for an adult
+-- joining a family with a junior (the family's door, 11 December). A
 -- parent who enters no family code has one created for them — that
 -- is what they came for — and its code is shown on arrival.
 -- ============================================================
@@ -1043,8 +1165,22 @@ begin
     where p.role = 'coach' and upper(btrim(p.invite_code)) = v_ccode
     limit 1;
   end if;
+  -- A FAMILY CODE IS LOOKED AT ONLY WHILE THE COUNT ALLOWS IT (11 December,
+  -- the family's door): past the wrong codes counted from everywhere the
+  -- code is not looked at, and a wrong one is counted as the live lookup
+  -- counts it (code_wait, code_missed, section 6). Never a refusal: the
+  -- account is made either way, with no family.
   if v_fcode <> '' then
-    select f.id into v_fam from public.families f where f.code = v_fcode limit 1;
+    begin
+      if not public.code_wait('family') then
+        select f.id into v_fam from public.families f where f.code = public.code_of(v_fcode) limit 1;
+        if v_fam is null then
+          perform public.code_missed('family');
+        end if;
+      end if;
+    exception when others then
+      v_fam := null;
+    end;
   end if;
 
   insert into public.profiles (
@@ -1058,7 +1194,7 @@ begin
     v_dob,
     v_phone,
     case when v_role = 'coach' then public.new_code() else null end,   -- only a coach invites
-    v_fam
+    null                                                                -- the family, below, once the account is a row
   )
   on conflict (id) do nothing;
 
@@ -1084,8 +1220,28 @@ begin
     end if;
   end if;
 
-  -- a parent with nowhere to join starts a family of their own
-  if v_fam is null and v_type = 'parent' then
+  -- THE FAMILY'S DOOR (11 December). A junior joins the family at once: they
+  -- are the one it looks after. So does anybody joining a family with no
+  -- junior in it. An adult entering the code of a family with a junior ASKS
+  -- (family_requests, answered by an adult in it, section 8): the account is
+  -- made with no family, and the family's adults are told (section 10).
+  -- Its own block, so nothing here can take the sign-up down: at worst the
+  -- person has no family and enters the code again in the app.
+  if v_fam is not null then
+    begin
+      if public.is_junior_of(new.id) or not public.family_has_junior(v_fam) then
+        update public.profiles set family_id = v_fam where id = new.id;
+      else
+        insert into public.family_requests (family_id, person_id, family_name)
+        values (v_fam, new.id, public.family_name_of(v_fam));
+      end if;
+    exception when others then
+      null;
+    end;
+  -- a parent with nowhere to join starts a family of their own (a parent who
+  -- asked waits for the answer instead: a family of their own would stand in
+  -- the way of the one they asked to join)
+  elsif v_type = 'parent' then
     insert into public.families (code, created_by) values (public.new_code(), new.id) returning id into v_fam;
     update public.profiles set family_id = v_fam where id = new.id;
   end if;
@@ -1235,7 +1391,8 @@ begin
   select count(*),
          count(*) filter (where v_who is not null and m.who = v_who and m.at > now() - interval '10 minutes')
     into n_all, n_mine
-    from public.access_code_misses m;
+    from public.access_code_misses m
+   where m.kind = 'access';                -- a family code's misses are the family door's (code_wait)
   if n_all >= 200 or n_mine >= 8 then
     state := 'wait';
     return next;
@@ -1457,22 +1614,105 @@ as $fn$
   limit 1;
 $fn$;
 
--- A family: its id, its name (the creator's when it has none), and how
--- many people are in it — enough to confirm "join the Kellys?", no more.
-drop function if exists public.find_family_by_code(text);
-create or replace function public.find_family_by_code(p_code text)
-returns table (id uuid, name text, members int)
-language sql
+-- WRONG FAMILY CODES ARE COUNTED (11 December, the family's door), as a
+-- coach's access code is (find_access_code, section 5b), in the same table
+-- under their own kind: eight from one address in ten minutes, or two
+-- hundred from everywhere in an hour, and that address — or everybody — is
+-- answered 'wait' and no code is looked at until the count falls. The
+-- address is the one the API passes on; a call with none (the sign-up
+-- trigger, the SQL editor) meets only the count of everybody.
+create or replace function public.caller_address()
+returns text
+language plpgsql
 stable
 security definer
 set search_path = ''
 as $fn$
-  select f.id,
-         coalesce(f.name, (select split_part(c.name, ' ', 1) || '''s family' from public.profiles c where c.id = f.created_by), 'A family') as name,
-         (select count(*)::int from public.profiles m where m.family_id = f.id) as members
-  from public.families f
-  where f.code = upper(btrim(p_code))
-  limit 1;
+declare
+  v_hdr jsonb;
+begin
+  v_hdr := nullif(current_setting('request.headers', true), '')::jsonb;
+  return nullif(left(btrim(split_part(coalesce(v_hdr ->> 'cf-connecting-ip', v_hdr ->> 'x-forwarded-for', ''), ',', 1)), 64), '');
+exception when others then
+  return null;
+end;
+$fn$;
+
+-- is this address, or everybody, past the count for this kind of code?
+-- Rows older than an hour go as it asks, so the table never grows.
+create or replace function public.code_wait(p_kind text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_who  text := public.caller_address();
+  n_all  int;
+  n_mine int;
+begin
+  delete from public.access_code_misses m where m.at < now() - interval '1 hour';
+  select count(*),
+         count(*) filter (where v_who is not null and m.who = v_who and m.at > now() - interval '10 minutes')
+    into n_all, n_mine
+    from public.access_code_misses m
+   where m.kind = p_kind;
+  return n_all >= 200 or n_mine >= 8;
+end;
+$fn$;
+
+-- one wrong code of this kind, counted against whoever asked
+create or replace function public.code_missed(p_kind text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  insert into public.access_code_misses (who, kind) values (public.caller_address(), p_kind);
+end;
+$fn$;
+revoke all on function public.caller_address(), public.code_wait(text), public.code_missed(text) from public, anon, authenticated;
+
+-- A family: its id, its name (the creator's when it has none), and how
+-- many people are in it — enough to confirm "join the Kellys?", no more —
+-- with where the code stands: 'ok', or 'wait' (and nothing else) once wrong
+-- codes have been counted past the limit; no row for a code that is not one.
+-- `asks`: entering it asks an adult in the family first (the family's door,
+-- section 8) — the family has a junior, and the caller is not one. Signed
+-- out, at sign-up, the caller is nobody yet, and the screen knows whether
+-- the person signing up is a junior, who joins at once.
+drop function if exists public.find_family_by_code(text);
+create or replace function public.find_family_by_code(p_code text)
+returns table (id uuid, name text, members int, state text, asks boolean)
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code text := public.code_of(p_code);
+  v_fam  uuid;
+begin
+  if v_code = '' then
+    return;
+  end if;
+  if public.code_wait('family') then
+    state := 'wait';
+    return next;
+    return;
+  end if;
+  select f.id into v_fam from public.families f where f.code = v_code limit 1;
+  if v_fam is null then
+    perform public.code_missed('family');
+    return;
+  end if;
+  id      := v_fam;
+  name    := coalesce(public.family_name_of(v_fam), 'A family');
+  members := (select count(*)::int from public.profiles m where m.family_id = v_fam);
+  state   := 'ok';
+  asks    := public.family_has_junior(v_fam) and not public.is_junior();
+  return next;
+end;
 $fn$;
 
 grant execute on function public.find_coach_by_code(text)  to anon, authenticated;
@@ -1526,23 +1766,78 @@ as $fn$
                     and b.note is not distinct from p_note);
 $fn$;
 
--- is this person a junior? Either answer marks them as one — what they
--- chose at sign-up, or their date of birth — the same rule the app uses.
+-- TODAY ON IRELAND'S CALENDAR (11 December, growing up). Full age is
+-- reached at the start of the eighteenth birthday (Age of Majority Act
+-- 1985), and a birthday is a day in Ireland whatever clock the server keeps.
+create or replace function public.irish_today()
+returns date language sql stable set search_path = ''
+as $fn$ select (now() at time zone 'Europe/Dublin')::date; $fn$;
+
+-- WHO IS A JUNIOR (11 December, growing up). A player whose date of birth
+-- says under 18 on Ireland's calendar; with no date of birth, what they
+-- chose at sign-up. A birthday counts from the start of its day, and a 29
+-- February from 1 March in the other years (the date less 18 years, which
+-- Postgres takes to 28 February, is still short of it). Until today either
+-- answer made a junior — account_type 'junior' held for ever, and an
+-- 18-year-old stayed one until somebody changed the database; now the date
+-- decides, and the job of section 10d tidies the account on the day.
+create or replace function public.junior_by(p_role text, p_type text, p_dob date)
+returns boolean language sql stable set search_path = ''
+as $fn$
+  select coalesce(p_role = 'player'
+                  and case when p_dob is not null then p_dob > public.irish_today() - interval '18 years'
+                           else p_type is not distinct from 'junior' end, false);
+$fn$;
+
+-- WHO LOOKS AFTER THE FAMILY'S JUNIORS: a member who is not a junior —
+-- and not a graduate who still carries account_type 'junior', the minutes
+-- between an eighteenth birthday and the job that tidies it (section 10d),
+-- who is an adult by the calendar and still in the family. Every "the
+-- adults of the family" reads this one rule: my_family_ids(), adults_for()
+-- and my_players_guardian_ids().
+create or replace function public.adult_by(p_role text, p_type text, p_dob date)
+returns boolean language sql stable set search_path = ''
+as $fn$ select not public.junior_by(p_role, p_type, p_dob) and p_type is distinct from 'junior'; $fn$;
+
+-- is this person a junior? The rule above, on their own row.
 create or replace function public.is_junior_of(p_id uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $fn$
-  select coalesce((select p.role = 'player'
-                      and (p.account_type = 'junior'
-                           or (p.date_of_birth is not null
-                               and p.date_of_birth > (current_date - interval '18 years')))
+  select coalesce((select public.junior_by(p.role, p.account_type, p.date_of_birth)
                    from public.profiles p where p.id = p_id), false);
 $fn$;
 
 -- A junior cannot request a booking or message a coach themselves;
--- an adult in their family does it for them.
+-- an adult in their family does it for them — until the sixteen step
+-- (manages_self, below).
 create or replace function public.is_junior()
 returns boolean language sql stable security definer set search_path = ''
 as $fn$ select public.is_junior_of(auth.uid()); $fn$;
+
+-- DOES THIS PERSON BOOK AND MESSAGE FOR THEMSELVES? (11 December, growing
+-- up.) Anybody who is not a junior; and a junior of sixteen or over, by
+-- Ireland's calendar, whose sixteen step an adult of the family has allowed
+-- — the latest answer on their row a yes (self_ok_at newer than any
+-- self_no_at). A yes given before the birthday takes effect on the day, by
+-- the date alone. A junior with no date of birth never does: nothing happens
+-- until an adult adds one. Every policy and function that asked "not
+-- is_junior()" of the person doing it — a request, a message, a clip, Not
+-- going, a move — asks this now. Reading stays as it was: the adults still
+-- read everything until 18.
+create or replace function public.manages_self_of(p_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select coalesce((select not public.junior_by(p.role, p.account_type, p.date_of_birth)
+                          or (p.date_of_birth is not null
+                              and p.date_of_birth <= public.irish_today() - interval '16 years'
+                              and p.self_ok_at is not null
+                              and (p.self_no_at is null or p.self_no_at < p.self_ok_at))
+                   from public.profiles p where p.id = p_id), false);
+$fn$;
+
+create or replace function public.manages_self()
+returns boolean language sql stable security definer set search_path = ''
+as $fn$ select public.manages_self_of(auth.uid()); $fn$;
 
 -- your family (null until you create or join one)
 create or replace function public.my_family_id()
@@ -1558,15 +1853,79 @@ as $fn$
 $fn$;
 
 -- the people you look after: the juniors in your family, if you are an
--- adult in it. Every policy that says "your family's" means this.
+-- adult in it (adult_by, above). Every policy that says "your family's"
+-- means this.
 create or replace function public.my_family_ids()
 returns setof uuid language sql stable security definer set search_path = ''
 as $fn$
   select p.id from public.profiles p
   where p.family_id is not null and p.family_id = public.my_family_id()
     and p.id <> auth.uid()
-    and not public.is_junior()
-    and public.is_junior_of(p.id);
+    and exists (select 1 from public.profiles me
+                 where me.id = auth.uid() and public.adult_by(me.role, me.account_type, me.date_of_birth))
+    and public.junior_by(p.role, p.account_type, p.date_of_birth);
+$fn$;
+
+-- THE FAMILY'S DOOR (11 December). Who in a family is an ADULT of it: a
+-- member who is not a junior and does not carry account_type 'junior' (a
+-- graduate in the minutes between an eighteenth birthday and the job that
+-- tidies it is neither) — the one rule every "the adults of the family"
+-- reads (adults_for, my_family_ids). An adult answers the family's door,
+-- makes its new code and may remove another adult (section 8).
+create or replace function public.is_family_adult(p_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select coalesce((select not public.is_junior_of(p.id) and p.account_type is distinct from 'junior'
+                   from public.profiles p where p.id = p_id), false);
+$fn$;
+
+-- has this family a junior in it, or an adult?
+create or replace function public.family_has_junior(p_family uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select exists (select 1 from public.profiles p where p.family_id = p_family and public.is_junior_of(p.id));
+$fn$;
+create or replace function public.family_has_adult(p_family uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select exists (select 1 from public.profiles p where p.family_id = p_family and public.is_family_adult(p.id));
+$fn$;
+
+-- the family's name as the app says it: its own, else its maker's ("Orla's
+-- family"); null for a family with neither
+create or replace function public.family_name_of(p_family uuid)
+returns text language sql stable security definer set search_path = ''
+as $fn$
+  select coalesce(f.name, (select split_part(c.name, ' ', 1) || '''s family' from public.profiles c where c.id = f.created_by))
+  from public.families f where f.id = p_family;
+$fn$;
+
+-- who answers the family's door: its adults — or, in a family with a junior
+-- and no adult left (the parent's account deleted), the people in it, so the
+-- parent who joins with the code the junior hands them is let in by someone
+-- inside it, never by nobody
+create or replace function public.family_answerers(p_family uuid)
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select p.id from public.profiles p
+  where p.family_id = p_family
+    and (public.is_family_adult(p.id) or not public.family_has_adult(p_family));
+$fn$;
+
+-- may the caller answer for this family?
+create or replace function public.may_answer_family(p_family uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $fn$
+  select p_family is not null and auth.uid() in (select public.family_answerers(p_family));
+$fn$;
+
+-- the people asking to join your family, while they wait, when you are one
+-- who answers: their name and face are what the card asks about
+create or replace function public.my_family_requester_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select r.person_id from public.family_requests r
+  where r.status = 'pending' and r.family_id = public.my_family_id() and public.may_answer_family(r.family_id);
 $fn$;
 
 -- IS THIS ONE OF THE PLAYER'S COACHES? (11 December.) A player may have a
@@ -1621,7 +1980,8 @@ as $fn$
   from public.profiles j
   join public.profiles a on a.family_id = j.family_id and a.id <> j.id
   where j.id in (select public.my_player_ids()) and j.family_id is not null
-    and public.is_junior_of(j.id) and not public.is_junior_of(a.id);
+    and public.junior_by(j.role, j.account_type, j.date_of_birth)
+    and public.adult_by(a.role, a.account_type, a.date_of_birth);
 $fn$;
 
 -- the coach of a given player
@@ -1874,7 +2234,8 @@ begin
   if p_player is null or (p_player <> me and p_player not in (select public.my_family_ids())) then
     raise exception 'Only the player or their parent can change that.';
   end if;
-  if p_player = me and public.is_junior() then
+  -- a junior answers for themselves from the sixteen step (manages_self)
+  if p_player = me and not public.manages_self() then
     raise exception 'A parent answers for a junior.';
   end if;
   select bk.id, bk.coach_id, bk.group_name, bk.booking_date, bk.start_time, bk.status, bk.kind, bk.player_id
@@ -1951,7 +2312,8 @@ begin
   mine := (me = b.coach_id);
   theirs := (me = b.player_id) or (b.player_id in (select public.my_family_ids()));
   if not mine and not theirs then raise exception 'Only the coach, the player or their parent can move that.'; end if;
-  if not mine and me = b.player_id and public.is_junior() then raise exception 'A parent moves a junior''s lesson.'; end if;
+  -- a junior asks to move their own from the sixteen step (manages_self)
+  if not mine and me = b.player_id and not public.manages_self() then raise exception 'A parent moves a junior''s lesson.'; end if;
   -- a lesson with somebody who has since left that coach is called off,
   -- never moved, by either side: section 12's rule for what a coach may
   -- write (5 December), which a function that runs as the owner must
@@ -2003,6 +2365,38 @@ as $fn$
      or a.player_id in (select public.my_family_ids());
 $fn$;
 
+-- EARLIER LESSONS SHARED WITH YOU (11 December, parting ways): the lessons a
+-- player, or an adult for a junior, shared with you as one of their coaches
+-- (share_lessons, section 8), for as long as you coach that player — never one
+-- deleted for both sides, nor one whose import is still filling. The lessons
+-- and lesson_media policies ask this: a policy on lessons may not read lessons,
+-- and this runs as the owner, outside the policies, so it does not recurse.
+create or replace function public.my_shared_lesson_ids()
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select s.lesson_id
+  from public.lesson_shares s join public.lessons l on l.id = s.lesson_id
+  where s.coach_id = auth.uid() and l.deleted_at is null
+    and public.is_coach_of(l.player_id, auth.uid())
+    and (l.import_id is null
+         or not exists (select 1 from public.lesson_imports b where b.id = l.import_id and b.status = 'adding'));
+$fn$;
+
+-- A NAME KEPT AFTER PARTING (11 December): the name of somebody the caller,
+-- or a junior the caller looks after, has parted from (former_links), so a
+-- lesson between them still says who it was with (lessons_view, section 11) —
+-- and nobody else's. A coach shared an earlier lesson reads no name for the
+-- coach who taught it: there is no ended link between the two coaches.
+create or replace function public.past_name_of(p_id uuid)
+returns text language sql stable security definer set search_path = ''
+as $fn$
+  select p.name from public.profiles p
+  where p.id = p_id
+    and exists (select 1 from public.former_links f
+                where (f.coach_id = p_id and (f.player_id = auth.uid() or f.player_id in (select public.my_family_ids())))
+                   or (f.player_id = p_id and f.coach_id = auth.uid()));
+$fn$;
+
 -- Policies run as the signed-in person, so that role must be allowed
 -- to call these. Nobody else needs to.
 do $grants$
@@ -2016,13 +2410,19 @@ begin
     'is_coach_of(uuid,uuid)', 'my_coach_ids()', 'my_player_ids()', 'coach_for(uuid,uuid)',
     'my_attendance_session_ids()', 'my_lesson_ids()', 'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text)',
     'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)',
-    'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)'
+    'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)',
+    'is_family_adult(uuid)', 'may_answer_family(uuid)', 'my_family_requester_ids()',
+    'my_shared_lesson_ids()', 'past_name_of(uuid)',
+    'irish_today()', 'junior_by(text,text,date)', 'adult_by(text,text,date)', 'manages_self_of(uuid)', 'manages_self()'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
   end loop;
 end
 $grants$;
+-- the family's door's own sums, for this file's functions and nobody else
+revoke all on function public.family_has_junior(uuid), public.family_has_adult(uuid), public.family_name_of(uuid),
+                       public.family_answerers(uuid) from public, anon, authenticated;
 
 
 -- ============================================================
@@ -2151,6 +2551,9 @@ begin
   if p_accept and not v_already then
     insert into public.player_coaches (player_id, coach_id) values (v_player, me) on conflict do nothing;
     update public.profiles set coach_id = me where id = v_player and coach_id is null;
+    -- the two linked again (11 December): the ended link goes, and everything
+    -- between them is theirs again — nothing was deleted when they parted
+    delete from public.former_links where player_id = v_player and coach_id = me;
   end if;
 end;
 $fn$;
@@ -2179,30 +2582,300 @@ begin
 end;
 $fn$;
 
--- Leave a coach: the one named, or with none named the first of them
--- (profiles.coach_id, which every older app leaves). The player keeps
--- every other coach, and the next of them becomes the first
--- (trg_coach_unlink, section 7).
-create or replace function public.leave_coach(p_coach uuid default null)
-returns void
+-- ---------- PARTING WAYS (11 December) ----------
+-- The founder: "after a player leaves … find out a very, very good and
+-- adequate system for that … maybe it should be a two-way street". No
+-- coaching product makes an ending wait for the other side, and holding a
+-- child to a coach until the coach agrees would be a safeguarding risk: so
+-- either side ends it, at once and alone. The player leaves (leave_coach: for
+-- a junior, any adult of the family; a junior who manages themselves,
+-- themselves too); the coach removes a player from their roster (end_coaching,
+-- behind the coach's password in the app). Either way part_ways() does it all
+-- in the one transaction, and nothing between the two is deleted: to start
+-- again the player asks with the code, as before, and everything reconnects.
+
+-- THE LESSONS AHEAD, CANCELLED QUIETLY. Every booking still ahead — asked for
+-- or confirmed, not begun by Ireland's clock — between a player and a coach
+-- (both given), every one of a coach's, group lessons too (p_player null), or
+-- every one of a player's with any coach (p_coach null), cancelled with the
+-- reason, and how many. Quietly: the booking triggers tell nobody while
+-- nosca.quiet is on (their first line), so whoever calls this says it once —
+-- one notice a side, never one a lesson. A start time that cannot be read
+-- counts as the end of its day, as move_booking() reads one. Internal.
+create or replace function public.cancel_ahead(p_player uuid, p_coach uuid, p_reason text)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  here timestamp := now() at time zone 'Europe/Dublin';
+  b    record;
+  t    time;
+  ids  uuid[] := '{}';
+  n    int := 0;
+begin
+  if p_player is null and p_coach is null then return 0; end if;
+  for b in select bk.id, bk.booking_date, bk.start_time from public.bookings bk
+           where bk.status in ('requested', 'confirmed') and bk.booking_date >= here::date
+             and (p_player is null or bk.player_id = p_player)
+             and (p_coach is null or bk.coach_id = p_coach)
+           for update loop
+    begin t := to_timestamp(trim(b.start_time), 'HH12:MI am')::time; exception when others then t := null; end;
+    continue when b.booking_date = here::date and coalesce(t, time '23:59') <= here::time;
+    ids := ids || b.id;
+  end loop;
+  if coalesce(array_length(ids, 1), 0) = 0 then return 0; end if;
+  perform set_config('nosca.quiet', 'on', true);
+  update public.bookings set status = 'cancelled', cancel_reason = left(nullif(trim(p_reason), ''), 120)
+   where id = any (ids);
+  get diagnostics n = row_count;
+  perform set_config('nosca.quiet', '', true);
+  return n;
+end;
+$fn$;
+revoke all on function public.cancel_ahead(uuid, uuid, text) from public, anon, authenticated;
+
+-- WHAT ENDING DOES, IN ONE TRANSACTION: the lessons ahead between the two are
+-- cancelled with the reason "Coaching ended"; their standing arrangements end
+-- (a run's past lessons keep their rows, unlinked); open requests between them
+-- close; the link goes (the next of the player's coaches becomes the first,
+-- trg_coach_unlink); the ended link is kept (former_links: when, and who); and
+-- one notice goes to each side — never one per lesson — in the app's one shape:
+--   the player leaves      the coach "Cian Murphy left"; a junior leaving
+--                          alone, each adult "Saoirse left Niamh Byrne"
+--   an adult, for a junior the coach "Saoirse Kelly left"; the junior "Orla
+--                          ended coaching with Niamh Byrne"; each other adult
+--                          "Orla ended Saoirse's coaching with Niamh Byrne"
+--   the coach removes      the player "Niamh Byrne ended your coaching"; each
+--                          adult "Niamh Byrne ended Saoirse's coaching"
+-- each with "2 lessons ahead cancelled" on the body, or none. Kind 'ended';
+-- the notice carries the player and the coach. Returns how many lessons ahead
+-- it cancelled. Internal: leave_coach() and end_coaching() call it.
+create or replace function public.part_ways(p_player uuid, p_coach uuid, p_by uuid)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  n    int;
+  body text;
+  a    uuid;
+  dt   jsonb := jsonb_build_object('screen', 'ended', 'id', p_player, 'coach', p_coach);
+begin
+  if p_player is null or p_coach is null then return 0; end if;
+  n := public.cancel_ahead(p_player, p_coach, 'Coaching ended');
+  delete from public.recurring where coach_id = p_coach and player_id = p_player;
+  update public.coach_requests set status = 'cancelled', decided_at = now()
+   where player_id = p_player and coach_id = p_coach and status = 'pending';
+  delete from public.player_coaches where player_id = p_player and coach_id = p_coach;
+  -- a first coach with no row of their own (a project's first run of section 1
+  -- writes one for every coach_id; this is the belt to that)
+  update public.profiles
+     set coach_id = (select pc.coach_id from public.player_coaches pc where pc.player_id = p_player
+                     order by pc.created_at, pc.coach_id limit 1)
+   where id = p_player and coach_id = p_coach;
+  insert into public.former_links (player_id, coach_id, ended_at, ended_by)
+  values (p_player, p_coach, now(), p_by)
+  on conflict (player_id, coach_id) do update set ended_at = excluded.ended_at, ended_by = excluded.ended_by;
+
+  body := case when n = 0 then null when n = 1 then '1 lesson ahead cancelled' else n || ' lessons ahead cancelled' end;
+  if p_by = p_coach then
+    perform public.notify(p_player, 'ended', public.name_of(p_coach) || ' ended your coaching', body, dt);
+    for a in select public.adults_for(p_player) loop
+      perform public.notify(a, 'ended', public.name_of(p_coach) || ' ended ' || public.first_name_of(p_player) || '''s coaching', body, dt);
+    end loop;
+  else
+    perform public.notify(p_coach, 'ended', public.name_of(p_player) || ' left', body, dt);
+    if p_by = p_player then
+      for a in select public.adults_for(p_player) loop
+        perform public.notify(a, 'ended', public.first_name_of(p_player) || ' left ' || public.name_of(p_coach), body, dt);
+      end loop;
+    else
+      perform public.notify(p_player, 'ended', public.first_name_of(p_by) || ' ended coaching with ' || public.name_of(p_coach), body, dt);
+      for a in select public.adults_for(p_player) loop
+        continue when a = p_by;
+        perform public.notify(a, 'ended', public.first_name_of(p_by) || ' ended ' || public.first_name_of(p_player)
+          || '''s coaching with ' || public.name_of(p_coach), body, dt);
+      end loop;
+    end if;
+  end if;
+  return n;
+end;
+$fn$;
+revoke all on function public.part_ways(uuid, uuid, uuid) from public, anon, authenticated;
+
+-- THE PLAYER LEAVES a coach: the one named, or with none named the first of
+-- them (profiles.coach_id, which every older app leaves). For themselves when
+-- they manage themselves (anybody who is not a junior, and a junior whose 16
+-- step an adult has allowed: manages_self_of), or for a junior they look after
+-- (an adult of the family). The player keeps every other coach. Leaving a
+-- coach the player does not have changes nothing and says nothing. Answers how
+-- many lessons ahead it cancelled.
+create or replace function public.leave_coach(p_coach uuid default null, p_player uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me       uuid := auth.uid();
+  v_player uuid := coalesce(p_player, auth.uid());
+  v_coach  uuid;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if v_player = me then
+    if not public.manages_self_of(me) then
+      raise exception 'A parent ends coaching for a junior.';
+    end if;
+  elsif v_player not in (select public.my_family_ids()) then
+    raise exception 'Only the player or their parent can end that.';
+  end if;
+  -- the player's row first, as join_coach and respond_to_request take it: an
+  -- ending and a coach's yes for the same player queue on it
+  perform 1 from public.profiles p where p.id = v_player for no key update;
+  v_coach := coalesce(p_coach, (select p.coach_id from public.profiles p where p.id = v_player));
+  if v_coach is null or not public.is_coach_of(v_player, v_coach) then return 0; end if;
+  return public.part_ways(v_player, v_coach, me);
+end;
+$fn$;
+
+-- THE COACH REMOVES A PLAYER from their roster. The app asks the coach's
+-- password first, because it cancels lessons. Answers how many it cancelled.
+create or replace function public.end_coaching(p_player uuid)
+returns int
 language plpgsql
 security definer
 set search_path = ''
 as $fn$
 declare
   me uuid := auth.uid();
-  v_coach uuid;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
-  v_coach := coalesce(p_coach, (select p.coach_id from public.profiles p where p.id = me));
-  if v_coach is null then return; end if;
-  delete from public.player_coaches where player_id = me and coach_id = v_coach;
-  update public.profiles
-     set coach_id = (select pc.coach_id from public.player_coaches pc where pc.player_id = me
-                     order by pc.created_at, pc.coach_id limit 1)
-   where id = me and coach_id = v_coach;
+  if p_player is null or not public.is_coach() then
+    raise exception 'Only the player''s coach can do that.';
+  end if;
+  perform 1 from public.profiles p where p.id = p_player for no key update;
+  if not public.is_coach_of(p_player, me) then
+    raise exception 'That player isn''t on your roster.';
+  end if;
+  return public.part_ways(p_player, me, me);
+end;
+$fn$;
+
+-- THE PEOPLE YOU HAVE PARTED FROM, and who ended it: as a coach, the players
+-- who have gone; as a player, the coaches you have left or who ended it; as an
+-- adult, the former coaches of the juniors you look after. Each with the name
+-- and picture the lessons between you still carry, the sport, when it ended,
+-- and whether you (by_me) or the coach (by_coach) ended it. Nobody you are
+-- linked to again. The roster's Past players and every name on an old lesson
+-- or thread read this.
+create or replace function public.past_people()
+returns table (id uuid, name text, avatar_path text, sport text, ended_at timestamptz,
+               by_me boolean, by_coach boolean, player_id uuid, coach_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select p.id, p.name, p.avatar_path, p.sport, f.ended_at,
+         coalesce(f.ended_by = auth.uid(), false), coalesce(f.ended_by = f.coach_id, false), f.player_id, f.coach_id
+  from public.former_links f join public.profiles p on p.id = f.player_id
+  where f.coach_id = auth.uid() and not public.is_coach_of(f.player_id, f.coach_id)
+  union all
+  select c.id, c.name, c.avatar_path, c.sport, f.ended_at,
+         coalesce(f.ended_by = auth.uid(), false), coalesce(f.ended_by = f.coach_id, false), f.player_id, f.coach_id
+  from public.former_links f join public.profiles c on c.id = f.coach_id
+  where (f.player_id = auth.uid() or f.player_id in (select public.my_family_ids()))
+    and not public.is_coach_of(f.player_id, f.coach_id);
+$fn$;
+
+-- SHARING EARLIER LESSONS WITH A NEW COACH, NEVER MOVING THEM. The player
+-- (an adult for a junior; a junior who manages themselves, themselves) shares
+-- their own lessons with other coaches — private ones, practices and sent
+-- clips; never a group's, whose clips carry other people's children, and
+-- never one deleted — with a coach they have now: all of them, or the ones
+-- named. The coach is told once ("Cian Murphy shared 24 earlier lessons"); the
+-- old coach is neither asked nor told. Answers how many were newly shared.
+create or replace function public.share_lessons(p_coach uuid, p_lessons uuid[] default null, p_player uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me       uuid := auth.uid();
+  v_player uuid := coalesce(p_player, auth.uid());
+  n        int;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if v_player = me then
+    if not public.manages_self_of(me) then
+      raise exception 'A parent shares a junior''s lessons.';
+    end if;
+  elsif v_player not in (select public.my_family_ids()) then
+    raise exception 'Only the player or their parent can share those lessons.';
+  end if;
+  if p_coach is null or not public.is_coach_of(v_player, p_coach) then
+    raise exception 'Lessons are shared with a coach the player has now.';
+  end if;
+  insert into public.lesson_shares (lesson_id, coach_id, shared_by)
+  select l.id, p_coach, me from public.lessons l
+   where l.player_id = v_player and l.coach_id <> p_coach and l.deleted_at is null
+     and l.kind in ('private', 'practice')
+     and (l.import_id is null
+          or not exists (select 1 from public.lesson_imports b where b.id = l.import_id and b.status = 'adding'))
+     and (p_lessons is null or l.id = any (p_lessons))
+  on conflict (lesson_id, coach_id) do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then
+    perform public.notify(p_coach, 'lesson',
+      case when me = v_player
+           then public.name_of(v_player) || ' shared ' || n || case when n = 1 then ' earlier lesson' else ' earlier lessons' end
+           else public.first_name_of(me) || ' shared ' || n || ' of ' || public.first_name_of(v_player) || '''s earlier lessons' end,
+      null, jsonb_build_object('screen', 'player', 'id', v_player));
+  end if;
+  return n;
+end;
+$fn$;
+
+-- STOP SHARING, at any time: the lessons named, or every one shared with that
+-- coach. Nobody is told. The same people may stop it as may share, whether or
+-- not that coach is still theirs. Answers how many stopped.
+create or replace function public.unshare_lessons(p_coach uuid, p_lessons uuid[] default null, p_player uuid default null)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me       uuid := auth.uid();
+  v_player uuid := coalesce(p_player, auth.uid());
+  n        int;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if v_player = me then
+    if not public.manages_self_of(me) then
+      raise exception 'A parent shares a junior''s lessons.';
+    end if;
+  elsif v_player not in (select public.my_family_ids()) then
+    raise exception 'Only the player or their parent can share those lessons.';
+  end if;
+  delete from public.lesson_shares s
+   using public.lessons l
+   where s.lesson_id = l.id and l.player_id = v_player and s.coach_id = p_coach
+     and (p_lessons is null or s.lesson_id = any (p_lessons));
+  get diagnostics n = row_count;
+  return n;
 end;
 $fn$;
 
@@ -2232,7 +2905,20 @@ begin
 end;
 $fn$;
 
--- Join a family by its code. Returns {id, code, name, members}.
+-- Join a family by its code. Returns {id, code, name, members}, the family
+-- joined (name as the app says it).
+--
+-- THE FAMILY'S DOOR (11 December). An adult entering the code of a family
+-- with a junior in it is not let in: they ASK, and an adult in the family
+-- answers (answer_family_request). Returns {pending: true, id, family_id,
+-- name, members} — the ask, which reads nothing of the family. A junior
+-- joins at once (they are the one it looks after), and so does anybody
+-- joining a family with no junior. A person has one ask waiting: asking a
+-- family again is the same ask, and asking another closes the first.
+--
+-- WRONG CODES ARE COUNTED (code_wait, code_missed, section 6): a code that
+-- matches nothing returns {state: 'miss'} rather than raising, because a
+-- raise would undo its own count; past the count it raises "Too many tries".
 create or replace function public.join_family(p_code text)
 returns jsonb
 language plpgsql
@@ -2241,9 +2927,12 @@ set search_path = ''
 as $fn$
 declare
   me     uuid := auth.uid();
-  v_code text := upper(btrim(coalesce(p_code, '')));
+  v_code text := public.code_of(p_code);
   f      record;
   n      int;
+  v_mine uuid;
+  v_req  uuid;
+  v_name text;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
@@ -2251,15 +2940,36 @@ begin
   if v_code = '' then
     raise exception 'Enter the family code.';
   end if;
+  if public.code_wait('family') then
+    raise exception 'Too many tries. Wait a few minutes.';
+  end if;
   select * into f from public.families fam where fam.code = v_code limit 1;
   if not found then
-    raise exception 'That code doesn''t match a family.';
+    perform public.code_missed('family');
+    return jsonb_build_object('state', 'miss');
   end if;
-  if public.my_family_id() = f.id then
+  -- the row is held, so an adult answering this person's ask at this moment
+  -- goes first or after, never both (answer_family_request takes it too)
+  select p.family_id into v_mine from public.profiles p where p.id = me for no key update;
+  if v_mine = f.id then
     raise exception 'You''re in this family already.';
   end if;
-  if public.my_family_id() is not null then
+  if v_mine is not null then
     raise exception 'You''re in a family already. Leave it first to join another.';
+  end if;
+  v_name := public.family_name_of(f.id);
+  select count(*) into n from public.profiles where family_id = f.id;
+  if public.family_has_junior(f.id) and not public.is_junior() then
+    select r.id into v_req from public.family_requests r
+    where r.person_id = me and r.family_id = f.id and r.status = 'pending';
+    if v_req is null then
+      update public.family_requests set status = 'cancelled', decided_at = now()
+      where person_id = me and status = 'pending';
+      insert into public.family_requests (family_id, person_id, family_name)
+      values (f.id, me, v_name) returning id into v_req;
+    end if;
+    return jsonb_build_object('pending', true, 'id', v_req, 'family_id', f.id,
+                              'name', coalesce(v_name, 'A family'), 'members', n);
   end if;
   update public.profiles set family_id = f.id where id = me;
   get diagnostics n = row_count;
@@ -2267,7 +2977,143 @@ begin
     raise exception 'Couldn''t join that family. Please try again.';
   end if;
   select count(*) into n from public.profiles where family_id = f.id;
-  return jsonb_build_object('id', f.id, 'code', f.code, 'name', f.name, 'members', n);
+  return jsonb_build_object('id', f.id, 'code', f.code, 'name', coalesce(v_name, 'A family'), 'members', n);
+end;
+$fn$;
+
+-- An adult of the family answers an ask (or, in a family with a junior and
+-- no adult left, somebody in it: family_answerers). Yes puts the person in
+-- the family — refused if they have joined another meanwhile — and they are
+-- told, and so is everybody else in it (section 10); no closes the ask, and
+-- they are told it was not accepted. Returns {status, members}.
+create or replace function public.answer_family_request(p_id uuid, p_yes boolean)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  r      record;
+  v_mine uuid;
+  n      int;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  select q.family_id, q.person_id, q.status into r from public.family_requests q where q.id = p_id;
+  if not found or r.status <> 'pending' then
+    raise exception 'That request isn''t waiting any more.';
+  end if;
+  if not public.may_answer_family(r.family_id) then
+    raise exception 'An adult in the family answers that.';
+  end if;
+  -- the asker's row first, then the ask: their own join, or a second adult
+  -- answering at the same moment, queues behind this one
+  select p.family_id into v_mine from public.profiles p where p.id = r.person_id for no key update;
+  perform 1 from public.family_requests q where q.id = p_id and q.status = 'pending' for update;
+  if not found then
+    raise exception 'That request isn''t waiting any more.';
+  end if;
+  if coalesce(p_yes, false) then
+    if v_mine is not null then
+      raise exception '% is in another family now.', public.first_name_of(r.person_id);
+    end if;
+    update public.family_requests set status = 'accepted', decided_at = now(), decided_by = me where id = p_id;
+    -- the family's own trigger says who let them in (trg_family_notify)
+    perform set_config('nosca.family_door', 'accepted', true);
+    update public.profiles set family_id = r.family_id where id = r.person_id;
+    perform set_config('nosca.family_door', '', true);
+  else
+    update public.family_requests set status = 'declined', decided_at = now(), decided_by = me where id = p_id;
+  end if;
+  select count(*) into n from public.profiles where family_id = r.family_id;
+  return jsonb_build_object('status', case when coalesce(p_yes, false) then 'accepted' else 'declined' end, 'members', n);
+end;
+$fn$;
+
+-- The asker takes their ask back. Nothing is said to anybody: the family's
+-- "asked to join" lines go with it (section 10).
+create or replace function public.cancel_family_request(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  update public.family_requests set status = 'cancelled', decided_at = now(), decided_by = auth.uid()
+  where id = p_id and person_id = auth.uid() and status = 'pending';
+end;
+$fn$;
+
+-- A new family code, from any adult in the family. The old one stops working
+-- at once — an ask already made with it still waits for an answer — and the
+-- other adults are told (section 10). Returns the code.
+create or replace function public.new_family_code()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  fid    uuid := public.my_family_id();
+  v_code text;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if fid is null then
+    raise exception 'You''re not in a family.';
+  end if;
+  if not public.is_family_adult(me) then
+    raise exception 'An adult in the family makes a new code.';
+  end if;
+  v_code := public.new_code();
+  update public.families set code = v_code where id = fid;
+  return v_code;
+end;
+$fn$;
+
+-- An adult takes another adult out of the family. Never a junior (a junior
+-- leaves with the adults' account, or at 18), never themselves (that is
+-- Leave). The person removed and everybody else are told (section 10).
+create or replace function public.remove_family_member(p_person uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  fid    uuid := public.my_family_id();
+  v_fam  uuid;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if fid is null then
+    raise exception 'You''re not in a family.';
+  end if;
+  if not public.is_family_adult(me) then
+    raise exception 'An adult in the family does that.';
+  end if;
+  if p_person is null or p_person = me then
+    raise exception 'To go yourself, leave the family.';
+  end if;
+  select p.family_id into v_fam from public.profiles p where p.id = p_person for no key update;
+  if v_fam is distinct from fid then
+    raise exception 'That person isn''t in the family.';
+  end if;
+  if not public.is_family_adult(p_person) then
+    raise exception 'A junior can''t be removed from the family.';
+  end if;
+  perform set_config('nosca.family_door', 'removed', true);
+  update public.profiles set family_id = null where id = p_person;
+  perform set_config('nosca.family_door', '', true);
 end;
 $fn$;
 
@@ -2293,6 +3139,13 @@ end;
 $fn$;
 
 -- Leave; an empty family is removed with you.
+--
+-- NOBODY IS LEFT WITH NOBODY LOOKING AFTER THEM (11 December, the family's
+-- door). The last adult of a family with a junior in it cannot leave — the
+-- junior would have nobody looking after the account — and a junior cannot
+-- leave a family that has an adult in it. Both are refused in words the app
+-- shows as they are. Only for somebody leaving from the app: an account's
+-- deletion is never refused (delete_my_account leaves the family itself).
 create or replace function public.leave_family()
 returns void
 language plpgsql
@@ -2300,12 +3153,31 @@ security definer
 set search_path = ''
 as $fn$
 declare
-  fid uuid := public.my_family_id();
+  me    uuid := auth.uid();
+  fid   uuid := public.my_family_id();
+  kids  text[];
+  names text;
 begin
-  if auth.uid() is null then
+  if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
-  update public.profiles set family_id = null where id = auth.uid();
+  if fid is not null then
+    if public.is_junior() and public.family_has_adult(fid) then
+      raise exception 'A parent takes you out of the family.';
+    end if;
+    if public.is_family_adult(me)
+       and not exists (select 1 from public.profiles p where p.family_id = fid and p.id <> me and public.is_family_adult(p.id)) then
+      select array_agg(split_part(p.name, ' ', 1) order by p.name, p.id) into kids
+      from public.profiles p where p.family_id = fid and p.id <> me and public.is_junior_of(p.id);
+      if coalesce(array_length(kids, 1), 0) > 0 then
+        names := case when array_length(kids, 1) = 1 then kids[1]
+                      else array_to_string(kids[1:array_length(kids, 1) - 1], ', ') || ' and ' || kids[array_length(kids, 1)] end;
+        raise exception '% would have nobody looking after %. Add another adult first.', names,
+          case when array_length(kids, 1) = 1 then 'the account' else 'their accounts' end;
+      end if;
+    end if;
+  end if;
+  update public.profiles set family_id = null where id = me;
   if fid is not null and not exists (select 1 from public.profiles where family_id = fid) then
     delete from public.families where id = fid;
   end if;
@@ -2317,8 +3189,10 @@ declare
   fn text;
 begin
   foreach fn in array array[
-    'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach(uuid)',
-    'create_family(text)', 'join_family(text)', 'rename_family(text)', 'leave_family()'
+    'join_coach(text)', 'respond_to_request(uuid, boolean)', 'cancel_request(uuid)', 'leave_coach(uuid, uuid)',
+    'end_coaching(uuid)', 'past_people()', 'share_lessons(uuid, uuid[], uuid)', 'unshare_lessons(uuid, uuid[], uuid)',
+    'create_family(text)', 'join_family(text)', 'rename_family(text)', 'leave_family()',
+    'answer_family_request(uuid, boolean)', 'cancel_family_request(uuid)', 'new_family_code()', 'remove_family_member(uuid)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
@@ -2327,15 +3201,83 @@ end
 $grants$;
 
 
+
 -- ============================================================
--- 9 · DELETING YOUR OWN ACCOUNT
+-- 9 · DELETING YOUR OWN ACCOUNT, AND A COPY OF IT
 --
--- A signed-in person has no rights over auth.users. This runs as its
--- owner and only ever deletes auth.uid() — there is no argument to
--- point it at anyone else. Removing the auth.users row cascades
--- through profiles and every table that hangs off it; the foreign
--- keys in section 2 are what make that safe.
+-- A signed-in person has no rights over auth.users. delete_my_account()
+-- runs as its owner and only ever deletes auth.uid() — there is no
+-- argument to point it at anyone else. Removing the auth.users row
+-- cascades through profiles and every table that hangs off it; the
+-- foreign keys in section 2 are what make that safe.
+--
+-- WHAT ONE ACCOUNT'S DELETION DOES TO EVERYBODY ELSE (11 December, the
+-- design's part 3). One transaction, in this order:
+--   1. as a player: the lessons ahead are cancelled, quietly, and each
+--      coach is told once ("Cian Murphy left Nosca" · "2 lessons ahead
+--      cancelled"); a junior's adults are told the account was deleted;
+--      an ask left open takes its notice with it. Their lessons go;
+--   2. as a coach: the lessons ahead are cancelled, quietly, a group's
+--      too, and each player and a junior's adults are told once ("Niamh
+--      Byrne left Nosca" · "Your lessons stay with you · …"). A lesson
+--      with a player, or with people marked at it, stays with its notes
+--      and its files under "Former coach" (coach_id goes null, section
+--      2); a lesson with neither goes, and so does an import still
+--      filling. The threads, notes on players, drill library, groups,
+--      drills, tips, standing lessons and registers go with the account;
+--   3. erasure: the person comes off every coach's private notes and
+--      groups, and a used access code forgets whom it was for;
+--   4. the family: the last adult of a family with a junior may still go
+--      — erasure is not refused — and the junior and the junior's coaches
+--      are told. The person leaves the family here, never through
+--      leave_family(), whose guards would refuse a last adult;
+--   5. the account, and every row that was only theirs. A clip a parent
+--      sent for a child, and the parent's lines in the child's thread,
+--      stay the child's (sent_by and sender_id go null).
+-- Files are not touched here. The hourly sweep (netlify/functions/
+-- import-sweep.mjs) removes every file no row names once it is two days
+-- old. The app used to delete the account's files first, and a lost
+-- connection between the two left a coach's account standing with every
+-- player's clips gone.
 -- ============================================================
+
+-- A person taken out of a coach's group (preferences.groups keeps each
+-- member's id in memberIds and their name in members, side by side): the
+-- id, and the name at the same place — or where they are not side by
+-- side, the name the first time it is there. A group saved before ids
+-- were kept holds names alone, and loses the name only where p_by_name
+-- says the group is one of the person's own coach's (two people can share
+-- a name). Anything else comes back as it was. Internal.
+create or replace function public.group_without(p_group jsonb, p_id uuid, p_name text, p_by_name boolean default false)
+returns jsonb language plpgsql immutable set search_path = '' as $fn$
+declare
+  ids   jsonb;
+  names jsonb;
+  at    int;
+  g     jsonb := p_group;
+begin
+  if p_group is null or jsonb_typeof(p_group) <> 'object' or p_id is null then return p_group; end if;
+  ids   := case when jsonb_typeof(p_group -> 'memberIds') = 'array' then p_group -> 'memberIds' else '[]'::jsonb end;
+  names := case when jsonb_typeof(p_group -> 'members')   = 'array' then p_group -> 'members'   else null end;
+  select (x.o - 1)::int into at from jsonb_array_elements(ids) with ordinality as x(v, o)
+   where x.v #>> '{}' = p_id::text order by x.o limit 1;
+  if at is not null then
+    g := jsonb_set(g, '{memberIds}', ids - at);
+    if names is not null and jsonb_array_length(names) = jsonb_array_length(ids) and names ->> at is not distinct from p_name then
+      return jsonb_set(g, '{members}', names - at);
+    end if;
+  elsif jsonb_array_length(ids) > 0 or not coalesce(p_by_name, false) then
+    return g;
+  end if;
+  if names is null or p_name is null then return g; end if;
+  at := null;
+  select (x.o - 1)::int into at from jsonb_array_elements(names) with ordinality as x(v, o)
+   where x.v #>> '{}' = p_name order by x.o limit 1;
+  if at is not null then g := jsonb_set(g, '{members}', names - at); end if;
+  return g;
+end $fn$;
+revoke all on function public.group_without(jsonb, uuid, text, boolean) from public, anon, authenticated;
+
 create or replace function public.delete_my_account()
 returns void
 language plpgsql
@@ -2343,33 +3285,151 @@ security definer
 set search_path = ''
 as $fn$
 declare
-  me uuid := auth.uid();
+  me      uuid := auth.uid();
+  v_name  text;
+  v_first text;
+  fid     uuid;
+  x       uuid;
+  a       uuid;
+  n       int;
+  counts  jsonb := '{}'::jsonb;
+  grp_ids uuid[];
+  g       record;
+  ahead   text;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
   end if;
+  v_name := public.name_of(me);
+  v_first := public.first_name_of(me);
+  select p.family_id into fid from public.profiles p where p.id = me;
 
-  -- People linked to this account keep their own, minus the link. The
-  -- foreign keys would do this anyway; saying it here keeps the intent
-  -- where it can be read. A family left empty goes too.
+  -- 1 · AS A PLAYER. The asks left open go, and the coach's notice of
+  -- each with them: "asked for a lesson" and "asked to join" would open on
+  -- nothing (the triggers do the same when an ask is taken back).
+  delete from public.notifications nt using public.bookings b
+   where b.player_id = me and b.status = 'requested'
+     and nt.user_id = b.coach_id and nt.kind = 'booking' and nt.data ->> 'id' = b.id::text;
+  delete from public.notifications nt using public.coach_requests r
+   where r.player_id = me and r.status = 'pending'
+     and nt.user_id = r.coach_id and nt.kind = 'request' and nt.data ->> 'id' = r.id::text;
+  -- the lessons ahead with each coach, cancelled quietly, and each coach
+  -- told once — every coach they have, and any other with a lesson ahead
+  for x in select pc.coach_id from public.player_coaches pc where pc.player_id = me
+           union select p.coach_id from public.profiles p where p.id = me and p.coach_id is not null
+           union select b.coach_id from public.bookings b where b.player_id = me and b.status in ('requested', 'confirmed') loop
+    continue when x = me;
+    n := public.cancel_ahead(me, x, 'Left Nosca');
+    if n > 0 or public.is_coach_of(me, x) then
+      perform public.notify(x, 'gone', v_name || ' left Nosca',
+        case when n > 0 then n || case when n = 1 then ' lesson' else ' lessons' end || ' ahead cancelled' end,
+        jsonb_build_object('screen', 'roster'));
+    end if;
+  end loop;
+  perform public.cancel_ahead(me, null, 'Left Nosca');
+  -- a junior's adults: the account they looked after has gone
+  for a in select public.adults_for(me) loop
+    perform public.notify(a, 'gone', v_first || '''s account was deleted', null, jsonb_build_object('screen', 'family'));
+  end loop;
+
+  -- 2 · AS A COACH. The private lessons ahead, player by player…
+  for x in select pc.player_id from public.player_coaches pc where pc.coach_id = me
+           union select p.id from public.profiles p where p.coach_id = me
+           union select b.player_id from public.bookings b
+                  where b.coach_id = me and b.player_id is not null and b.status in ('requested', 'confirmed') loop
+    continue when x = me;
+    n := public.cancel_ahead(x, me, 'Left Nosca');
+    if n > 0 or public.is_coach_of(x, me) then counts := counts || jsonb_build_object(x::text, n); end if;
+  end loop;
+  -- …then the groups' lessons ahead, each counted for the members it
+  -- would have had (group_members reads the coach's groups, still here)
+  select coalesce(array_agg(b.id), '{}') into grp_ids from public.bookings b
+   where b.coach_id = me and b.player_id is null and b.status in ('requested', 'confirmed');
+  perform public.cancel_ahead(null, me, 'Left Nosca');
+  for g in select b.group_name, count(*)::int as k from public.bookings b
+            where b.id = any (grp_ids) and b.status = 'cancelled' and b.cancel_reason = 'Left Nosca'
+            group by b.group_name loop
+    for x in select public.group_members(me, g.group_name) loop
+      counts := counts || jsonb_build_object(x::text, coalesce((counts ->> x::text)::int, 0) + g.k);
+    end loop;
+  end loop;
+  -- …and each player told once, a junior's adults too: the lessons stay
+  for x, n in select e.key::uuid, e.value::int from jsonb_each_text(counts) e loop
+    ahead := case when n > 0 then n || case when n = 1 then ' lesson' else ' lessons' end || ' ahead cancelled' end;
+    perform public.notify(x, 'gone', v_name || ' left Nosca', concat_ws(' · ', 'Your lessons stay with you', ahead),
+      jsonb_build_object('screen', 'home'));
+    for a in select public.adults_for(x) loop
+      perform public.notify(a, 'gone', v_name || ' left Nosca', concat_ws(' · ', public.first_name_of(x) || ' keeps every lesson', ahead),
+        jsonb_build_object('screen', 'family', 'id', x));
+    end loop;
+  end loop;
+  -- a lesson with a player, or with people marked at it, is theirs too and
+  -- stays, under "Former coach"; one with neither was nobody's but the
+  -- coach's, and goes (its files' rows with it; the sweep takes the files)
+  delete from public.lessons l
+   where l.coach_id = me and l.player_id is null
+     and not exists (select 1 from public.lesson_attendees la where la.lesson_id = l.id);
+  -- an import still filling was never anybody else's to read: it goes with
+  -- its coach or its importer, held lessons and file rows and all
+  for x in select b.id from public.lesson_imports b where b.status = 'adding' and (b.coach_id = me or b.imported_by = me) loop
+    delete from public.lessons where import_id = x;
+    delete from public.lesson_media where import_id = x;
+    delete from public.lesson_imports where id = x;
+  end loop;
+  -- an ask to delete has nobody behind it now: withdrawn, and its notices
+  -- with it (trg_lessons_delete_notify)
+  update public.lessons set delete_asked_at = null where coach_id = me and delete_asked_at is not null;
+
+  -- 3 · ERASURE. No name left behind where Nosca can find it: off every
+  -- coach's private notes…
+  update public.preferences pr set player_notes = pr.player_notes - me::text
+   where jsonb_typeof(pr.player_notes) = 'object' and pr.player_notes ? me::text;
+  -- …and every coach's groups: by the id wherever it is kept, and by the
+  -- name in a group of their own coach's saved before ids were
+  update public.preferences pr
+     set groups = (select coalesce(jsonb_agg(public.group_without(e.g, me, v_name, public.is_coach_of(me, pr.id)) order by e.o), '[]'::jsonb)
+                     from jsonb_array_elements(pr.groups) with ordinality as e(g, o))
+   where jsonb_typeof(pr.groups) = 'array'
+     and exists (select 1 from jsonb_array_elements(pr.groups) as e(g)
+                  where (jsonb_typeof(e.g -> 'memberIds') = 'array' and (e.g -> 'memberIds') ? me::text)
+                     or (public.is_coach_of(me, pr.id) and jsonb_typeof(e.g -> 'members') = 'array' and (e.g -> 'members') ? v_name));
+  -- a used access code stays spent, and forgets whom it was for (used_by
+  -- goes with the account)
+  update public.access_codes set label = null where used_by = me;
+  -- a line written in a child's thread reads "Parent" once its writer has
+  -- gone: the first name kept beside it goes too, where a project keeps one
+  -- (messages.sender_name)
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'messages' and column_name = 'sender_name') then
+    execute 'update public.messages set sender_name = null where sender_id = $1' using me;
+  end if;
+
+  -- 4 · THE FAMILY. The last adult of a family with a junior may still go;
+  -- each junior they were the one adult of is told, and so are that
+  -- junior's coaches. Out of the family here; a family left empty goes.
+  if fid is not null then
+    for x in select o.id from public.profiles o where o.family_id = fid and o.id <> me and public.is_junior_of(o.id) loop
+      if me in (select public.adults_for(x)) and not exists (select 1 from public.adults_for(x) as y where y <> me) then
+        perform public.notify(x, 'gone', v_name || ' left Nosca', 'Your family has no adult in it now',
+          jsonb_build_object('screen', 'family'));
+        for a in select pc.coach_id from public.player_coaches pc where pc.player_id = x
+                 union select p.coach_id from public.profiles p where p.id = x and p.coach_id is not null loop
+          continue when a = me;
+          perform public.notify(a, 'gone', public.name_of(x) || '''s parent left Nosca',
+            'No adult looks after ' || public.first_name_of(x) || '''s account now', jsonb_build_object('screen', 'player', 'id', x));
+        end loop;
+      end if;
+    end loop;
+    update public.profiles set family_id = null where id = me;
+    delete from public.families f where f.id = fid and not exists (select 1 from public.profiles o where o.family_id = fid);
+  end if;
+
+  -- 5 · THE ACCOUNT. People linked to it keep their own, minus the link
+  -- (the foreign keys would do this anyway; saying it here keeps the
+  -- intent where it can be read).
   update public.profiles set coach_id = null where coach_id = me;
-  perform public.leave_family();
-
   -- A coach's own competitions have nobody left to belong to.
   delete from public.competitions where coach_id = me and player_id is null;
-
-  -- Media rows for lessons this person was part of. The files themselves
-  -- are removed by the app before it calls this.
-  delete from public.lesson_media
-  where lesson_id in (select l.id from public.lessons l
-                      where l.coach_id = me or l.player_id = me);
-
-  -- And their place on any group lesson. The row cascades when their
-  -- profile goes, but a coach deleting their account takes the lessons
-  -- with them, so clear both directions explicitly.
-  delete from public.lesson_attendees
-  where player_id = me
-     or lesson_id in (select l.id from public.lessons l where l.coach_id = me);
 
   -- Some projects record who uploaded each file with a key to
   -- auth.users; a file left behind would then hold the account open.
@@ -2387,6 +3447,92 @@ $fn$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------- a copy of everything Nosca holds about you ----------
+-- DOWNLOAD MY DATA (11 December; GDPR Articles 15 and 20). One jsonb of
+-- everything about the person asking: their profile, family and coaches
+-- (a coach's players); the lessons they taught, took, sent or were marked
+-- at, each with its files; their bookings and the group lessons they are
+-- in, and any they said Not going to; the threads they are the coach or
+-- the player of, and every line they wrote in another; their drills,
+-- tips, competitions, standing lessons, reviews, registers, requests,
+-- imports, notifications, preferences and devices; and every file by its
+-- path. Security invoker: it runs as the person, so the policies of
+-- section 12 decide every row and it can hand out nothing they would not.
+-- A child's record is the child's: a parent's copy holds what the parent
+-- wrote and sent for the child, never the child's lessons. Settings ›
+-- Download my data saves it as a file (the app adds the address the
+-- person signs in with, which only the sign-in knows).
+create or replace function public.export_my_data()
+returns jsonb language sql stable security invoker set search_path = '' as $fn$
+  with me as (select auth.uid() as id),
+  ls as (
+    select l.* from public.lessons l, me
+     where l.coach_id = me.id or l.player_id = me.id or l.sent_by = me.id
+        or exists (select 1 from public.lesson_attendees la where la.lesson_id = l.id and la.player_id = me.id)
+  ),
+  fs as (select m.* from public.lesson_media m where m.lesson_id in (select id from ls))
+  select jsonb_build_object(
+    'exported_at', now(),
+    'profile', (select to_jsonb(p) from public.profiles p, me where p.id = me.id),
+    'family', (select jsonb_build_object('name', f.name, 'code', f.code, 'created_at', f.created_at,
+                 'members', (select coalesce(jsonb_agg(jsonb_build_object('name', o.name, 'under_18', public.is_junior_of(o.id)) order by o.name), '[]'::jsonb)
+                               from public.profiles o where o.family_id = f.id))
+               from public.families f join public.profiles p on p.family_id = f.id, me where p.id = me.id),
+    'coaches', (select coalesce(jsonb_agg(to_jsonb(pc) || jsonb_build_object('coach', c.name) order by pc.created_at), '[]'::jsonb)
+                  from public.player_coaches pc join me on pc.player_id = me.id left join public.profiles c on c.id = pc.coach_id),
+    'players', (select coalesce(jsonb_agg(to_jsonb(pc) || jsonb_build_object('player', pl.name) order by pc.created_at), '[]'::jsonb)
+                  from public.player_coaches pc join me on pc.coach_id = me.id left join public.profiles pl on pl.id = pc.player_id),
+    'lessons', (select coalesce(jsonb_agg(to_jsonb(l) || jsonb_build_object(
+                    'coach', c.name, 'player', coalesce(l.group_name, pl.name),
+                    'files', (select coalesce(jsonb_agg(to_jsonb(f) order by f.created_at), '[]'::jsonb) from fs f where f.lesson_id = l.id))
+                  order by l.lesson_date, l.created_at), '[]'::jsonb)
+                  from ls l left join public.profiles c on c.id = l.coach_id left join public.profiles pl on pl.id = l.player_id),
+    'bookings', (select coalesce(jsonb_agg(to_jsonb(b) || jsonb_build_object('coach', c.name, 'player', coalesce(b.group_name, pl.name)) order by b.booking_date, b.start_time), '[]'::jsonb)
+                   from public.bookings b join me on b.coach_id = me.id or b.player_id = me.id
+                          or b.id in (select gb.booking_id from public.my_group_bookings() gb where gb.player_id = me.id)
+                   left join public.profiles c on c.id = b.coach_id left join public.profiles pl on pl.id = b.player_id),
+    'not_going', (select coalesce(jsonb_agg(to_jsonb(ga) order by ga.created_at), '[]'::jsonb)
+                    from public.group_absences ga join me on ga.player_id = me.id or ga.set_by = me.id),
+    'messages', (select coalesce(jsonb_agg(to_jsonb(ms) || jsonb_build_object('coach', c.name, 'player', pl.name, 'from', s.name) order by ms.created_at), '[]'::jsonb)
+                   from public.messages ms join me on ms.coach_id = me.id or ms.player_id = me.id or ms.sender_id = me.id
+                   left join public.profiles c on c.id = ms.coach_id left join public.profiles pl on pl.id = ms.player_id
+                   left join public.profiles s on s.id = ms.sender_id),
+    'drills', (select coalesce(jsonb_agg(to_jsonb(d) order by d.created_at), '[]'::jsonb)
+                 from public.drills d join me on d.coach_id = me.id or d.player_id = me.id),
+    'tips', (select coalesce(jsonb_agg(to_jsonb(t) order by t.created_at), '[]'::jsonb)
+               from public.tips t join me on t.coach_id = me.id or t.player_id = me.id),
+    'competitions', (select coalesce(jsonb_agg(to_jsonb(cp) order by cp.event_date), '[]'::jsonb)
+                       from public.competitions cp join me on cp.coach_id = me.id or cp.player_id = me.id),
+    'standing_lessons', (select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at), '[]'::jsonb)
+                           from public.recurring r join me on r.coach_id = me.id or r.player_id = me.id),
+    'reviews', (select coalesce(jsonb_agg(to_jsonb(rv) order by rv.created_at), '[]'::jsonb)
+                  from public.reviews rv join me on rv.coach_id = me.id or rv.player_id = me.id),
+    'registers', (select coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object('marks',
+                     (select coalesce(jsonb_agg(jsonb_build_object('player', pl.name, 'state', mk.state)), '[]'::jsonb)
+                        from public.attendance_marks mk left join public.profiles pl on pl.id = mk.player_id where mk.session_id = s.id))
+                   order by s.session_date), '[]'::jsonb)
+                    from public.attendance_sessions s join me on s.coach_id = me.id),
+    'attendance', (select coalesce(jsonb_agg(jsonb_build_object('register', s.label, 'day', s.session_date, 'state', mk.state) order by s.session_date), '[]'::jsonb)
+                     from public.attendance_marks mk join me on mk.player_id = me.id
+                     join public.attendance_sessions s on s.id = mk.session_id),
+    'requests', (select coalesce(jsonb_agg(to_jsonb(r) || jsonb_build_object('coach', c.name, 'player', pl.name) order by r.created_at), '[]'::jsonb)
+                   from public.coach_requests r join me on r.coach_id = me.id or r.player_id = me.id
+                   left join public.profiles c on c.id = r.coach_id left join public.profiles pl on pl.id = r.player_id),
+    'imports', (select coalesce(jsonb_agg(to_jsonb(b) order by b.created_at), '[]'::jsonb)
+                  from public.lesson_imports b join me on b.coach_id = me.id or b.player_id = me.id or b.imported_by = me.id),
+    'notifications', (select coalesce(jsonb_agg(to_jsonb(nt) order by nt.created_at), '[]'::jsonb)
+                        from public.notifications nt join me on nt.user_id = me.id),
+    'preferences', (select to_jsonb(pr) from public.preferences pr, me where pr.id = me.id),
+    'devices', (select coalesce(jsonb_agg(jsonb_build_object('endpoint', ps.endpoint, 'browser', ps.ua, 'created_at', ps.created_at) order by ps.created_at), '[]'::jsonb)
+                  from public.push_subscriptions ps join me on ps.user_id = me.id),
+    'files', (select coalesce(jsonb_agg(jsonb_build_object('bucket', x.bucket, 'path', x.path) order by x.bucket, x.path), '[]'::jsonb)
+                from (select 'media' as bucket, f.storage_path as path from fs f
+                      union select 'avatars', p.avatar_path from public.profiles p, me where p.id = me.id and p.avatar_path is not null) x)
+  );
+$fn$;
+revoke all on function public.export_my_data() from public, anon;
+grant execute on function public.export_my_data() to authenticated;
 
 
 -- ============================================================
@@ -2427,7 +3573,8 @@ $fn$;
 revoke all on function public.notify(uuid, text, text, text, jsonb) from public, anon, authenticated;
 
 -- The adults who look after a junior — told the same things the junior
--- is. An adult player's own family is not told about their lessons.
+-- is. An adult player's own family is not told about their lessons. The
+-- adults are section 7's adult_by(): never a graduate still marked junior.
 create or replace function public.adults_for(p_player uuid)
 returns setof uuid
 language sql
@@ -2439,7 +3586,8 @@ as $fn$
   from public.profiles j
   join public.profiles a on a.family_id = j.family_id and a.id <> j.id
   where j.id = p_player and j.family_id is not null
-    and public.is_junior_of(j.id) and not public.is_junior_of(a.id);
+    and public.junior_by(j.role, j.account_type, j.date_of_birth)
+    and public.adult_by(a.role, a.account_type, a.date_of_birth);
 $fn$;
 revoke all on function public.adults_for(uuid) from public, anon, authenticated;
 
@@ -2580,9 +3728,8 @@ begin
   if new.delete_asked_at is not null and old.delete_asked_at is null and new.deleted_at is null then
     perform public.notify(new.player_id, 'lesson', public.first_name_of(new.coach_id) || ' asked to delete a lesson', what,
       jsonb_build_object('screen', 'lesson', 'id', new.id));
-    for g in select p.id from public.profiles p
-              where p.family_id is not null and p.id <> new.player_id and p.account_type is distinct from 'junior'
-                and p.family_id = (select k.family_id from public.profiles k where k.id = new.player_id and k.account_type = 'junior') loop
+    -- the junior's adults by the one rule (section 7's adult_by, 11 December)
+    for g in select public.adults_for(new.player_id) loop
       perform public.notify(g, 'lesson', public.first_name_of(new.coach_id) || ' asked to delete ' || public.first_name_of(new.player_id) || $q$'s lesson$q$, what,
         jsonb_build_object('screen', 'lesson', 'id', new.id));
     end loop;
@@ -2630,7 +3777,7 @@ begin
     perform public.notify(p, 'lesson', what, public.name_of(l.coach_id), jsonb_build_object('screen', 'lesson', 'id', l.id));
     for a in select public.adults_for(p) loop
       perform public.notify(a, 'lesson', what || ' for ' || public.first_name_of(p), public.name_of(l.coach_id),
-        jsonb_build_object('screen', 'family', 'id', l.id));
+        jsonb_build_object('screen', 'family', 'id', l.id, 'kid', p));
     end loop;
   end loop;
   return new;
@@ -2655,7 +3802,7 @@ begin
       jsonb_build_object('screen', 'lesson', 'id', r.id));
     for a in select public.adults_for(r.player_id) loop
       perform public.notify(a, 'lesson', public.first_name_of(r.player_id) || '''s lesson logged', r.focus || ' · ' || public.name_of(r.coach_id),
-        jsonb_build_object('screen', 'family', 'id', r.id));
+        jsonb_build_object('screen', 'family', 'id', r.id, 'kid', r.player_id));
     end loop;
   end loop;
   return null;
@@ -2667,19 +3814,37 @@ create trigger lesson_attendees_notify after insert on public.lesson_attendees
   for each statement execute function public.trg_lesson_attendees_notify();
 
 -- ---------- a player asks to join; the coach answers ----------
+-- A JUNIOR'S ADULTS ARE TOLD TOO (11 December, parting ways): when a junior
+-- asks a coach ("Saoirse asked to join Niamh Byrne") and of the coach's
+-- answer ("Niamh Byrne accepted Saoirse", "Niamh Byrne can't take Saoirse
+-- on"), each landing on the child's own screen. The junior's own lines are as
+-- they were.
 create or replace function public.trg_requests_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare a uuid;
 begin
   if tg_op = 'INSERT' then
     perform public.notify(new.coach_id, 'request', public.name_of(new.player_id) || ' asked to join',
       null, jsonb_build_object('screen', 'requests', 'id', new.id));
+    for a in select public.adults_for(new.player_id) loop
+      perform public.notify(a, 'request', public.first_name_of(new.player_id) || ' asked to join ' || public.name_of(new.coach_id),
+        null, jsonb_build_object('screen', 'family', 'id', new.player_id));
+    end loop;
   elsif tg_op = 'UPDATE' and new.status <> old.status then
     if new.status = 'accepted' then
       perform public.notify(new.player_id, 'accepted', public.name_of(new.coach_id) || ' accepted you',
         null, jsonb_build_object('screen', 'home', 'id', new.id));
+      for a in select public.adults_for(new.player_id) loop
+        perform public.notify(a, 'accepted', public.name_of(new.coach_id) || ' accepted ' || public.first_name_of(new.player_id),
+          null, jsonb_build_object('screen', 'family', 'id', new.player_id));
+      end loop;
     elsif new.status = 'declined' then
       perform public.notify(new.player_id, 'declined', public.name_of(new.coach_id) || ' can''t take you on',
         null, jsonb_build_object('screen', 'home', 'id', new.id));
+      for a in select public.adults_for(new.player_id) loop
+        perform public.notify(a, 'declined', public.name_of(new.coach_id) || ' can''t take ' || public.first_name_of(new.player_id) || ' on',
+          null, jsonb_build_object('screen', 'family', 'id', new.player_id));
+      end loop;
     elsif new.status = 'cancelled' then
       -- the request closed with nobody acting on it: the player withdrew
       -- it, or another coach's yes closed it (respond_to_request). The
@@ -2714,6 +3879,7 @@ declare
   why   text := coalesce(nullif(trim(new.cancel_reason), '') || ' · ', '');
   actor uuid := auth.uid();
 begin
+  if coalesce(current_setting('nosca.quiet', true), '') = 'on' then return coalesce(new, old); end if;
   -- a group's lesson has no player: its members are told once per
   -- statement, by trg_bookings_group_notify and trg_bookings_group_status_notify
   if new.player_id is null then return new; end if;
@@ -2898,7 +4064,7 @@ begin
         jsonb_build_object('screen', 'calendar', 'id', r.first_id));
       for a in select public.adults_for(m) loop
         perform public.notify(a, 'booking', public.first_name_of(m) || '''s ' || grp || ' booked', what,
-          jsonb_build_object('screen', 'family', 'id', r.first_id));
+          jsonb_build_object('screen', 'family', 'id', r.first_id, 'kid', m));
       end loop;
     end loop;
   end loop;
@@ -2928,6 +4094,7 @@ create or replace function public.trg_bookings_group_status_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
 declare r record; m uuid; a uuid; whn text; what text; grp text; why text; coach text;
 begin
+  if coalesce(current_setting('nosca.quiet', true), '') = 'on' then return coalesce(new, old); end if;
   for r in select n.coach_id, min(trim(n.group_name)) as name, n.status, count(*) as k,
                   min(nullif(trim(n.cancel_reason), '')) as reason,
                   (array_agg(n.id order by n.booking_date, n.created_at, n.id))[1] as first_id,
@@ -3046,7 +4213,10 @@ begin
       perform public.notify(a, 'message', public.name_of(new.coach_id) || ' messaged ' || public.first_name_of(new.player_id), snip,
         jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
     end loop;
-    if adults = 0 then
+    -- …and a junior with the sixteen step (manages_self_of, 11 December)
+    -- reads the thread themselves: told as any player is, the adults still
+    -- told beside them. Of the junior's own lines nobody but the coach is told.
+    if adults = 0 or public.manages_self_of(new.player_id) then
       -- the coach rides on the notice: a player may have a coach in each sport (11 December)
       perform public.notify(new.player_id, 'message', public.name_of(new.coach_id), snip,
         jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
@@ -3117,6 +4287,8 @@ declare r record; n integer := 0;
 begin
   for r in select d.id, d.player_id, d.coach_id, d.title, d.due from public.drills d
            where d.due = here::date and not d.done
+             -- a drill from a coach the player has parted from is not reminded (11 December)
+             and public.is_coach_of(d.player_id, d.coach_id)
              and extract(hour from coalesce((select p.reminder_time from public.preferences p where p.id = d.player_id), time '08:00'))::integer = h
              and not exists (select 1 from public.notifications x
                               where x.user_id = d.player_id and x.kind = 'drill'
@@ -3165,6 +4337,8 @@ begin
   if h <> 18 then return 0; end if;
   for r in select b.id, b.player_id, b.coach_id, b.start_time from public.bookings b
            where b.booking_date = tmrw and b.status = 'confirmed' and b.player_id is not null
+             -- a pair who have parted are reminded of nothing (11 December)
+             and public.is_coach_of(b.player_id, b.coach_id)
              and not exists (select 1 from public.notifications x
                               where x.user_id = b.player_id and x.kind = 'booking' and x.data->>'remind' = b.id::text)
            order by b.start_time loop
@@ -3198,7 +4372,7 @@ begin
           jsonb_build_object('screen', 'calendar', 'id', gb.id, 'remind', gb.id));
         for a in select public.adults_for(m) loop
           perform public.notify(a, 'booking', public.first_name_of(m) || '''s ' || gb.grp || ' tomorrow · ' || gb.start_time,
-            public.name_of(gb.coach_id), jsonb_build_object('screen', 'family', 'id', gb.id, 'remind', gb.id));
+            public.name_of(gb.coach_id), jsonb_build_object('screen', 'family', 'id', gb.id, 'remind', gb.id, 'kid', m));
         end loop;
         n := n + 1;
       end loop;
@@ -3208,7 +4382,9 @@ begin
   end;
   /* the coach: one line with the count, once per evening */
   for c in select b.coach_id, count(*) as k from public.bookings b
-           where b.booking_date = tmrw and b.status = 'confirmed' group by b.coach_id loop
+           where b.booking_date = tmrw and b.status = 'confirmed'
+             and (b.player_id is null or public.is_coach_of(b.player_id, b.coach_id))
+           group by b.coach_id loop
     if not exists (select 1 from public.notifications x
                    where x.user_id = c.coach_id and x.kind = 'booking' and x.data->>'remind_day' = tmrw::text) then
       perform public.notify(c.coach_id, 'booking', c.k || case when c.k = 1 then ' lesson tomorrow' else ' lessons tomorrow' end, null,
@@ -3250,13 +4426,35 @@ create trigger tips_notify after insert on public.tips
   for each row execute function public.trg_tips_notify();
 
 -- ---------- someone joins your family ----------
+-- Everybody else in it is told, never the person who did it: an adult who
+-- let somebody in (answer_family_request) is not told what they just did,
+-- and the others read who did ("Orla accepted").
+-- ---------- …or an adult takes another out (11 December, the family's door) ----------
+-- remove_family_member() says so for the length of its own statement
+-- (nosca.family_door = 'removed'), so a person leaving by themselves, a
+-- deletion, or an eighteenth birthday is never told as a removal. The person
+-- removed is told, and so is everybody still in the family but the adult who
+-- did it.
 create or replace function public.trg_family_notify()
 returns trigger language plpgsql security definer set search_path = '' as $fn$
-declare m uuid;
+declare
+  m   uuid;
+  me  uuid := auth.uid();
+  how text := coalesce(current_setting('nosca.family_door', true), '');
 begin
   if new.family_id is not null and (tg_op = 'INSERT' or new.family_id is distinct from old.family_id) then
-    for m in select id from public.profiles where family_id = new.family_id and id <> new.id loop
-      perform public.notify(m, 'family', new.name || ' joined your family', null, jsonb_build_object('screen', 'family'));
+    for m in select id from public.profiles where family_id = new.family_id and id <> new.id and id is distinct from me loop
+      perform public.notify(m, 'family', new.name || ' joined your family',
+        case when how = 'accepted' and me is not null then public.first_name_of(me) || ' accepted' end,
+        jsonb_build_object('screen', 'family'));
+    end loop;
+  end if;
+  if tg_op = 'UPDATE' and how = 'removed' and old.family_id is not null and new.family_id is distinct from old.family_id then
+    perform public.notify(new.id, 'family', public.first_name_of(me) || ' removed you from the family',
+      public.family_name_of(old.family_id), jsonb_build_object('screen', 'family'));
+    for m in select id from public.profiles where family_id = old.family_id and id <> new.id and id is distinct from me loop
+      perform public.notify(m, 'family', public.first_name_of(me) || ' removed ' || new.name || ' from the family', null,
+        jsonb_build_object('screen', 'family'));
     end loop;
   end if;
   return new;
@@ -3265,6 +4463,84 @@ end $fn$;
 drop trigger if exists family_notify on public.profiles;
 create trigger family_notify after insert or update of family_id on public.profiles
   for each row execute function public.trg_family_notify();
+
+-- ---------- the family's door: an ask, and its answer (11 December) ----------
+-- An ask tells whoever answers for the family (family_answerers: its adults)
+-- "Dara Kelly asked to join the family", landing on Family where the card
+-- is. The answer tells the asker: "You joined Orla's family" · who let them
+-- in, or "Your request to join wasn't accepted" · the family. An ask taken
+-- back — by the asker, or closed because they joined a family some other way
+-- — takes the family's "asked to join" lines with it, as a coach's request
+-- withdrawn does: they would open Family with nothing waiting. An ask
+-- answered keeps them, as history.
+create or replace function public.trg_family_requests_notify()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare
+  a uuid;
+begin
+  if tg_op = 'INSERT' then
+    if new.status = 'pending' then
+      for a in select public.family_answerers(new.family_id) loop
+        perform public.notify(a, 'family', public.name_of(new.person_id) || ' asked to join the family', null,
+          jsonb_build_object('screen', 'family', 'request', new.id));
+      end loop;
+    end if;
+  elsif old.status = 'pending' and new.status is distinct from old.status then
+    if new.status = 'cancelled' then
+      delete from public.notifications n where n.kind = 'family' and n.data ->> 'request' = new.id::text;
+    elsif new.status = 'accepted' then
+      perform public.notify(new.person_id, 'family', 'You joined ' || coalesce(public.family_name_of(new.family_id), 'the family'),
+        case when new.decided_by is not null and new.decided_by <> new.person_id then public.first_name_of(new.decided_by) || ' accepted' end,
+        jsonb_build_object('screen', 'family'));
+    elsif new.status = 'declined' then
+      perform public.notify(new.person_id, 'family', 'Your request to join wasn''t accepted',
+        coalesce(public.family_name_of(new.family_id), new.family_name), jsonb_build_object('screen', 'family'));
+    end if;
+  end if;
+  return new;
+exception when others then return new;
+end $fn$;
+drop trigger if exists family_requests_notify on public.family_requests;
+create trigger family_requests_notify after insert or update of status on public.family_requests
+  for each row execute function public.trg_family_requests_notify();
+
+-- A person who joins a family, however — let in, joining one with no junior,
+-- starting their own — has no ask left waiting for any other: it closes,
+-- which tells nobody (above).
+create or replace function public.trg_family_requests_close()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+begin
+  if new.family_id is not null and new.family_id is distinct from old.family_id then
+    update public.family_requests set status = 'cancelled', decided_at = now()
+    where person_id = new.id and status = 'pending';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists profiles_family_requests_close on public.profiles;
+create trigger profiles_family_requests_close after update of family_id on public.profiles
+  for each row execute function public.trg_family_requests_close();
+
+-- ---------- a new family code (11 December) ----------
+-- The other adults are told, never the one who made it; a junior is not.
+create or replace function public.trg_families_code_notify()
+returns trigger language plpgsql security definer set search_path = '' as $fn$
+declare
+  a  uuid;
+  me uuid := auth.uid();
+begin
+  if new.code is distinct from old.code then
+    for a in select p.id from public.profiles p
+             where p.family_id = new.id and p.id is distinct from me and public.is_family_adult(p.id) loop
+      perform public.notify(a, 'family', public.first_name_of(me) || ' made a new family code', 'The old code stops working',
+        jsonb_build_object('screen', 'family'));
+    end loop;
+  end if;
+  return new;
+exception when others then return new;
+end $fn$;
+drop trigger if exists families_code_notify on public.families;
+create trigger families_code_notify after update of code on public.families
+  for each row execute function public.trg_families_code_notify();
 
 -- New rows reach an open app the moment they are written, when the
 -- project's realtime publication exists (it does on Supabase; the
@@ -3280,7 +4556,7 @@ begin
     foreach t in array array['notifications','lessons','bookings','messages','coach_requests',
                              'drills','tips','attendance_sessions','attendance_marks','profiles','preferences',
                              'competitions','recurring','reviews','families','group_absences','lesson_imports',
-                             'player_coaches'] loop
+                             'player_coaches','family_requests','former_links','lesson_shares'] loop
       if not exists (select 1 from pg_publication_tables
                      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
         execute format('alter publication supabase_realtime add table public.%I', t);
@@ -3830,6 +5106,26 @@ language sql security definer set search_path = '' as $fn$
   update public.lesson_imports set swept_at = now() where id = p_id;
   delete from public.lesson_imports b where b.id = p_id and b.status = 'removed'
     and not exists (select 1 from public.lesson_media m where m.storage_path like 'import/' || p_id::text || '/%') $fn$;
+-- EVERY FILE NO ROW NAMES (11 December, the design's part 3). The sweep's
+-- second pass lists every account's folder in both buckets, and an import
+-- folder whose batch row has gone, and asks these two before it deletes
+-- anything. sweep_named hands back the paths a row still names: in
+-- "media" a lesson_media.storage_path, or for a .jpg the clip or photo it
+-- is the poster of; in "avatars" a profile's avatar_path. sweep_batches
+-- hands back the batch ids that still have a row — those folders are the
+-- first pass's. Whatever comes back is kept; only what does not, and is
+-- two days old, is deleted, through the Storage API.
+create or replace function public.sweep_named(p_bucket text, p_paths text[]) returns setof text
+language sql stable security definer set search_path = '' as $fn$
+  select u.p from unnest(coalesce(p_paths, '{}'::text[])) as u(p)
+  where (p_bucket = 'media'
+         and (exists (select 1 from public.lesson_media m where m.storage_path = u.p)
+              or (u.p like '%.jpg' and exists (select 1 from public.lesson_media m where m.storage_path = left(u.p, -4)))))
+     or (p_bucket = 'avatars' and exists (select 1 from public.profiles pr where pr.avatar_path = u.p)) $fn$;
+create or replace function public.sweep_batches(p_ids text[]) returns setof text
+language sql stable security definer set search_path = '' as $fn$
+  select u.i from unnest(coalesce(p_ids, '{}'::text[])) as u(i)
+  where exists (select 1 from public.lesson_imports b where b.id::text = u.i) $fn$;
 
 revoke all on function public.import_targets(), public.import_upload_ok(text), public.import_held(uuid),
   public.import_begin(uuid, uuid, text, text), public.import_lessons(uuid, jsonb, boolean),
@@ -3838,13 +5134,457 @@ grant execute on function public.import_targets(), public.import_upload_ok(text)
   public.import_begin(uuid, uuid, text, text), public.import_lessons(uuid, jsonb, boolean),
   public.undo_import(uuid, uuid), public.import_gate(uuid) to authenticated;
 revoke all on function public.import_sweep_due(), public.import_expire(uuid), public.import_refs(uuid),
-  public.import_swept(uuid) from public, anon, authenticated;
+  public.import_swept(uuid), public.sweep_named(text, text[]), public.sweep_batches(text[]) from public, anon, authenticated;
 do $g$ begin
   if exists (select 1 from pg_roles where rolname = 'service_role') then
     grant execute on function public.import_sweep_due(), public.import_expire(uuid), public.import_refs(uuid),
-      public.import_swept(uuid) to service_role;
+      public.import_swept(uuid), public.sweep_named(text, text[]), public.sweep_batches(text[]) to service_role;
   end if;
 end $g$;
+
+
+-- ============================================================
+-- 10d · GROWING UP: SIXTEEN AND EIGHTEEN (11 December)
+--
+-- docs/plans/2026-12-11-growing-up-and-parting.md, part 1. The founder:
+-- "when they turn 16, they begin to get more controls … a month before,
+-- they get told … your parent needs to accept this … when they become 18,
+-- they move on to the adult account … a very, very comprehensive transfer
+-- method so that it is all done seamlessly."
+--
+-- 18 is the law (Age of Majority Act 1985); 16 is Ireland's convention
+-- (Data Protection Act 2018 s.31), a choice Nosca makes. From the sixteenth
+-- birthday, once ONE adult of the family has said yes, a junior asks for a
+-- lesson, asks to move one, answers Not going, messages their coaches and
+-- sends a clip (manages_self_of, section 7); the adults keep reading
+-- everything until 18, and are still told of the coach's lines. Silence is
+-- never a yes; Not yet is the junior's to ask again after thirty days; any
+-- adult switches it off. On the eighteenth birthday the account is the
+-- person's alone (graduate, below): nobody's yes, and nobody can stop it.
+--
+-- Every notice here is kind 'growing' and carries the junior (data.kid);
+-- the hourly job's carry their milestone (data.age) too, so each goes
+-- once. A junior's own land on their account (the profile pill's sheet,
+-- where their card is), an adult's on Family, a coach's on the player's
+-- file.
+-- ============================================================
+
+-- the day somebody born on p_dob turns p_years, by the rule junior_by()
+-- keeps: a 29 February birthday is 1 March in the other years
+create or replace function public.growing_day(p_dob date, p_years integer)
+returns date language sql immutable set search_path = ''
+as $fn$
+  select case when p_dob is null then null
+              when (p_dob + make_interval(years => p_years))::date - make_interval(years => p_years) < p_dob
+                then (p_dob + make_interval(years => p_years))::date + 1
+              else (p_dob + make_interval(years => p_years))::date end;
+$fn$;
+
+-- every coach a player has (player_coaches, and the first on their own row)
+create or replace function public.growing_coaches(p_player uuid)
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select pc.coach_id from public.player_coaches pc where pc.player_id = p_player
+  union
+  select p.coach_id from public.profiles p where p.id = p_player and p.coach_id is not null;
+$fn$;
+
+-- first names as a sentence says them: "Orla", "Orla and Dara", "Orla, Dara and Seán"
+create or replace function public.growing_names(p_ids uuid[])
+returns text language sql stable security definer set search_path = ''
+as $fn$
+  with n as (select public.first_name_of(x) as f, ord from unnest(p_ids) with ordinality as u(x, ord))
+  select case when count(*) = 0 then null
+              when count(*) = 1 then min(f)
+              else string_agg(f, ', ' order by ord) filter (where ord < (select max(ord) from n))
+                   || ' and ' || (select f from n order by ord desc limit 1) end
+  from n;
+$fn$;
+
+-- One notice of this part. With a milestone (p_age) it is written once per
+-- person and junior: the job runs every hour, and a run said twice tells
+-- nobody twice. Returns whether it wrote one.
+create or replace function public.growing_tell(p_user uuid, p_title text, p_body text, p_kid uuid, p_screen text, p_age text default null)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+begin
+  if p_user is null then return false; end if;
+  if p_age is not null and exists (select 1 from public.notifications x
+                                    where x.user_id = p_user and x.kind = 'growing'
+                                      and x.data->>'kid' = p_kid::text and x.data->>'age' = p_age) then
+    return false;
+  end if;
+  perform public.notify(p_user, 'growing', p_title, p_body,
+    jsonb_strip_nulls(jsonb_build_object('screen', p_screen, 'kid', p_kid, 'age', p_age,
+                                         'id', case when p_screen = 'player' then p_kid end)));
+  return true;
+end $fn$;
+revoke all on function public.growing_day(date, integer), public.growing_coaches(uuid), public.growing_names(uuid[]),
+  public.growing_tell(uuid, text, text, uuid, text, text) from public, anon, authenticated;
+
+-- ---------- the date of birth is the adults' ----------
+-- A junior no longer changes their own (a fifteen-year-old could set a date
+-- that made them 18 tomorrow): an adult of the family does, through
+-- set_junior_birthday() below. Like the roster guard this looks only at a
+-- client's own write — the functions here, the SQL editor and the service
+-- key pass. 42501, so PostgREST answers 403 with the sentence.
+create or replace function public.trg_profiles_dob_guard() returns trigger language plpgsql set search_path = '' as $fn$
+begin
+  if current_user = 'authenticated'
+     and new.date_of_birth is distinct from old.date_of_birth
+     and public.junior_by(old.role, old.account_type, old.date_of_birth) then
+    raise exception 'A parent changes a junior''s date of birth.' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists profiles_dob_guard on public.profiles;
+create trigger profiles_dob_guard before update of date_of_birth on public.profiles
+  for each row execute function public.trg_profiles_dob_guard();
+
+-- ---------- a message keeps its sender's name ----------
+-- messages.sender_name (section 1), written here as each line is: whatever
+-- the client sent in it is replaced. A parent's line in a junior's thread
+-- keeps "Orla" after the junior turns 18, when the coach and the graduate
+-- may no longer read that parent's row. The lines written before this are
+-- named once, below; every run after finds none to name.
+create or replace function public.trg_messages_sender_name() returns trigger language plpgsql security definer set search_path = '' as $fn$
+begin
+  new.sender_name := (select p.name from public.profiles p where p.id = new.sender_id);
+  return new;
+exception when others then
+  return new;
+end $fn$;
+drop trigger if exists messages_sender_name on public.messages;
+create trigger messages_sender_name before insert on public.messages
+  for each row execute function public.trg_messages_sender_name();
+update public.messages m set sender_name = p.name
+  from public.profiles p where p.id = m.sender_id and m.sender_name is null;
+
+-- ---------- an adult answers the sixteen step ----------
+-- One adult is enough, and every other adult and the junior are told who
+-- answered. Yes: the step is on from the sixteenth birthday (on at once
+-- once it has come, the coaches then told). No: Not yet while it is off —
+-- once for each time the junior asks — or, once it is on, the switch off
+-- (the coaches told where it had taken effect). Said twice, told once. Asked
+-- with no junior it answers null and raises nothing: the app's probe.
+-- Returns where the step now stands: allowed · not yet · off.
+create or replace function public.answer_self_step(p_junior uuid, p_yes boolean)
+returns text language plpgsql security definer set search_path = '' as $fn$
+declare
+  me uuid := auth.uid();
+  j public.profiles%rowtype;
+  today date := public.irish_today();
+  sixteen date; was boolean; on_day boolean; who text; kid text; a uuid; c uuid;
+begin
+  if p_junior is null then return null; end if;
+  if me is null then raise exception 'You need to be signed in to do that.'; end if;
+  if p_junior not in (select public.my_family_ids()) then
+    raise exception 'Only an adult in the family can answer that.';
+  end if;
+  select * into j from public.profiles p where p.id = p_junior for update;
+  kid := public.first_name_of(j.id); who := public.first_name_of(me);
+  if j.date_of_birth is null then raise exception 'Add %''s date of birth first.', kid; end if;
+  sixteen := public.growing_day(j.date_of_birth, 16);
+  if today < sixteen - 30 then
+    raise exception 'That can be answered from %.', public.nice_date(sixteen - 30);
+  end if;
+  was := j.self_ok_at is not null and (j.self_no_at is null or j.self_no_at < j.self_ok_at);
+  on_day := today >= sixteen;
+  if coalesce(p_yes, false) then
+    if was then return 'allowed'; end if;
+    update public.profiles set self_ok_at = now(), self_ok_by = me where id = j.id;
+    perform public.growing_tell(j.id, who || ' allowed booking and messages',
+      case when not on_day then 'From ' || public.nice_date(sixteen) end, j.id, 'account');
+    for a in select public.adults_for(j.id) loop
+      continue when a = me;
+      perform public.growing_tell(a, who || ' allowed ' || kid || ' to book lessons and message the coach',
+        case when not on_day then 'From ' || public.nice_date(sixteen) end, j.id, 'family');
+    end loop;
+    -- allowed on or after the day: the coaches, now (before it, the day's job tells them)
+    if on_day then
+      for c in select public.growing_coaches(j.id) loop
+        perform public.growing_tell(c, public.name_of(j.id) || ' can message you now', kid || '''s parents still read the thread', j.id, 'player', '16');
+      end loop;
+    end if;
+    return 'allowed';
+  end if;
+  if was then
+    update public.profiles set self_no_at = now(), self_no_by = me where id = j.id;
+    perform public.growing_tell(j.id, 'Booking and messages are with your parents again', who || ' switched it off', j.id, 'account');
+    for a in select public.adults_for(j.id) loop
+      continue when a = me;
+      perform public.growing_tell(a, who || ' switched off ' || kid || '''s booking and messages', null, j.id, 'family');
+    end loop;
+    if on_day then
+      for c in select public.growing_coaches(j.id) loop
+        perform public.growing_tell(c, public.name_of(j.id) || '''s messages go through the parents again', null, j.id, 'player');
+      end loop;
+    end if;
+    return 'off';
+  end if;
+  -- Not yet: once for each time it is asked (the first time, and each ask again)
+  if j.self_no_at is not null and (j.self_asked_at is null or j.self_asked_at < j.self_no_at) then return 'not yet'; end if;
+  update public.profiles set self_no_at = now(), self_no_by = me where id = j.id;
+  perform public.growing_tell(j.id, who || ' said not yet', 'You can ask again from ' || public.nice_date(today + 30), j.id, 'account');
+  for a in select public.adults_for(j.id) loop
+    continue when a = me;
+    perform public.growing_tell(a, who || ' said not yet for ' || kid, null, j.id, 'family');
+  end loop;
+  return 'not yet';
+end $fn$;
+
+-- ---------- the junior asks again ----------
+-- After a Not yet (or a switch off), from its thirtieth day, once until it
+-- is answered: the adults' card comes back, and each adult is told.
+create or replace function public.ask_self_step()
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+declare
+  me uuid := auth.uid();
+  j public.profiles%rowtype;
+  today date := public.irish_today();
+  sixteen date; again date; a uuid;
+begin
+  if me is null then raise exception 'You need to be signed in to do that.'; end if;
+  select * into j from public.profiles p where p.id = me for update;
+  if not found or j.date_of_birth is null or not public.junior_by(j.role, j.account_type, j.date_of_birth) then
+    raise exception 'There is nothing to ask.';
+  end if;
+  sixteen := public.growing_day(j.date_of_birth, 16);
+  if today < sixteen - 30 then raise exception 'You can ask from %.', public.nice_date(sixteen - 30); end if;
+  if j.self_ok_at is not null and (j.self_no_at is null or j.self_no_at < j.self_ok_at) then
+    raise exception 'A parent has said yes already.';
+  end if;
+  if j.self_no_at is null then raise exception 'Waiting for a parent to answer.'; end if;
+  if j.self_asked_at is not null and j.self_asked_at > j.self_no_at then raise exception 'You''ve asked already.'; end if;
+  again := (j.self_no_at at time zone 'Europe/Dublin')::date + 30;
+  if today < again then raise exception 'You can ask again from %.', public.nice_date(again); end if;
+  update public.profiles set self_asked_at = now() where id = me;
+  for a in select public.adults_for(me) loop
+    perform public.growing_tell(a, public.first_name_of(me) || ' asked to book lessons and message the coach', null, me, 'family');
+  end loop;
+  return true;
+end $fn$;
+
+-- ---------- an adult sets or corrects a junior's date of birth ----------
+-- From the child's screen. Never in the future, and never across 18 either
+-- way (a support job, as an adult's own date is). The junior and the other
+-- adults are told it changed, never what it is. Asked with no junior it
+-- answers null and raises nothing: the app's probe.
+create or replace function public.set_junior_birthday(p_junior uuid, p_dob date)
+returns date language plpgsql security definer set search_path = '' as $fn$
+declare
+  me uuid := auth.uid();
+  j public.profiles%rowtype;
+  who text; kid text; verb text; a uuid;
+begin
+  if p_junior is null then return null; end if;
+  if me is null then raise exception 'You need to be signed in to do that.'; end if;
+  if p_junior not in (select public.my_family_ids()) then
+    raise exception 'Only an adult in the family can change that.';
+  end if;
+  if p_dob is null then raise exception 'Pick a date of birth.'; end if;
+  if p_dob > public.irish_today() then raise exception 'A date of birth can''t be in the future.'; end if;
+  select * into j from public.profiles p where p.id = p_junior for update;
+  if not public.junior_by(j.role, j.account_type, p_dob) then
+    raise exception 'A date of birth can''t move an account across 18 here. Contact us to change it.';
+  end if;
+  if j.date_of_birth is not distinct from p_dob then return p_dob; end if;
+  update public.profiles set date_of_birth = p_dob where id = j.id;
+  who := public.first_name_of(me); kid := public.first_name_of(j.id);
+  verb := case when j.date_of_birth is null then ' added ' else ' changed ' end;
+  perform public.growing_tell(j.id, who || verb || 'your date of birth', null, j.id, 'account');
+  for a in select public.adults_for(j.id) loop
+    continue when a = me;
+    perform public.growing_tell(a, who || verb || kid || '''s date of birth', null, j.id, 'family');
+  end loop;
+  return p_dob;
+end $fn$;
+
+revoke all on function public.answer_self_step(uuid, boolean), public.ask_self_step(), public.set_junior_birthday(uuid, date) from public, anon;
+grant execute on function public.answer_self_step(uuid, boolean), public.ask_self_step(), public.set_junior_birthday(uuid, date) to authenticated;
+
+-- ---------- eighteen: the account is the person's alone ----------
+-- For a player still marked junior who is 18 by the calendar, in one go:
+--   1. the former adults' notices about them go — a notice carrying them
+--      as data.kid, or one with no kid whose data.id is the graduate, a
+--      lesson or booking of theirs, or a group lesson or booking they were
+--      in whose title names them ("Saoirse's lesson logged", "New clip on
+--      Volleys for Saoirse"), so a brother's or sister's notices stay;
+--   2. account_type becomes adult;
+--   3. they leave the family — here, never through leave_family(), which
+--      keeps the last adult in a family with a junior; a family left with
+--      nobody in it goes. They can rejoin with the code, on purpose: an
+--      adult in a family looks after its juniors, and a graduate who stayed
+--      would read a younger brother's lessons and thread;
+--   4. the day's notices: the graduate, the former adults, the coaches.
+-- Everything that was theirs stays theirs — the thread (a parent's lines
+-- keep the parent's name, messages.sender_name), the bookings, imports,
+-- Progress, Saved and their settings — and from now on only they are told.
+create or replace function public.graduate(p_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+declare
+  g public.profiles%rowtype;
+  fam uuid; famword text; kid text; whole text; adults uuid[]; a uuid; c uuid; on_day boolean;
+begin
+  select * into g from public.profiles p where p.id = p_id for update;
+  if not found or g.role <> 'player' or g.account_type is distinct from 'junior'
+     or g.date_of_birth is null or public.junior_by(g.role, g.account_type, g.date_of_birth) then
+    return false;
+  end if;
+  fam := g.family_id;
+  adults := array(select p.id from public.profiles p
+                   where fam is not null and p.family_id = fam and p.id <> g.id
+                     and public.adult_by(p.role, p.account_type, p.date_of_birth)
+                   order by p.created_at, p.id);
+  kid := public.first_name_of(g.id); whole := public.name_of(g.id);
+  on_day := public.growing_day(g.date_of_birth, 18) = public.irish_today();
+  famword := (select coalesce(nullif(btrim(f.name), ''), public.first_name_of(f.created_by) || '''s family')
+                from public.families f where f.id = fam);
+  delete from public.notifications n
+   where n.user_id = any (adults)
+     and (n.data->>'kid' = g.id::text
+          or (not (n.data ? 'kid')
+              and (n.data->>'id' = g.id::text
+                   or n.data->>'id' in (select l.id::text from public.lessons l where l.player_id = g.id)
+                   or n.data->>'id' in (select b.id::text from public.bookings b where b.player_id = g.id)
+                   or ((n.title like kid || '''s %' or n.title like '% for ' || kid)
+                       and (n.data->>'id' in (select la.lesson_id::text from public.lesson_attendees la where la.player_id = g.id)
+                            or n.data->>'id' in (select b.id::text from public.bookings b
+                                                  where b.player_id is null and b.kind = 'group'
+                                                    and g.id in (select public.group_members(b.coach_id, b.group_name))))))));
+  update public.profiles set account_type = 'adult' where id = g.id;
+  if fam is not null then
+    update public.profiles set family_id = null where id = g.id;
+    if not exists (select 1 from public.profiles where family_id = fam) then
+      delete from public.families where id = fam;
+    end if;
+  end if;
+  perform public.growing_tell(g.id, 'Your account is yours alone now',
+    case when fam is not null then 'You''ve left ' || coalesce(famword, 'the family') || ' on Nosca' end, g.id, 'account', '18');
+  foreach a in array adults loop
+    perform public.growing_tell(a, kid || case when on_day then ' is 18 today' else ' is 18' end,
+      kid || ' has left the family on Nosca', g.id, 'family', '18');
+  end loop;
+  for c in select public.growing_coaches(g.id) loop
+    perform public.growing_tell(c, whole || case when on_day then ' is 18 today' else ' is 18' end,
+      kid || ' books and messages you now', g.id, 'player', '18');
+  end loop;
+  return true;
+end $fn$;
+revoke all on function public.graduate(uuid) from public, anon, authenticated;
+
+-- ---------- the hourly job: 16 and 18 ----------
+-- It acts at nine in the morning by Ireland's clock. The date decides who
+-- is a junior and the type follows it (a junior by the date alone, an older
+-- account, is marked so, or the day they turn 18 would find nobody to tidy);
+-- every player still marked junior who is 18 by the calendar graduates; and
+-- each milestone's notice goes on its day, once (growing_tell):
+--   30 days before 16   the junior, and each adult (while it is not allowed)
+--    7 days before 16   each adult, while nobody has answered
+--   the day             allowed: the junior, each adult, each coach;
+--                       nobody answered: the junior and each adult
+--   14 days after       each adult, while nobody has answered
+--   30 days before 18   the junior and each adult
+--    7 days before 18   the junior, each adult and each coach
+-- Returns how many it wrote or tidied, so the test can count. p_hour is for
+-- the test suite; the schedule passes nothing and the hour is now.
+create or replace function public.age_steps(p_hour integer default null)
+returns integer language plpgsql security definer set search_path = '' as $fn$
+declare
+  h integer := coalesce(p_hour, extract(hour from (now() at time zone 'Europe/Dublin'))::integer);
+  today date := public.irish_today();
+  r public.profiles%rowtype; a uuid; c uuid; n integer := 0;
+  s16 date; s18 date; allowed boolean; answered boolean; kid text; whole text; adults uuid[]; names text;
+begin
+  if h <> 9 then return 0; end if;
+  update public.profiles p set account_type = 'junior'
+   where p.role = 'player' and p.date_of_birth is not null
+     and p.date_of_birth > today - interval '18 years' and p.account_type is distinct from 'junior';
+  for r in select * from public.profiles p
+           where p.role = 'player' and p.account_type = 'junior' and p.date_of_birth is not null
+             and p.date_of_birth <= today - interval '18 years' loop
+    if public.graduate(r.id) then n := n + 1; end if;
+  end loop;
+  for r in select * from public.profiles p
+           where p.role = 'player' and p.date_of_birth is not null
+             and public.junior_by(p.role, p.account_type, p.date_of_birth)
+             and today >= public.growing_day(p.date_of_birth, 16) - 30 loop
+    s16 := public.growing_day(r.date_of_birth, 16); s18 := public.growing_day(r.date_of_birth, 18);
+    allowed := r.self_ok_at is not null and (r.self_no_at is null or r.self_no_at < r.self_ok_at);
+    answered := r.self_ok_at is not null or r.self_no_at is not null;
+    kid := public.first_name_of(r.id); whole := public.name_of(r.id);
+    adults := array(select public.adults_for(r.id));
+    if today = s16 - 30 and not allowed then
+      if public.growing_tell(r.id, 'You turn 16 on ' || public.nice_date(s16), 'A parent can then let you book lessons and message your coach', r.id, 'account', '16-30') then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' turns 16 on ' || public.nice_date(s16), kid || ' can then book lessons and message the coach, if you allow it', r.id, 'family', '16-30') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 - 7 and not answered then
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' turns 16 on ' || public.nice_date(s16), 'Nobody has answered yet', r.id, 'family', '16-7') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 and allowed then
+      names := public.growing_names(adults);
+      if public.growing_tell(r.id, 'You can book lessons and message your coach now', case when names is not null then names || ' still see your lessons and messages' end, r.id, 'account', '16') then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' books lessons and messages the coach now', 'You still see everything until ' || kid || ' is 18', r.id, 'family', '16') then n := n + 1; end if;
+      end loop;
+      for c in select public.growing_coaches(r.id) loop
+        if public.growing_tell(c, whole || ' can message you now', kid || '''s parents still read the thread', r.id, 'player', '16') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 and not answered then
+      if public.growing_tell(r.id, 'You''re 16 today', 'Waiting for a parent to answer', r.id, 'account', '16') then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' is 16 today', 'Nobody has answered yet', r.id, 'family', '16') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 + 14 and not answered then
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' is 16', 'Still waiting for an answer', r.id, 'family', '16+14') then n := n + 1; end if;
+      end loop;
+    elsif today = s18 - 30 or today = s18 - 7 then
+      if public.growing_tell(r.id, 'Your account becomes yours alone on ' || public.nice_date(s18), 'Your parents stop seeing your lessons and messages then', r.id, 'account',
+                             case when today = s18 - 30 then '18-30' else '18-7' end) then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' turns 18 on ' || public.nice_date(s18), kid || '''s lessons and messages stop showing to you then', r.id, 'family',
+                               case when today = s18 - 30 then '18-30' else '18-7' end) then n := n + 1; end if;
+      end loop;
+      if today = s18 - 7 then
+        for c in select public.growing_coaches(r.id) loop
+          if public.growing_tell(c, whole || ' turns 18 on ' || public.nice_date(s18), kid || ' books and messages you from then', r.id, 'player', '18-7') then n := n + 1; end if;
+        end loop;
+      end if;
+    end if;
+  end loop;
+  return n;
+end $fn$;
+revoke all on function public.age_steps(integer) from public, anon, authenticated;
+
+-- the same hourly clock as the reminders; the function itself keeps to nine
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'nosca-age-steps';
+  perform cron.schedule('nosca-age-steps', '0 * * * *', 'select public.age_steps()');
+exception when others then
+  raise notice 'pg_cron unavailable (%) — sixteen and eighteen wait for pg_cron', sqlerrm;
+end $$;
+
+-- ON THE RE-RUN: the date decides who is a junior and the type follows it,
+-- and a junior already past 18 graduates at once, with the day's notices
+-- (the adults of a 16- or 17-year-old find the card in the app at once).
+-- A second run finds nobody.
+do $grown$
+declare r record;
+begin
+  update public.profiles p set account_type = 'junior'
+   where p.role = 'player' and p.date_of_birth is not null
+     and p.date_of_birth > public.irish_today() - interval '18 years' and p.account_type is distinct from 'junior';
+  for r in select p.id from public.profiles p
+           where p.role = 'player' and p.account_type = 'junior' and p.date_of_birth is not null
+             and p.date_of_birth <= public.irish_today() - interval '18 years' loop
+    perform public.graduate(r.id);
+  end loop;
+end
+$grown$;
 
 
 -- ============================================================
@@ -3888,8 +5628,12 @@ select
   coalesce(mc.photos, 0)::int           as photos,
   coalesce(mc.audio, 0)::int            as audio,      -- voice notes
   coalesce(mc.n, 0)::int                as media,      -- everything attached
-  case when l.kind = 'group' then l.group_name else p.name end as who,
-  c.name                                as coach_name,
+  -- NAMES KEPT AFTER PARTING (11 December): the two names are joined off
+  -- profiles under the reader's own policy, so once a player and a coach had
+  -- parted their lessons came back naming nobody; past_name_of() hands back the
+  -- name of somebody the reader has parted from, and nobody else's
+  case when l.kind = 'group' then l.group_name else coalesce(p.name, public.past_name_of(l.player_id)) end as who,
+  coalesce(c.name, public.past_name_of(l.coach_id)) as coach_name,
   -- DELETED FOR BOTH SIDES, AND THE COACH'S ASK (5 December). The app reads
   -- lessons here and nowhere else, and these two were written by
   -- lesson_delete() and lesson_delete_ask() without ever being read back:
@@ -3952,7 +5696,7 @@ begin
                         'competitions', 'recurring', 'preferences', 'messages', 'reviews',
                         'notifications', 'push_subscriptions', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses')
+                        'access_codes', 'access_code_misses', 'family_requests', 'former_links', 'lesson_shares')
   loop
     execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
   end loop;
@@ -3961,6 +5705,7 @@ $drop$;
 
 alter table public.profiles            enable row level security;
 alter table public.families            enable row level security;
+alter table public.family_requests     enable row level security;
 alter table public.coach_requests      enable row level security;
 alter table public.notifications       enable row level security;
 alter table public.push_subscriptions  enable row level security;
@@ -3985,6 +5730,8 @@ alter table public.import_usage_total  enable row level security;
 alter table public.import_areas        enable row level security;
 alter table public.access_codes        enable row level security;
 alter table public.access_code_misses  enable row level security;
+alter table public.former_links        enable row level security;
+alter table public.lesson_shares       enable row level security;
 
 -- ---------- table privileges ----------
 -- Policies decide which rows; these decide which verbs. Nobody
@@ -4000,7 +5747,7 @@ revoke all on public.profiles, public.families, public.coach_requests, public.no
               public.bookings, public.competitions, public.recurring,
               public.preferences, public.messages, public.reviews, public.lessons_view, public.group_absences,
               public.player_coaches, public.lesson_imports, public.import_usage, public.import_usage_total, public.import_areas,
-              public.access_codes, public.access_code_misses
+              public.access_codes, public.access_code_misses, public.family_requests, public.former_links, public.lesson_shares
   from anon;
 
 -- A PERSON CHANGES THEIR OWN DETAILS, NEVER WHAT THEY ARE (5 December).
@@ -4022,6 +5769,9 @@ grant update (name, sport, date_of_birth, phone, club, avatar_path, bio) on publ
 -- notifications are written only by the triggers in section 10
 revoke all on public.families, public.coach_requests, public.notifications from authenticated;
 grant select on public.families, public.coach_requests to authenticated;
+-- the family's door: an ask is written and answered only through section 8
+revoke all on public.family_requests from authenticated;
+grant select on public.family_requests to authenticated;
 grant select, update, delete on public.notifications to authenticated;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 -- a member out of one group lesson changes only through set_group_absence()
@@ -4030,6 +5780,9 @@ grant select on public.group_absences to authenticated;
 -- a player's coaches change only through section 8's functions
 revoke all on public.player_coaches from authenticated;
 grant select on public.player_coaches to authenticated;
+-- an ended link and a shared lesson change only through section 8's functions (11 December)
+revoke all on public.former_links, public.lesson_shares from authenticated;
+grant select on public.former_links, public.lesson_shares to authenticated;
 -- an import changes only through the functions in section 10c; what
 -- sorting has cost and the list of the sports' areas are the server's own,
 -- read by nobody signed in (RLS on, no policy, no grant)
@@ -4071,6 +5824,7 @@ create policy "profiles: the people you are linked to" on public.profiles
     or id in (select public.my_players_guardian_ids())       -- who looks after your junior players
     or id in (select public.my_pending_coach_ids())          -- a coach you have asked to join
     or id in (select public.my_requesting_player_ids())      -- players asking to join you
+    or id in (select public.my_family_requester_ids())       -- somebody asking to join your family, while you answer
   );
 
 -- Your own row, and only the columns that are yours to change (the
@@ -4086,21 +5840,28 @@ create policy "profiles: the people you are linked to" on public.profiles
 -- calendar still does it by itself on an eighteenth birthday; a real
 -- mistake across the line is put right in the SQL editor, by the owner.
 -- is_junior() reads the row as it stands, the new row's own columns say
--- what it would be.
+-- what it would be — by section 7's one rule, junior_by() (11 December:
+-- the date first, then the choice). And since 11 December a junior does
+-- not change their own date at all (trg_profiles_dob_guard, section 10d):
+-- an adult of the family does, through set_junior_birthday().
 create policy "profiles: change your own row" on public.profiles
   for update to authenticated
   using (id = auth.uid())
   with check (id = auth.uid()
               and coach_id is not distinct from public.my_coach_id()
               and family_id is not distinct from public.my_family_id()
-              and public.is_junior() = (role = 'player'
-                                        and (account_type is not distinct from 'junior'
-                                             or (date_of_birth is not null
-                                                 and date_of_birth > (current_date - interval '18 years')))));
+              and public.is_junior() = public.junior_by(role, account_type, date_of_birth));
 
 -- ---------- families ----------
 create policy "families: yours" on public.families
   for select to authenticated using (id = public.my_family_id());
+
+-- ---------- family_requests ----------
+-- An ask is read by the person who made it and by whoever answers for the
+-- family (its adults: family_answerers). A junior with an adult in the
+-- family reads none, and nobody else any.
+create policy "family_requests: yours, and the asks you answer" on public.family_requests
+  for select to authenticated using (person_id = auth.uid() or public.may_answer_family(family_id));
 
 -- ---------- coach_requests ----------
 create policy "coach_requests: ones you made or received" on public.coach_requests
@@ -4140,6 +5901,9 @@ create policy "lessons: yours, your family's, and the group lessons you were at"
     -- a group lesson you were actually marked at stays yours even after
     -- you leave that coach
     or id in (select public.my_lesson_ids())
+    -- an earlier lesson a player shared with you, their coach now (11
+    -- December): read only — every write policy below asks coach_id = you
+    or id in (select public.my_shared_lesson_ids())
   );
 
 -- A COACH WRITES FOR THEIR OWN PLAYERS, AND NOBODY ELSE'S (5 December).
@@ -4152,20 +5916,38 @@ create policy "lessons: yours, your family's, and the group lessons you were at"
 -- coach writes below: lesson_media, lesson_attendees, drills, tips,
 -- the registers, bookings, competitions and recurring.
 create policy "lessons: the coach writes them" on public.lessons
-  for all to authenticated
+  for insert to authenticated
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
+create policy "lessons: the coach changes them" on public.lessons
+  for update to authenticated
   using (coach_id = auth.uid())
   with check (coach_id = auth.uid()
               and (case when player_id is null then public.is_coach() else public.my_player(player_id) end));
+-- A COACH CANNOT QUIETLY DELETE A PLAYER'S LESSON (11 December). This was
+-- "for all", so a coach could delete outright any lesson they had written
+-- — a former player's, a player's own practice or sent clip — and the
+-- player was told nothing. A lesson with a player is deleted for both only
+-- through the ask (lesson_delete_ask, the player's yes in lesson_delete, 29
+-- November); a lesson with no player, a group's, is still its coach's to
+-- delete. The app has asked first since 29 November, so nothing it does is
+-- refused.
+create policy "lessons: the coach deletes a group's" on public.lessons
+  for delete to authenticated
+  using (coach_id = auth.uid() and player_id is null);
 
 -- A PLAYER SENDS A PRACTICE CLIP. The row is theirs to insert — for
 -- themselves, or an adult's for a junior in their family — marked
 -- sent_by and addressed to that player's own coach; the coach's policy
 -- above then lets the coach work on it (Mark it up, a reply) like any
--- lesson of theirs. A player may not log a lesson any other way.
+-- lesson of theirs. A player may not log a lesson any other way. A junior
+-- sends a clip of their own from the sixteen step (manages_self, 11
+-- December) and logs a practice at any age: the journal is their own.
 create policy "lessons: a player sends a clip to their coach" on public.lessons
   for insert to authenticated with check (
     sent_by = auth.uid()
-    and (player_id = auth.uid() or player_id in (select public.my_family_ids()))
+    and ((player_id = auth.uid() and (kind = 'practice' or public.manages_self()))
+         or player_id in (select public.my_family_ids()))
     and coach_id is not null
     and public.is_coach_of(player_id, coach_id)
   );
@@ -4188,6 +5970,9 @@ create policy "lessons: an import is held until it is done" on public.lessons
 create policy "lesson_media: files of lessons you can see" on public.lesson_media
   for select to authenticated using (
     exists (select 1 from public.lessons l where l.id = lesson_id)
+    -- an earlier lesson shared with you brings its files (the lessons policy
+    -- says so too; said here as well so the reach is read where it is used)
+    or lesson_id in (select public.my_shared_lesson_ids())
   );
 
 -- a file goes onto a lesson only while its player is still the coach's:
@@ -4200,12 +5985,13 @@ create policy "lesson_media: the lesson's coach writes them" on public.lesson_me
 
 -- the sender attaches the clip to the lesson they sent (the file itself
 -- goes under their own folder in the media bucket, as every upload does)
--- — while it is still theirs to send: the player is them or a junior
--- they look after, and the lesson's coach is still that player's coach
+-- — while it is still theirs to send: the player is them (a junior from
+-- the sixteen step) or a junior they look after, and the lesson's coach is
+-- still that player's coach
 create policy "lesson_media: the sender attaches their clip" on public.lesson_media
   for insert to authenticated with check (
     exists (select 1 from public.lessons l where l.id = lesson_id and l.sent_by = auth.uid()
-             and (l.player_id = auth.uid() or l.player_id in (select public.my_family_ids()))
+             and ((l.player_id = auth.uid() and public.manages_self()) or l.player_id in (select public.my_family_ids()))
              and public.is_coach_of(l.player_id, l.coach_id))
   );
 
@@ -4315,8 +6101,22 @@ create policy "bookings: yours, your family's, and your coach's group slots" on 
 -- since left may be called off — cancelled, or for the weather with the
 -- rest of its day; the status and the reason, with booking_unchanged()
 -- holding everything else — and nothing more.
+-- NOBODY DELETES A BOOKING ROW (11 December). This was "for all", so a
+-- coach could delete a lesson from both diaries with no reason and no
+-- word to the player. The app never deletes one: a lesson is cancelled
+-- (with its reason, and the other side told), called off, moved or
+-- declined, and the row stays as the record. So insert and update only;
+-- a booking goes with an account (section 9) and nothing else.
 create policy "bookings: the coach manages the diary" on public.bookings
-  for all to authenticated
+  for insert to authenticated
+  with check (coach_id = auth.uid()
+              and (case when player_id is null then public.is_coach()
+                        else public.my_player(player_id)
+                             or (status in ('cancelled', 'weather') and public.is_coach()
+                                 and public.booking_unchanged(id, coach_id, player_id, booking_date, start_time, duration, kind, note))
+                   end));
+create policy "bookings: the coach changes the diary" on public.bookings
+  for update to authenticated
   using (coach_id = auth.uid())
   with check (coach_id = auth.uid()
               and (case when player_id is null then public.is_coach()
@@ -4326,13 +6126,13 @@ create policy "bookings: the coach manages the diary" on public.bookings
                    end));
 
 -- A player may only ask; the coach confirms. A junior's guardian asks
--- for them.
+-- for them — and from the sixteen step the junior asks too (manages_self).
 create policy "bookings: a player requests one with their coach" on public.bookings
   for insert to authenticated with check (
     player_id = auth.uid()
     and public.is_coach_of(auth.uid(), coach_id)
     and status = 'requested'
-    and not public.is_junior()
+    and public.manages_self()
   );
 
 create policy "bookings: a guardian requests one for their family" on public.bookings
@@ -4364,6 +6164,30 @@ create policy "player_coaches: yours, your players', your family's" on public.pl
     player_id = auth.uid()
     or coach_id = auth.uid()
     or player_id in (select public.my_family_ids())
+  );
+
+-- ---------- former_links ----------
+-- an ended link: read by the player, the coach and a junior's adults (11
+-- December); written only through part_ways() and the coach's yes
+create policy "former_links: the two who parted, and a junior's adults" on public.former_links
+  for select to authenticated using (
+    player_id = auth.uid()
+    or coach_id = auth.uid()
+    or player_id in (select public.my_family_ids())
+  );
+
+-- ---------- lesson_shares ----------
+-- a shared lesson: read by the coach it is shared with, whoever shared it,
+-- and the lesson's player and a junior's adults, through the lessons policy
+-- (which reaches this table only through my_shared_lesson_ids(), security
+-- definer, so neither recurses into the other); written only through
+-- share_lessons() and unshare_lessons()
+create policy "lesson_shares: the coach shared with, and the player's side" on public.lesson_shares
+  for select to authenticated using (
+    coach_id = auth.uid()
+    or shared_by = auth.uid()
+    or exists (select 1 from public.lessons l
+               where l.id = lesson_id and (l.player_id = auth.uid() or l.player_id in (select public.my_family_ids())))
   );
 
 -- ---------- group_absences ----------
@@ -4426,27 +6250,32 @@ create policy "messages: threads you belong to" on public.messages
   );
 
 -- Always as yourself, always in a thread that is really between that
--- coach and that player. A junior's guardian writes for them.
+-- coach and that player. A junior's guardian writes for them; from the
+-- sixteen step the junior writes too (manages_self), the adults still
+-- reading every line.
 create policy "messages: send as yourself in your own thread" on public.messages
   for insert to authenticated with check (
     sender_id = auth.uid()
     and (
       (coach_id = auth.uid() and public.is_coach_of(player_id, auth.uid()))
-      or (player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id) and not public.is_junior())
+      or (player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id) and public.manages_self())
       or (player_id in (select public.my_family_ids()) and public.is_coach_of(player_id, coach_id))
     )
   );
 
 -- Marking as read is the only change allowed, and only by a recipient.
+-- "is distinct from", never "<>": a line whose writer's account has gone
+-- carries no sender (section 2), and "<>" against nobody is null — the
+-- line would stay unread for ever on every phone it reached.
 create policy "messages: a recipient marks it read" on public.messages
   for update to authenticated
   using (
-    sender_id <> auth.uid()
+    sender_id is distinct from auth.uid()
     and (coach_id = auth.uid() or player_id = auth.uid()
          or player_id in (select public.my_family_ids()))
   )
   with check (
-    sender_id <> auth.uid()
+    sender_id is distinct from auth.uid()
     and (coach_id = auth.uid() or player_id = auth.uid()
          or player_id in (select public.my_family_ids()))
   );
@@ -4799,7 +6628,7 @@ declare
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
                                  'player_coaches', 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                                 'access_codes', 'access_code_misses', 'pilot_feedback'];
+                                 'access_codes', 'access_code_misses', 'pilot_feedback', 'family_requests', 'former_links', 'lesson_shares'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
   server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas',
@@ -4894,7 +6723,7 @@ with
                         'attendance_sessions', 'attendance_marks', 'bookings', 'competitions',
                         'recurring', 'preferences', 'messages', 'reviews', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses']) as t
+                        'access_codes', 'access_code_misses', 'family_requests', 'former_links', 'lesson_shares']) as t
   ),
   want_functions as (
     select unnest(array['new_code', 'handle_new_user', 'find_coach_by_code', 'find_family_by_code',
@@ -4913,7 +6742,19 @@ with
                         'import_span', 'trg_lesson_imports_notify', 'trg_import_guard', 'trg_import_media_gone',
                         'code_of', 'coach_signup_open', 'find_access_code', 'claim_access_code', 'is_admin',
                         'issue_access_code', 'revoke_access_code', 'list_access_codes', 'set_coach_signup',
-                        'pilot_feedback_cap']) as f
+                        'pilot_feedback_cap',
+                        'cancel_ahead', 'part_ways', 'end_coaching', 'past_people', 'past_name_of',
+                        'share_lessons', 'unshare_lessons', 'my_shared_lesson_ids', 'group_without', 'export_my_data', 'sweep_named', 'sweep_batches',
+                        'caller_address', 'code_wait', 'code_missed', 'is_family_adult', 'family_has_junior', 'family_has_adult',
+                        'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
+                        'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',
+                        'trg_family_requests_notify', 'trg_family_requests_close', 'trg_families_code_notify']) as f
+    -- growing up, 16 and 18 (section 10d)
+    union all
+    select unnest(array['irish_today', 'junior_by', 'adult_by', 'manages_self_of', 'manages_self',
+                        'growing_day', 'growing_coaches', 'growing_names', 'growing_tell', 'trg_profiles_dob_guard',
+                        'trg_messages_sender_name', 'answer_self_step', 'ask_self_step', 'set_junior_birthday',
+                        'graduate', 'age_steps'])
   ),
   have_functions as (
     select p.proname as f
@@ -4971,6 +6812,16 @@ select
   (select case when exists (select 1 from pg_extension where extname = 'pg_cron')
      then 'scheduled, 6 pm the evening before'
      else 'off — enable pg_cron under Database › Extensions and re-run' end)        as lesson_reminders,
+  -- growing up (section 10d): the sixteen step's and the eighteenth's notices,
+  -- and the account made the person's own on the day
+  (select case when exists (select 1 from pg_extension where extname = 'pg_cron')
+     then format('scheduled, 9 am — %s junior(s) allowed to book and message, %s waiting on an answer',
+                 (select count(*) from public.profiles p where public.junior_by(p.role, p.account_type, p.date_of_birth)
+                    and p.self_ok_at is not null and (p.self_no_at is null or p.self_no_at < p.self_ok_at)),
+                 (select count(*) from public.profiles p where public.junior_by(p.role, p.account_type, p.date_of_birth)
+                    and p.date_of_birth is not null and public.irish_today() >= public.growing_day(p.date_of_birth, 16) - 30
+                    and p.self_ok_at is null and p.self_no_at is null))
+     else 'off — enable pg_cron under Database › Extensions and re-run' end)        as age_steps,
   -- the WhatsApp import: ready once this has run; a coach sees Import once
   -- the function's key is set on Netlify (netlify/functions/lesson-import.mjs)
   (select format('ready — %s areas, %s import(s), %s still filling',

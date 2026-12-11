@@ -7,6 +7,15 @@ same session and update the Launch Book.
 
 ## 11 December 2026
 
+- **An Email and Messages Kit beside the Social Kit.** The founder: "the emails that businesses typically send
+  to their customers … like the social media kit, we will also have an email kit … and maybe … a messages kit
+  as well for any messages that I'm sending." One page holds both
+  (https://claude.ai/artifact/H8VvumNFhGPjhrgUH7Ed7m): 24 emails (signing in, welcome and setting up, lessons
+  and reminders, growing up and family, account and privacy, pilot and launch) and 15 of his own messages
+  (finding coaches, getting started, feedback, when something goes wrong, launch). Only Confirm and Reset
+  send by themselves today; the rest wait for the real sender (supabase/email/README.md) and a sending job.
+  Nothing in either names a price.
+
 - **The About page opens on the film of 6 December again.** The founder, of the large lit rings that opened
   it from 10 December: "The huge rings, I'm not sure I'm loving it", then "I actually really liked the first
   section of the old about page. Maybe just bring that whole thing back exactly as it was. It was much more

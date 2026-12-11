@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
 import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
-import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate } from "./lib/useNoscaData";
+import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate, FAMILY_WAIT, irishToday, irishDayOf } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
 import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
 import { pushSupport, subscribePush, unsubscribePush, currentSubscription } from "./lib/push";
@@ -81,7 +81,7 @@ import {
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
   ListChecks, Download, Palette, PenLine, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon } from "lucide-react";
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon, UserMinus, UserCheck } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -2591,22 +2591,22 @@ const LEGAL = {
   terms: { title: "Terms of Service", updated: "Last updated 11 December 2026", body: [
     ["Agreement", "These terms govern your use of Nosca. By creating an account you agree to them. If you use Nosca on behalf of a club or academy, you confirm you may bind that organisation."],
     ["Accounts", "Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them. While Nosca is in its pilot, a coach's account may need an access code from us. Keep your password to yourself."],
-    ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes."],
+    ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes. Either side can end the coaching at any time in the app, and a junior's parent or guardian can end it for them: the lessons booked ahead between them are cancelled, and both keep the lessons and messages they shared."],
     ["Coaches", "A coach is responsible for what they write about a player. Record what the coaching needs, keep it confidential, and keep injury and medical details to what the coaching needs."],
     ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it and show it to the people you share it with."],
     ["Money", "Nosca does not process lesson fees. What a coach charges, and how they collect it, stays between them and their players."],
-    ["Ending your account", "You can delete your account at any time: in Settings, open your account and tap Delete account. We may suspend an account that breaches these terms or puts other people at risk."],
+    ["Ending your account", "You can delete your account at any time: in Settings, open your account and tap Delete account. Lessons still ahead are cancelled and the other side is told. A player's lessons are deleted with their account. When a coach deletes their account, each player keeps the lessons the coach taught them, with their notes and files, under Former coach. What a parent sent for a child stays the child's. We may suspend an account that breaches these terms or puts other people at risk."],
     ["Governing law", "These terms are governed by the laws of Ireland, and the Irish courts have jurisdiction."],
   ]},
   privacy: { title: "Privacy Policy", updated: "Last updated 11 December 2026", body: [
     ["Who we are", `Nosca is an Irish company and the data controller for the information described here. Reach our data protection contact at ${PRIVACY_CONTACT}.`],
     ["What we collect", "Your name and email address; your date of birth if you join as a player; your mobile number if you give it; the lessons, video, photos, voice notes, drills, tips, notes and messages you and your coach add; your bookings and your settings; and, if you turn notifications on, the address your phone or browser gives us for sending them. Our hosting providers keep short technical logs, such as IP addresses, to keep the service secure."],
-    ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, and by the adults in a junior's family, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
+    ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, by the adults in a junior's family, and by any coach the player shares it with, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
     ["Coaches' responsibilities", "A coach who records health information about a player is a controller of that information in their own right. Our terms ask coaches to record only what the coaching needs and to keep it confidential. We provide the tools; the coach remains responsible for what they write."],
-    ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them. A coach sees that a player is under 18 when they ask to join."],
-    ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, and, for a group lesson, by the people who were at it. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. Everything is encrypted in transit and at rest."],
-    ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
-    ["Retention", "We keep your content while your account is open, and delete it within 30 days of closure unless we must keep records for tax or legal reasons."],
+    ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them, until the junior is 18. They set the junior's date of birth. From 16, once one of them allows it, a junior can also book lessons and message their coach themselves; the adults still read everything, and any of them can switch it off. On the 18th birthday the account becomes the person's own: they leave the family, and its adults no longer see their lessons or messages. A coach sees that a player is under 18 when they ask to join."],
+    ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, for a group lesson by the people who were at it, and by any coach the player (or a junior's parent or guardian) shares it with, until they stop sharing. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. When coaching ends, both sides keep reading the lessons and messages between them, and the thread takes no new message. Everything is encrypted in transit and at rest."],
+    ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Download my data, in Settings under Privacy, saves a copy of everything Nosca holds about you as one file. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
+    ["Retention", "We keep your content while your account is open. When you delete it, your account and what is only yours are removed at once, and the files no longer part of any lesson within two days, unless we must keep records for tax or legal reasons. A lesson a coach taught stays with the player it was for, as the player's record, under Former coach; what a parent sent for a child stays the child's; and your name comes off your coach's notes and groups."],
     ["Complaints", "If you are unhappy with how we handle your data, you can complain to the Data Protection Commission (dataprotection.ie)."],
   ]},
   data: { title: "Data & permissions", updated: "What the app asks for and why", body: [
@@ -2616,10 +2616,10 @@ const LEGAL = {
     /* TRUE, NOT PROMISED (24 November, the class study): there are no payments, no messaging note to open, and no
        switch per kind of notice — the three lines said all three. A parent reads this page; it says what the app does */
     ["Notifications", "Used for lessons, bookings, requests, drills, tips and messages. Choose as they happen, once a day or only what is urgent, or turn them off."],
-    ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them. A message to a group goes into each member's own thread, so no family reads another's."],
+    ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them; from 16, once an adult allows it, the junior writes there as well, and the thread names the adults who read it. A message to a group goes into each member's own thread, so no family reads another's."],
     ["Sound", "A handful of short confirmation tones. Off switches it everywhere."],
     ["Notes on a player", "A coach's own notes on a player are the coach's alone: the player and their family never read them. A lesson's write-up is shared with the player, so it keeps injury and medical details to what the coaching needs."],
-    ["Your data", `For a copy of everything tied to your account, email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
+    ["Your data", `For a copy of everything tied to your account, tap Download my data in Settings under Privacy, or email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
   ]},
   licences: { title: "Licences", updated: "Open-source software used in this app", body: [
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
@@ -7848,16 +7848,13 @@ export const ratingLine = (sum) => {
   if (sum.count < 3) return `${sum.count} ${sum.count === 1 ? tr("review") : tr("reviews")}`;
   return `${tr("Rated")} ${sum.average.toFixed(1)} ${tr("out of 5 by")} ${sum.count} ${tr("players")}`;
 };
-function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeaveCoach, juvenile, pop }) {
+function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeave, onEarlier, earlierValue, juvenile, locked = juvenile, pop, title, meta, review = true }) {
   const t = useT();
   const [rating, setRating] = useState(myReview?.rating || 0);
   const [comment, setComment] = useState(myReview?.comment || "");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [leaveBusy, setLeaveBusy] = useState(false);
-  const [leaveErr, setLeaveErr] = useState("");
-  const [leaving, setLeaving] = useState(false);
   const first = (coachName || "").split(" ")[0] || tr("your coach");
 
   /* "Saved" only once the row is actually there. The Button buzzes on the
@@ -7874,10 +7871,10 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Your coach")} onBack={pop}
+      <Screen title={title || tr("Your coach")} onBack={pop}
               /* a rating says its scale and who gave it, and an average only from three reviews (11 December; the
                  directive's §12: "4.6 ★" was a pictograph and a bare figure, and one review's 5.0 read as a verdict) */
-              meta={ratingLine(reviewSummary)}>
+              meta={meta !== undefined ? meta : ratingLine(reviewSummary)}>
         <div className="px-6">
           {/* THE COACH IS A CARD (28 November, the render of the player's
               side): the business card's deep ground, its gold pinstripes in
@@ -7913,7 +7910,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
               glyph and the word, one key family with Submit review under it
               (it was hand-drawn at 50 on the control's corner over the 52-tall
               Button); the Button buzzes, so the handler does not */}
-          {!juvenile && (
+          {!locked && onMessage && (
             <div style={{ marginBottom: SPACE.section }}>
               <Button tone="quiet" tour="coach-message" onClick={() => { soft(); onMessage(); }}>
                 <span className="inline-flex items-center justify-center gap-2"><MessageCircle size={18} color={t.ink} strokeWidth={1.9} />{tr("Message")}</span>
@@ -7921,7 +7918,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
             </div>
           )}
 
-          {!juvenile && (
+          {!juvenile && review && (
             /* whitespace is the separator (the study's 13): no rule across the
                page between the coach, the review and the way out; the review
                is a section, so it is a heading on the page's one left edge */
@@ -7949,28 +7946,20 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
             </div>
           )}
 
+          {/* EARLIER LESSONS (11 December, parting ways): the player's lessons with other coaches, shared with this one
+              to read — share, never move; the sheet ticks every one and stops sharing at any time */}
+          {onEarlier && (
+            <div className="nsc-list" style={{ marginTop: SPACE.section - 16 }}>
+              <HomeRow boxed tour="coach-earlier" label={tr("Earlier lessons")} value={earlierValue || ""} onPress={onEarlier} />
+            </div>
+          )}
           {/* The way out. Without it a wrong six-character code bonded a
-              player to a coach for the life of the account. */}
-          {!juvenile && onLeaveCoach && (
-            <div style={{ marginTop: SPACE.section - 16, paddingBottom: SPACE.block }}>
-              {leaving ? (
-                <div className="py-4">
-                  <p className="mb-3" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>
-                    {tr("Your lessons stay with them. You can join another coach after.")}
-                  </p>
-                  {leaveErr && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{leaveErr}</p>}
-                  <div className="flex gap-2">
-                    <button onClick={() => { haptic(6); setLeaving(false); }} className="flex-1 n-key"
-                            style={{ minHeight: 46, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Stay")}</button>
-                    <button onClick={async () => { hapticWarn(); setLeaveBusy(true); const r = await onLeaveCoach(); setLeaveBusy(false); if (r && r.error) { setLeaveErr(r.error.message); return; } }}
-                            className="flex-1 n-key"
-                            style={{ "--key-lip": LIP(DANGER), minHeight: 46, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" }}>{leaveBusy ? "…" : `${tr("Leave")} ${first}`}</button>
-                  </div>
-                </div>
-              ) : (
-                <button data-tour="coach-leave" onClick={() => { haptic(8); setLeaving(true); }} className="w-full text-left py-4 active:opacity-50"
-                        style={{ ...TYPE.body, color: DANGER }}>{tr("Leave")} {first}</button>
-              )}
+              player to a coach for the life of the account. It opens the sheet that says what leaving does (11
+              December): the lessons ahead cancelled, everything else kept */}
+          {!locked && onLeave && (
+            <div style={{ marginTop: onEarlier ? SPACE.row : SPACE.section - 16, paddingBottom: SPACE.block }}>
+              <button data-tour="coach-leave" onClick={() => { haptic(8); onLeave(); }} className="w-full text-left py-4 active:opacity-50"
+                      style={{ ...TYPE.body, color: DANGER, minHeight: 44 }}>{tr("Leave")} {first}</button>
             </div>
           )}
         </div>
@@ -8113,10 +8102,12 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
   const [found, setFound] = useState(undefined);   // undefined = checking · null = no match
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  /* a family's code past the count of wrong ones (the family's door): said, and nothing offered */
+  const [wait, setWait] = useState(false);
   useEffect(() => {
     let alive = true;
     Promise.resolve(lookup ? lookup(invite.kind, invite.code) : { found: null })
-      .then((r) => { if (alive) { setFound((r && r.found) || null); if (r && r.error) setErr(r.error.message); } })
+      .then((r) => { if (alive) { setFound((r && r.found) || null); setWait(!!(r && r.wait)); if (r && r.error && !r.wait) setErr(r.error.message); } })
       .catch(() => { if (alive) setFound(null); });
     return () => { alive = false; };
   }, [invite.kind, invite.code]);
@@ -8126,8 +8117,11 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
      the one they have stays; on a project with one coach, they leave that one first */
   const blocked = !family && !!currentCoachName && !multiCoach;
   const line = found === undefined ? tr("Checking the code…")
+    : wait ? tr(FAMILY_WAIT)
     : !found ? (family ? tr("No family with that code") : tr("No coach with that code"))
     : already ? (family ? `${tr("You're already in")} ${found.name}.` : `${tr("You're already with")} ${found.name}.`)
+    /* a family with a junior is asked, not joined: an adult in it answers */
+    : family && found.asks ? `${tr("Ask to join")} ${found.name}? ${tr("An adult in the family answers.")}`
     : family ? `${tr("Join")} ${found.name}?${found.members ? ` ${found.members} ${found.members === 1 ? tr("person") : tr("people")} ${tr("in it.")}` : ""}`
     : blocked ? `${tr("Ask to join")} ${found.name}? ${tr("Leave")} ${currentCoachName} ${tr("first, from their profile.")}`
     : !family && currentCoachName ? `${tr("Ask to join")} ${found.name}? ${currentCoachName} ${tr("stays your coach.")}`
@@ -8148,7 +8142,7 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
       <p className="mb-5" style={{ ...TYPE.caption, color: t.faint, letterSpacing: "0.12em" }}>{invite.code}</p>
       {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
       {found && !already && !blocked && (
-        <div className="mb-3"><Button tone="ink" disabled={busy} onClick={join}>{busy ? "…" : family ? tr("Join") : tr("Ask to join")}</Button></div>
+        <div className="mb-3"><Button tone="ink" disabled={busy} onClick={join}>{busy ? "…" : family && !found.asks ? tr("Join") : tr("Ask to join")}</Button></div>
       )}
       <button onClick={() => { haptic(6); close(); }} className="w-full active:opacity-60"
               style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, color: t.sub }}>
@@ -8278,6 +8272,97 @@ function JoinedCoach({ coachName, sport, onDone }) {
    is starting lessons. The shape is deliberately identical to joining
    a coach, so the second time someone sees six boxes they already know
    what to do. */
+/* THE FAMILY'S DOOR (11 December; docs/plans/2026-12-11-growing-up-and-parting.md, part 4). A family code
+   admitted anybody who had it, at once, as an adult of every child in the family — their lessons, clips and coach
+   threads, and the coach's messages as the parent. Now an adult who enters the code of a family with a junior in it
+   asks, and an adult in it answers; a junior, or anybody joining a family with no junior, still joins at once.
+
+   From inside: the asks waiting on the family, each a person row with Accept · Decline — the face, the whole name,
+   the day they asked — as Join requests' rows are. Shown to whoever answers for the family: its adults, or a junior
+   left with nobody (the parent's account deleted). A refusal ("That request isn't waiting any more") is said, and
+   the list is read again by the hook. */
+function FamilyAsks({ asks = [], onAnswer, say, tour = "family-asks" }) {
+  const t = useT();
+  const [busy, setBusy] = useState(null);
+  if (!asks.length || !onAnswer) return null;
+  const askedOn = (a) => { const d = a.at ? new Date(a.at) : null; return d && !isNaN(d) ? `${tr("Asked")} ${fmtWeekDay(d)}` : tr("Asked"); };
+  const answer = async (a, yes) => {
+    if (busy) return;
+    setBusy(a.id);
+    const r = await onAnswer(a, yes);
+    setBusy(null);
+    if (r && r.error) { hapticWarn(); say && say(r.error.message); }
+  };
+  return (
+    <div data-tour={tour} style={{ marginBottom: SPACE.block }}>
+      <RowHead>{tr("Asking to join")}</RowHead>
+      <div className="nsc-list" style={cardOf(t, HUE.blue)}>
+        {asks.map((a) => (
+          <PersonRow key={a.id} tour="family-ask" className="pr-1" name={a.name} src={avatarUrl(a.avatarPath)} sub={askedOn(a)} textMin={168}
+                     actions={<AskKeys acceptTour="family-ask-accept" declineTour="family-ask-decline"
+                                       onAccept={() => { hapticCommit(); answer(a, true); }}
+                                       onDecline={() => { haptic(9); answer(a, false); }} />} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* …and from outside: the person who asked, waiting. The family by name on the white card, the one line the design
+   gives it, and Withdraw the request — the red quiet key, as a coach's request withdrawn is. The Family screen, the
+   parent's Family tab, the account sheet's Join a family page and Arrival say it the same way. */
+const FAMILY_WAITING = "Asked to join · waiting for an adult in the family";
+function FamilyWaiting({ ask, onWithdraw, say }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!ask) return null;
+  return (
+    <div data-tour="family-waiting">
+      <div className="nsc-list" style={{ marginBottom: SPACE.row }}>
+        <PersonRow name={ask.name} group sub={tr(FAMILY_WAITING)} />
+      </div>
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {onWithdraw && (
+        <Button tone="dangerQuiet" tour="family-withdraw" disabled={busy} onClick={async () => {
+          setBusy(true); setErr("");
+          const r = await onWithdraw();
+          setBusy(false);
+          if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+          say && say(tr("Withdrawn"));
+        }}>{busy ? "…" : tr("Withdraw the request")}</Button>
+      )}
+    </div>
+  );
+}
+
+/* the family's code handed on, from the Family screen and from a junior's Family left with nobody */
+const shareFamilyCode = async (code, say) => {
+  if (!code) return;
+  haptic(8); soft();
+  const r = await shareOrCopy({ title: `${tr("Join our family on")} ${NAME}`, text: `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`, url: joinLink("family", code) });
+  if (r === "shared") say && say(tr("Shared"));
+  else if (r === "copied") say && say(tr("Link copied"));
+  else if (r === "failed") say && say(tr("Couldn't share. Copy the code instead."));
+};
+const copyFamilyCode = async (code, say) => { if (!code) return; haptic(8); const ok = await copyText(code); say && say(ok ? tr("Code copied") : tr("Couldn't copy")); };
+
+/* who in a family is an adult of it, the nosca.sql rule (is_family_adult): a member who is not a junior. A junior
+   left with nobody — the family has a junior and no adult — answers its door, and sees its code to hand a parent. */
+const familyShape = (family) => {
+  const members = (family && family.members) || [];
+  const adults = members.filter((m) => !m.junior), kids = members.filter((m) => m.junior);
+  const me = members.find((m) => m.me) || null;
+  const stranded = kids.length > 0 && adults.length === 0;
+  const answers = !!me && (!me.junior || stranded);
+  /* the last adult of a family with a junior cannot leave it: the words leave_family() refuses with */
+  const firsts = kids.slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))).map((k) => String(k.name || "").split(" ")[0]);
+  const guard = me && !me.junior && adults.length === 1 && kids.length
+    ? `${firsts.length === 1 ? firsts[0] : `${firsts.slice(0, -1).join(", ")} ${tr("and")} ${firsts[firsts.length - 1]}`} ${tr("would have nobody looking after")} ${firsts.length === 1 ? tr("the account") : tr("their accounts")}. ${tr("Add another adult first.")}`
+    : null;
+  return { adults, kids, me, stranded, answers, guard };
+};
+
 /* Six boxes, one code, with the live lookup: the same control the
    sign-up uses, so the second time someone meets it they know it. */
 function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
@@ -8285,14 +8370,18 @@ function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
   const [code, setCode] = useState("");
   const [found, setFound] = useState(undefined);
   const [err, setErr] = useState("");
+  /* past the count of wrong codes the lookup answers 'wait' (the family's door): said, and nothing is offered */
+  const [wait, setWait] = useState(false);
   const clean = code.trim().toUpperCase();
   useEffect(() => {
+    setWait(false);
     if (clean.length !== 6 || !lookup) { setFound(undefined); return; }
     let alive = true;
     const x = setTimeout(async () => {
       const r = await lookup("family", clean);
       if (!alive) return;
       setFound((r && r.found) || null);
+      setWait(!!(r && r.wait));
     }, 300);
     return () => { alive = false; clearTimeout(x); };
   }, [clean]);
@@ -8306,18 +8395,20 @@ function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
     if (res && res.error) { hapticWarn(); setErr(res.error.message); return; }
     soft(); setCode("");
   };
+  /* a family with a junior in it is asked, not joined: the key says so ("Ask to join Orla's family") */
   return (
     <div data-tour={tour}>
       <CodeBoxes value={code} onChange={(v) => { setCode(v); setErr(""); }} bad={!!err || found === null} />
-      <p className="mt-3 text-center" style={{ ...TYPE.caption, color: found === null || err ? DANGER : t.faint, minHeight: 18 }}>
+      <p data-tour="family-join-line" className="mt-3 text-center" style={{ ...TYPE.caption, color: found === null || err ? DANGER : t.faint, minHeight: 18 }}>
         {err ? err : clean.length === 6 && found === undefined ? tr("Checking…")
+          : wait ? tr(FAMILY_WAIT)
           : found === null ? tr("No family with that code")
           : found ? `${found.name} · ${found.members} ${found.members === 1 ? tr("person") : tr("people")}`
           : tr("From someone already in it")}
       </p>
       <div className="mt-3">
-        <Button disabled={busy || clean.length !== 6 || !found} onClick={join}>
-          {busy ? "…" : found ? `${tr("Join")} ${found.name}` : tr("Join")}
+        <Button tour="family-join-go" disabled={busy || clean.length !== 6 || !found} onClick={join}>
+          {busy ? "…" : found ? `${found.asks ? tr("Ask to join") : tr("Join")} ${found.name}` : tr("Join")}
         </Button>
       </div>
     </div>
@@ -8330,8 +8421,20 @@ function FamilyCodeEntry({ lookup, onJoin, busy, tour, onFound }) {
    screen offers exactly those two things. With one it shows the code
    to hand out, who is in it, and lets an adult name it or leave. The
    dashboard (FamilyHome) is where a family is *used*; this is where it
-   is set up. */
-function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, lookup, say, pop }) {
+   is set up.
+
+   THE FAMILY'S DOOR (11 December), where the project carries it (`door`):
+   the asks waiting on the family stand first, Accept · Decline on each
+   (FamilyAsks); New code is the quiet key beside the code, then a plain
+   confirm; each other adult's row unfolds to Remove from the family, the
+   red quiet key, then a plain confirm; the last adult of a family with a
+   junior is not offered Leave, and reads why in leave_family()'s own
+   words, as a junior reads that a parent takes them out. A junior left
+   with nobody (the parent's account deleted) sees the code, to hand a
+   parent, and answers the parent's ask. Somebody whose ask is waiting
+   reads that, with Withdraw, and nothing else. */
+function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, lookup, say, done, pop,
+                        door = false, ask = null, onWithdraw = null, asks = [], onAnswer = null, onNewCode = null, onRemove = null }) {
   const t = useT();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -8339,10 +8442,14 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [leaving, setLeaving] = useState(false);
+  /* New code's plain confirm, and the member whose row is open for Remove (and whose Remove is being confirmed) */
+  const [recoding, setRecoding] = useState(false);
+  const [opened, setOpened] = useState(null);
+  const [removing, setRemoving] = useState(false);
   /* a code that has found a family makes Join the screen's one action */
   const [joinable, setJoinable] = useState(false);
   const code = family ? family.code : null;
-  const url = code ? joinLink("family", code) : null;
+  const shape = familyShape(family);
 
   /* Start and Join are the app's Button, which buzzes on the tap: a commit
      pattern on top of it read as two beats (three for Join, whose entry
@@ -8355,41 +8462,43 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
     chime();
   };
   const join = async (c) => { setBusy(true); const r = await onJoin(c); setBusy(false); return r; };
-  const share = async () => {
-    if (!code) return;
-    haptic(8); soft();
-    const r = await shareOrCopy({ title: `${tr("Join our family on")} ${NAME}`, text: `${tr("Join our family on")} ${NAME}. ${tr("Code")} ${code}`, url });
-    if (r === "shared") say && say(tr("Shared"));
-    else if (r === "copied") say && say(tr("Link copied"));
-    else if (r === "failed") say && say(tr("Couldn't share. Copy the code instead."));
-  };
-  const copy = async () => { if (!code) return; haptic(8); const ok = await copyText(code); say && say(ok ? tr("Code copied") : tr("Couldn't copy")); };
+  const share = () => shareFamilyCode(code, say);
+  const copy = () => copyFamilyCode(code, say);
+  const quietKey = { minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink };
+  const deepKey = { "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent };
+  const redKeyFace = { "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" };
 
   if (!family) {
     return (
       <SwipeBack onBack={pop}>
         <Screen title={tr("Family")} onBack={pop}>
           <div className="px-6">
-            {/* a junior joins the family an adult made; they are never
-                handed a code nobody would show them */}
-            {!isJunior && (<>
-              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
-              <Card tour="family-create" className="p-5 mb-8">
-                <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
-                  {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
-                      was cut at 320, and Start is live with nothing typed, which says the rest */}
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Family name")} maxLength={40}
-                         className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
-                  <MicBtn onText={(txt) => setName(name ? `${name} ${txt}` : txt)} size={32} />
-                </div>
-                {err && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{err}</p>}
-                {/* one accent a screen: once a code below has found a family,
-                    Join is the action and Start the white key */}
-                <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
-              </Card>
+            {/* asked, and waiting on the family's answer: that, and the way to take it back — a family of their own or
+                another family's code would only close the ask */}
+            {door && ask ? (
+              <div className="mt-1"><FamilyWaiting ask={ask} onWithdraw={onWithdraw} say={say} /></div>
+            ) : (<>
+              {/* a junior joins the family an adult made; they are never
+                  handed a code nobody would show them */}
+              {!isJunior && (<>
+                <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Start a family")}</div>
+                <Card tour="family-create" className="p-5 mb-8">
+                  <div className="flex items-center gap-2 mb-4 px-4" style={{ minHeight: 48, borderRadius: R.surface, background: t.wash, boxShadow: lipOf(SOFT_LIP(t), 2) }}>
+                    {/* the noun of what goes in it, as the rename's: at 16px "Family name · optional"
+                        was cut at 320, and Start is live with nothing typed, which says the rest */}
+                    <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Family name")} maxLength={40}
+                           className="flex-1 min-w-0 outline-none" style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
+                    <MicBtn onText={(txt) => setName(name ? `${name} ${txt}` : txt)} size={32} />
+                  </div>
+                  {err && <p className="mb-3" style={{ ...TYPE.caption, color: DANGER }}>{err}</p>}
+                  {/* one accent a screen: once a code below has found a family,
+                      Join is the action and Start the white key */}
+                  <Button tone={joinable ? "quiet" : "ink"} disabled={busy} onClick={create}>{busy ? "…" : tr("Start")}</Button>
+                </Card>
+              </>)}
+              <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
+              <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             </>)}
-            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Join a family")}</div>
-            <Card className="p-5 mb-8"><FamilyCodeEntry tour="family-join" lookup={lookup} onJoin={join} busy={busy} onFound={setJoinable} /></Card>
             <div style={{ height: 26 }} />
           </div>
         </Screen>
@@ -8397,42 +8506,105 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
     );
   }
 
-  const adults = family.members.filter((m) => !m.junior), kids = family.members.filter((m) => m.junior);
-  const member = (m, i, last) => (
-    <Row key={m.id} label={m.me ? `${m.name} (${tr("you")})` : m.name} last={last}
-         sub={[m.junior ? tr("Under 18") : tr("Adult"), m.coachName ? `${tr("with")} ${m.coachName}` : m.role === "coach" ? tr("Coach") : m.junior ? tr("no coach yet") : null].filter(Boolean).join(" · ")}
-         icon={<Avatar name={m.name} size={36} src={avatarUrl(m.avatarPath)} />} />
-  );
+  const { adults, kids, stranded, answers, guard } = shape;
+  /* the code is the adults' to hand out — and a junior's left with nobody, to hand a parent */
+  const showCode = !isJunior || (door && stranded);
+  const canAdmin = door && !isJunior;
+  const member = (m, last) => {
+    const removable = canAdmin && !!onRemove && !m.me && !m.junior;
+    const open = removable && opened === m.id;
+    return (
+      <div key={m.id} data-member="" style={{ borderBottom: last ? "none" : `1px solid ${t.hair}` }}>
+        <Row tour={removable ? "family-member" : undefined} label={m.me ? `${m.name} (${tr("you")})` : m.name} last
+             sub={[m.junior ? tr("Under 18") : tr("Adult"), m.coachName ? `${tr("with")} ${m.coachName}` : m.role === "coach" ? tr("Coach") : m.junior ? tr("no coach yet") : null].filter(Boolean).join(" · ")}
+             icon={<Avatar name={m.name} size={36} src={avatarUrl(m.avatarPath)} />}
+             chevron={removable} onToggle={removable ? () => { setOpened(open ? null : m.id); setRemoving(false); } : undefined} />
+        {open && (
+          <div data-tour="family-member-open" className="px-5 pb-4">
+            {removing ? (<>
+              <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{`${m.name} ${tr("is taken out of the family. Everyone in it is told.")}`}</p>
+              <div className="flex gap-2">
+                <button data-tour="family-remove-keep" onClick={() => { haptic(6); setRemoving(false); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Cancel")}</button>
+                <button data-tour="family-remove-confirm" disabled={busy} onClick={async () => {
+                          hapticWarn(); setBusy(true);
+                          const r = await onRemove(m);
+                          setBusy(false);
+                          if (r && r.error) { say && say(r.error.message); return; }
+                          setOpened(null); setRemoving(false);
+                          if (done) done(tr("Removed"), m.name, DANGER); else say && say(tr("Removed"));
+                        }}
+                        className="flex-1 n-key" style={redKeyFace}>{busy ? "…" : tr("Remove")}</button>
+              </div>
+            </>) : (
+              <Button tone="dangerQuiet" tour="family-remove" onClick={() => setRemoving(true)}>{tr("Remove from the family")}</Button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <SwipeBack onBack={pop}>
       <Screen title={family.displayName} onBack={pop} meta={`${family.members.length} ${family.members.length === 1 ? tr("person") : tr("people")}`}>
         <div className="px-6">
-          {!isJunior && (<>
+          {/* a junior whose family has no adult in it now (the last adult's account deleted, 11 December) is told why
+              the family's code is shown: a parent joins with it */}
+          {isJunior && !adults.length && <p data-tour="family-no-adult-code" className="mb-3 mt-1" style={{ ...TYPE.body, color: t.sub }}>{tr("Nobody looks after this account now. A parent or guardian joins with this code.")}</p>}
+          {/* the asks waiting on the family stand first: the one thing here that wants an answer */}
+          {door && answers && <FamilyAsks asks={asks} onAnswer={onAnswer} say={say} />}
+
+          {(showCode || (isJunior && !adults.length)) && (<>
             {/* ONE LEFT EDGE (28 November, the final hour): the labels and the
                 Members heading stand on the cards' own edge — Eyebrow's own 24
                 in, inside this page's 24, set them a second step in */}
-            <div className="mb-3 mt-1" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</div>
+            {/* New code is the quiet key beside the code, as Manage stands beside a title */}
+            <div className="mb-3 mt-1 flex items-center justify-between gap-3" style={{ minHeight: canAdmin && onNewCode ? 44 : undefined }}>
+              <span style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Family code")}</span>
+              {canAdmin && onNewCode && !recoding && <ManageKey tour="family-new-code" word={tr("New code")} label={tr("New family code")} onTap={() => { setRecoding(true); setRenaming(false); }} />}
+            </div>
             <Card className="p-6 mb-8 text-center" tour="family-code">
               <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{code}</span>
-              <div className="mt-5 flex items-center justify-center gap-2.5">
-                <button onClick={copy} className="inline-flex items-center gap-2 px-5 n-key"
-                        style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
-                {/* one accent a screen: while the name is being changed, Save
-                    below is the action and Share steps back to the white key, as Copy */}
-                <button data-tour="family-share" onClick={share} className="inline-flex items-center gap-2 px-5 n-key"
-                        style={renaming
-                          ? { minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }
-                          : { "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
-              </div>
+              {recoding ? (
+                /* the plain confirm: what happens, the way back, and the one deep key */
+                <div data-tour="family-new-code-confirm" className="mt-4">
+                  <p style={{ ...TYPE.small, color: t.sub }}>{tr("The code above stops working.")}</p>
+                  <div className="mt-3 flex gap-2">
+                    <button data-tour="family-new-code-keep" onClick={() => { haptic(6); setRecoding(false); }} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Keep it")}</button>
+                    <button data-tour="family-new-code-go" disabled={busy} onClick={async () => {
+                              haptic(8); setBusy(true);
+                              const r = await onNewCode();
+                              setBusy(false);
+                              if (r && r.error) { hapticWarn(); say && say(r.error.message); return; }
+                              setRecoding(false);
+                              if (done) done(tr("New code"), (r && r.code) || ""); else say && say(tr("New code"));
+                            }}
+                            className="flex-1 n-key" style={deepKey}>{busy ? "…" : tr("New code")}</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-5 flex items-center justify-center gap-2.5">
+                  <button onClick={copy} className="inline-flex items-center gap-2 px-5 n-key" style={quietKey}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
+                  {/* one accent a screen: while the name is being changed, Save
+                      below is the action and Share steps back to the white key, as Copy */}
+                  <button data-tour="family-share" onClick={share} className="inline-flex items-center gap-2 px-5 n-key"
+                          style={renaming ? quietKey : deepKey}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+                </div>
+              )}
+              {/* a junior left with nobody hands it to a parent, who asks with it and is let in from here */}
+              {isJunior && stranded && <p data-tour="family-code-line" className="mt-4" style={{ ...TYPE.small, color: t.sub }}>{tr("A parent joins with this code")}</p>}
             </Card>
           </>)}
 
           <RowHead>{tr("Members")}</RowHead>
-          <Card className="mb-8" tour="family-members">
-            {adults.map((m, i) => member(m, i, i === adults.length - 1 && kids.length === 0))}
-            {kids.map((m, i) => member(m, i, i === kids.length - 1))}
+          <Card className={door && isJunior && !stranded ? "mb-3" : "mb-8"} tour="family-members">
+            {adults.map((m, i) => member(m, i === adults.length - 1 && kids.length === 0))}
+            {kids.map((m, i) => member(m, i === kids.length - 1))}
           </Card>
+          {/* a junior is taken out of a family by an adult in it, never by themselves: the words leave_family() says */}
+          {door && isJunior && !stranded && (
+            <p data-tour="family-junior-line" className="mb-8" style={{ ...TYPE.small, color: t.sub }}>{tr("A parent takes you out of the family.")}</p>
+          )}
 
           {!isJunior && (
             <Card className="mb-8">
@@ -8444,22 +8616,26 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
                     <MicBtn onText={(txt) => setNewName(newName ? `${newName} ${txt}` : txt)} size={32} />
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Cancel")}</button>
+                    <button onClick={() => setRenaming(false)} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Cancel")}</button>
                     <button onClick={async () => { haptic(8); setBusy(true); const r = await onRename(newName); setBusy(false); if (r && r.error) { say && say(r.error.message); return; } setRenaming(false); say && say(tr("Saved")); }}
-                            className="flex-1 n-key" style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}>{busy ? "…" : tr("Save")}</button>
+                            className="flex-1 n-key" style={deepKey}>{busy ? "…" : tr("Save")}</button>
                   </div>
                 </div>
-              ) : <Row label={tr("Name")} value={family.name || ""} chevron onToggle={() => { setNewName(family.name || ""); setRenaming(true); }} />}
-              {/* Leave is a red word, as iOS draws a row that leaves: Row puts a tick
-                  box on a toggle row with nothing on its right, and Leave read as a
-                  box to tick */}
-              {leaving ? (
+              ) : <Row label={tr("Name")} value={family.name || ""} chevron last={door && !!guard} onToggle={() => { setNewName(family.name || ""); setRenaming(true); setRecoding(false); }} />}
+              {/* NOBODY IS LEFT LOOKING AFTER NOBODY (the family's door): the last adult of a family with a junior is
+                  not offered Leave, and reads why — leave_family()'s own words, which refuse it */}
+              {door && guard ? (
+                <p data-tour="family-leave-guard" className="px-5 py-4" style={{ ...TYPE.small, color: t.sub, borderTop: `1px solid ${t.hair}` }}>{guard}</p>
+              ) : leaving ? (
+                /* Leave is a red word, as iOS draws a row that leaves: Row puts a tick
+                   box on a toggle row with nothing on its right, and Leave read as a
+                   box to tick */
                 <div className="px-5 py-4" style={{ borderTop: `1px solid ${t.hair}` }}>
                   <p className="mb-3" style={{ ...TYPE.small, color: t.sub }}>{tr("You'll stop seeing their lessons. Rejoin any time with the code")}</p>
                   <div className="flex gap-2">
-                    <button onClick={() => setLeaving(false)} className="flex-1 n-key" style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Stay")}</button>
+                    <button onClick={() => setLeaving(false)} className="flex-1 n-key" style={{ ...quietKey, color: t.sub }}>{tr("Stay")}</button>
                     <button onClick={async () => { hapticWarn(); setBusy(true); const r = await onLeave(); setBusy(false); if (r && r.error) { say && say(r.error.message); return; } say && say(tr("You've left the family")); }}
-                            className="flex-1 n-key" style={{ "--key-lip": LIP(DANGER), minHeight: 44, borderRadius: R.control, background: DANGER, ...TYPE.small, fontWeight: 600, color: "#fff" }}>{busy ? "…" : tr("Leave")}</button>
+                            className="flex-1 n-key" style={redKeyFace}>{busy ? "…" : tr("Leave")}</button>
                   </div>
                 </div>
               ) : <Row label={tr("Leave")} danger last right={<span aria-hidden="true" />} onToggle={() => setLeaving(true)} />}
@@ -8487,19 +8663,20 @@ const byWhen = (x, y) => (x.date === y.date ? (parseTime(x.time) ?? 0) - (parseT
    code, who is in it) — is one quiet key: the lead's pale on its ledge, the
    word in the ink at 15/600, 38 drawn and 44 to a finger; never a glyph and
    never the accent, which is a lesson's. */
-function ManageKey({ tour, label, onTap }) {
+function ManageKey({ tour, label, onTap, word }) {
   const t = useT();
   return (
     <button data-tour={tour} onClick={() => { haptic(6); onTap && onTap(); }} aria-label={label} className="shrink-0 relative n-key"
             style={{ minHeight: 38, padding: "0 14px", marginTop: 4, borderRadius: 12, border: `${EDGE_W}px solid ${KEY_RING(t)}`, "--key-lip": TINT_LIP(t),
                      ...TYPE.body, fontSize: 15, fontWeight: 600, color: t.ink }}>
       <span aria-hidden="true" className="absolute" style={{ top: -5, bottom: -5, left: 0, right: 0 }} />
-      {tr("Manage")}
+      {word || tr("Manage")}
     </button>
   );
 }
 
-function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = [], bookings = [], onOpenKid, onSettings, onSetUp, right, todayIso }) {
+function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = [], bookings = [], onOpenKid, onSettings, onSetUp, right, todayIso,
+                      door = false, ask = null, onWithdraw = null, asks = [], onAnswer = null, say, growing = null }) {
   const t = useT();
   const ready = useLoad();
   const fmtDay = (iso) => fmtIsoDay(iso);
@@ -8507,14 +8684,21 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
   if (!family) {
     return (
       <Screen monument title={tr("Family")} right={right}>
-        <div className="px-6 flex flex-col items-center text-center pt-6">
-          <span className="rounded-full flex items-center justify-center mb-6" style={{ width: 70, height: 70, background: t.wash }}><Users size={26} color={t.sub} strokeWidth={1.5} /></span>
-          <p style={{ ...TYPE.title, color: t.ink }}>{tr("No family yet")}</p>
-          <div className="w-full"><Button tone="ink" tour="family-setup" onClick={onSetUp}>{tr("Start or join")}</Button></div>
-        </div>
+        {/* THE FAMILY'S DOOR: asked, and waiting on the family's answer (a parent who signed up with the code of a
+            family with a junior lands here) — that, and the way to take it back */}
+        {door && ask ? (
+          <div className="px-6 pt-1"><FamilyWaiting ask={ask} onWithdraw={onWithdraw} say={say} /></div>
+        ) : (
+          <div className="px-6 flex flex-col items-center text-center pt-6">
+            <span className="rounded-full flex items-center justify-center mb-6" style={{ width: 70, height: 70, background: t.wash }}><Users size={26} color={t.sub} strokeWidth={1.5} /></span>
+            <p style={{ ...TYPE.title, color: t.ink }}>{tr("No family yet")}</p>
+            <div className="w-full"><Button tone="ink" tour="family-setup" onClick={onSetUp}>{tr("Start or join")}</Button></div>
+          </div>
+        )}
       </Screen>
     );
   }
+  const shape = familyShape(family);
 
   const live = bookings.filter((b) => b.date >= todayIso && b.status !== "cancelled" && b.status !== "weather")
     .sort(byWhen);
@@ -8526,6 +8710,9 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
      the household's list and nothing to do */
   const next = isJunior ? null : live[0] || null;
   const rest = isJunior ? live.slice(0, 6) : live.slice(1, 6);
+  /* growing up (11 December): a junior nearing 16 whose step nobody has answered — the card, first on the screen;
+     its Allow is then the screen's one deep key, so no child's row lights */
+  const asking = growing && !isJunior ? dependants.filter((k) => k.step && k.step.card) : [];
 
   /* one line per young player: who they are and the one thing that matters */
   const KidRow = ({ k, i, last }) => {
@@ -8536,7 +8723,7 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
        colour, white words, its own ledge — the household's next lesson is
        what a parent opens Family to read. With more than one child the
        Next up block above carries the colour and every child is a white row. */
-    const lit = !!nx && dependants.length === 1 && nx.status !== "requested";
+    const lit = !!nx && dependants.length === 1 && nx.status !== "requested" && !asking.length;
     const card = lit ? accentCard(t, true) : null;
     const row = (
       <PersonRow tour={i === 0 ? "family-kid" : undefined} onTap={() => { haptic(7); soft(); onOpenKid && onOpenKid(k); }}
@@ -8559,6 +8746,30 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
             action={<ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} />}>
       {!ready ? <HomeSkeleton /> : (
         <div className="px-6">
+          {/* A JUNIOR WHOSE FAMILY HAS NO ADULT IN IT NOW (11 December: the last adult's account was deleted). The
+              notice lands here; the family's code is behind Manage, shown to a junior only while nobody looks after them. */}
+          {isJunior && !(family.members || []).some((m) => !m.junior) && (
+            <p data-tour="family-no-adult" className="mb-6" style={{ ...TYPE.body, color: t.sub }}>{(door && shape.stranded && family.code ? tr("Nobody looks after this account now. A parent or guardian joins with the family code below.") : tr("Nobody looks after this account now. A parent or guardian joins with the family code, under Manage."))}</p>
+          )}
+          {/* THE FAMILY'S DOOR: the asks waiting on the family first — the one thing here that wants an answer — for
+              whoever answers for it; and a junior left with nobody reads the family's code, to hand a parent */}
+          {door && shape.answers && <FamilyAsks tour="family-home-asks" asks={asks} onAnswer={onAnswer} say={say} />}
+          {door && isJunior && shape.stranded && family.code && (
+            <div data-tour="family-home-code" style={{ marginBottom: SPACE.block }}>
+              <RowHead>{tr("Family code")}</RowHead>
+              <Card className="p-6 text-center">
+                <span className="block" style={{ fontFamily: display, fontSize: 34, letterSpacing: "0.28em", paddingLeft: "0.28em", color: t.ink }}>{family.code}</span>
+                <div className="mt-5 flex items-center justify-center gap-2.5">
+                  <button onClick={() => copyFamilyCode(family.code, say)} className="inline-flex items-center gap-2 px-5 n-key"
+                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, ...TYPE.small, fontWeight: 600, color: t.ink }}><Copy size={14} strokeWidth={2} />{tr("Copy")}</button>
+                  <button data-tour="family-home-share" onClick={() => shareFamilyCode(family.code, say)} className="inline-flex items-center gap-2 px-5 n-key"
+                          style={{ "--key-lip": LIP(t.accent), minHeight: 44, borderRadius: R.control, background: t.accent, ...TYPE.small, fontWeight: 600, color: t.onAccent }}><Share2 size={14} strokeWidth={2} />{tr("Share")}</button>
+                </div>
+                <p className="mt-4" style={{ ...TYPE.small, color: t.sub }}>{tr("A parent joins with this code")}</p>
+              </Card>
+            </div>
+          )}
+          {asking.map((k) => <GrowingCard key={k.id} kid={k} onAnswer={growing.onAnswer} />)}
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -8681,7 +8892,204 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
   );
 }
 
-function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop }) {
+/* ==================================================================
+   GROWING UP: SIXTEEN AND EIGHTEEN (11 December)
+   docs/plans/2026-12-11-growing-up-and-parting.md, part 1. The founder:
+   "when they turn 16, they begin to get more controls … a month before,
+   they get told, it's like Revolut … your parent needs to accept this …
+   when they become 18, they move on to the adult account". From the
+   sixteenth birthday, once one adult of the family has said yes, a junior
+   books, asks to move, answers Not going, messages their coach, sends a
+   clip and leaves a coach; the adults still see everything until 18. The
+   database decides (nosca.sql 10d, manages_self); these are the screens.
+   The words never guess a person's pronouns: "Saoirse can book lessons
+   and message the coach", never "her coach".
+================================================================== */
+/* names as a sentence says them: "Orla", "Orla and Dara", "Orla, Dara and Seán" */
+const andNames = (list) => { const xs = (list || []).filter(Boolean); return xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} ${tr("and")} ${xs[xs.length - 1]}`; };
+/* a date of birth with its year, as a birth date is written: "14 Mar 2010" */
+const fmtBirth = (iso) => { const [y, m, d] = String(iso || "").split("-").map(Number); return y && m && d ? `${d} ${MONTHS_FULL[m - 1].slice(0, 3)} ${y}` : ""; };
+
+/* THE ADULTS' CARD: from thirty days before the junior's 16th birthday until one adult has answered — and after a Not
+   yet, again only once the junior asks again — on Family and at the top of the child's own screen. The child and the
+   day, one line, and Allow (the screen's one deep key) beside Not yet (the quiet key). Silence is never a yes. */
+function GrowingCard({ kid, onAnswer, tour = "growing-card" }) {
+  const t = useT();
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState("");
+  const s = kid && kid.step;
+  if (!s || !s.card) return null;
+  const first = String(kid.name || "").split(" ")[0];
+  const answer = async (yes) => {
+    if (busy) return;
+    setBusy(yes ? "yes" : "no"); setErr("");
+    const r = onAnswer ? await onAnswer(kid, yes) : null;
+    setBusy(null);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+  };
+  return (
+    <Card tour={tour} className="px-5 pt-5 pb-4" style={{ marginBottom: SPACE.block }}>
+      <div data-growing-kid={kid.id}>
+        <p style={{ ...TYPE.title, color: t.ink, overflowWrap: "break-word" }}>
+          {s.age != null && s.age >= 16 ? `${first} ${tr("is 16")}` : `${first} ${tr("turns 16 on")} ${fmtIsoDay(s.sixteen)}`}
+        </p>
+        <p className="mt-1.5" style={{ ...TYPE.body, lineHeight: 1.45, color: t.sub }}>
+          {`${tr("Let")} ${first} ${tr("book lessons and message the coach? You'll still see everything until 18.")}`}
+        </p>
+        {s.askedAgain && <p className="mt-1.5" style={{ ...TYPE.small, color: t.sub }}>{`${first} ${tr("asked again")}`}</p>}
+        {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <div className="flex gap-2.5 mt-4">
+          <div className="flex-1 min-w-0"><Button tour="growing-allow" disabled={!!busy} onClick={() => answer(true)}>{busy === "yes" ? "…" : tr("Allow")}</Button></div>
+          <div className="flex-1 min-w-0"><Button tone="quiet" tour="growing-not-yet" disabled={!!busy} onClick={() => answer(false)}>{busy === "no" ? "…" : tr("Not yet")}</Button></div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/* ON THE CHILD'S SCREEN, for an adult: Books and messages, once allowed — since when and who allowed it, and a switch
+   that turns it off (with a plain confirm); and the Date of birth, the adults' to set ("Add" where there is none:
+   nothing about 16 or 18 happens until there is one). Settings' own rows in a white group. */
+function GrowingRows({ kid, onSwitchOff, onSwitchOn, onDob }) {
+  const t = useT();
+  if (!kid) return null;
+  const s = kid.step;
+  const today = irishToday();
+  const since = s && s.allowed ? (() => {
+    const okDay = s.okAt ? irishDayOf(s.okAt) : null;
+    const from = s.sixteen && (!okDay || s.sixteen > okDay) ? s.sixteen : okDay;
+    return from ? `${from > today ? tr("From") : tr("Since")} ${fmtIsoDay(from)}` : null;
+  })() : null;
+  return (
+    <div className="nsc-group" data-tour="kid-growing" style={{ marginBottom: SPACE.block }}>
+      {/* on once allowed; after a Not yet or a switch-off it stands Off, so the adult who said it can say yes after
+          all without waiting for the junior to ask (the card is the ask, and while it shows the row does not) */}
+      {s && (s.allowed || (s.said && !s.card)) && (
+        <Row tour="kid-books-messages" label={tr("Books and messages")}
+             sub={s.allowed ? [since, s.okByName ? `${s.okByName} ${tr("allowed it")}` : null].filter(Boolean).join(" · ") || null
+                            : `${s.noByName || tr("A parent")} ${s.switchedOff ? tr("switched it off") : tr("said not yet")}`}
+             right={<span data-tour="kid-books-messages-switch" data-on={s.allowed ? "" : undefined}>
+                      <Toggle on={!!s.allowed} label={tr("Books and messages")}
+                              onChange={(v) => { if (!v && onSwitchOff) onSwitchOff(kid); if (v && onSwitchOn) onSwitchOn(kid); }} /></span>} />
+      )}
+      <Row tour="kid-dob" label={tr("Date of birth")} last chevron
+           value={kid.dateOfBirth ? fmtBirth(kid.dateOfBirth) : tr("Add")} valueColor={kid.dateOfBirth ? undefined : t.accent}
+           onToggle={onDob ? () => onDob(kid) : undefined} />
+    </div>
+  );
+}
+
+/* THE DATE OF BIRTH, set or corrected by an adult (nosca.sql set_junior_birthday): day · month · year, the boxes
+   sign-up asks with. Never in the future, never across 18 — the database's words when it refuses. The junior and
+   the other adults are told it changed, never what it is. */
+function KidDobBody({ kid, onSave, close, done }) {
+  const t = useT();
+  const was = (kid && kid.dateOfBirth) || "";
+  const [d0, m0, y0] = was ? [was.slice(8, 10), was.slice(5, 7), was.slice(0, 4)] : ["", "", ""];
+  const [dd, setDd] = useState(d0); const [mm, setMm] = useState(m0); const [yy, setYy] = useState(y0);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const mRef = useRef(null), yRef = useRef(null);
+  const first = String((kid && kid.name) || "").split(" ")[0];
+  const iso = (() => {
+    const d = Number(dd), m = Number(mm), y = Number(yy);
+    if (!d || !m || yy.length !== 4 || m > 12 || d > 31) return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  })();
+  const same = iso && iso === was;
+  const save = async () => {
+    if (!iso || busy || same) return;
+    setBusy(true); setErr("");
+    const r = await onSave(kid, iso);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    close();
+    if (done) done(tr("Saved"), `${first}${tr("'s date of birth")}`);
+  };
+  return (
+    <div data-tour="kid-dob-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Date of birth")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{`${tr("For")} ${first}`}</p>
+      <div className="flex items-center gap-2 mb-3" data-tour="kid-dob-boxes">
+        <DobBox value={dd} onChange={(v) => { setDd(v); setErr(""); }} ph={tr("DD")} len={2} bad={!!err} onDone={() => mRef.current && mRef.current.focus()} />
+        <DobBox ref={mRef} value={mm} onChange={(v) => { setMm(v); setErr(""); }} ph={tr("MM")} len={2} bad={!!err} onDone={() => yRef.current && yRef.current.focus()} />
+        <DobBox ref={yRef} value={yy} onChange={(v) => { setYy(v); setErr(""); }} ph={tr("YYYY")} len={4} bad={!!err} />
+      </div>
+      <div className="mb-4" style={{ minHeight: 22 }}>
+        {err ? <p data-tour="kid-dob-error" style={{ ...TYPE.small, color: DANGER }}>{err}</p>
+             : iso ? <p style={{ ...TYPE.small, color: t.sub }}>{fmtBirth(iso)}</p> : null}
+      </div>
+      <Button tour="kid-dob-save" disabled={!iso || busy || same} onClick={save}>{busy ? "…" : tr("Save")}</Button>
+    </div>
+  );
+}
+
+/* SWITCHING THE STEP OFF: a plain confirm, the one sheet's. Switch off is the one red key, Keep it on the way back;
+   the junior is told who did. */
+function StepOffBody({ kid, onConfirm, close, done }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const first = String((kid && kid.name) || "").split(" ")[0];
+  const go = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    const r = await onConfirm(kid, false);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    close();
+    if (done) done(tr("Switched off"), first, DANGER);
+  };
+  return (
+    <div data-tour="step-off-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Books and messages")}</h2>
+      <p className="mb-6" style={{ ...TYPE.body, lineHeight: 1.45, color: t.sub }}>
+        {`${first} ${tr("books lessons and messages the coach through you again, and is told who switched it off.")}`}
+      </p>
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <div className="mb-2.5"><Button tone="danger" tour="step-off-confirm" disabled={busy} onClick={go}>{busy ? "…" : tr("Switch off")}</Button></div>
+      <Button tone="quiet" tour="step-off-keep" onClick={() => close()}>{tr("Keep it on")}</Button>
+    </div>
+  );
+}
+
+/* THE JUNIOR'S CARD, in the profile pill's sheet under their own row, while it matters: from thirty days before 16
+   until the step is on (waiting for a parent · who said not yet, and Ask again from its thirtieth day · from when it
+   is on), and from thirty days before 18 the day the account becomes theirs alone. Nothing at other times. */
+function JuniorStepCard({ step, onAsk }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const s = step;
+  if (!s) return null;
+  let title = null, line = null, ask = false;
+  if (s.soon18 && s.eighteen) { title = `${tr("Your account becomes yours alone on")} ${fmtIsoDay(s.eighteen)}`; line = tr("Your parents stop seeing your lessons and messages then"); }
+  else if (!s.open || s.inEffect) return null;
+  else if (s.allowed) { title = `${tr("From")} ${fmtIsoDay(s.sixteen)} ${tr("you can book lessons and message your coach")}`; line = s.okByName ? `${s.okByName} ${tr("allowed it")}` : null; }
+  else if (s.said && !s.askedAgain) {
+    title = tr("At 16 you can book lessons and message your coach, once a parent allows it");
+    line = `${s.noByName || tr("A parent")} ${s.switchedOff ? tr("switched it off") : tr("said not yet")}`;
+    ask = true;
+  } else { title = tr("At 16 you can book lessons and message your coach, once a parent allows it"); line = tr("Waiting for a parent"); }
+  const askAgain = async () => {
+    if (busy || !onAsk) return;
+    setBusy(true); setErr("");
+    const r = await onAsk();
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+  };
+  return (
+    <Card tour="growing-junior" className="px-5 py-4 mb-3">
+      <p style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.4, color: t.ink, overflowWrap: "break-word" }}>{title}</p>
+      {line && <p data-tour="growing-junior-line" className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{line}</p>}
+      {ask && !s.canAsk && s.askFrom && <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{`${tr("You can ask again from")} ${fmtIsoDay(s.askFrom)}`}</p>}
+      {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {ask && s.canAsk && <div className="mt-3"><Button tone="quiet" tour="growing-ask" disabled={busy} onClick={askAgain}>{busy ? "…" : tr("Ask again")}</Button></div>}
+    </Card>
+  );
+}
+
+function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop, onCoach = null,
+                     growing = null }) {
   const t = useT();
   if (!kid) return null;
   const first = (n) => (n || "").split(" ")[0];
@@ -8693,6 +9101,9 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
     .sort(byWhen)[0];
   const shown = mine.slice(0, 5);
   const asleep = { background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.faint, boxShadow: "none", transform: "translateY(3px)" };
+  /* the sixteen step's card at the top (Allow is then the screen's deep key, and Book a lesson the paper one) */
+  const asking = !!(growing && kid.step && kid.step.card);
+  const paperBook = !!next || asking;
 
   return (
     <SwipeBack onBack={pop}>
@@ -8706,6 +9117,7 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               title). It was the first row of a two-row table, "Next" in a
               grey column beside the day in the body's size, the same weight
               as "Drills" */}
+          {asking && <GrowingCard kid={kid} onAnswer={growing.onAnswer} tour="kid-growing-card" />}
           {next && <NextLessonCard b={next} todayIso={todayIso} tour="kid-next" onOpen={onOpenNext || null} />}
 
           {/* the pair at the Button's own size; a key not yet live is the
@@ -8717,8 +9129,8 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
                 and Book a lesson the paper key beside Message coach, as the
                 coach's home carries its card and no deep key; with nothing
                 booked, Book a lesson is the one action in the sport's colour */}
-            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={next ? undefined : ""}
-                    style={{ ...(next ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
+            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={paperBook ? undefined : ""}
+                    style={{ ...(paperBook ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
                              minHeight: 52, borderRadius: R.surface, ...TYPE.subhead, fontWeight: 600, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
             </button>
@@ -8738,7 +9150,15 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
                 <span className="min-w-0 text-right" style={{ ...TYPE.body, color: quiet ? t.faint : t.sub }}>{val}</span>
               </div>
             ))}
+            {/* THE CHILD'S COACH IS A DOOR (11 December, parting ways): an adult leaves a coach for a junior, and shares
+                the junior's earlier lessons with one, from that coach's page */}
+            {onCoach && (kid.coaches || []).filter((c) => c.name).map((c) => (
+              <HomeRow key={c.id} boxed tour="kid-coach" label={tr("Coach")} value={c.name} onPress={() => onCoach(c)} />
+            ))}
           </div>
+
+          {/* growing up (11 December): Books and messages once allowed, and the Date of birth — the adults' to set */}
+          {growing && <GrowingRows kid={kid} onSwitchOff={growing.onSwitchOff} onSwitchOn={(k) => growing.onAnswer(k, true)} onDob={growing.onDob} />}
 
           {mine.length > 0 && (<>
             <RowHead>{tr("Lessons")}</RowHead>
@@ -10125,10 +10545,10 @@ function ViewToggle({ value, onChange, tour }) {
     </div>
   );
 }
-function Toggle({ on, onChange }) {
+function Toggle({ on, onChange, label }) {
   const t = useT();
   return (
-    <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} className="rounded-full shrink-0 relative"
+    <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} aria-label={label} className="rounded-full shrink-0 relative"
             style={{ width: 50, height: 30, background: on ? t.accent : "#D9D9DE", transition: "background 280ms cubic-bezier(.22,1,.36,1)" }}>
       <span className="absolute rounded-full" style={{ width: 26, height: 26, top: 2, left: on ? 22 : 2, background: "#fff",
                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)", transition: "left 200ms cubic-bezier(.32,.72,0,1)" }} />
@@ -11351,8 +11771,9 @@ function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
   const t = useT();
   return (
     <span data-ask-keys="" className="shrink-0 flex items-center gap-2" style={{ minHeight: 48, paddingBottom: 4 }}>
-      {onAccept && <button data-tour={acceptTour} onClick={onAccept} className="shrink-0 n-key" style={ACCEPT_KEY(t)}>{tr("Accept")}</button>}
-      {onDecline && <button data-tour={declineTour} onClick={onDecline} className="shrink-0 n-key" style={DECLINE_KEY(t)}>{tr("Decline")}</button>}
+      {/* drawn 40, and 44 to a finger: a reach of 2 above and below that paints nothing (11 December, the family's door) */}
+      {onAccept && <button data-tour={acceptTour} onClick={onAccept} className="relative shrink-0 n-key" style={ACCEPT_KEY(t)}><span aria-hidden="true" className="absolute" style={{ top: -3, bottom: -3, left: 0, right: 0 }} />{tr("Accept")}</button>}
+      {onDecline && <button data-tour={declineTour} onClick={onDecline} className="relative shrink-0 n-key" style={DECLINE_KEY(t)}><span aria-hidden="true" className="absolute" style={{ top: -3, bottom: -3, left: 0, right: 0 }} />{tr("Decline")}</button>}
     </span>
   );
 }
@@ -12161,7 +12582,9 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
 
 function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, done, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null,
                        lookup = null, onJoinFamily = null, onLeaveCoach = null, coachId = null, coachName = null, familyId = null, pending = null, onWithdraw = null,
-                       multiCoach = false, coachIds = [], coachList = [], activeCoachId = null, onSwapCoach = null, waitingByCoach = {} }) {
+                       multiCoach = false, coachIds = [], coachList = [], activeCoachId = null, onSwapCoach = null, waitingByCoach = {},
+                       familyAsk = null, onWithdrawFamily = null,
+                       growing = null, onAskGrowing = null }) {
   const t = useT();
   const [stage, setStage] = useState("root");   // root | coachCode | famCode (a real account) · child | childSport | childCode | sport | code (the harness)
   /* A CODE IS TYPED IN THE SHEET ITSELF (11 December; the founder, of this sheet: "As soon as you open it up, there
@@ -12171,17 +12594,18 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
      anything is asked. Joining goes through the same calls as the home's code boxes and the Family screen. */
   const [cc, setCc] = useState("");             // the code on a live page
   const [look, setLook] = useState(undefined);  // undefined: not looked up yet · null: nobody has it · the coach or the family
+  const [lookWait, setLookWait] = useState(false); // a family's code past the count of wrong ones: nothing is looked at
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const codeKind = stage === "famCode" ? "family" : stage === "coachCode" ? "coach" : null;
   useEffect(() => {
     if (!live || !codeKind) return;
-    setLook(undefined);
+    setLook(undefined); setLookWait(false);
     if (cc.length !== 6 || !lookup) return;
     let alive = true;
     const x = setTimeout(() => {
       Promise.resolve(lookup(codeKind, cc))
-        .then((r) => { if (!alive) return; setLook((r && r.found) || null); if (r && r.error) setErr(r.error.message); })
+        .then((r) => { if (!alive) return; setLook((r && r.found) || null); setLookWait(!!(r && r.wait)); if (r && r.error) setErr(r.error.message); })
         .catch(() => { if (alive) setLook(null); });
     }, 200);
     return () => { alive = false; clearTimeout(x); };
@@ -12304,16 +12728,17 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
        says so plainly and the one key changes coach in one step, leaving the coach they have and asking the new one,
        in words that say both */
     const changing = !fam && hasCoach && !!look && !already && !multiCoach;
-    const waiting = !fam && pending && (multiCoach || !hasCoach);
+    /* THE FAMILY'S DOOR: an ask out to a family reads here as a coach's request does, and is withdrawn here */
+    const waiting = fam ? !!familyAsk : !!pending && (multiCoach || !hasCoach);
     const head = fam ? tr("Join a family") : tr("Add a coach");
-    const line = fam ? tr("Six characters from someone in the family.")
+    const line = fam ? (waiting ? `${tr("Asked to join")} ${familyAsk.name}. ${tr("Waiting for an adult in the family.")}` : tr("Six characters from someone in the family."))
       : waiting ? `${tr("You've asked")} ${pending.coachName}. ${tr("They accept from their app.")}`
       : hasCoach && multiCoach ? (coachList.length > 1 ? tr("Six characters from the new coach. Your coaches stay as they are.")
                                                        : `${tr("Six characters from the new coach.")} ${coachName || tr("Your coach")} ${tr("stays your coach.")}`)
       : hasCoach && coachName ? `${tr("You're with")} ${coachName}. ${tr("A player has one coach on Nosca for now.")}`
       : tr("Six characters from your coach.");
     const key = !look ? (fam ? tr("Join") : tr("Ask to join"))
-      : fam ? `${tr("Join")} ${look.name}`
+      : fam ? `${look.asks ? tr("Ask to join") : tr("Join")} ${look.name}`
       : changing ? `${tr("Leave")} ${firstOf(coachName) || tr("your coach")} ${tr("and ask")} ${firstOf(look.name)}`
       : `${tr("Ask")} ${firstOf(look.name)}`;
     const go = async () => {
@@ -12345,7 +12770,8 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
             {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
             <Button tone="dangerQuiet" tour="sheet-code-withdraw" disabled={busy} onClick={async () => {
               setBusy(true); setErr("");
-              const r = onWithdraw ? await onWithdraw() : null;
+              const w = fam ? onWithdrawFamily : onWithdraw;
+              const r = w ? await w() : null;
               setBusy(false);
               if (r && r.error) { hapticWarn(); setErr(r.error.message); }
             }}>{busy ? "…" : tr("Withdraw the request")}</Button>
@@ -12368,7 +12794,7 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                   </span>
                   <Check size={20} color={t.accent} strokeWidth={2.4} />
                 </div>
-              ) : cc.length === 6 && look === null ? (
+              ) : cc.length === 6 && look === null && !lookWait ? (
                 <p data-tour="sheet-code-none" className="pt-2" style={{ ...TYPE.small, color: DANGER }}>{fam ? tr("No family with that code") : tr("No coach with that code")}</p>
               ) : null}
               {err && <p className="pt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
@@ -12409,6 +12835,8 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                onToggle={() => { close(); onAccount && onAccount(); }} />
         </Card>
       )}
+      {/* growing up (11 December): a junior's sixteen and eighteen, under their own row while it matters */}
+      {live && growing && <JuniorStepCard step={growing} onAsk={onAskGrowing} />}
       {/* THE TWO KEYS (11 December): the two things a person comes to this sheet to do and could not find (29 November,
           and again today), as keys under their own row: Add a coach and Join a family, or Your family once they are in
           one. Each opens its page of the sheet, above, with the code boxes. Before, Add a coach was a row that left the
@@ -12499,6 +12927,15 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                icon={<Avatar name={pending.coachName} size={38} />} onToggle={() => openCode("coachCode")} />
         </Card>
       )}
+      {/* THE FAMILY'S DOOR: an ask out to a family reads under its own head, as a coach's request does under Your coach;
+          its page (Join a family) withdraws it */}
+      {live && familyAsk && !familyName && (<>
+        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Your family")}</div>
+        <Card className="mb-5">
+          <Row tour="sheet-family-pending" label={familyAsk.name} sub={tr("Asked · waiting for an adult in the family")} chevron last
+               icon={<Avatar name={familyAsk.name} size={38} group />} onToggle={() => openCode("famCode")} />
+        </Card>
+      </>)}
 
       {mySports.length > 1 && (
         <>
@@ -15182,7 +15619,7 @@ const compareable = (lesson, items, lessons, known) => {
   });
 };
 
-function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live, mediaFor, onDuplicate, onDownload, drills, tips, attendance, onEdit, onDelete, onRemoveMedia, banner, compareLessons, knownMedia, replies, onReply }) {
+function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live, mediaFor, onDuplicate, onDownload, drills, tips, attendance, onEdit, onDelete, onRemoveMedia, banner, compareLessons, knownMedia, replies, onReply, readOnly = false }) {
   const count = lesson.media ?? lesson.videos ?? 0;
   const media = useLessonMedia(live ? lesson.id : null, mediaFor, count, knownMedia);
   const items = live ? (media || []) : cfg.angles.slice(0, lesson.videos || 1).map((angle) => ({ type: "sim", angle }));
@@ -15190,23 +15627,25 @@ function CoachLessonView({ name, lesson, cfg, pop, push, say, assignDrills, live
   return (
     <LessonDetail banner={banner} lesson={live ? lesson : { ...lesson, note: lesson.note || cfg.transcript }} role="coach" live={live} cfg={cfg} playerName={name} items={items}
                   loading={live && media === null && count > 0} drills={drills || []} tips={tips || []} attendance={attendance} groupLesson={lesson.type === "Group"}
-                  onSetDrills={() => assignDrills(lesson.playerId || name, lesson.focusId)}
+                  /* READ ONLY (11 December, parting ways): an earlier lesson a player shared, or one with a player who has
+                     gone, is read and studied and nothing more — no drills, message, log, edit, mark-up or reply */
+                  onSetDrills={readOnly ? null : () => assignDrills(lesson.playerId || name, lesson.focusId)}
                   /* A GROUP'S SEVERAL PEOPLE ARE NOT ONE CONVERSATION. This
                      pushed thread:<the group's name>, which matches nobody, so
                      Message on a group lesson opened a composer that could not
                      send. Writing to a whole group is the broadcast, and that
                      lives on the picker. The tile is simply not there. */
-                  onMessage={live && !lesson.playerId ? null : () => push("thread:" + (lesson.playerId || name))}
-                  onLogAnother={() => { if (onDuplicate) onDuplicate(lesson); else say("Duplicated — edit and publish"); }}
+                  onMessage={readOnly || (live && !lesson.playerId) ? null : () => push("thread:" + (lesson.playerId || name))}
+                  onLogAnother={readOnly ? null : () => { if (onDuplicate) onDuplicate(lesson); else say("Duplicated — edit and publish"); }}
                   onDownload={live && onDownload ? (its) => onDownload(lesson, its) : null}
-                  onEdit={live && onEdit ? () => onEdit(lesson) : null}
-                  onDelete={live && onDelete ? () => onDelete(lesson) : null}
-                  onRemoveMedia={live && onRemoveMedia ? (item) => onRemoveMedia(lesson, item) : null}
-                  onAnnotate={live ? (it) => push(`review:${lesson.id}:${it.id}`) : (it) => push("annotate:" + it.angle)}
-                  onCompare={canCompare ? (it) => push(`compare:${lesson.id}:${it.id}`) : null}
+                  onEdit={live && onEdit && !readOnly ? () => onEdit(lesson) : null}
+                  onDelete={live && onDelete && !readOnly ? () => onDelete(lesson) : null}
+                  onRemoveMedia={live && onRemoveMedia && !readOnly ? (item) => onRemoveMedia(lesson, item) : null}
+                  onAnnotate={readOnly ? null : live ? (it) => push(`review:${lesson.id}:${it.id}`) : (it) => push("annotate:" + it.angle)}
+                  onCompare={canCompare && !readOnly ? (it) => push(`compare:${lesson.id}:${it.id}`) : null}
                   onStudy={live ? (it) => push(`study:${lesson.id}:${it.id}`) : null}
                   /* a clip the player sent: the coach's words back, from this page */
-                  replies={replies || []} onReply={live && onReply && sentByPlayer(lesson) && lesson.playerId ? () => onReply(lesson) : null} pop={pop} />
+                  replies={replies || []} onReply={live && onReply && !readOnly && sentByPlayer(lesson) && lesson.playerId ? () => onReply(lesson) : null} pop={pop} />
   );
 }
 
@@ -16223,6 +16662,10 @@ const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];   // getDay(
 /* "Wed 23 Sep" — the locale gives "Sept" for September in en-IE while
    every table in the file says "Sep"; one spelling, from one table */
 const fmtWeekDay = (d) => `${DAY_ABBR[d.getDay()]} ${d.getDate()} ${WIZ_MONTHS[d.getMonth()]}`;
+/* the day a coaching ended, off the ended link's moment — "Fri 11 Dec" (parting ways, 11 December) — and a past
+   player's line under the name: "Left Fri 11 Dec", "Removed Fri 11 Dec" */
+const endedDay = (ts) => { if (!ts) return null; const d = new Date(ts); return Number.isNaN(d.getTime()) ? null : fmtWeekDay(d); };
+const pastLine = (p) => [p && p.byCoach ? tr("Removed") : tr("Left"), endedDay(p && p.endedAt)].filter(Boolean).join(" ");
 /* ---- IMPORTED LESSONS (docs/import/SPEC.md): the groundwork every surface reads ---- */
 /* A LESSON'S DAY, WITH ITS YEAR WHEN IT IS NOT THIS ONE. An imported chat
    reaches back years, and "Sat 14 Jun" alone reads as this June. Takes a
@@ -16253,7 +16696,7 @@ const markFor = (l, pid, byDay, regs) => {
 const importLineFor = (l, meId) => {
   if (!l || !l.imported) return null;
   const by = l.importedBy || l.coachId;
-  const name = l.importedBy ? l.importedByName : l.coach;
+  const name = l.importedBy ? l.importedByName : l.earlier ? null : l.coach;   // an earlier lesson never names its coach (11 December)
   return by && meId && by === meId ? tr("Imported") : name ? `${tr("Imported by")} ${name}` : tr("Imported");
 };
 const importedByLine = (l, whole = false) => (l && l.imported && l.importedByName ? `${tr("Imported by")} ${whole ? l.importedByName : l.importedByName.split(" ")[0]}` : null);
@@ -17071,7 +17514,7 @@ const levelOnRow = (t, name, stage, standing, narrow) => {
   }
   return { sub: standing, meta: <span data-level="" style={{ ...TYPE.small, color: t.sub, whiteSpace: "nowrap" }}>{stage}</span> };
 };
-function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 0, stageFor, standingFor = null }) {
+function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 0, stageFor, standingFor = null, pastCount = 0 }) {
   const t = useT(); const L = useL();
   const nounTitle = nouns ? nouns.charAt(0).toUpperCase() + nouns.slice(1) : "Players";
   const [tab, setTab] = useKept("tab", nounTitle); const [q, setQ] = useKept("q", "");
@@ -17138,9 +17581,11 @@ function CoachRoster({ groups, roster, push, sheet, right, nouns, lessonCount = 
           {/* the door every All lessons is — the home's own HomeRow, 60 tall,
               the count in the sub grey (it was drawn here by hand at 56 with
               the count a step fainter) */}
-          {lessonCount > 0 && (
+          {(lessonCount > 0 || pastCount > 0) && (
             <div className="nsc-list" style={{ marginTop: SPACE.block }}>
-              <HomeRow boxed tour="roster-archive" label={tr("All lessons")} value={String(lessonCount)} hue={HUE.gold} onPress={() => push("archive")} />
+              {lessonCount > 0 && <HomeRow boxed tour="roster-archive" label={tr("All lessons")} value={String(lessonCount)} hue={HUE.gold} onPress={() => push("archive")} />}
+              {/* everyone parted from, read only (11 December) */}
+              {pastCount > 0 && <HomeRow boxed tour="roster-past" label={tr("Past players")} value={String(pastCount)} onPress={() => push("pastPlayers")} />}
             </div>
           )}
         </>) : (<>
@@ -17466,7 +17911,8 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
 /* the file's band runs the width under the header's row, 92 tall; the face 96 across, half of it over the band's
    foot; the compact name comes into the bar once the large one has gone under it */
 const PLAYER_BAND = 92, PLAYER_FACE = 96, PLAYER_TITLE_AT = 176;
-function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop, push, say, assignDrills, assignTip, onLog, live, lessons, player, onOpenLesson, onAllLessons, cfg, liveMedia, onNeedMedia, sport, onDownload, note, onNote, onImport = null, importValue = null }) {
+function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop, push, say, assignDrills, assignTip, onLog, live, lessons, player, onOpenLesson, onAllLessons, cfg, liveMedia, onNeedMedia, sport, onDownload, note, onNote, onImport = null, importValue = null,
+                        readOnly = false, endedLine = null, onMessages = null, onRemove = null, earlier = null, onOpenEarlier = null }) {
   const t = useT();
   const seeded = !useLive();
   /* `live` is the real roster. With it, everything on this screen is
@@ -17547,6 +17993,8 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 36, height: 2, borderRadius: 1, background: FOIL, marginTop: 14,
                        transformOrigin: "left", animation: `ruleIn 520ms ${MOTION.curve} 120ms backwards` }} />
           {meta && <span className="block" style={{ ...TYPE.lede, color: t.sub, marginTop: 12 }}>{meta}</span>}
+          {/* a past player (11 December): the day it ended and how, and nothing on the file writes */}
+          {endedLine && <span className="block" data-tour="player-ended" style={{ ...TYPE.body, color: t.sub, marginTop: 10 }}>{endedLine}</span>}
         </div>
       </div>
     </div>
@@ -17566,14 +18014,14 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
 
           {/* the four things a coach opened this file to do, before
               anything they have to read */}
-          <div data-tour="player-actions" style={{ marginBottom: SPACE.block }}>
+          {!readOnly && <div data-tour="player-actions" style={{ marginBottom: SPACE.block }}>
             <TileGrid cols={4}>
               <ActTile h={82} Icon={MessageCircle} hue={HUE.green} label={tr("Message")} onTap={() => push("thread:" + (r.id || name))} />
               <ActTile h={82} Icon={Lightbulb} hue={HUE.gold} label={tr("Tip")} onTap={() => assignTip(r.id ? r : name, null)} />
               <ActTile h={82} Icon={ListChecks} hue={HUE.purple} label={tr("Drills")} onTap={() => assignDrills(r.id ? r : name, null)} />
               <ActTile h={82} Icon={Plus} label={tr("Log")} tone="accent" onTap={() => onLog && onLog(r.id ? r : { name })} />
             </TileGrid>
-          </div>
+          </div>}
 
           {/* who looks after a junior — the adult the coach writes to */}
           {live && r.junior && (
@@ -17585,7 +18033,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
 
           {/* your own note, first, because it is the thing you wrote to
               remember and it is useless anywhere else */}
-          {f.note && (
+          {f.note && !readOnly && (
             <div className="pl-4" style={{ borderLeft: `2px solid ${t.accent}`, marginBottom: SPACE.block }}>
               <p style={{ ...TYPE.subhead, color: t.ink }}>{f.note}</p>
             </div>
@@ -17627,8 +18075,22 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
               lessons is on the home and the roster — it was a button */}
 
 
+          {/* EARLIER LESSONS (11 December, parting ways): what the player shared from their lessons with other coaches —
+              read only, each under "Earlier coach", never that coach's name; counted in Progress, never in All lessons */}
+          {earlier && earlier.length > 0 && (
+            <div data-tour="player-earlier" style={{ marginBottom: SPACE.block }}>
+              <RowHead>{tr("Earlier lessons")}</RowHead>
+              <div className="nsc-list">
+                {earlier.map((l, i) => (
+                  <LessonRow key={l.id || i} lesson={l} index={i} first={false} poster={posterFor(l)} need={needFor(l)} sport={sport}
+                             facts={[tr("Earlier coach"), l.iso ? fmtDayYear(l.iso) : `${l.d} ${l.m}`]} onOpen={onOpenEarlier || openLesson} />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* what is live right now — three lines, no cards */}
-          {f.tip && (
+          {f.tip && !readOnly && (
             <div className="nsc-list" style={{ marginBottom: SPACE.block, ...cardOf(t, HUE.gold) }}>
               <div className="flex items-center gap-3 py-3" style={{ minHeight: 56 }}>
                 <span style={{ ...TYPE.small, fontWeight: 600, color: t.sub }}>{tr("Tip")}</span>
@@ -17644,14 +18106,16 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
           {/* the file's doors, sky (28 November) */}
           <div className="nsc-list" style={cardOf(t, HUE.blue)}>
             {[[tr("Progress"), () => push("progress:" + (r.id || name)), null],
+              /* a past player's thread, read only (11 December) */
+              ...(readOnly && onMessages ? [[tr("Messages"), onMessages, null]] : []),
               /* the coach's own note on this player — the first line as the
                  row's value, the whole of it one tap away; theirs alone */
-              ...(onNote ? [[tr("Notes"), onNote, note ? String(note).split("\n")[0] : null]] : []),
+              ...(onNote && !readOnly ? [[tr("Notes"), onNote, note ? String(note).split("\n")[0] : null]] : []),
               /* the coach's import for this player (docs/import/SPEC.md) — its value every lesson imported so far.
                  It says what it brings in (28 November): the row read "Import", and the founder, as a coach,
                  could not see how to reach the WhatsApp import */
-              ...(onImport ? [[tr("Import from WhatsApp"), onImport, importValue || null]] : []),
-              [tr("Recurring lessons"), () => onRecurring(name), seriesFor ? `${DAY_NAMES[seriesFor.day].slice(0, 3)} ${seriesFor.time}` : null],
+              ...(onImport && !readOnly ? [[tr("Import from WhatsApp"), onImport, importValue || null]] : []),
+              ...(readOnly ? [] : [[tr("Recurring lessons"), () => onRecurring(name), seriesFor ? `${DAY_NAMES[seriesFor.day].slice(0, 3)} ${seriesFor.time}` : null]]),
               ...(live ? [] : [[sportTool ? sportTool.label : tr("Sport record"), () => push("tool"), null]])].map(([lbl, act, val]) => {
               /* the word, its value, the chevron — no glyph (23 November) — and
                  the door's own 60, as All lessons above them (they stood 56 with
@@ -17660,7 +18124,7 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
                  preview of words, as the phone's own lists cut one */
               const preview = lbl === tr("Notes");
               return (
-              <button key={lbl} data-row-door="" data-tour={lbl === tr("Progress") ? "player-progress" : lbl === tr("Notes") ? "player-notes" : lbl === tr("Import from WhatsApp") ? "player-import" : lbl === tr("Recurring lessons") ? "player-recurring" : undefined} onClick={() => { haptic(6); soft(); act(); }} className="w-full flex items-center gap-3.5 text-left active:opacity-50"
+              <button key={lbl} data-row-door="" data-tour={lbl === tr("Progress") ? "player-progress" : lbl === tr("Notes") ? "player-notes" : lbl === tr("Import from WhatsApp") ? "player-import" : lbl === tr("Recurring lessons") ? "player-recurring" : lbl === tr("Messages") ? "player-messages" : undefined} onClick={() => { haptic(6); soft(); act(); }} className="w-full flex items-center gap-3.5 text-left active:opacity-50"
                       style={{ minHeight: 60 }}>
                 {/* THE VALUE IS NEVER CUT (24 November), as Settings' Row: on the
                     label's line at the right while both fit, whole on the line
@@ -17676,6 +18140,12 @@ function RosterPlayer({ name, tip, stage, sportTool, seriesFor, onRecurring, pop
               );
             })}
           </div>
+          {/* PARTING WAYS (11 December): the coach ends it, behind the password — the red quiet key at the foot */}
+          {onRemove && (
+            <div style={{ marginTop: SPACE.block }}>
+              <Button tone="dangerQuiet" tour="player-remove" onClick={onRemove}>{tr("Remove from roster")}</Button>
+            </div>
+          )}
           <div style={{ height: 26 }} />
         </div>
       </Screen>
@@ -17726,7 +18196,13 @@ function JuvenileJoin({ sport, onDone, onBack }) {
 const NOTIF_ICON = { booking: CalendarDays, request: UserPlus, message: MessageCircle, lesson: FileText,
                      weather: CloudRain, comp: Trophy, drill: ListChecks, tip: Lightbulb, family: Users, rating: Star, clip: VideoIcon, practice: ListChecks,
                      /* a request answered ("Niamh Byrne accepted you", "… can't take you on") carries the request's glyph */
-                     accepted: UserPlus, declined: UserPlus };
+                     accepted: UserPlus, declined: UserPlus,
+                     /* an account gone from Nosca ("Niamh Byrne left Nosca", "Saoirse's account was deleted", 11 December) */
+                     gone: UserMinus ,
+                     /* coaching ended, either side ("Cian Murphy left", "Niamh Byrne ended your coaching", 11 December) */
+                     ended: UserMinus ,
+                     /* growing up (11 December): 16 and 18 — a person and a tick, the account's standing */
+                     growing: UserCheck };
 
 /* Everything a coach has ever logged, searchable. Fifty players over a
    season is a lot of lessons to scroll, so search and filters carry it. */
@@ -18938,7 +19414,7 @@ function DrillRow({ x, todayIso, onToggle, tour, delay = 0 }) {
   );
 }
 
-function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLogPractice }) {
+function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLogPractice, allCount = null }) {
   const t = useT();
   const calendar = useCalendar();
   const todayIso = isoDay(progressToday(calendar));
@@ -18959,7 +19435,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
   useEffect(() => { if (allDone) { hapticCommit(); swell(); } }, [allDone]);
   return (
     <Screen monument title={tr("Drills")} right={right}>
-      {items.length === 0 ? (
+      {items.length === 0 && !(allCount > 0) ? (
         <EmptyHero className="px-6" Icon={ListChecks} tour="drills-empty">{tr("No drills yet")}</EmptyHero>
       ) : (
         <>
@@ -18984,7 +19460,7 @@ function PlayerPractice({ conn, items, toggle, right, say, onAll, reminder, onLo
             {/* every drill ever set, by the day it was set — the door, in
                 words, the list's last row (24: one card, not a stack of
                 single-row cards on uneven gaps) */}
-            {onAll && <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(items.length)} hue={HUE.gold} onPress={onAll} />}
+            {onAll && <HomeRow boxed tour="drills-all" label={tr("All drills")} value={String(allCount != null ? allCount : items.length)} hue={HUE.gold} onPress={onAll} />}
           </div></div>
         </>
       )}
@@ -20182,11 +20658,11 @@ function MessageList({ role, push, right, empty, onNew, threads }) {
   const t = useT();
   const preview = (id) => { const r = id ? readMsg(id) : null; return r ? r.text : ""; };
   const list = threads
-    ? threads.map((th) => ({ id: th.playerId, name: th.who, sub: th.sub, unread: th.unread, when: th.when || "", lastId: null, last: th.last, kind: th.kind }))
+    ? threads.map((th) => ({ id: th.key || th.playerId, name: th.who, sub: th.sub, unread: th.unread, when: th.when || "", lastId: null, last: th.last, kind: th.kind, closed: !!th.closed }))
     : empty ? [] : THREADS[role];
   /* the + starts a conversation: always for a coach; for anyone else
      only when there is more than one person they could write to */
-  const canStart = role === "coach" || !threads || list.length > 1;
+  const canStart = role === "coach" || !threads || list.filter((c) => !c.closed).length > 1;   // a closed thread takes nobody new (11 December)
   /* A PARENT'S OWN CONVERSATION AND THEIR CHILDREN'S ARE TWO LISTS.
      `For Saoirse · ` used to be jammed onto the front of the preview,
      so the preview was half label and a child's thread read exactly
@@ -20336,6 +20812,202 @@ function ClipReplyBody({ who, focus, say, close, onSend }) {
       <div className="mb-6"><VoiceArea value={text} onChange={setText} rows={4} ph={tr("Reply")} /></div>
       <Button disabled={busy || !text.trim()} onClick={send} tour="clip-reply-send">{busy ? tr("Sending…") : tr("Send")}</Button>
     </>
+  );
+}
+/* PARTING WAYS (11 December): either side ends a coaching at once, alone — the player leaves (an adult for a
+   junior), the coach removes a player, behind the coach's password because it cancels lessons. Nobody may be held,
+   and nothing is lost. The sheet says what ending does before it does it, as values on Settings' own card: the
+   lessons ahead cancelled, the recurring ones ended, the lessons kept, the drills taken off the list, the thread
+   kept and read only; then who is told. The database does all of it in one transaction and tells each side once
+   (part_ways), and the code joins them again with everything as it was. */
+function PartingBody({ title, line, facts = [], told, actionLabel, stayLabel, verify, detail, onConfirm, close }) {
+  const t = useT();
+  const [stage, setStage] = useState("facts");   // facts | password
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const said = (r) => (r && r.error ? (typeof r.error === "string" ? r.error : r.error.message || tr("That didn't go through.")) : null);
+  const go = async () => {
+    if (busy) return;
+    if (verify) { hapticWarn(); setStage("password"); return; }
+    hapticWarn(); setBusy(true); setErr("");
+    const r = await onConfirm();
+    setBusy(false);
+    if (said(r)) { decline(); setErr(said(r)); return; }
+    close();
+  };
+  if (stage === "password") return (
+    <div data-tour="part-sheet" data-part-stage="password">
+      <ConfirmPassword title={title} detail={detail || told} actionLabel={actionLabel} closeLabel={tr("Back")}
+                       onConfirm={async (pw) => { const c = await verify(pw); if (said(c)) return { error: said(c) };
+                         const r = await onConfirm(); if (said(r)) return { error: said(r) }; close(); return { next: true }; }}
+                       close={() => setStage("facts")} />
+    </div>
+  );
+  return (
+    <div data-tour="part-sheet" data-part-stage="facts">
+      <h2 className={line ? "mb-1" : "mb-5"} style={{ ...TYPE.head, color: t.ink, overflowWrap: "break-word" }}>{title}</h2>
+      {line && <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{line}</p>}
+      {/* what it does, as values: the word and its value on one line while both fit, the value whole on the line under
+          it where they do not — never cut (Settings' own rule) */}
+      {facts.length > 0 && (
+        <div className="nsc-group" data-tour="part-facts" style={{ marginBottom: SPACE.row }}>
+          {facts.map((f) => (
+            <div key={f.id} data-part-fact={f.id} className="flex flex-wrap items-baseline justify-between" style={{ columnGap: 14, minHeight: 52, paddingTop: 14, paddingBottom: 14 }}>
+              <span style={{ ...TYPE.body, fontWeight: 600, color: t.ink }}>{f.label}</span>
+              <span style={{ ...TYPE.body, color: f.tone || t.sub, overflowWrap: "break-word" }}>{f.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {told && <p data-tour="part-told" style={{ ...TYPE.small, color: t.sub, marginBottom: SPACE.block }}>{told}</p>}
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {/* the one destructive confirm is the brick's own key; where the password comes next it is the red quiet key
+          and the password step's own red key says the same words */}
+      <Button tone={verify ? "dangerQuiet" : "danger"} tour="part-go" disabled={busy} onClick={go}>{busy ? "…" : actionLabel}</Button>
+      <div style={{ marginTop: SPACE.tight }}>
+        <Button tone="quiet" tour="part-stay" onClick={close}>{stayLabel}</Button>
+      </div>
+    </div>
+  );
+}
+
+/* EARLIER LESSONS, SHARED WITH A COACH (11 December): share, never move. A player's own lessons with other coaches,
+   grouped by the coach who taught them, every one ticked — untick any — and Share. The coach shared with reads them,
+   read only, as Earlier lessons on the player's file, each under "Earlier coach", never the old coach's name; the
+   old coach is neither asked nor told, and their own notes on the player and the old thread never travel. Stop
+   sharing takes every one back. An adult shares a junior's (`forName`). */
+function ShareLessonsBody({ coachName, forName, groups = [], sharedIds = [], onSave, onStop, close }) {
+  const t = useT();
+  const all = groups.flatMap((g) => g.lessons.map((l) => String(l.id)));
+  const was = new Set(sharedIds.map(String).filter((id) => all.includes(id)));
+  const [picked, setPicked] = useState(() => new Set(was.size ? [...was] : all));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const n = picked.size;
+  const changed = n !== was.size || [...picked].some((id) => !was.has(id));
+  const toggle = (id) => setPicked((p) => { const x = new Set(p); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const said = (r) => (r && r.error ? (r.error.message || tr("That didn't go through.")) : null);
+  const save = async () => {
+    if (busy || !n || !changed) return;
+    setBusy(true); setErr(""); hapticCommit();
+    const r = await onSave([...picked], [...was].filter((id) => !picked.has(id)));
+    setBusy(false);
+    if (said(r)) { hapticWarn(); setErr(said(r)); return; }
+    close();
+  };
+  const stop = async () => {
+    if (busy) return;
+    setBusy(true); setErr(""); hapticWarn();
+    const r = await onStop();
+    setBusy(false);
+    if (said(r)) { setErr(said(r)); return; }
+    close();
+  };
+  const dayOf = (l) => (l.iso ? fmtDayYear(l.iso) : l.date || "");
+  return (
+    <div data-tour="share-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Earlier lessons")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>
+        {[forName ? `${tr("For")} ${forName}` : null, `${firstOfName(coachName) || tr("The coach")} ${tr("reads the ones ticked")}`].filter(Boolean).join(" · ")}
+      </p>
+      {groups.map((g) => (
+        <div key={g.key} data-share-group="" style={{ marginBottom: SPACE.block }}>
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{g.label}</div>
+          <div className="nsc-group">
+            {g.lessons.map((l) => {
+              const on = picked.has(String(l.id));
+              return (
+                <button key={l.id} data-tour="share-row" aria-pressed={on} onClick={() => { haptic(7); soft(); toggle(String(l.id)); }}
+                        className="w-full flex items-center gap-3 text-left" style={{ minHeight: 60, paddingTop: 9, paddingBottom: 9 }}>
+                  <span className="flex-1 min-w-0">
+                    <Facts parts={String(l.focus || tr("Lesson")).split(" · ")} style={{ ...TYPE.body, fontWeight: 600, color: t.ink }} />
+                    <span className="block mt-0.5" style={{ ...TYPE.small, color: t.sub }}>{dayOf(l)}</span>
+                  </span>
+                  <TickBox on={on} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <Button tour="share-go" disabled={busy || !n || !changed} onClick={save}>
+        {busy ? "…" : !changed && was.size ? `${tr("Shared")} · ${nOf(was.size, "lesson", "lessons")}` : n ? `${tr("Share")} ${nOf(n, "lesson", "lessons")}` : tr("Share")}
+      </Button>
+      {was.size > 0 && (
+        <div style={{ marginTop: SPACE.tight }}>
+          <Button tone="dangerQuiet" tour="share-stop" disabled={busy} onClick={stop}>{tr("Stop sharing")}</Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* NO COACH, AND THE HISTORY STAYS (11 December, parting ways): a player who has parted from every coach keeps every
+   lesson, so Home is their lessons with the code entry above them — never the code screen alone. The six boxes and
+   Ask to join, as the code screen's; asked, the request waiting and its Withdraw. */
+function CoachCodeBlock({ onJoin, pending, onWithdraw, juvenile, initialCode = "" }) {
+  const t = useT();
+  const [code, setCode] = useState(initialCode || "");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy || code.trim().length < 4) return;
+    setBusy(true); setErr("");
+    hapticCommit();
+    const res = await onJoin(code);
+    setBusy(false);
+    if (res && res.error) { hapticWarn(); setErr(res.error.message || tr("Couldn't send that.")); }
+    else { hapticSuccess(); soft(); setCode(""); }
+  };
+  const withdraw = async () => {
+    if (busy || !onWithdraw) return;
+    setBusy(true); setErr("");
+    const r = await onWithdraw();
+    setBusy(false);
+    if (r && r.error) setErr(r.error.message || tr("Couldn't withdraw it."));
+  };
+  return (
+    <div className="px-6" data-tour="lessons-add-coach" style={{ marginBottom: SPACE.section }}>
+      {pending ? (<>
+        <RowHead>{tr("Request sent")}</RowHead>
+        <p style={{ ...TYPE.body, color: t.sub, marginBottom: SPACE.block }}>{`${pending.coachName} ${tr("accepts from their app")}`}</p>
+        {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <Button tone="quiet" tour="lessons-withdraw" disabled={busy} onClick={withdraw}>{busy ? "…" : tr("Withdraw the request")}</Button>
+      </>) : (<>
+        <RowHead>{juvenile ? tr("Join your coach") : tr("Add your coach")}</RowHead>
+        <p style={{ ...TYPE.body, color: t.sub, marginBottom: SPACE.block }}>{tr("Six characters from your coach")}</p>
+        <div data-tour="lessons-code"><CodeBoxes value={code} onChange={(v) => { setCode(v); setErr(""); }} bad={!!err} /></div>
+        {err && <p className="mt-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <div style={{ marginTop: SPACE.block }}>
+          <Button tone="ink" tour="lessons-ask" disabled={busy || code.trim().length < 4} onClick={submit}>{busy ? "…" : tr("Ask to join")}</Button>
+        </div>
+      </>)}
+    </div>
+  );
+}
+
+/* PAST PLAYERS (11 December, parting ways): everyone the coach has parted from, the door at the foot of the roster
+   — each with the day it ended and how, opening a file that reads and writes nothing: the lessons, Progress, the
+   thread; no Log, Message, Tip or Drills */
+function PastPlayers({ list = [], pop, onOpen }) {
+  const t = useT();
+  return (
+    <SwipeBack onBack={pop}>
+      <Screen title={tr("Past players")} onBack={pop}>
+        <div className="px-6 pb-6">
+          {list.length === 0 ? <EmptyLine tour="past-empty">{tr("Nobody yet")}</EmptyLine> : (
+            <div className="nsc-list" data-tour="past-players">
+              {list.map((p, i) => (
+                <PersonRow key={p.id} tour={i === 0 ? "past-row" : undefined} attrs={{ "data-past-player": p.id }}
+                           onTap={() => { haptic(6); onOpen(p); }} face={<Avatar name={p.name} size={PERSON_FACE} />} name={p.name}
+                           sub={pastLine(p)} chevron />
+              ))}
+            </div>
+          )}
+        </div>
+      </Screen>
+    </SwipeBack>
   );
 }
 /* A COACH'S OWN NOTE ON A PLAYER: one field with dictation and Save; the
@@ -20513,7 +21185,9 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
   const seenKey = lastMine && lastMine.readAt ? lastMine.id : null;
   const msgs = live ? live.messages.map((m) => ({
     from: m.mine ? role : other, who: m.senderId || null, text: m.body, at: m.at, iso: m.iso, key: m.id, lessonId: m.lessonId || null, seen: seenKey != null && m.id === seenKey,
-    via: !m.mine && !isCoachMsg(m) && !isTheirs(m) ? (((live.nameOf && live.nameOf(m.senderId)) ? `${live.nameOf(m.senderId).split(" ")[0]} · ${tr("parent")}` : tr("Parent"))) : null,
+    /* the name as the line was written (messages.sender_name, 11 December) where the reader can no longer read that
+       parent's row — a junior's thread after 18 */
+    via: !m.mine && !isCoachMsg(m) && !isTheirs(m) ? (((live.nameOf && live.nameOf(m.senderId)) || m.senderName) ? `${String((live.nameOf && live.nameOf(m.senderId)) || m.senderName).split(" ")[0]} · ${tr("parent")}` : tr("Parent")) : null,
   })) : local.map((m) => ({ ...m, who: m.from }));
   const runs = runsOf(msgs);
   const [draft, setDraft] = useState(""); const [typing, setTyping] = useState(false); const [sending, setSending] = useState(false);
@@ -20546,7 +21220,7 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
           {(() => {
             const inner = (<>
               <Avatar name={name} size={32} group={group} />
-              <span className="flex-1 ml-2.5 min-w-0 text-left"><span className="block truncate" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span><span className="block" style={{ ...TYPE.caption, color: t.faint }}>{group ? tr("Group") : live && live.sub ? live.sub : role === "coach" ? "" : tr("Your coach")}</span></span>
+              <span className="flex-1 ml-2.5 min-w-0 text-left"><span className="block truncate" style={{ fontFamily: ui, fontSize: 15.5, fontWeight: 600, color: t.ink }}>{name}</span><span className="block" style={{ ...TYPE.caption, color: t.faint }}>{group ? tr("Group") : live && live.sub ? live.sub : role === "coach" || (live && live.closed) ? "" : tr("Your coach")}</span></span>
             </>);
             /* a coach taps the name to open the player's file; nobody else has anywhere to go */
             return live && live.onDetails
@@ -20560,6 +21234,11 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
               over an empty one. A real thread is dated by the day each
               message was actually sent. */}
           {!live && msgs.length > 0 && <p className="text-center mb-5" style={{ ...TYPE.caption, color: t.faint }}>{L.today}</p>}
+          {/* THE JUNIOR SEES THE WATCHING (11 December, growing up; the DPC's Fundamentals): a junior's thread says, at its
+              head, which adults read it — to the junior, the coach and the parents alike, each adult by first name */}
+          {live && live.watchers && live.watchers.length > 0 && (
+            <p data-tour="thread-watchers" className="text-center mb-5" style={{ ...TYPE.caption, color: t.sub }}>{`${andNames(live.watchers)} ${tr("can read this")}`}</p>
+          )}
           {msgs.length === 0 ? null : msgs.map((m, i) => (
             <React.Fragment key={m.key || i}>
               {live && dayOf(m.iso) !== dayOf(msgs[i - 1] && msgs[i - 1].iso) && (
@@ -20568,11 +21247,17 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
               <ThreadBubble m={m} mine={m.from === role} end={runs[i].end} live={live} />
             </React.Fragment>
           ))}
+          {/* A THREAD THAT HAS ENDED (11 December, parting ways): read only, ending on one line — "Cian Murphy left · Fri
+              11 Dec", "Removed from your roster · …", "You left · …", "Niamh Byrne ended coaching · …" */}
+          {live && live.closed && (
+            <p data-tour="thread-closed" className="text-center mt-4 mb-2" style={{ ...TYPE.small, color: t.sub }}>{live.closed}</p>
+          )}
           {typing && (<div className="flex justify-start mb-2.5"><div className="rounded-3xl px-4 py-3.5 flex gap-1.5" style={{ background: t.surface, boxShadow: `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, borderBottomLeftRadius: 8 }}>
             {[0, 1, 2].map((i) => (<span key={i} className="rounded-full" style={{ width: 6, height: 6, background: t.faint, animation: `bl 1.2s ${i * 0.16}s infinite` }} />))}</div></div>)}
         </div>
         {/* the dock is the page's own paper (28 November, the evening): a white strip on the ivory read as a second surface under the thread */}
         {/* nothing hairline: the header's line and the dock's are the row's own rule, 1.5 (they were 1px of the hair) */}
+        {live && live.closed ? <div className="shrink-0" style={{ height: "max(16px, env(safe-area-inset-bottom, 16px))" }} /> : (
         <div className="shrink-0 px-3 pt-2 pb-3" style={{ background: t.page, borderTop: `1.5px solid ${ROW_RULE}` }}>
           {/* ONE SIZE, LEVEL (28 November, the final hour — the founder, of the chat's microphones: "really tiny … tacky"): the camera,
               the microphone and Send are each a 40 disc with a glyph of 22 in the app's bold stroke, level with one another and with
@@ -20600,6 +21285,7 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
             <button data-tour="thread-send" onClick={send} disabled={!draft.trim() || sending} className="rounded-full flex items-center justify-center shrink-0" style={{ width: 40, height: 40, background: draft.trim() && !sending ? t.accent : TINT_LIP(t), transition: "background 160ms" }} aria-label={tr("Send")}><Send size={22} color={t.onAccent} strokeWidth={2.2} /></button>
           </div>
         </div>
+        )}
       </div>
     </SwipeBack>
   );
@@ -20854,11 +21540,21 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
                 </div>
               </div>
             )}
-            <div className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
+            {/* A JUNIOR'S DATE OF BIRTH IS THE ADULTS' (11 December, growing up): read here, set from the child's screen
+                by an adult of the family (a 15-year-old could set a date that made them 18 tomorrow) */}
+            {role !== "coach" && account && account.juvenile ? (
+              <div className="px-5 py-3.5" data-tour="profile-dob" data-readonly="" style={{ borderBottom: `1px solid ${t.hair}` }}>
+                <div style={{ ...TYPE.caption, color: t.faint }}>{tr("Date of birth")}{age != null ? ` · ${age}` : ""}</div>
+                <div className="mt-1" style={{ ...TYPE.body, color: f.dob ? t.ink : t.faint }}>{f.dob ? fmtBirth(f.dob) : tr("Not set")}</div>
+                <div className="mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{tr("A parent can change this")}</div>
+              </div>
+            ) : (
+            <div className="px-5 py-3.5" data-tour="profile-dob" style={{ borderBottom: `1px solid ${t.hair}` }}>
               <div style={{ ...TYPE.caption, color: t.faint }}>{tr("Date of birth")}{age != null ? ` · ${age}` : ""}</div>
               <input type="date" value={f.dob || ""} onChange={(e) => setF({ ...f, dob: e.target.value })} aria-label={tr("Date of birth")} className="w-full outline-none mt-1"
                      style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
             </div>
+            )}
             {field(tr("Phone"), "phone", { type: "tel", autoComplete: "tel", placeholder: "+353" })}
             {role === "coach" && field(tr("Club or academy"), "club", { placeholder: tr("Shown to your players") })}
             <div className="px-5 py-3.5">
@@ -20916,7 +21612,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, familyAsked = false, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, onExport = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -21028,12 +21724,15 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
        family, for anyone who can have one, and what is stored. It was
        "Account & Privacy", and held the sign-in and Delete account too. */
     { id: "privacy", title: coach ? tr("Privacy") : tr("Family & Privacy"), tour: "settings-privacy-page", sections: [
-      [!coach && { label: tr("Family"), sub: live ? (familyName || tr("Start or join")) : null, tour: "settings-dashboard",
+      [!coach && { label: tr("Family"), sub: live ? (familyName || (familyAsked ? tr("Asked to join") : tr("Start or join"))) : null, tour: "settings-dashboard",
          onTap: () => { if (live && !familyName) { push("familyCode"); return; } pop(); go("family"); }, keys: ["children", "parent", "code"] },
        /* a coach can be in a family too (create_family and join_family ask no role): Family has no tab of theirs, so it opens on top */
-       coach && live && { label: tr("Family"), sub: familyName || tr("Start or join"), tour: "settings-coach-family",
+       coach && live && { label: tr("Family"), sub: familyName || (familyAsked ? tr("Asked to join") : tr("Start or join")), tour: "settings-coach-family",
          onTap: () => push(familyName ? "family" : "familyCode"), keys: ["children", "parent", "code", "join", "family"] }],
-      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] }],
+      [{ label: tr("Data & permissions"), tour: "settings-data", onTap: () => push("legal:data"), keys: ["privacy", "export", "gdpr", "stored"] },
+       /* DOWNLOAD MY DATA (11 December; GDPR Articles 15 and 20): everything Nosca holds about the person, one file */
+       live && onExport && { label: tr("Download my data"), tour: "settings-export", onTap: () => onExport(),
+         keys: ["download", "export", "copy", "my data", "data", "gdpr", "file", "json", "access", "portability", "privacy"] }],
     ] },
     { id: "help", title: tr("Help & About"), tour: "settings-help", sections: [
       /* the company's website, a tap from anywhere in the app (the search finds it by "about" or "website") */
@@ -22530,7 +23229,13 @@ function PushPrompt({ userId, say }) {
    then for an evening the sport's one colour.) */
 const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, accepted: HUE.teal, declined: HUE.teal, family: HUE.teal,
                     booking: HUE.wine, weather: HUE.red, tip: HUE.gold, rating: HUE.gold, comp: HUE.gold,
-                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue };
+                    drill: HUE.purple, practice: HUE.purple, clip: HUE.blue,
+                    /* an account gone: the system's own word, never a colour that reads as a function */
+                    gone: HUE.slate ,
+                    /* coaching ended: the people role's own, as a request and its answer are — an ending is not an alarm */
+                    ended: HUE.teal ,
+                    /* growing up (11 December): people and setting up, the teal */
+                    growing: HUE.teal };
 /* the face of a row of the bell, and how many rows are drawn at a time */
 const BELL_FACE = 40, BELL_SHOWN = 30;
 /* the day a notice landed, as the bell heads it: Today, Yesterday, then
@@ -22737,7 +23442,7 @@ function NotifCentre({ items = [], waiting = [], pop, onOpen, onClear, onClearAl
      a screenful there is nothing to narrow and the control is clutter. */
   const BUCKET = { lesson: "Lessons", tip: "Lessons", drill: "Lessons", rating: "Lessons", clip: "Lessons", practice: "Lessons",
                    message: "Messages",
-                   booking: "Diary", request: "Diary", weather: "Diary", comp: "Diary", family: "Diary" };
+                   booking: "Diary", request: "Diary", weather: "Diary", comp: "Diary", family: "Diary", ended: "Diary" };
   const [only, setOnly] = useKept("only", tr("Everything"));
   const kinds = [...new Set(list.map((n) => BUCKET[n.kind]).filter(Boolean))];
   const canFilter = list.length > 8 && kinds.length > 1;
@@ -24005,6 +24710,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Keyed on who the account is, not its every field: saving a name or
      a club refreshes the profile, and that must not reset the screen. */
   }, [account && account.id, account && account.role]);
+  /* GROWING UP (11 December): the morning a junior turns 18 the next load is an adult's app, whatever screen is open
+     (App.jsx reads the fresh row); and from the sixteen step a junior books, moves, answers Not going, messages, sends
+     a clip and leaves a coach — `juvLocked` is what the step still keeps from them (data.managesSelf, the database's
+     own sum). The rest of the junior's app — the header, Family, imports — reads `juvenile` as before. */
+  useEffect(() => { if (account) setJuvenile(!!account.juvenile); }, [account && account.juvenile]);
+  const juvLocked = juvenile && !(data && data.managesSelf);
+  const [growKid, setGrowKid] = useState(null);   // the junior a growing-up sheet is about
   const [celeb, setCeleb] = useState(null);
   const [joined, setJoined] = useState(null);   // { coachName, sport } while the join screen plays
   /* a coach accepting while the app is open: the moment hasCoach turns on */
@@ -24163,11 +24875,17 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     document.addEventListener("visibilitychange", back); window.addEventListener("online", back);
     return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("online", back); };
   }, []);
-  /* an imported lesson removed by anyone leaves this phone on the next load that reached the server */
+  /* WHAT HAS GONE LEAVES THE PHONE (11 December): after a load that reached the server, a download whose lesson the
+     account can no longer read — a coach's account deleted, a lesson deleted for both sides, an import removed, a
+     family left — goes from the phone with its posters. Judged by every lesson the account reads (lessonsAll: no
+     coach in use narrowing it, nothing of Recently deleted hidden), and never on the kept copy, offline, or a list
+     that lost a page */
   const loadedAt = data ? data.loadedAt : 0;
   useEffect(() => {
-    if (!loadedAt || !downloads.ready || !dataRef.current) return;
-    downloads.purge((dataRef.current.lessons || []).map((l) => l.id)).catch(() => {});
+    const d = dataRef.current;
+    if (!loadedAt || !downloads.ready || !d || d.offline || d.lessonsWhole === false) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    downloads.purge(d.lessonsAll || d.lessons || []).catch(() => {});
   }, [loadedAt, downloads.ready]);
   const mediaFor = React.useCallback((id, n) => {
     /* DOWNLOADED MEANS INSTANT (28 November): the phone's list is read
@@ -24467,6 +25185,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   const [clipFile, setClipFile] = useState(null);
   const [replyFor, setReplyFor] = useState(null);   // the sent clip the coach is replying to
   const [noteFor, setNoteFor] = useState(null);     // the player whose note the coach is writing
+  const [partSheet, setPartSheet] = useState(null);  // the parting and the sharing sheets (11 December)
   useEffect(() => {
     if (!data || sc) return;
     /* the service worker opens the app at ?open=<screen>, or tells an open app */
@@ -25254,6 +25973,40 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     hapticCommit();
     await shareTextFile({ text: icsOf(evs), name: `nosca-lessons-${isoOf(todayMD.m, todayMD.d)}.ics`, type: "text/calendar", title: tr("Lessons"), say });
   };
+  /* WHAT DELETING THIS ACCOUNT DOES (11 December, the design's part 3), said on the sheet before the password: a
+     coach's players keep the lessons, a player's lessons go, what a parent sent for a child stays the child's — and
+     the last adult of a family with a junior is told the child would have nobody looking after the account */
+  const deleteDetail = () => {
+    if (!data) return tr("Every lesson, video, message and drill on this account is removed for good. This cannot be undone.");
+    const fam = data.family; const meM = fam ? (fam.members || []).find((m) => m.me) : null;
+    const kidsHere = fam ? (fam.members || []).filter((m) => m.junior && !m.me) : [];
+    const lastAdult = !!meM && !meM.junior && kidsHere.length > 0 && !(fam.members || []).some((m) => !m.me && !m.junior);
+    const names = kidsHere.map((m) => String(m.name || "").split(" ")[0]);
+    const both = names.length > 1 ? `${names.slice(0, -1).join(", ")} ${tr("and")} ${names[names.length - 1]}` : names[0];
+    const main = role === "coach"
+      ? tr("Your players keep the lessons you taught them, with their notes and videos, under Former coach. Lessons ahead are cancelled and your players are told. Your messages, notes on players, drills, tips and groups are removed for good. This cannot be undone.")
+      : (data.dependants || []).length
+        ? tr("Your own lessons, messages and drills are removed for good, and lessons ahead are cancelled. What you sent for a child stays the child's. This cannot be undone.")
+        : tr("Your lessons, videos, messages and drills are removed for good. Lessons ahead are cancelled and your coach is told. This cannot be undone.");
+    if (!lastAdult) return main;
+    return (<>{main}<span data-tour="delete-last-adult" className="block mt-3" style={{ fontWeight: 600, color: DANGER }}>
+      {names.length > 1 ? `${both} ${tr("would have nobody looking after the accounts.")}` : `${both} ${tr("would have nobody looking after the account.")}`}</span></>);
+  };
+  /* DOWNLOAD MY DATA (11 December): everything Nosca holds about this person, as one file, through the share-or-
+     download path the phone calendar's file takes — nosca-data-<first name>-<date>.json. A second tap while the
+     first is still being made is the same tap. */
+  const exportBusy = useRef(false);
+  const downloadMyData = async () => {
+    if (!data || !data.exportMyData || !account || exportBusy.current) return;
+    exportBusy.current = true; hapticCommit();
+    try {
+      const r = await data.exportMyData(account.email || null);
+      if (r.error) { hapticWarn(); say(r.error.message); return; }
+      const now = new Date(); const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const first = fileSlug(String(account.name || "").split(" ")[0].normalize("NFD").replace(/\p{M}/gu, "")) || "you";
+      await shareTextFile({ text: JSON.stringify(r.data, null, 2), name: `nosca-data-${first}-${day}.json`, type: "application/json", title: tr("Your data"), say });
+    } finally { exportBusy.current = false; }
+  };
   /* The player's own — asked for or confirmed; nothing cancelled. */
   const myBookings = data
     ? (liveBookingRows || []).filter((b) => (b.playerId === account.id || (b.forIds || []).includes(account.id)) && (b.status === "requested" || b.status === "confirmed")).map((b) => ({ ...b, connId: 1, out: (b.outIds || []).includes(account.id) }))
@@ -25540,7 +26293,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const tipRow = d0 ? ((d0.tips || []).find((x) => x.playerId && x.playerId === l.playerId && near(x)) || null) : null;
     const tip = tipRow ? { title: tipRow.title, body: tipRow.body || null, createdAt: tipRow.createdAt, playerId: tipRow.playerId } : null;
     const attendance = d0 ? markFor(l, l.playerId, d0.registersByDay, d0.registers) : null;
-    return { who: l.who || null, coach: role === "coach" ? (coachName || null) : (l.coach || coachName || null), tip, drills, attendance, importedBy: importedByLine(l, true) };
+    return { who: l.who || null, coach: role === "coach" ? (l.earlier ? null : (coachName || null)) : (l.coach || coachName || null), tip, drills, attendance, importedBy: importedByLine(l, true) };
   };
   const startDownload = async (l) => {
     if (!downloads.supported) { say(tr("Downloads aren't available in this browser")); return; }
@@ -25564,7 +26317,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const rec = downloads.record(l.id);
     const online = typeof navigator === "undefined" || navigator.onLine !== false;
     const media = data && online ? await data.lessonMedia(l.id, (l.media ?? l.videos)).catch(() => []) : [];
-    downloadLessonLog({ lesson: l, coach: rec && rec.coach ? rec.coach : (role === "coach" ? coachName : (l.coach || coachName)),
+    downloadLessonLog({ lesson: l, coach: rec && rec.coach ? rec.coach : (role === "coach" ? (l.earlier ? null : coachName) : (l.coach || coachName)),
                         who: role === "coach" || l.type === "Group" ? l.who : null, media, drills: rec ? rec.drills : [],
                         tip: rec && rec.tip ? [rec.tip.title, rec.tip.body].filter(Boolean).join(" — ") : null, say });
   };
@@ -25731,6 +26484,17 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      This is what used to be a full-screen celebration. */
   const done = (text, sub, tone) => { hapticSuccess(); setToast({ text, sub, done: true, tone });
                                       setTimeout(() => setToast(null), 1600); };
+  /* GROWING UP, an adult's side (11 December): the card's Allow · Not yet, the switch, the date of birth. Only where
+     the project carries the step (`canStep`: the columns and the functions came in one re-run of nosca.sql). */
+  const growing = data && data.canStep && !juvenile ? {
+    onAnswer: async (k, yes) => {
+      const r = await data.answerSelfStep(k.id, yes);
+      if (!(r && r.error)) done(yes ? tr("Allowed") : tr("Not yet"), String(k.name || "").split(" ")[0]);
+      return r;
+    },
+    onSwitchOff: (k) => { setGrowKid(k); setSheet("stepOff"); },
+    onDob: (k) => { setGrowKid(k); setSheet("kidDob"); },
+  } : null;
   /* a fresh push starts at the top; a pop lets go of the screen it
      leaves; a tab switch keeps every tab's own place */
   /* the push and the pop move as the phone's do (viewMove, 10 December); the walkthrough's showcase, Reduce Motion
@@ -25760,6 +26524,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   };
   const openImportSheet = (el) => { setImportSheet(el); setSheet("chatImportSheet"); };
   const closeImportSheet = () => setSheet(null);
+  const openPartSheet = (el) => { setPartSheet(el); setSheet("parting"); };
   const importLanded = (pid, kid) => {
     dropDeeperMemory(1);
     if (role === "coach") { IMPORT_FEED_FOR = pid; setStack(["roster", `player:${pid}`]); return; }
@@ -25806,6 +26571,108 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } : {};
   const defaultView = (prefs && prefs.defaultView) || viewPref || (role === "coach" ? "list" : "feed");
   const homeViewNow = homeView || defaultView;
+  /* PARTING WAYS (11 December). What ending a coaching does, counted off what the phone holds — the lessons ahead
+     between the two (requested or confirmed, not begun), the recurring ones, the lessons kept, the drills still to
+     do, the thread — for the sheet that says it before it is done; the database does the same in one transaction
+     (part_ways) and tells each side once. A project whose SQL has not been re-run keeps the old leave, and the sheet
+     says only what it always said. */
+  const partingOf = (pid, cid) => {
+    if (!data || !data.canPart || !pid || !cid) return { facts: [], ahead: 0 };
+    const today = isoOf(todayMD.m, todayMD.d);
+    const ahead = Object.values(data.bookingsAll || {}).flat().filter((b) => b && b.playerId === pid && b.coachId === cid
+      && (b.status === "confirmed" || b.status === "requested") && (b.date > today || (b.date === today && (parseTime(b.time) ?? 0) > nowMins))).length;
+    const series = (data.recurring || []).filter((r) => r.playerId === pid && r.coachId === cid).length;
+    const kept = (data.lessonsAll || []).filter((l) => l.coachId === cid && (l.playerId === pid || (l.attendeeIds || []).includes(pid)) && !l.deletedAt).length;
+    const todo = (data.drillsAll || []).filter((d) => d.playerId === pid && d.coachId === cid && !d.done).length;
+    const talk = (data.threads || []).some((th) => th.playerId === pid && (th.messages || []).some((m) => m.coachId === cid));
+    return { ahead, facts: [
+      { id: "ahead", label: tr("Lessons ahead"), value: ahead ? `${ahead} ${tr("cancelled")}` : tr("None"), tone: ahead ? DANGER : null },
+      series ? { id: "recurring", label: tr("Recurring lessons"), value: series === 1 ? tr("1 ends") : `${series} ${tr("end")}` } : null,
+      kept ? { id: "kept", label: tr("Lessons"), value: `${kept} ${tr("kept")}` } : null,
+      todo ? { id: "drills", label: tr("Drills to do"), value: `${todo} ${tr("off the list")}` } : null,
+      talk ? { id: "messages", label: tr("Messages"), value: tr("Read only") } : null,
+    ].filter(Boolean) };
+  };
+  /* the player's Leave, or an adult's for a junior they look after: the sheet, then the database */
+  const openLeave = (coachId, cname, kid = null) => {
+    if (!data || !account) return;
+    const pid = kid ? kid.id : account.id;
+    const cfirst = firstOfName(cname) || tr("your coach");
+    const kfirst = kid ? firstOfName(kid.name) : null;
+    const { facts } = partingOf(pid, coachId);
+    openPartSheet(<PartingBody key={`leave:${pid}:${coachId}`} title={`${tr("Leave")} ${cname || tr("your coach")}`} line={kid ? `${tr("For")} ${kfirst}` : null}
+      facts={facts}
+      told={!data.canPart ? tr("Your lessons stay with them. You can join another coach after.") : kid ? `${cfirst} ${tr("and")} ${kfirst} ${tr("are told")}` : `${cfirst} ${tr("is told")}`}
+      actionLabel={`${tr("Leave")} ${cfirst}`} stayLabel={tr("Stay")}
+      onConfirm={async () => {
+        const r = await data.leaveCoach(coachId, kid ? kid.id : null);
+        if (r && r.error) return r;
+        pop(); done(tr("Left"), kid ? `${kfirst} · ${cname}` : cname, DANGER);
+        if (!kid && onProfileChanged) await onProfileChanged();
+        return {};
+      }} close={() => setSheet(null)} />);
+  };
+  /* the coach's Remove from roster: the sheet, the coach's password, then the database */
+  const openRemove = (pl) => {
+    if (!data || !account || !pl || !data.canPart) return;
+    const first = firstOfName(pl.name);
+    const { facts, ahead } = partingOf(pl.id, account.id);
+    const told = pl.junior ? `${first} ${tr("and the family are told")}` : `${first} ${tr("is told")}`;
+    const detail = [ahead === 1 ? tr("1 lesson ahead is cancelled") : ahead ? `${ahead} ${tr("lessons ahead are cancelled")}` : null, told].filter(Boolean).join(". ");
+    openPartSheet(<PartingBody key={`remove:${pl.id}`} title={`${tr("Remove")} ${pl.name}`} line={tr("From your roster")} facts={facts} told={told} detail={detail}
+      actionLabel={`${tr("Remove")} ${first}`} stayLabel={`${tr("Keep")} ${first}`} verify={data.verifyPassword}
+      onConfirm={async () => {
+        const r = await data.endCoaching(pl.id);
+        if (r && r.error) return r;
+        pop(); done(tr("Removed"), pl.name);
+        return {};
+      }} close={() => setSheet(null)} />);
+  };
+  /* the players the coach has parted from, the newest ending first, and one of them by id or name — a file,
+     Progress, the archive or a thread reached after the roster has lost them */
+  const pastPlayersList = data && role === "coach" && account
+    ? (data.pastPeople || []).filter((x) => x.coachId === account.id && x.playerId === x.id && !(data.coachedIds || []).includes(x.id))
+        .sort((a, b) => String(b.endedAt || "").localeCompare(String(a.endedAt || "")))
+    : [];
+  const pastPlayerOf = (key) => { const p = pastPlayersList.find((x) => x.id === key || x.name === key); return p ? { id: p.id, name: p.name, former: true, endedAt: p.endedAt, byCoach: p.byCoach, avatarPath: p.avatarPath } : null; };
+  /* a player's lessons with other coaches, by the coach who taught them, for the sheet that shares them with this
+     one — and what is shared with it now */
+  const earlierGroupsFor = (pid, cid) => {
+    if (!data || !data.canPart || !pid || !cid) return [];
+    const by = {};
+    (data.lessonsAll || []).filter((l) => l.playerId === pid && l.coachId && l.coachId !== cid && !l.deletedAt && l.type !== "Group" && !l.earlier)
+      .forEach((l) => { (by[l.coachId] = by[l.coachId] || { key: l.coachId, name: l.coach || tr("Coach"), lessons: [] }).lessons.push(l); });
+    return Object.values(by).map((g) => ({ key: g.key, label: `${g.name} · ${nOf(g.lessons.length, "lesson", "lessons")}`,
+      lessons: g.lessons.slice().sort((a, b) => String(b.iso || "").localeCompare(String(a.iso || ""))) }));
+  };
+  const sharedWithCoach = (pid, cid) => (data ? (data.lessonsAll || []).filter((l) => l.playerId === pid && (l.sharedWith || []).includes(cid)).map((l) => String(l.id)) : []);
+  const earlierValue = (pid, cid) => { const n = sharedWithCoach(pid, cid).length; return n ? `${n} ${tr("shared")}` : ""; };
+  const openShare = (cid, cname, kid = null) => {
+    if (!data || !account) return;
+    const pid = kid ? kid.id : account.id;
+    const groups = earlierGroupsFor(pid, cid);
+    if (!groups.length) return;
+    openPartSheet(<ShareLessonsBody key={`share:${pid}:${cid}`} coachName={cname} forName={kid ? firstOfName(kid.name) : null} groups={groups} sharedIds={sharedWithCoach(pid, cid)}
+      onSave={async (on, off) => {
+        const a = on.length ? await data.shareLessons(cid, on, kid ? kid.id : null) : {};
+        if (a && a.error) return a;
+        const b = off.length ? await data.unshareLessons(cid, off, kid ? kid.id : null) : {};
+        if (b && b.error) return b;
+        done(tr("Shared"), `${nOf(on.length, "lesson", "lessons")} · ${firstOfName(cname)}`);
+        return {};
+      }}
+      onStop={async () => { const r = await data.unshareLessons(cid, null, kid ? kid.id : null); if (r && r.error) return r; done(tr("Stopped sharing"), cname); return {}; }}
+      close={() => setSheet(null)} />);
+  };
+  /* NO COACH LEFT, AND A HISTORY (11 December): Home is their lessons with the code entry above them, opening on the
+     list, where the entry is */
+  const noCoachLogProps = data && account && role === "player" && !data.hasCoach && account.accountType !== "parent" ? {
+    top: <><CoachCodeBlock juvenile={juvenile} pending={data.myRequest} onWithdraw={() => data.cancelRequest()}
+                           initialCode={pendingInvite && pendingInvite.kind === "coach" ? pendingInvite.code : ""}
+                           onJoin={async (c) => { const res = await (onJoinCoach ? onJoinCoach(c) : data.joinCoach(c)); if (res && !res.error) { setPendingInvite(null); chime(); } return res; }} />
+          {importLogProps.top || null}</>,
+    view: homeView || "list",
+  } : {};
   const setDefaultView = (v) => {
     if (v !== "list" && v !== "feed") return;
     setViewPref(v); setHomeView(v);
@@ -26458,11 +27325,23 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Real threads: one per roster player for the coach; for a player,
      their coach, plus anyone in their family who has one. */
   const liveThreads = data ? (() => {
-    const byId = Object.fromEntries((data.threads || []).map((th) => [th.playerId, th]));
+    /* by the thread's own key: the player's id, or "<player>~<coach>" for a thread with a coach parted from */
+    const byId = Object.fromEntries((data.threads || []).map((th) => [th.key || th.playerId, th]));
     const row = (playerId, who, sub, extra) => { const th = byId[playerId]; const lastAt = th && th.messages.length ? th.messages[th.messages.length - 1].iso : null; return { playerId, who, sub, unread: th ? th.unread : 0, last: th ? th.last : "", when: th ? th.when : "", lastAt, coachId: th ? th.coachId : null, ...(extra || {}) }; };
     /* conversations, not a directory: unread first, then newest. The +
        is where a new one starts. */
     const order = (a, b) => (b.unread > 0) - (a.unread > 0) || String(b.lastAt || "").localeCompare(String(a.lastAt || "")) || a.who.localeCompare(b.who);
+    /* A THREAD THAT HAS ENDED (11 December, parting ways) ends on one line: how, and the day */
+    const closedLine = (th) => {
+      const c = th.closed || {};
+      const words = role === "coach" && c.coachId === account.id
+        ? (c.byCoach ? tr("Removed from your roster") : `${th.who} ${tr("left")}`)
+        : c.byCoach ? `${th.coachName || tr("The coach")} ${tr("ended coaching")}`
+        : c.playerId === account.id ? tr("You left")
+        : `${firstOfName(((data.dependants || []).find((k) => k.id === c.playerId) || {}).name) || th.who} ${tr("left")}`;
+      return [words, endedDay(c.endedAt)].filter(Boolean).join(" · ");
+    };
+    const closedRow = (th, who, sub, extra) => ({ ...row(th.key, who, sub, extra), playerId: th.playerId, key: th.key, closed: closedLine(th) });
     if (role === "coach") {
       /* A PARENT'S LINE IS THE PARENT'S, in the list as in the thread: a
          child's conversation whose last word was an adult's leads it
@@ -26472,13 +27351,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
          as though the child had written it. */
       const firstOf = (id) => { const p = (data.people || []).find((x) => x.id === id) || ((data.family && data.family.members) || []).find((x) => x.id === id); return p && p.name ? p.name.split(" ")[0] : null; };
       const rows = (data.roster || []).filter((r) => byId[r.id]).map((r) => {
-        const rw = row(r.id, r.name, r.junior ? tr("Parent replies") : "", { coachId: account.id, junior: !!r.junior });
+        const rw = row(r.id, r.name, r.junior && !r.managesSelf ? tr("Parent replies") : "", { coachId: account.id, junior: !!r.junior });
         const th = byId[r.id]; const lastMsg = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
-        if (lastMsg && !lastMsg.mine && lastMsg.senderId && lastMsg.senderId !== r.id) { const f = firstOf(lastMsg.senderId); rw.last = `${f || tr("Parent")}: ${rw.last}`; }
+        /* a line with no writer now (a parent's account deleted, 11 December) is still a parent's, never the child's */
+        if (lastMsg && !lastMsg.mine && !lastMsg.fromCoach && lastMsg.senderId !== r.id) { const f = lastMsg.senderId ? firstOf(lastMsg.senderId) : null; rw.last = `${f || lastMsg.senderName || tr("Parent")}: ${rw.last}`; }
         return rw;
       });
       /* a coach who takes lessons themselves has a coach of their own to talk to */
       if (data.hasCoach && account && myCoachName) rows.unshift(row(account.id, myCoachName, tr("Your coach"), { kind: "own", coachId: null }));
+      /* a thread with a player who has gone stays, read only, ending on how it ended (11 December) */
+      (data.threads || []).filter((th) => th.closed).forEach((th) => rows.push(closedRow(th, th.playerId === account.id ? (th.coachName || tr("Coach")) : th.who, "", { coachId: th.coachId })));
       return rows.sort(order);
     }
     const rows = [];
@@ -26490,17 +27372,28 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        it says their first name, never "You"), another adult in the
        family by theirs — so the parent's own words never read as the
        coach's under the coach's name. */
-    const leadFor = (f) => {
-      const th = byId[f.id]; const m = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
-      if (!m || m.fromCoach || !m.senderId) return "";
+    const leadFor = (f, th0) => {
+      const th = th0 || byId[f.id]; const m = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
+      if (!m || m.fromCoach) return "";
+      /* a line whose writer's account has gone (11 December) is a parent's: never the coach's under the coach's name */
+      if (!m.senderId) return m.senderName || tr("Parent");
       const own = account && m.senderId === account.id ? String(account.name || "").split(" ")[0] : null;
       const kid = m.senderId === f.id ? f.name.split(" ")[0] : null;
       const p = (data.people || []).find((x) => x.id === m.senderId) || ((data.family && data.family.members) || []).find((x) => x.id === m.senderId);
-      return own || kid || (p && p.name ? p.name.split(" ")[0] : tr("Parent"));
+      return own || kid || (p && p.name ? p.name.split(" ")[0] : m.senderName ? String(m.senderName).split(" ")[0] : tr("Parent"));
     };
     (data.dependants || []).filter((f) => f.coachId).forEach((f) => {
       const rw = row(f.id, f.coachName || tr("Their coach"), `${tr("For")} ${f.name.split(" ")[0]}`, { kind: "child", child: f.name.split(" ")[0], childName: f.name, coachId: f.coachId });
       const lead = leadFor(f); if (lead && rw.last) rw.last = `${lead}: ${rw.last}`;
+      rows.push(rw);
+    });
+    /* a thread with a coach parted from — the person's own, or a child's — stays, read only, under that coach's name */
+    (data.threads || []).filter((th) => th.closed).forEach((th) => {
+      if (account && th.playerId === account.id) { rows.push(closedRow(th, th.coachName || tr("Coach"), "", { coachId: th.coachId })); return; }
+      const f = (data.dependants || []).find((k) => k.id === th.playerId);
+      if (!f) return;
+      const rw = closedRow(th, th.coachName || tr("Their coach"), `${tr("For")} ${f.name.split(" ")[0]}`, { kind: "child", child: f.name.split(" ")[0], childName: f.name, coachId: th.coachId });
+      const lead = leadFor(f, th); if (lead && rw.last) rw.last = `${lead}: ${rw.last}`;
       rows.push(rw);
     });
     return rows.sort((a, b) => (a.kind === "own") - (b.kind === "own") ? (a.kind === "own" ? -1 : 1) : order(a, b));
@@ -26539,6 +27432,20 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     if (!adults.length) members.unshift({ id: 900, name: "Marcus Tran", junior: false, me: false, role: "player", coachId: null, coachName: null, sport: null, avatarPath: null });
     return { id: "demo", code: "K7M2PQ", name: null, displayName: "Tran family", members };
   })() : null;
+  /* THE FAMILY'S DOOR (11 December): what the Family screens read and do, where the project carries it — the ask
+     this person has out, the asks waiting on their family, the answer, Withdraw, New code and Remove. A project whose
+     SQL has not been re-run has none of it, and the screens are as they were. */
+  const familyDoorProps = data && data.familyDoor ? {
+    door: true, ask: data.familyAsk || null, asks: data.familyAsks || [],
+    onWithdraw: () => data.cancelFamilyRequest(),
+    onAnswer: async (a, yes) => {
+      const r = await data.answerFamilyRequest(a.id, yes);
+      if (r && !r.error) { if (yes) done(tr("Accepted"), a.name); else done(tr("Declined"), a.name, DANGER); }
+      return r;
+    },
+    onNewCode: () => data.newFamilyCode(),
+    onRemove: (m) => data.removeFamilyMember(m.id),
+  } : { door: false };
   const bookKid = async (kid, b) => {
     hapticCommit();   /* felt now, not when the promise lands: iOS gives no haptic once the gesture is over */
     const res = await data.addBooking({ playerId: kid.id, date: isoOf(b.m, b.d), time: b.time, duration, note: b.note });
@@ -26616,6 +27523,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        it keeps its place */
     const land = (st) => { dropDeeperMemory(1); setStack(st); };
     const hasTab = (id) => tabs.some((tb) => tb.id === id);
+    /* GROWING UP (11 December): a notice about a junior's 16 or 18 opens where it is answered or read — to a coach,
+       the player's file; to the junior, the profile pill's sheet, where their card is; to an adult, the child's own
+       screen (the card, the switch, the date), or Family once the child has left it at 18 */
+    if (kind === "growing") {
+      if (role === "coach") { if (d.kid) land(["roster", `player:${d.kid}`]); else go(home); return; }
+      if (account && (scr === "account" || d.kid === account.id)) { go(home); setSheet("family"); return; }
+      const fam = hasTab("family") ? "family" : home;
+      if (d.kid && (data.dependants || []).some((k) => k.id === d.kid)) { land([fam, `familyKid:${d.kid}`]); return; }
+      go(fam); return;
+    }
     /* A NOTICE ABOUT ANOTHER OF THE PLAYER'S COACHES swaps to that coach first (11 December): what a player reads is
        the coach in use's, so the lesson, booking, drill, tip or thread it names would not be there. The coach rides
        on the notice (`coach`), or is the coach of the lesson or booking it names. */
@@ -26652,11 +27569,30 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       const named = kids.filter((k) => { const f = String(k.name || "").split(" ")[0]; return !!f && (title.startsWith(`${f} `) || title.startsWith(`${f}'s `)); });
       return named.length === 1 ? named[0] : null;
     };
+    /* AN ACCOUNT GONE (11 December, kind gone): a coach's deletion leaves the player their lessons, so "Niamh Byrne
+       left Nosca" opens the player's lessons and an adult's the child's own screen; "Cian Murphy left Nosca" opens
+       the coach's roster; "Isla Corrib's parent left Nosca" that junior's file; a junior whose family has no adult
+       now, and an adult whose child's account was deleted, open Family */
+    if (kind === "gone") {
+      if (role === "coach") { if (scr === "player" && d.id) land(["roster", `player:${d.id}`]); else go(hasTab("roster") ? "roster" : home); return; }
+      const gk = d.id ? kids.find((x) => x.id === d.id) : null;
+      if (gk && hasTab("family")) { land(["family", `familyKid:${gk.id}`]); return; }
+      go(scr === "family" && hasTab("family") ? "family" : home);
+      return;
+    }
+    /* PARTING WAYS (11 December): an ending is read where it stands — the coach on the past player's file, an adult on
+       the child's screen, the player on their own lessons */
+    if (scr === "ended") {
+      if (role === "coach" && d.id && d.coach === account.id) { land(["roster", `pastPlayer:${d.id}`]); return; }
+      const k = d.id ? kids.find((x) => x.id === d.id) : null;
+      if (k && hasTab("family")) { land(["family", `familyKid:${k.id}`]); return; }
+      go(home); return;
+    }
     if (scr === "lesson" && d.id) { land([home, role === "coach" ? `clesson:${d.id}` : `lesson:${d.id}`]); return; }
     if (scr === "requests") { land(["roster", "requests"]); return; }
     /* the thread route takes the player's id — the same key for a coach,
        the player themselves, or an adult reading a junior's thread */
-    if (scr === "thread" && d.id && !juvenile) { land(["messages", `thread:${d.id}`]); return; }
+    if (scr === "thread" && d.id && !juvLocked) { land(["messages", `thread:${d.id}`]); return; }
     if (scr === "tips") { land([home, "tips"]); return; }
     /* an import's notices: the coach on the player's file, the importer on Import */
     if (scr === "player" && d.id && role === "coach") { land(["roster", `player:${d.id}`]); return; }
@@ -26686,7 +27622,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       if (kind !== "accepted" && !data.hasCoach) { go(home); if (home === "family") setSheet("family"); return; }
     }
     /* a junior told that their coach messaged the family: the family, where their adults are */
-    if (scr === "home" && kind === "message" && juvenile && hasTab("family")) { go("family"); return; }
+    if (scr === "home" && kind === "message" && juvLocked && hasTab("family")) { go("family"); return; }
     if (scr === "family" || scr === "home" || scr === "today" || scr === "calendar" || scr === "practice" || scr === "messages") {
       const target = scr === "home" ? home : scr;
       if (hasTab(target) || target === "family") { go(target); return; }
@@ -26748,7 +27684,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      centimetre below it — with the words "like your usual" appended,
      which was not true of anything it had looked at. A suggestion that
      is neither a suggestion nor informed is a row to delete. */
-  const practiceTodo = myPractice.filter((x) => !x.done).length;
+  const practiceTodo = myPractice.filter((x) => !x.done && !x.ended).length;
   const hasFamily = data ? (data.dependants || []).length > 0 : profiles.some((pf) => pf.age);
   /* In a family at all — which is what earns the tab. Having someone to
      look after (hasFamily) is a different question, and the parent's
@@ -26758,7 +27694,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Safeguarding: messaging is withheld for anyone under 18, whether
      they signed in themselves or a parent switched to them. */
   const viewingChild = !!(activeProfile && activeProfile.age);
-  const noChat = juvenile || viewingChild;
+  const noChat = juvLocked || viewingChild;
   const tabs = role === "coach"
     /* a coach's family, if they have one, lives under You — the bar is
        already five wide and the roster is the thing they open all day */
@@ -26768,9 +27704,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
          the lessons, the diary is the children's, chat is with the
          children's coaches */
       ? [{ id: "family", icon: Users, label: tr("Family") }, { id: "log", icon: FileText, label: tr("Lessons") }, { id: "calendar", icon: CalendarDays, label: tr("Diary") }, ...(noChat ? [] : [{ id: "messages", icon: MessageCircle, label: tr("Chat"), count: unread }])]
-    : juvenile
+    : juvLocked
       /* No messaging for an under-18 account. Deliberate: a child's
-         contact with an adult coach runs through their parent. */
+         contact with an adult coach runs through their parent — until
+         the sixteen step, once an adult has said yes (11 December). */
       ? [{ id: "home", icon: Home, label: tr("Home") }, { id: "practice", icon: ListChecks, label: tr("Drills") }, { id: "calendar", icon: CalendarDays, label: tr("Diary") }, ...(inFamily ? [familyTab] : [])]
     : hasFamily
       /* Family stands in for Home — a parent's home IS the family view —
@@ -26829,8 +27766,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Only the tabs are replaced: You, Family, Alerts and the profile stay
      reachable, so a player waiting on a coach can still set themselves
      up, join their family and read what has happened. */
+  /* NO COACH, AND A HISTORY (11 December, parting ways): a player who has parted from every coach keeps every
+     lesson, drill and thread — Home is their lessons with the code entry above them, Drills their drills, Chat the
+     old threads, read only. The code screen alone is for somebody with nothing yet, and for the Diary, which books
+     a coach. */
+  const historyOn = (scr) => !!data && ((scr === "home" || scr === "log") ? (playerLessons || []).length > 0
+    : scr === "messages" ? (liveThreads || []).length > 0 : scr === "practice" ? (myPractice || []).length > 0 : false);
   const needsCoach = !!account && role === "player" && data && !data.hasCoach && !parentAccount
-    && ["home", "log", "practice", "calendar", "messages"].includes(screen);
+    && ["home", "log", "practice", "calendar", "messages"].includes(screen) && !historyOn(screen);
   /* WHAT SETTINGS IS HANDED, written once: Settings draws its rows from
      it, and the header's search finds those very rows (settingsGroups)
      for its Go to group */
@@ -26843,9 +27786,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     calendarSub: (() => { const n = data ? calendarEvents().length : 0; return n ? `${n} ${n === 1 ? tr("lesson") : tr("lessons")}` : null; })(),
     onCalendar: addToCalendar, awaySub: role === "coach" ? awaySub : null, live: !!data, inviteCode: inviteShown, role, cfg, conn, brandName, myName,
     onTour: () => setTour(true), onSetup: () => { setSetupAgain(true); setSetup(true); }, onPhoto: () => setSheet("photo"), onMainSport: () => setSheet("mainSport"),
-    avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, hasCoach: data ? data.hasCoach : true,
+    avatar: myAvatar, familyName: data && data.family ? data.family.displayName : null, familyAsked: !!(data && data.familyDoor && data.familyAsk), hasCoach: data ? data.hasCoach : true,
     /* the address under the name on Settings' first row, and Account's own rows as the search finds them */
     email: data && account ? account.email || null : null, onPassword: data ? () => setSheet("password") : null, onDeleteAccount: data ? () => setSheet("deleteAccount") : null,
+    onExport: data && data.exportMyData ? downloadMyData : null,
     hasDependants: !!(data && (data.dependants || []).length), coachOfMine: data ? data.coachName : null,
     multiSport: conns.filter((c) => c.profileId === activeProfileId).length > 1,
     mainLabel: (SPORTS[mainSport[activeProfileId] || (conns.find((c) => c.profileId === activeProfileId) || {}).sport] || {}).label || "",
@@ -26908,7 +27852,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                 setActiveProfileId(1); setActiveId(1); setCoachSport(signupSport);
                                 setRole("player"); setFlow("app"); setStack(["home"]); hapticSuccess(); chime(); }} />,
     }[flow];
-  } else if (juvenile && (screen === "messages" || screen.startsWith("thread:"))) {
+  } else if (juvLocked && (screen === "messages" || screen.startsWith("thread:"))) {
     body = (
       <Screen monument title={tr("Chat")} right={slimRight}>
         <div className="px-6">
@@ -26924,7 +27868,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const threadKey = screen.slice(7);
     /* a child's thread is listed under the coach's name but reached by
        the child's — from the family screen — so both names find it */
-    const row = (liveThreads || []).find((c) => c.playerId === threadKey || c.who === threadKey || c.childName === threadKey);
+    /* a closed thread by its own key ("<player>~<coach>", or the player's id on the coach's side); for the player's id
+       the thread with the coaches they have now comes first (11 December) */
+    const row = (liveThreads || []).find((c) => c.key && c.key === threadKey)
+      || (liveThreads || []).find((c) => !c.closed && (c.playerId === threadKey || c.who === threadKey || c.childName === threadKey))
+      || (liveThreads || []).find((c) => c.playerId === threadKey || c.who === threadKey || c.childName === threadKey);
     /* A CONVERSATION THAT HAS NOT HAPPENED YET IS STILL A CONVERSATION.
        Chat lists every thread with a message — that is the rule, and it
        stays. But this screen looked the person up in that same list, so
@@ -26943,7 +27891,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       }
       if (role === "coach") {
         const r = (data.roster || []).find((x) => x.id === threadKey || x.name === threadKey);
-        return r ? { playerId: r.id, who: r.name, sub: r.junior ? tr("Parent replies") : "",
+        return r ? { playerId: r.id, who: r.name, sub: r.junior && !r.managesSelf ? tr("Parent replies") : "",
                      coachId: account ? account.id : null, junior: !!r.junior } : null;
       }
       const kid = (data.dependants || []).find((f) => f.coachId && (f.id === threadKey || f.name === threadKey));
@@ -26952,7 +27900,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                      kind: "child", child: kid.name.split(" ")[0], childName: kid.name } : null;
     })();
     const open = row || startable;
-    const th = open ? (data.threads || []).find((x) => x.playerId === open.playerId) : null;
+    const th = open ? (data.threads || []).find((x) => (x.key || x.playerId) === (open.key || open.playerId)) : null;
     /* names for anyone who might have written in this thread: the
        roster, the family's adults, and the coach */
     const nameOfId = Object.fromEntries([
@@ -26968,10 +27916,21 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const liveThread = open ? {
       playerId: open.playerId, sub: open.sub, unread: th ? th.unread : 0, messages: th ? th.messages : [],
       coachId: open.coachId || (th ? th.coachId : null), child: open.child || null, nameOf: (id) => nameOfId[id] || null,
-      send: (text) => data.sendMessage(open.playerId, text),
-      markRead: () => data.markRead(open.playerId),
+      /* who reads a junior's thread besides the junior and the coach: the adults of the family, by first name */
+      watchers: (() => {
+        const firstOf = (n) => String(n || "").split(" ")[0];
+        if (role === "coach") { const r = (data.roster || []).find((x) => x.id === open.playerId); return r && r.junior ? (r.guardians || []).map(firstOf).filter(Boolean) : []; }
+        const members = (data.family && data.family.members) || [];
+        if (open.kind === "child") return members.filter((m) => m.adult).map((m) => firstOf(m.name)).filter(Boolean);
+        if (juvenile && account && open.playerId === account.id) return members.filter((m) => m.adult && !m.me).map((m) => firstOf(m.name)).filter(Boolean);
+        return [];
+      })(),
+      /* ended (11 December): read only, ending on its line */
+      closed: open.closed || null,
+      send: open.closed ? async () => ({ error: { message: tr("This conversation has ended.") } }) : (text) => data.sendMessage(open.playerId, text),
+      markRead: () => data.markRead(open.key || open.playerId),
       /* a clip to the coach, from the person's own thread or a child's — offered only where the project's SQL carries it */
-      sendClip: data.canSendClip && !juvenile && ((open.playerId === (account && account.id) && data.hasCoach) || open.kind === "child")
+      sendClip: data.canSendClip && !juvLocked && !open.closed && ((open.playerId === (account && account.id) && data.hasCoach) || open.kind === "child")
         ? () => { setClipFor({ playerId: open.playerId, who: open.who, child: open.child || null }); setSheet("clipCapture"); } : null,
       openLesson: (id) => push(role === "coach" ? `clesson:${id}` : `lesson:${id}`),
       /* the clip's poster for a line that carries one, from the same map
@@ -26980,7 +27939,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       posterFor: (lid) => { const m = mediaMap[lid]; return m && m.length ? m[0] : null; },
       needFor: (lid) => { const l = (data.lessons || []).find((x) => String(x.id) === String(lid)); if (l && !(l.id in mediaMap)) needMedia(l); },
       onDetails: role === "coach" ? () => push("player:" + (open.playerId || open.who))
-               : open.playerId === account.id ? () => push("coachProfile") : null,
+               : open.playerId === account.id && !open.closed ? () => push("coachProfile") : null,
     } : {
       playerId: null, sub: "", unread: 0, messages: [],
       send: async () => ({ error: { message: tr("This conversation isn't available.") } }),
@@ -27005,6 +27964,34 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                       openSheet={openImportSheet} closeSheet={closeImportSheet} onLanded={importLanded} coachFor={importCoachFor} />
       : <SwipeBack onBack={pop}><Screen title={tr("Import")} onBack={pop}><EmptyLine className="px-6">{tr("Import isn't available")}</EmptyLine></Screen></SwipeBack>;
   } else if (screen.startsWith("legal:")) { body = <Legal docKey={screen.split(":")[1]} pop={pop} />;
+  } else if (screen === "pastPlayers" && data && role === "coach") {
+    body = <PastPlayers list={pastPlayersList} pop={pop} onOpen={(p) => push("pastPlayer:" + p.id)} />;
+  } else if (data && role === "coach" && (screen.startsWith("pastPlayer:") || (screen.startsWith("player:") && !byKey(screen.slice(7)) && pastPlayerOf(screen.slice(7))))) {
+    /* A PAST PLAYER'S FILE (11 December, parting ways): the lessons, Progress and the thread, read only — no Log,
+       Message, Tip or Drills */
+    const pp = pastPlayerOf(screen.slice(screen.indexOf(":") + 1));
+    const ppLessons = pp ? taught(data.lessons).filter((l) => l.playerId === pp.id || (l.attendeeIds || []).includes(pp.id)) : [];
+    const ppThread = !!pp && (data.threads || []).some((th) => th.playerId === pp.id && (th.messages || []).length);
+    body = pp
+      ? <RosterPlayer readOnly endedLine={pastLine(pp)} onDownload={downloadLesson} name={pp.name} live={data.roster} lessons={taught(data.lessons)}
+                      player={{ id: pp.id, name: pp.name, lessons: ppLessons.length }} stage={lastFor && lastFor[pp.id] ? lastFor[pp.id].stage : null}
+                      onOpenLesson={(l) => push(`clesson:${l.id}:${pp.name}`)} onAllLessons={() => push("archive:" + pp.id)}
+                      onMessages={ppThread ? () => push("thread:" + pp.id) : null} seriesFor={null} onRecurring={() => {}}
+                      pop={pop} push={push} say={say} assignDrills={openAssignDrills} assignTip={openAssignTip}
+                      cfg={cfg} sport={coachSport} liveMedia={mediaMap} onNeedMedia={needMedia} onLog={() => {}} />
+      : <SwipeBack onBack={pop}><Screen title={tr("Player")} onBack={pop}><EmptyLine className="px-6">{tr("That player isn't available")}</EmptyLine></Screen></SwipeBack>;
+  } else if (screen.startsWith("kidCoach:") && data) {
+    /* A CHILD'S COACH (11 December, parting ways): an adult reads the coach, shares the child's earlier lessons with
+       them and leaves them for the child — the child's screen → the coach → Leave */
+    const [kidKey, cid] = screen.slice("kidCoach:".length).split(":");
+    const kid = (data.dependants || []).find((k) => String(k.id) === kidKey) || null;
+    const kc = kid ? ((kid.coaches || []).find((x) => x.id === cid) || null) : null;
+    body = kid && kc
+      ? <CoachProfile coachName={kc.name} sport={kc.sport} club={kc.club} title={`${firstOfName(kid.name)}'s ${tr("coach")}`} meta={null} review={false}
+                      onMessage={() => push("thread:" + kid.id)}
+                      onEarlier={earlierGroupsFor(kid.id, kc.id).length ? () => openShare(kc.id, kc.name, kid) : null} earlierValue={earlierValue(kid.id, kc.id)}
+                      onLeave={data.canPart ? () => openLeave(kc.id, kc.name, kid) : null} pop={pop} />
+      : <SwipeBack onBack={pop}><Screen title={tr("Coach")} onBack={pop}><EmptyLine className="px-6">{tr("That coach isn't available")}</EmptyLine></Screen></SwipeBack>;
   } else if (screen.startsWith("player:")) {
     const pkey = screen.slice("player:".length);
     const pl = data ? byKey(pkey) : null;
@@ -27018,7 +28005,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                         onOpenLesson={(l) => push(`clesson:${l.id}:${pname}`)} onAllLessons={() => push("archive:" + (pl ? pl.id : pname))} seriesFor={data ? (mySeries.find((x) => pl && x.playerId === pl.id) || mySeries.find((x) => x.who === pname)) : series.find((x) => x.who === pname && x.sport === coachSport)} onRecurring={(n) => { setRecurId(null); setRecurFor(personOf(n)); setSheet("recurring"); }}
                         pop={pop} push={push} say={say} assignDrills={openAssignDrills} assignTip={openAssignTip}
                         cfg={cfg} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
-                        onLog={(who) => { setPrefill({ who: who.name || pname, playerId: who.id || (pl ? pl.id : null), kind: "Private" }); go("log"); }} />;
+                        onLog={(who) => { setPrefill({ who: who.name || pname, playerId: who.id || (pl ? pl.id : null), kind: "Private" }); go("log"); }}
+                        /* parting ways (11 December): the earlier lessons the player shared, and the way to end it */
+                        earlier={data && pl ? (data.lessons || []).filter((l) => l.earlier && l.playerId === pl.id) : null}
+                        onOpenEarlier={(l) => push(`clesson:${l.id}:${pname}`)}
+                        onRemove={data && pl && data.canPart ? () => openRemove(pl) : null} />;
   /* A coach searches their own drill library; anyone else searches the
      drills set for them — myLibrary is a coach's, and is empty for a
      player, so the Drills group could never match anything for them
@@ -27066,14 +28057,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       kids: role !== "coach" && data ? (data.dependants || []).filter((k) => k && k.id) : [],
       /* the Diary, for someone who books: a player with a coach, an adult with a
          child who has one — never a junior, whose diary a parent books */
-      onBook: role !== "coach" && !juvenile && (data ? (!!data.hasCoach || (data.dependants || []).some((k) => k && k.coachId)) : true) ? () => go("calendar") : null,
+      onBook: role !== "coach" && !juvLocked && (data ? (!!data.hasCoach || (data.dependants || []).some((k) => k && k.coachId)) : true) ? () => go("calendar") : null,
       /* where the Drills tab offers it: a player with a coach, a junior too, never a parent */
       onPractice: role !== "coach" && data && data.canSendClip && data.hasCoach && !parentAccount ? () => setSheet("practiceLog") : null,
       /* where the thread's camera is: a player's own thread with their coach,
          an adult's on a child's — never a junior's, who has no thread */
-      onSendClip: role !== "coach" && data && data.canSendClip && data.hasCoach && !juvenile && account && myCoachName
+      onSendClip: role !== "coach" && data && data.canSendClip && data.hasCoach && !juvLocked && account && myCoachName
         ? () => { setClipFor({ playerId: account.id, who: myCoachName, child: null }); setSheet("clipCapture"); } : null,
-      clipKids: role !== "coach" && data && data.canSendClip && !juvenile ? (data.dependants || []).filter((k) => k && k.id && k.coachId) : [],
+      clipKids: role !== "coach" && data && data.canSendClip && !juvLocked ? (data.dependants || []).filter((k) => k && k.id && k.coachId) : [],
       onSendClipFor: (k) => { setClipFor({ playerId: k.id, who: k.coachName || tr("Their coach"), child: String(k.name || "").split(" ")[0] }); setSheet("clipCapture"); },
     });
     body = <SearchScreen role={role} cfg={cfg} library={role === "coach" ? myLibrary : (myPractice || [])} tips={myTips} lessons={data ? (role === "coach" ? taught(data.lessons) : playerLessons) : null} people={data ? data.roster : null} threads={liveThreads} pop={pop} go={go} push={push} goto={goto} />;
@@ -27133,7 +28124,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                    onCallOff={(day) => { if (!day) return; setCallOffFor({ m: day.m, d: day.d }); setSheet("weather"); }} />;
   } else if (screen === "availability" || screen.startsWith("availability:")) { body = <Availability startDay={screen.includes(":") ? Number(screen.split(":")[1]) : null} avail={myAvail} setAvail={writeAvail} slots={slots} setSlots={(v) => { setSlots(v); if (data) data.saveAvailability({ ...(liveHours || {}), slots: v }); }} duration={duration} setDuration={(d) => { setDuration(d); if (data) data.saveAvailability({ ...(liveHours || {}), duration: d }); }} pop={pop} say={say} />;
   } else if (screen === "roster") {
-    body = <CoachRoster groups={myGroups} roster={roster} push={push} sheet={setSheet} right={slimRight} nouns={cfg.nouns} lessonCount={archive.length} stageFor={lastFor} standingFor={rosterStanding()} />;
+    body = <CoachRoster groups={myGroups} roster={roster} push={push} sheet={setSheet} right={slimRight} nouns={cfg.nouns} lessonCount={archive.length} stageFor={lastFor} standingFor={rosterStanding()} pastCount={pastPlayersList.length} />;
   } else if (screen === "progress" || screen.startsWith("progress:")) {
     /* progress — my own journey; progress:<id> — a player's, for the
        coach from the file and for a parent from the child's screen */
@@ -27152,10 +28143,11 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     else if (data) {
       /* a parent's child comes from the family, which knows the child's
          coach; the roster's row for the same child does not */
-      pwho = (role === "coach" ? byKey(pkey) : null) || (data.dependants || []).find((k) => String(k.id) === pkey) || byKey(pkey) || null;
+      pwho = (role === "coach" ? byKey(pkey) : null) || (data.dependants || []).find((k) => String(k.id) === pkey) || byKey(pkey) || (role === "coach" ? pastPlayerOf(pkey) : null) || null;
       const pid = pwho ? pwho.id : pkey;
       plist = (data.lessons || []).filter((l) => l.playerId === pid || (l.attendeeIds || []).includes(pid));
-      if (role === "coach") plist = taught(plist);
+      /* an earlier lesson the player shared carries the level on (11 December) */
+      if (role === "coach") plist = plist.filter((l) => l.earlier || taught([l]).length > 0);
       pdrills = (data.drills || []).filter((d) => d.playerId === pid);
       ptips = (data.tips || []).filter((tp) => tp.playerId === pid);
       pcoach = role === "coach" ? myName : (pwho && pwho.coachName) || null;
@@ -27260,12 +28252,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const les = data
       ? ((data.lessons || []).find((x) => String(x.id) === lid) || savedLessonOf(lid) || null)
       : (cfg.lessons.find((x) => String(x.id) === lid) || cfg.lessons[0]);
+    /* read only (11 December): an earlier lesson a player shared, or a lesson with a player who has gone */
+    const lesReadOnly = !!(data && les && account && (les.earlier || (les.playerId && les.coachId === account.id && !(data.coachedIds || []).includes(les.playerId) && pastPlayerOf(les.playerId))));
     /* a clip the player sent leaves To review once the coach has opened it */
-    if (data && les && sentByPlayer(les) && les.unread && !seenClips.current.has(les.id)) { seenClips.current.add(les.id); data.markLessonSeen(les.id); }
+    if (data && les && !les.earlier && sentByPlayer(les) && les.unread && !seenClips.current.has(les.id)) { seenClips.current.add(les.id); data.markLessonSeen(les.id); }
     /* opened from the thread's card or the bell the route carries no name:
        the lesson knows whose it is, so the page still says Sent by Cian */
     body = les
-      ? <CoachLessonView name={cname || les.who || ""} lesson={les} cfg={cfg} pop={pop} push={push} say={say} assignDrills={openAssignDrills}
+      ? <CoachLessonView readOnly={lesReadOnly} name={cname || les.who || ""} lesson={les} cfg={cfg} pop={pop} push={push} say={say} assignDrills={openAssignDrills}
                          live={!!data} mediaFor={data ? mediaFor : null} drills={data ? data.drills : null} tips={data ? data.tips : null}
                          compareLessons={data ? taught(data.lessons) : null} knownMedia={data ? mediaMap : null}
                          replies={clipReplies(les.id)} onReply={data ? (l) => { setReplyFor(l); setSheet("clipReply"); } : null}
@@ -27317,19 +28311,25 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                          onCreate={data ? (n) => data.createFamily(n) : async () => ({})}
                          onJoin={data ? async (c) => {
                            const r = await data.joinFamily(c);
+                           /* an ask is not a join: the screen turns to the ask, and the line says whose answer it waits on */
+                           if (r && !r.error && r.pending) { done(tr("Asked to join"), (r.family && r.family.name) || tr("the family")); return r; }
                            if (r && !r.error) { setCeleb({ label: tr("Joined"), sub: (r.family && r.family.name) || tr("your family") }); go("family"); }
                            return r;
                          } : async () => ({})}
                          onLeave={data ? () => data.leaveFamily() : async () => ({})} onRename={data ? (n) => data.renameFamily(n) : async () => ({})}
-                         lookup={data ? data.lookupCode : null} say={say} pop={pop} />;
+                         lookup={data ? data.lookupCode : null} say={say} done={done} pop={pop}
+                         {...familyDoorProps} />;
   } else if (screen === "coachProfile") {
     body = <CoachProfile coachName={coachName} sport={sport} club={(data && data.coach && data.coach.club) || null}
                           reviewSummary={data ? data.reviewSummary : null}
                           myReview={data ? data.myReview : null}
                           onSubmitReview={(rating, comment) => (data ? data.submitReview(rating, comment) : Promise.resolve({}))}
                           onMessage={() => go("messages")}
-                          onLeaveCoach={data ? async () => { const r = await data.leaveCoach(data.activeCoachId); if (r && r.error) return r; pop(); done(tr("Left"), coachName, DANGER); if (onProfileChanged) await onProfileChanged(); return {}; } : null}
-                          juvenile={juvenile} pop={pop} />;
+                          onLeave={data ? () => openLeave(data.activeCoachId, coachName) : null}
+                          /* the player's lessons with other coaches, shared with this one to read (11 December) */
+                          onEarlier={data && !juvLocked && account && data.activeCoachId && earlierGroupsFor(account.id, data.activeCoachId).length ? () => openShare(data.activeCoachId, coachName) : null}
+                          earlierValue={data && account ? earlierValue(account.id, data.activeCoachId) : ""}
+                          juvenile={juvenile} locked={juvLocked} pop={pop} />;
   } else if (screen === "attendance") {
     /* the register is keyed by player id for a real account, by name in
        the harness; the name is looked up only to show it */
@@ -27367,7 +28367,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
              onAdd={data ? (c) => data.addCompetition(c) : null} onRemove={data ? (id) => data.removeCompetition(id) : null} />;
   } else if (screen === "archive" || screen.startsWith("archive:")) {
     const onlyKey = screen.startsWith("archive:") ? screen.slice(8) : null;
-    const op = onlyKey && data ? byKey(onlyKey) : null;
+    const op = onlyKey && data ? (byKey(onlyKey) || pastPlayerOf(onlyKey)) : null;
     body = <CoachArchive onDownload={downloadLesson} cfg={cfg} lessons={archive} nouns={cfg.nouns} forPlayer={op ? op.name : onlyKey}
                          forPlayerId={op ? op.id : null} sport={coachSport} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
                          onClearPlayer={onlyKey ? () => { pop(); push("archive"); } : null}
@@ -27501,17 +28501,19 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       /* "first" is what the walkthrough asks for; a real tap passes the id */
       const want = screen.slice("familyKid:".length);
       const k = want === "first" ? kid : kids.find((x) => String(x.id) === want) || kid;
-      body = <FamilyKid kid={k} lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
+      body = <FamilyKid kid={k} lessons={famLessons} drills={data ? famDrills.filter((d) => !d.ended) : famDrills} bookings={famBookings} todayIso={iso}
+                        onCoach={data && k ? (c) => push(`kidCoach:${k.id}:${c.id}`) : null}
                         canBook={!!(k && k.coachId) && Object.values(((famHours[k && k.id] || {}).days) || {}).some((x) => x && x.length)}
                         onBook={(x) => { setBookFor(x); go("calendar"); }} onMessage={(x) => push("thread:" + x.name)}
                         onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))}
                         liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
-                        onOpenNext={data ? ((b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); }) : null} pop={pop} />;
+                        onOpenNext={data ? ((b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); }) : null} pop={pop}
+                        growing={growing} />;
     } else {
       body = <FamilyHome family={fam} isJunior={juvenile} dependants={juvenile ? [] : kids}
                          lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
                          onOpenKid={(k) => push("familyKid:" + k.id)} onSettings={() => push("familyCode")} onSetUp={() => push("familyCode")}
-                         right={navRight} />;
+                         right={navRight} say={say} {...familyDoorProps} growing={growing} />;
     }
   } else if (screen === "family") {
     body = <FamilyDashboard profiles={profiles} conns={conns} practice={practice} tips={tips} bookings={bookings}
@@ -27520,7 +28522,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } else if (screen === "tips") { body = <TipsHistory cfg={cfg} tips={myTips} pop={pop} />;
   } else if (screen === "you") { body = <Settings {...settingsProps()} />;
   } else if (screen.startsWith("you:")) { body = <Settings {...settingsProps()} page={screen.slice(4)} />;
-  } else if (screen === "calendar") { body = <CalendarScreen role={role} lessonsFor={data ? (n) => (((roster || []).find((r) => r.name === n) || {}).lessons ?? 0) : null} conn={bookFor ? { coach: bookFor.coachName || tr("their coach"), sport: bookFor.sport } : conn} juvenile={juvenile} avail={bookFor ? ((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).days || {}) : myAvail} now={todayMD}
+  } else if (screen === "calendar") { body = <CalendarScreen role={role} lessonsFor={data ? (n) => (((roster || []).find((r) => r.name === n) || {}).lessons ?? 0) : null} conn={bookFor ? { coach: bookFor.coachName || tr("their coach"), sport: bookFor.sport } : conn} juvenile={juvLocked} avail={bookFor ? ((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).days || {}) : myAvail} now={todayMD}
                                                             blocked={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).blocked, calendar) : myBlocked}
                                                             extra={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).extra, calendar) : myExtra} parent={parentAccount && !bookFor}
                                                             away={bookFor ? awayDays(((data && data.hoursByPlayer) || {})[bookFor.id]) : myAway}
@@ -27528,7 +28530,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                             setBlocked={(fn) => { if (data) { const next = typeof fn === "function" ? fn(myBlocked) : fn; data.saveAvailability({ ...(liveHours || {}), blocked: next.map((b) => `${isoOf(b.m, b.d)}|${b.time}`) }); return; }
                                                               setBlocked((p) => ({ ...p, [coachSport]: typeof fn === "function" ? fn(p[coachSport]) : fn })); }}
                                                             bookings={role === "player" ? (bookFor ? (liveBookingRows || []).filter((b) => (b.playerId === bookFor.id || (b.forIds || []).includes(bookFor.id)) && (b.status === "requested" || b.status === "confirmed")).map((b) => ({ ...b, connId: 1, out: (b.outIds || []).includes(bookFor.id) })) : myBookings) : []}
-                                                            onGroupOut={data && data.canRsvp ? async (bk, out) => { const pid = bookFor ? bookFor.id : account.id; const r = await data.setGroupAbsence(bk.id, pid, out); if (r && r.error) { say(r.error.message); return; } done(out ? tr("Not going") : tr("Going"), [bookFor ? bookFor.name.split(" ")[0] : null, bk.groupName, bk.date ? fmtIsoDay(bk.date) : null].filter(Boolean).join(" · ")); } : null} seedBooked={coachDiaryBooked || playerBooked} onBook={bookFor ? (b) => bookKid(bookFor, b) : book} onCancel={cancel} say={say} push={push} right={juvenile ? juvRight : role === "player" ? navRight : slimRight} family={data ? null : familyCalendar} duration={duration} recurrence={recurrence} setRecurrence={setRecurrence} readOnly={juvenile && !bookFor}
+                                                            onGroupOut={data && data.canRsvp ? async (bk, out) => { const pid = bookFor ? bookFor.id : account.id; const r = await data.setGroupAbsence(bk.id, pid, out); if (r && r.error) { say(r.error.message); return; } done(out ? tr("Not going") : tr("Going"), [bookFor ? bookFor.name.split(" ")[0] : null, bk.groupName, bk.date ? fmtIsoDay(bk.date) : null].filter(Boolean).join(" · ")); } : null} seedBooked={coachDiaryBooked || playerBooked} onBook={bookFor ? (b) => bookKid(bookFor, b) : book} onCancel={cancel} say={say} push={push} right={juvenile ? juvRight : role === "player" ? navRight : slimRight} family={data ? null : familyCalendar} duration={duration} recurrence={recurrence} setRecurrence={setRecurrence} readOnly={juvLocked && !bookFor}
                                                             seriesList={mySeries} onEditSeries={(r) => { setRecurId(r.id || null); setRecurFor(r.playerId ? personOf(r.playerId) : { name: r.who }); setSheet("recurring"); }} onWeather={weatherCancel}
                                                             prefs={calPrefs} setPrefs={setCalPrefs} onLogFor={(b) => { setPrefill({ m: todayMD.m, d: todayMD.d, ...b }); go("log"); }} onWeatherDay={(day) => { setCallOffFor(day || null); setSheet("weather"); }} onCancelWithReason={(l) => { setCancelling(typeof l === "string" ? l : l.label || `${l.who} · ${l.time}`); setCancelBk(typeof l === "string" ? null : l); setSheet("cancel"); }}
                                                             onPeek={(bk) => { setPeek(bk); setSheet("peek"); }}
@@ -27548,7 +28550,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                             onBookFor={(k) => { setBookFor(k); }}
                                                             landing={diaryLanding} onLanded={() => setDiaryLanding(null)} />;
   } else if (screen === "messages") { body = <MessageList role={role} threads={liveThreads} push={push} right={slimRight} empty={freshAccount} onNew={() => setSheet("newThread")} />;
-  } else if (screen === "practice") { body = role === "coach" ? <CoachPractice items={myPractice} sheet={openAssignDrills} push={push} right={slimRight} live={!!data} roster={data ? data.roster : null} drills={data ? data.drills : null} onRemoveDrill={data ? (id) => data.removeDrill(id) : null} onRenameDrill={data ? (id, tl) => data.updateDrill(id, tl) : null} say={say} /> : <PlayerPractice conn={conn} items={myPractice} toggle={togglePractice} right={juvenile ? juvRight : navRight} say={say} onAll={() => push("drillsAll")} reminder={reminderCtl}
+  } else if (screen === "practice") { body = role === "coach" ? <CoachPractice items={myPractice} sheet={openAssignDrills} push={push} right={slimRight} live={!!data} roster={data ? data.roster : null} drills={data ? data.drills : null} onRemoveDrill={data ? (id) => data.removeDrill(id) : null} onRenameDrill={data ? (id, tl) => data.updateDrill(id, tl) : null} say={say} /> : <PlayerPractice conn={conn} items={myPractice.filter((d) => !d.ended)} allCount={myPractice.length} toggle={togglePractice} right={juvenile ? juvRight : navRight} say={say} onAll={() => push("drillsAll")} reminder={reminderCtl}
                            onLogPractice={data && data.canSendClip && data.hasCoach && !parentAccount ? () => setSheet("practiceLog") : null} />;
   } else if (screen === "drillsAll") { body = <PlayerDrillLibrary items={myPractice} toggle={togglePractice} pop={pop} />;
   } else if (role === "coach") {
@@ -27611,13 +28613,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } else {
     /* a downloaded lesson opens even when the list no longer carries it */
     const playerLessonsPlus = data ? [...playerLessons, ...downloads.list.filter((x) => x.status === "saved" && x.record && x.record.lesson && !binnedIds.has(String(x.id)) && !playerLessons.some((l) => String(l.id) === x.id)).map((x) => x.record.lesson)] : playerLessons;
-    const shared = { cfg, conn, lessons: playerLessonsPlus, go, fresh: published, saved: mySaved, juvenile };
+    const shared = { cfg, conn, lessons: playerLessonsPlus, go, fresh: published, saved: mySaved, juvenile: juvLocked };
     /* The walkthrough shows the no-coach screen as a state of its own;
        a real account reaches it through the gate above. */
     if (sc && screen === "nocoach") { body = <NoCoach juvenile={juvenile} onJoin={async () => ({})} />; bare = true; }
     else body = {
-      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />,
-      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />,
+      home:   <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} {...noCoachLogProps} />,
+      log:    <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} {...noCoachLogProps} />,
       lesson: <PlayerLesson {...shared} pop={pop} push={push} toggleSave={toggleSave} minimise={(clip, lid) => { setMini({ label: clip, id: lid }); go("log"); say("Playing in the corner"); }}
                             lessonId={screen.startsWith("lesson:") ? screen.slice(7) : null}
                             mediaFor={data ? mediaFor : null} compareLessons={data ? playerLessons : null} knownMedia={data ? mediaMap : null}
@@ -27630,7 +28632,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                             onBook={data ? ((l) => { const kid = (data.dependants || []).find((k) => k.id === l.playerId); if (kid) { setBookFor(kid); go("calendar"); } else if (!parentAccount) go("calendar"); }) : () => go("calendar")}
                             onDownload={(l) => downloadLesson(l)}
                             onRate={data && !data.myReview ? () => push("coachProfile") : null} />,
-    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} />;
+    }[screen.startsWith("lesson:") ? "lesson" : screen] || <PlayerLog view={homeViewNow} setView={setHomeView} onDownload={downloadLesson} cfg={cfg} lessons={playerLessons} push={push} showWho={!!(account && account.accountType === "parent")} right={navRight} saved={mySaved} prefs={prefs} setPrefs={setPrefs} sport={sport} ownMedia={ownMedia} onUpload={addOwnMedia} liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null} {...importLogProps} {...nextLessonProps} {...noCoachLogProps} />;
   }
 
   return (
@@ -27951,6 +28953,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
             : sheet === "family" ? <FamilySheet profiles={profiles} activeProfileId={activeProfileId} onSwitchProfile={switchProfile} onAddChild={addChild} conns={conns} activeConnId={activeId} onProgress={() => push("progress")} onTips={myTips && myTips.length ? () => push("tips") : null} onPickConn={(id) => { setActiveId(id); go("home"); }} onAddConn={addConn} onViewGroups={() => push("groups")} onFamily={() => push("familyCode")} onSettings={() => push("you")} onPhoto={() => setSheet("photo")}
                                             me={data ? { name: myName, email: account && account.email, avatar: myAvatar } : null} onAccount={() => push("profile")} onCoach={() => push("coachProfile")}
                                             familyName={data && data.family ? data.family.displayName : null}
+                                            growing={data && data.canStep ? data.selfStep : null}
+                                            onAskGrowing={data ? async () => { const r = await data.askSelfStep(); if (!(r && r.error)) done(tr("Asked"), tr("A parent is told")); return r; } : null}
                                             live={!!data} hasCoach={data ? !!data.hasCoach : false}
                                             onJoinCode={data ? (c) => (onJoinCoach ? onJoinCoach(c) : data.joinCoach(c)) : null}
                                             lookup={data ? data.lookupCode : null} coachId={data ? data.coachId : null} coachName={data ? data.coachName : null}
@@ -27959,9 +28963,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             onLeaveCoach={data ? async () => { const r = await data.leaveCoach(); if (!(r && r.error) && onProfileChanged) await onProfileChanged(); return r; } : null}
                                             onJoinFamily={data ? async (c) => {
                                               const r = await data.joinFamily(c);
+                                              /* an ask is not a join (the family's door): said, and the sheet reads it from then on */
+                                              if (r && !r.error && r.pending) { done(tr("Asked to join"), (r.family && r.family.name) || tr("the family")); return r; }
                                               if (r && !r.error) { setCeleb({ label: tr("Joined"), sub: (r.family && r.family.name) || tr("your family") }); go("family"); }
                                               return r;
                                             } : null}
+                                            familyAsk={data && data.familyDoor ? (data.familyAsk || null) : null}
+                                            onWithdrawFamily={data ? () => data.cancelFamilyRequest() : null}
                                             done={done}
                                             multiCoach={!!(data && data.multiCoach)} coachIds={data ? (data.coachIds || []) : []} coachList={data ? (data.coaches || []) : []}
                                             activeCoachId={data ? data.activeCoachId : null} onSwapCoach={data && data.setActiveCoach ? (id) => data.setActiveCoach(id) : null}
@@ -27986,6 +28994,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             onSet={doSetTip} close={() => setSheet(null)} />
               : sheet === "import" ? <ImportRoster noun={cfg.noun} nouns={cfg.nouns} code={data && data.inviteCode} 
                                                     close={() => setSheet(null)} say={say} />
+              : sheet === "kidDob" ? (growKid ? <KidDobBody kid={growKid} onSave={(k, iso) => data.setJuniorBirthday(k.id, iso)} close={() => setSheet(null)} done={done} /> : null)
+              : sheet === "stepOff" ? (growKid ? <StepOffBody kid={growKid} onConfirm={(k, yes) => data.answerSelfStep(k.id, yes)} close={() => setSheet(null)} done={done} /> : null)
               : sheet === "password" ? <ChangePasswordBody onSubmit={data ? (pw) => data.changePassword(pw) : null} say={say} close={() => setSheet(null)} />
               : sheet === "inviteOffer" && pendingInvite && data ? <InviteOffer invite={pendingInvite} lookup={data.lookupCode}
                                             currentCoach={data.coachId} currentCoachName={data.coachName} currentGuardian={data.familyId}
@@ -27996,6 +29006,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                               const kind = pendingInvite.kind;
                                               setPendingInvite(null); setSheet(null);
                                               if (kind === "coach") { hapticSuccess(); chime(); setCeleb({ label: tr("Request sent"), sub: `${(res && res.coach && res.coach.name) || (found && found.name) || ""} · ${tr("they accept from their app")}` }); }
+                                              /* an ask to a family (the family's door) is a line, not the joining moment */
+                                              else if (res && res.pending) done(tr("Asked to join"), (found && found.name) || tr("the family"));
                                               else { hapticSuccess(); chime(); setCeleb({ label: tr("Joined"), sub: (found && found.name) || tr("your family") }); }
                                             }}
                                             close={() => { setPendingInvite(null); setSheet(null); }} />
@@ -28151,15 +29163,15 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             onClose={() => setSheet(null)} />
               : sheet === "deleteAccount" ? <ConfirmPassword
                                             title={tr("Delete account")}
-                                            detail={tr("Every lesson, video, message and drill on this account is removed for good. This cannot be undone.")}
+                                            detail={deleteDetail()}
                                             actionLabel={tr("Delete everything")}
                                             onConfirm={async (pw) => {
                                               if (!data) return {};
                                               const check = await data.verifyPassword(pw);
                                               if (check.error) return check;
-                                              try { await downloads.removeAll(); } catch (e) { /* the account goes either way */ }
-                                              /* and an import's manifest on this phone (docs/import/SPEC.md) */
-                                              try { await clearImports(account.id); } catch (e) { /* the account goes either way */ }
+                                              /* THE DATABASE FIRST (11 December): what is on this phone goes only once the
+                                                 account has — the hook's deleteAccount clears the downloads, the posters, the
+                                                 kept copy, the outbox and an import's manifest after the call */
                                               const res = await data.deleteAccount();
                                               if (res.error) return { error: res.error.message };
                                               /* The account is gone and the session with
@@ -28382,6 +29394,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                                    done(tr("Sent"), replyFor.who);
                                                                    return res;
                                                                  }} />
+              : sheet === "parting" && partSheet ? partSheet
               : sheet === "chatImportSheet" && importSheet ? importSheet
               : null}
           </Sheet>

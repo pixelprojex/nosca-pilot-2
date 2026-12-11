@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import * as store from "./offline";
-import { keepPoster, posterFromBlob, posterOnPhone, isVisual } from "./posters";
+import { keepPoster, posterFromBlob, posterOnPhone, isVisual, forgetPosters } from "./posters";
 
 /* DOWNLOADS
  *
@@ -179,15 +179,26 @@ export function useDownloads({ owner, loader }) {
     try { await store.removeSaved(k); } catch (e) { /* the row is dropped from the list either way */ }
     setItems((m) => { const n = { ...m }; delete n[k]; return n; });
   }, []);
-  /* AN IMPORT REMOVED LEAVES EVERY PHONE. After a load that reached the
-     server (never the kept copy), a downloaded imported lesson that is no
-     longer there goes from the phone, its files with it. A lesson that
-     was never imported is never touched here. */
-  const purge = useCallback(async (liveIds) => {
-    const have = new Set((liveIds || []).map(String)); let n = 0;
+  /* WHAT HAS GONE LEAVES THE PHONE (11 December; until then only an import
+     removed did). The caller hands the account's every lesson — lessonsAll,
+     with no coach in use narrowing it and nothing of Recently deleted hidden —
+     from a load that reached the server and read every page (never the kept
+     copy, never offline): a download whose lesson is not among them, or is
+     deleted for both sides, goes from the phone with its files and its
+     posters. A coach's account deleted, a lesson its player deleted, a family
+     left, a graduate's for a former parent. One still coming down is left for
+     the next load. */
+  const purge = useCallback(async (lessons) => {
+    const have = new Map((lessons || []).filter(Boolean).map((l) => [String(l.id), l]));
+    let n = 0;
     for (const [id, it] of Object.entries(itemsRef.current)) {
-      const l = it && it.record && it.record.lesson;
-      if (l && l.importId && !have.has(String(id))) { await remove(id); n += 1; }
+      if (!it || it.status === "saving") continue;
+      const l = have.get(String(id));
+      if (l && !l.deletedAt) continue;
+      const paths = ((it.record && it.record.files) || []).map((f) => f && f.path).filter(Boolean);
+      await remove(id);
+      forgetPosters(id, paths);
+      n += 1;
     }
     return n;
   }, [remove]);

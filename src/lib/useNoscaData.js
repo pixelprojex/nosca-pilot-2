@@ -50,17 +50,73 @@ export const localDate = (ymd) => {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(ymd);
 };
 
-/* Whole years since a date of birth — the same sum the database's
-   is_junior_of() does, so the two never disagree about who is a junior. */
-export const yearsOld = (dob) => {
+/* TODAY ON IRELAND'S CALENDAR, "2026-12-11" (11 December, growing up; nosca.sql irish_today). A birthday counts
+   from the start of its day in Ireland, whatever clock the phone keeps. A day of the calendar, never a moment:
+   `irishDayOf` gives the Irish day of a moment the database wrote. */
+const ymdOf = (parts) => { const v = (k) => (parts.find((x) => x.type === k) || {}).value; return v("year") && v("month") && v("day") ? `${v("year")}-${v("month")}-${v("day")}` : null; };
+export const irishDayOf = (at) => {
+  const d = at instanceof Date ? at : new Date(at);
+  if (isNaN(d.getTime())) return null;
+  try { const s = ymdOf(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Dublin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d)); if (s) return s; } catch (e) { /* no zones here: the phone's day */ }
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export const irishToday = () => irishDayOf(new Date());
+/* a day of the calendar moved by whole days: "2026-03-14" + 30 */
+export const addDays = (ymd, n) => { const d = localDate(ymd); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/* Whole years since a date of birth on Ireland's calendar — the same sum the
+   database's junior_by() does, so the two never disagree about who is a
+   junior. A 29 February birthday comes on 1 March in the other years. */
+export const yearsOld = (dob, today = irishToday()) => {
   if (!dob) return null;
-  const b = localDate(dob), n = new Date();
+  const b = localDate(dob), n = localDate(today);
   if (isNaN(b.getTime())) return null;
   let a = n.getFullYear() - b.getFullYear();
   if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a -= 1;
   return a;
 };
-const juniorRow = (p) => p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth) != null && yearsOld(p.date_of_birth) < 18));
+/* the day somebody born on `dob` turns `years` (nosca.sql growing_day): 29 February is 1 March in the other years */
+export const growingDay = (dob, years) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dob || "")); if (!m) return null;
+  const y = Number(m[1]) + years, leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return m[2] === "02" && m[3] === "29" && !leap ? `${y}-03-01` : `${y}-${m[2]}-${m[3]}`;
+};
+/* WHO IS A JUNIOR (11 December, growing up; nosca.sql junior_by): a player whose date of birth says under 18 on
+   Ireland's calendar; with no date of birth, what they chose at sign-up. Either answer used to make a junior, for
+   ever — an 18-year-old stayed one until somebody changed the database. */
+export const juniorBy = (p) => !!p && p.role === "player" && (p.date_of_birth ? (yearsOld(p.date_of_birth) ?? 99) < 18 : p.account_type === "junior");
+/* …and who looks after the family's juniors (nosca.sql adult_by): a member who is not a junior, and never a graduate
+   still marked junior in the minutes before the morning's job tidies the account */
+export const adultBy = (p) => !!p && !juniorBy(p) && p.account_type !== "junior";
+const juniorRow = juniorBy;
+/* THE SIXTEEN STEP of a junior's row (nosca.sql manages_self_of): the latest answer a yes */
+const stepAllowed = (p) => { const ok = p && p.self_ok_at ? Date.parse(p.self_ok_at) : NaN, no = p && p.self_no_at ? Date.parse(p.self_no_at) : NaN; return !isNaN(ok) && (isNaN(no) || no < ok); };
+/* does this person book and message for themselves: anybody who is not a junior, and a junior of 16 or over whose
+   step an adult has allowed (a yes before the birthday takes effect on the day) */
+export const managesSelfBy = (p) => !!p && (!juniorBy(p) || (!!p.date_of_birth && (yearsOld(p.date_of_birth) ?? 0) >= 16 && stepAllowed(p)));
+/* where a junior's step stands, as both sides' screens read it — null for anybody who is not a junior */
+export const stepOf = (p, today = irishToday()) => {
+  if (!juniorBy(p)) return null;
+  const t = (x) => (x ? Date.parse(x) : NaN);
+  const ok = t(p.self_ok_at), no = t(p.self_no_at), asked = t(p.self_asked_at);
+  const allowed = stepAllowed(p), dob = p.date_of_birth || null;
+  const sixteen = growingDay(dob, 16), eighteen = growingDay(dob, 18);
+  const age = dob ? yearsOld(dob, today) : null;
+  const open = !!sixteen && today >= addDays(sixteen, -30);            // the window opens thirty days before 16
+  const answered = !isNaN(ok) || !isNaN(no);
+  const said = !allowed && !isNaN(no);                                 // the latest answer a no
+  const askedAgain = said && !isNaN(asked) && asked > no;
+  const askFrom = said ? addDays(irishDayOf(p.self_no_at), 30) : null;
+  return {
+    dob, sixteen, eighteen, age, open, allowed, inEffect: allowed && age != null && age >= 16, answered, said,
+    switchedOff: said && !isNaN(ok), askedAgain, askFrom, canAsk: said && !askedAgain && open && !!askFrom && today >= askFrom,
+    okAt: p.self_ok_at || null, okBy: p.self_ok_by || null, noAt: p.self_no_at || null, noBy: p.self_no_by || null,
+    /* the adults' card (Allow · Not yet): the window open, not allowed, and nobody answered — or the junior asked again */
+    card: open && !allowed && (!answered || askedAgain),
+    /* from thirty days before 18 */
+    soon18: !!eighteen && today >= addDays(eighteen, -30),
+  };
+};
 
 /* run `fn` holding a named lock where the browser has them (Web Locks), plainly where it has not */
 const withLock = (name, fn) => {
@@ -118,9 +174,13 @@ const toLesson = (r, attendeeIds = []) => {
     playerId: r.player_id,
     /* who taught it. A coach may also be somebody's player, so "my
        lessons" and "the lessons I gave" are two different lists and
-       both are in here. */
+       both are in here. A coach whose account has gone leaves the lesson
+       with nobody's id on it (11 December): the player keeps it, under
+       "Former coach" — never the coach they have now, which every reader
+       of a lesson's coach falls back on */
     coachId: r.coach_id,
-    coach: r.coach_name,
+    coach: r.coach_name || (r.coach_id ? null : "Former coach"),
+    coachGone: !r.coach_id,
     date: `${String(dt.getDate()).padStart(2, "0")} ${MONTHS[dt.getMonth()]}`,
     iso: r.lesson_date,
     ratingRequested: !!r.rating_requested,
@@ -185,6 +245,8 @@ const FIRST_WAIT_MS = 1200;
    the one rpcMessage has always given the functions. */
 const NET_FAIL = /failed to fetch|networkerror|load failed|network request failed/i;
 export const NO_REACH = "Couldn't reach the server. Check your connection and try again.";
+/* a family code looked at past the count of wrong ones (nosca.sql code_wait): the boxes say this, as the access step's do */
+export const FAMILY_WAIT = "Too many tries. Wait a few minutes.";
 const netFail = (e) => NET_FAIL.test(typeof e === "string" ? e : String((e && e.message) || ""));
 /* …and the same for a write the database refused because it carried no sign-in: the hour-long token ran out
    with no network to renew it, the app opened on the sign-in the phone holds (AuthContext, heldSession), and
@@ -213,13 +275,18 @@ const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia"
   "callOffBookings", "moveBooking", "askMove", "addCompetition", "removeCompetition", "addRecurring", "updateRecurring", "removeRecurring", "linkSeries", "setGroupAbsence",
   "savePrefs", "saveAvailability", "saveGroups", "setReminderTime", "setPlayerImports", "updateProfile", "uploadAvatar", "removeAvatar", "changePassword", "sendMessage", "broadcast",
   "markRead", "submitReview", "joinCoach", "respondToRequest", "cancelRequest", "leaveCoach", "createFamily", "joinFamily", "renameFamily", "leaveFamily", "verifyPassword",
-  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications"];
+  "answerFamilyRequest", "cancelFamilyRequest", "newFamilyCode", "removeFamilyMember",
+  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications", "endCoaching", "shareLessons", "unshareLessons",
+  /* growing up (11 December) */
+  "answerSelfStep", "askSelfStep", "setJuniorBirthday"];
 
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [roster, setRoster] = useState([]);
   const [lessons, setLessons] = useState([]);
+  /* whether the last lessons read was every page of them: a page lost leaves a list a download must not be judged by */
+  const lessonsWhole = useRef(true);
   const [drills, setDrills] = useState([]);
   const [drillsDue, setDrillsDue] = useState(false);
   const dueProbed = useRef(false);
@@ -235,6 +302,10 @@ export function useNoscaData(profile) {
   const [canRsvp, setCanRsvp] = useState(false); // does group_absences exist on this project?
   const [canMove, setCanMove] = useState(false); // does move_booking() exist on this project?
   const [canDeleteForAll, setCanDeleteForAll] = useState(false); // does lesson_delete() exist on this project?
+  /* GROWING UP (11 December): does this project carry the sixteen step — profiles.self_ok_at and the rest, read on
+     every load beside the people. A project whose SQL has not been re-run answers 42703: no card, no row, and a
+     junior is a junior as before */
+  const [canStep, setCanStep] = useState(false);
   /* THE IMPORT (docs/import/SPEC.md). Offered only once the project's SQL
      carries it: one probe a session — import_lessons(null, null, null)
      answers null and raises nothing, and a project without it says
@@ -276,6 +347,14 @@ export function useNoscaData(profile) {
   const [coachSport, setCoachSport] = useState(null);
   /* the family this person is in — { id, code, name, members } — or null */
   const [family, setFamily] = useState(null);
+  /* THE FAMILY'S DOOR (11 December; nosca.sql section 8). An adult who enters the code of a family with a junior in
+     it asks, and an adult in it answers. `familyDoor`: the project carries it (family_requests answers); `familyAsk`:
+     the one ask this person has waiting — { id, familyId, name, at } — or null; `familyAsks`: the asks waiting on the
+     family this person answers for — { id, personId, name, avatarPath, at } — the adults' card. A project whose SQL
+     has not been re-run has no table: a code joins at once, as before, and nothing here is drawn. */
+  const [familyDoor, setFamilyDoor] = useState(false);
+  const [familyAsk, setFamilyAsk] = useState(null);
+  const [familyAsks, setFamilyAsks] = useState([]);
   /* the juniors an adult in the family looks after (empty for a junior,
      or for anyone not in a family) — the people they may book and
      message for */
@@ -317,6 +396,15 @@ export function useNoscaData(profile) {
   const [hoursByCoach, setHoursByCoach] = useState({});
   const [busyByCoach, setBusyByCoach] = useState({});
   const [coachedIds, setCoachedIds] = useState(null);
+  /* PARTING WAYS (11 December). Either side ends a link and nothing is lost: `pastPeople` is everyone this person
+     (or a junior they look after) has parted from — past_people(): { id, name, avatarPath, sport, endedAt, byMe,
+     byCoach, playerId, coachId } — so a lesson, a booking and a thread between them still carry the name and the
+     face; `canPart` says the project carries it (a project whose SQL has not been re-run has neither the function
+     nor the tables, and keeps Leave as it was); `shares` the earlier lessons shared with a coach (lesson_shares:
+     { lesson_id, coach_id, shared_by }). */
+  const [pastPeople, setPastPeople] = useState([]);
+  const [canPart, setCanPart] = useState(false);
+  const [shares, setShares] = useState([]);
   const coachKey = profile ? `nosca.coach.${profile.id}` : null;
   const [activeCoach, setActiveCoachState] = useState(() => { try { return (coachKey && localStorage.getItem(coachKey)) || null; } catch (e) { return null; } });
   const activeCoachRef = useRef(activeCoach); activeCoachRef.current = activeCoach;
@@ -342,6 +430,7 @@ export function useNoscaData(profile) {
     setInviteCode(d.inviteCode || null); setCoachName(d.coachName || null); setCoachSport(d.coachSport || null);
     setCoach(d.coach || null); setPeople(d.people || []);
     setFamily(d.family || null); setDependants(d.dependants || []); setHoursByPlayer(d.hoursByPlayer || {});
+    setFamilyDoor(!!d.familyDoor); setFamilyAsk(d.familyAsk || null); setFamilyAsks(d.familyAsks || []);
     setRequests(d.requests || []); setMyRequest(d.myRequest || null); setNotifications(d.notifications || []);
     setMe(d.me || null); setDeclinedBy(d.declinedBy || null); setThreads(d.threads || []);
     setReviewSummary(d.reviewSummary || null); setMyReview(d.myReview || null); setReviews(d.reviews || []);
@@ -349,6 +438,8 @@ export function useNoscaData(profile) {
     setLinks(d.links || null);
     setMultiCoach(!!d.multiCoach); setCoaches(d.coaches || []); setHoursByCoach(d.hoursByCoach || {}); setBusyByCoach(d.busyByCoach || {});
     setCoachedIds(d.coachedIds || null);
+    setPastPeople(d.pastPeople || []); setCanPart(!!d.canPart); setShares(d.shares || []);
+    setCanStep(!!d.canStep);
   };
   const mediaCache = useRef(new Map());          // lesson id -> { at, count, items }
   const mediaFlight = useRef(new Map());         // lesson id -> the request in the air
@@ -387,7 +478,8 @@ export function useNoscaData(profile) {
       const r = await supabase.from("lessons_view").select("*")
         .order("lesson_date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false })
         .range(from, from + 999);
-      if (r.error) return from === 0 ? r : { data: out, error: null };
+      /* a later page lost keeps the pages read, and says the list is not whole (the purge of downloads asks) */
+      if (r.error) return from === 0 ? r : { data: out, error: null, partial: true };
       for (const x of r.data || []) if (!seen.has(x.id)) { seen.add(x.id); out.push(x); }
       if (!r.data || r.data.length < 1000) return { data: out, error: null };
     }
@@ -459,7 +551,7 @@ export function useNoscaData(profile) {
     try {
       /* Everything in parallel — these are independent queries and the
          database applies the same security to each regardless of order. */
-      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes] = await Promise.all([
+      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes, frRes, ppRes, shRes, stRes] = await Promise.all([
         supabase.from("profiles").select("id, name, role, sport, invite_code, family_id, coach_id, account_type, date_of_birth, avatar_path, bio, club, created_at"),
         lessonPages(),
         supabase.from("drills").select("*").order("created_at", { ascending: false }),
@@ -494,6 +586,17 @@ export function useNoscaData(profile) {
         /* every coach of this person, of the juniors they look after, and every player they coach (11 December);
            a project without the table answers an error that is not the network's, and has the one coach */
         supabase.from("player_coaches").select("player_id, coach_id, created_at").then((r) => r, () => ({ data: null, error: true })),
+        /* the family's door (11 December): the asks this person made, and the ones waiting on the family they answer for;
+           a project without the table answers an error that is not the network's, and has no door */
+        supabase.from("family_requests").select("id, family_id, person_id, status, family_name, created_at").order("created_at").then((r) => r, () => ({ data: null, error: true })),
+        /* parting ways (11 December): the people parted from, and the earlier lessons shared — a project whose SQL
+           has not been re-run answers an error for both, and nothing of it is drawn */
+        supabase.rpc("past_people").then((r) => r, () => ({ data: null, error: true })),
+        supabase.from("lesson_shares").select("lesson_id, coach_id, shared_by").then((r) => r, () => ({ data: null, error: true })),
+        /* THE SIXTEEN STEP (11 December, growing up): the answers on every row this person reads — a junior's own, an
+           adult's juniors', a coach's junior players' — read apart from the people so a project without the columns
+           (42703) loses nothing else; never named in the people's own list */
+        supabase.from("profiles").select("id, self_ok_at, self_ok_by, self_no_at, self_no_by, self_asked_at").then((r) => r, () => ({ data: null, error: true })),
       ]);
       answered = true;
 
@@ -507,7 +610,7 @@ export function useNoscaData(profile) {
          account with none. Any of the reads everything is drawn from
          failing for want of a network is the network gone: the screen (or
          the kept copy) stays, Offline is said, and the one retry follows. */
-      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, pcRes].some(netErr);
+      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, pcRes, stRes].some(netErr);
       if (loadedOnce.current && dropped) { lostNetwork(); return; }
       if (dropped) {
         if (await useSnapshot()) { lostNetwork(); return; }
@@ -521,8 +624,29 @@ export function useNoscaData(profile) {
       if (pRes.error || lRes.error) throw new Error((pRes.error || lRes.error).message || "Couldn't load your data.");
       setOffline(false);
 
-      const people = pRes.data || [];
-      const personOf = (id) => people.find((x) => x.id === id) || null;
+      /* the step's answers on each row they belong to (none where the project has no such columns) */
+      const stepRows = stRes && !stRes.error && Array.isArray(stRes.data) ? stRes.data : null;
+      setCanStep(!!stepRows);
+      const stepById = new Map((stepRows || []).map((r) => [r.id, r]));
+      const withStep = (x) => (x && stepById.has(x.id) ? { ...x, ...stepById.get(x.id) } : x);
+      const people = (pRes.data || []).map(withStep);
+      /* THE PEOPLE PARTED FROM (11 December): their rows are no longer the reader's to read, so past_people() hands
+         back the name, the picture and the sport the lessons between them carry. They name a lesson, a booking or a
+         thread like anybody else, marked `former`, and never join a roster or a family. */
+      const pastRows = ppRes && !ppRes.error && Array.isArray(ppRes.data) ? ppRes.data : null;
+      setCanPart(!!pastRows);
+      const formerPeople = [];
+      { const known = new Set(people.map((x) => x.id));
+        (pastRows || []).forEach((r) => { if (!r || !r.id || known.has(r.id)) return; known.add(r.id);
+          formerPeople.push({ id: r.id, name: r.name || "", role: r.id === r.coach_id ? "coach" : "player", sport: r.sport || null, avatar_path: r.avatar_path || null, former: true }); }); }
+      setPastPeople((pastRows || []).map((r) => ({ id: r.id, name: r.name || "", avatarPath: r.avatar_path || null, sport: r.sport || null, endedAt: r.ended_at || null,
+        byMe: !!r.by_me, byCoach: !!r.by_coach, playerId: r.player_id, coachId: r.coach_id })));
+      const shareRows = shRes && !shRes.error && Array.isArray(shRes.data) ? shRes.data : [];
+      setShares(shareRows);
+      const personOf = (id) => people.find((x) => x.id === id) || formerPeople.find((x) => x.id === id) || null;
+      const firstNameOf = (id) => { const p = id ? personOf(id) : null; return p && p.name ? String(p.name).split(" ")[0] : null; };
+      /* a junior's step, with whose the answers were, by first name */
+      const stepFor = (x) => { const s = stepOf(x); return s ? { ...s, okByName: firstNameOf(s.okBy), noByName: firstNameOf(s.noBy) } : null; };
 
       /* the import's probe, the first time: anything but PGRST202 is yes, and the two reads follow at once */
       let ibRes = ibRes0;
@@ -568,11 +692,12 @@ export function useNoscaData(profile) {
          contains rows RLS lets us see (our players, our coach), and
          our own row may not be in it when we have no connections yet.
          A direct .eq("id", profile.id) always works. */
-      const { data: mine } = await supabase.from("profiles")
+      const { data: mineRow } = await supabase.from("profiles")
         .select("id, name, role, sport, invite_code, coach_id, family_id, account_type, date_of_birth, avatar_path, bio, club, phone")
         .eq("id", profile.id)
         .maybeSingle();
       if (stale()) return;
+      const mine = withStep(mineRow);
       /* a signed-in person's own row always comes back; a reload without it is not a load */
       if (loadedOnce.current && !mine) return;
       setMe(mine || null);
@@ -591,16 +716,21 @@ export function useNoscaData(profile) {
       const coachedSet = new Set([...people.filter((x) => x.coach_id === profile.id).map((x) => x.id),
                                   ...(linkRows || []).filter((r) => r.coach_id === profile.id).map((r) => r.player_id)]);
       setCoachedIds([...coachedSet]);
-      const iAmJunior = mine ? juniorRow(mine) : false;
+      /* who this person looks after: the family's juniors, if they are an adult of it (adult_by: never a graduate
+         still marked junior in the minutes before the morning's job) */
+      const iLookAfter = mine ? adultBy(mine) : true;
 
       /* The family: its row (security lets only members read it) and
          everyone in it, each marked adult or junior by their own row.
-         An adult's dependants are the juniors; a junior has none. */
+         An adult's dependants are the juniors; a junior has none. A
+         junior carries their sixteen step (`step`) and whether they book
+         and message for themselves now (`managesSelf`). */
       const famRow = (fRes.data || []).find((f) => f.id === mine?.family_id) || null;
       const members = famRow ? people.filter((x) => x.family_id === famRow.id).map((x) => ({
         id: x.id, name: x.name, sport: x.sport || null, dateOfBirth: x.date_of_birth || null,
-        junior: juniorRow(x), me: x.id === profile.id, avatarPath: x.avatar_path || null,
+        junior: juniorRow(x), adult: adultBy(x), me: x.id === profile.id, avatarPath: x.avatar_path || null,
         coachId: x.coach_id || null, coachName: (personOf(x.coach_id) || {}).name || null, role: x.role,
+        step: stepFor(x), managesSelf: managesSelfBy(x),
       })) : [];
       const creator = famRow ? personOf(famRow.created_by) : null;
       setFamily(famRow ? {
@@ -608,8 +738,24 @@ export function useNoscaData(profile) {
         displayName: famRow.name || (creator ? `${creator.name.split(" ")[0]}'s family` : "Your family"),
         members: members.sort((a, b) => (a.junior === b.junior ? a.name.localeCompare(b.name) : a.junior ? 1 : -1)),
       } : null);
-      const kids = !iAmJunior ? members.filter((m) => m.junior && !m.me) : [];
+      const kids = iLookAfter ? members.filter((m) => m.junior && !m.me) : [];
+      /* every coach a junior has now, for the adult's way to leave one for them, or to share their earlier lessons
+         with one (parting ways, 11 December): the child's screen → the coach → Leave */
+      kids.forEach((k) => { k.coaches = coachIdsOf(k.id, k.coachId).map((cid) => { const c = personOf(cid) || {};
+        return { id: cid, name: c.name || null, sport: c.sport || null, club: c.club || null, avatarPath: c.avatar_path || null }; }); });
       setDependants(kids);
+      /* THE FAMILY'S DOOR: the read the network dropped keeps what the screen had; a project without the table has none */
+      if (frRes && !netErr(frRes)) {
+        const askRows = frRes.error ? null : (frRes.data || []);
+        setFamilyDoor(!!askRows);
+        const open = (askRows || []).filter((r) => r.status === "pending");
+        const own = open.find((r) => r.person_id === profile.id) || null;
+        setFamilyAsk(own ? { id: own.id, familyId: own.family_id, name: own.family_name || "A family", at: own.created_at } : null);
+        setFamilyAsks(open.filter((r) => r.person_id !== profile.id && famRow && r.family_id === famRow.id).map((r) => {
+          const who = personOf(r.person_id) || {};
+          return { id: r.id, personId: r.person_id, name: who.name || "Someone", avatarPath: who.avatar_path || null, at: r.created_at };
+        }));
+      }
 
       /* The hours a player can book into are their coach's, and the
          coach's preferences row is otherwise theirs alone — so this
@@ -655,7 +801,11 @@ export function useNoscaData(profile) {
       setCoachSport(theCoach?.sport || null);
       setCoach(theCoach ? { id: theCoach.id, name: theCoach.name, sport: theCoach.sport || null, avatarPath: theCoach.avatar_path || null, bio: theCoach.bio || null, club: theCoach.club || null } : null);
       /* `coached`: this person is coached by the account now — a player on the roster, or a coach who takes lessons */
-      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: coachedSet.has(x.id) })));
+      setPeople([...people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: coachedSet.has(x.id) })),
+                 ...formerPeople.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path, coached: false, former: true }))]);
+      /* every coach a player (this person, or a junior they look after) has now — a drill, a thread line or a lesson
+         from anybody else is from a coach they have parted from */
+      const coachesNowOf = (pid) => coachIdsOf(pid, pid === profile.id ? (mine ? mine.coach_id : null) : ((personOf(pid) || {}).coach_id || null));
 
       /* Requests: the ones waiting on this coach, with who is asking;
          or, for a player, the one they have out, with who they asked. */
@@ -682,21 +832,32 @@ export function useNoscaData(profile) {
         name: p.name,
         sport: p.sport || null,
         junior: juniorRow(p),
+        /* a junior who books and messages for themselves now (the sixteen step, 11 December) */
+        managesSelf: managesSelfBy(p),
         dateOfBirth: p.date_of_birth || null,
         avatarPath: p.avatar_path || null,
         /* the adults in a junior's family, so the coach knows who to speak to */
         guardians: juniorRow(p) && p.family_id
-          ? people.filter((a) => a.family_id === p.family_id && a.id !== p.id && !juniorRow(a)).map((a) => a.name)
+          ? people.filter((a) => a.family_id === p.family_id && a.id !== p.id && adultBy(a)).map((a) => a.name)
           : [],
         /* their private lessons AND the group sessions they were marked
            at — the coach's count and the player's own must agree */
-        lessons: (lRes.data || []).filter((l) => wasAt(l, p.id)).length,
-        lastLesson: (lRes.data || []).filter((l) => wasAt(l, p.id)).map((l) => l.lesson_date).sort().pop() || null,
+        /* a coach counts the lessons they taught: an earlier lesson a player shared (11 December) is read, never counted */
+        lessons: (lRes.data || []).filter((l) => wasAt(l, p.id) && (!isCoach || l.coach_id === profile.id)).length,
+        lastLesson: (lRes.data || []).filter((l) => wasAt(l, p.id) && (!isCoach || l.coach_id === profile.id)).map((l) => l.lesson_date).sort().pop() || null,
         since: (() => { const d = new Date(p.created_at); return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`; })(),
       })));
 
+      lessonsWhole.current = !lRes.partial;
+      /* EARLIER LESSONS (11 December): a lesson a player shared with this coach — taught by somebody else, read only —
+         is `earlier`; a lesson of this person's own (or a junior's) carries the coaches it is shared with */
+      const sharedToMe = new Set(shareRows.filter((s) => s.coach_id === profile.id).map((s) => s.lesson_id));
+      const sharedBy = {};
+      shareRows.forEach((s) => { (sharedBy[s.lesson_id] = sharedBy[s.lesson_id] || []).push(s.coach_id); });
       setLessons((lRes.data || []).map((r) => {
         const l = toLesson(r, attendeesBy[r.id] || []);
+        if (sharedToMe.has(r.id) && r.coach_id !== profile.id) l.earlier = true;
+        if (sharedBy[r.id]) l.sharedWith = sharedBy[r.id];
         /* who imported it, where it was not the coach: the provenance line
            ("Imported by Orla") every surface prints for a player's or a
            parent's import. sent_by is the importer on a lesson day; a
@@ -707,7 +868,10 @@ export function useNoscaData(profile) {
         }
         return l;
       }));
-      setDrills((dRes.data || []).map((d) => ({ id: d.id, t: d.title, done: d.done, playerId: d.player_id, coachId: d.coach_id, createdAt: d.created_at, due: d.due || null })));
+      /* a drill from a coach the player has parted from leaves the to-do list (All drills keeps it, and its reminder
+         stops in the database): `ended`. Only where the project carries parting — an older one knows nothing of it */
+      setDrills((dRes.data || []).map((d) => ({ id: d.id, t: d.title, done: d.done, playerId: d.player_id, coachId: d.coach_id, createdAt: d.created_at, due: d.due || null,
+        ...(pastRows && !isCoach && d.coach_id !== profile.id && !coachesNowOf(d.player_id).includes(d.coach_id) ? { ended: true } : {}) })));
       /* does this project's drills table carry a day yet? One probe a
          session; a project whose SQL has not been re-run answers 42703
          and the app sets no day rather than failing the whole write */
@@ -797,7 +961,8 @@ export function useNoscaData(profile) {
       }
 
       /* ---- diary, competitions, recurring, preferences ---- */
-      const nameOf = Object.fromEntries(people.map((p) => [p.id, p.name]));
+      /* somebody parted from keeps their name on a booking and a thread (11 December) */
+      const nameOf = Object.fromEntries([...formerPeople, ...people].map((p) => [p.id, p.name]));
 
       /* The diary is keyed "month-day" to match how the agenda looks it
          up, which carries no year — so only the rolling window the diary
@@ -897,9 +1062,19 @@ export function useNoscaData(profile) {
 
       /* One thread per player, newest last, so a screen can render it
          as a conversation without further work. */
+      /* A THREAD WITH SOMEBODY PARTED FROM IS CLOSED, AND STAYS READABLE (11 December). On the player's side (their
+         own thread, or a junior's they look after) the lines with a coach they no longer have are a thread of their
+         own, keyed "<player>~<coach>" — they mixed into the thread with the coach the player has now and read as that
+         coach's — and on the coach's side the thread with a player who has gone is closed where it stands. A closed
+         thread carries how it ended (the ended link: when, and who) and takes no new line. */
+      const kidIds = new Set(kids.map((k) => k.id));
+      const endedRow = (pid, cid) => (pastRows || []).find((r) => r.player_id === pid && r.coach_id === cid) || null;
+      const closedOf = (pid, cid) => { const r = endedRow(pid, cid); return { playerId: pid, coachId: cid, endedAt: r ? r.ended_at : null, byCoach: !!(r && r.by_coach), byMe: !!(r && r.by_me) }; };
+      const keyOf = (msg) => (pastRows && msg.coach_id !== profile.id && (msg.player_id === profile.id || kidIds.has(msg.player_id))
+        && !coachesNowOf(msg.player_id).includes(msg.coach_id) ? `${msg.player_id}~${msg.coach_id}` : msg.player_id);
       const byPlayer = {};
       (mRes.data || []).forEach((msg) => {
-        (byPlayer[msg.player_id] = byPlayer[msg.player_id] || []).push({
+        (byPlayer[keyOf(msg)] = byPlayer[keyOf(msg)] || []).push({
           id: msg.id,
           body: msg.body,
           mine: msg.sender_id === profile.id,
@@ -907,6 +1082,9 @@ export function useNoscaData(profile) {
              player's family writing on their behalf. A parent's message
              must never read as the child's, or as the coach's. */
           senderId: msg.sender_id,
+          /* their name as the line was written (messages.sender_name, 11 December): a parent's line keeps the
+             parent's name once a junior is 18 and the reader may no longer read that parent's row */
+          senderName: msg.sender_name || null,
           /* whose thread it is in: a player may have more than one coach (11 December) */
           coachId: msg.coach_id,
           fromCoach: msg.sender_id === msg.coach_id,
@@ -922,18 +1100,27 @@ export function useNoscaData(profile) {
           readAt: msg.read_at || null,
         });
       });
-      setThreads(Object.entries(byPlayer).map(([pid, msgs]) => ({
-        playerId: pid,
-        coachId: (mRes.data || []).find((m) => m.player_id === pid)?.coach_id || null,
-        who: nameOf[pid] || "—",
-        messages: msgs,
-        unread: msgs.filter((x) => x.unread).length,
-        last: msgs[msgs.length - 1]?.body || "",
-        /* when the last thing was said. The Chat list rendered an empty
-           string here, so every real conversation sat with no time
-           against it. */
-        when: msgs.length ? relTime(msgs[msgs.length - 1].iso) : "",
-      })));
+      setThreads(Object.entries(byPlayer).map(([key, msgs]) => {
+        const [pid, apart] = key.split("~");
+        const cid = apart || (mRes.data || []).find((m) => m.player_id === pid)?.coach_id || null;
+        /* closed: a former coach's lines on the player's side, or the coach's thread with a player who has gone */
+        const closed = apart ? closedOf(pid, apart) : (pastRows && isCoach && pid !== profile.id && !coachedSet.has(pid) ? closedOf(pid, profile.id) : null);
+        return {
+          key,
+          playerId: pid,
+          coachId: cid,
+          who: nameOf[pid] || "—",
+          coachName: cid ? (nameOf[cid] || null) : null,
+          closed,
+          messages: msgs,
+          unread: msgs.filter((x) => x.unread).length,
+          last: msgs[msgs.length - 1]?.body || "",
+          /* when the last thing was said. The Chat list rendered an empty
+             string here, so every real conversation sat with no time
+             against it. */
+          when: msgs.length ? relTime(msgs[msgs.length - 1].iso) : "",
+        };
+      }));
 
       setPrefs(prRes.data || null);
 
@@ -992,8 +1179,9 @@ export function useNoscaData(profile) {
   useEffect(() => {
     if (!goodAt || offline || !profile) return;
     putSnapshot(profile.id, { roster, lessons, drills, tips, registers, bookings, competitions, recurring, prefs, inviteCode, coachName, coachSport, coach, people,
-                              family, dependants, hoursByPlayer, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
-                              coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds }).catch(() => {});
+                              family, dependants, hoursByPlayer, familyDoor, familyAsk, familyAsks, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
+                              coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds,
+                              pastPeople, canPart, shares, canStep }).catch(() => {});
   }, [goodAt]);
   /* BACK TO THE FRONT: LOAD AGAIN. A phone that was put away kept no
      socket — the browser throttles the heartbeat in the background and
@@ -1491,29 +1679,22 @@ export function useNoscaData(profile) {
     return { session };
   };
 
-  /* Whole years since a date of birth — kept in step with the same
-     calculation in App.jsx so the two can never disagree. */
-  const isJunior = (() => {
-    if (isCoach || !profile?.date_of_birth) return false;
-    /* a date column is a day. new Date("2008-09-23") is midnight UTC —
-       the evening before west of Greenwich — so on a birthday this
-       disagreed with every other age check in the app. */
-    const b = localDate(profile.date_of_birth);
-    const now = new Date();
-    let age = now.getFullYear() - b.getFullYear();
-    if (now.getMonth() < b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())) age--;
-    return age < 18;
-  })();
+  /* DOES THIS PERSON BOOK AND MESSAGE FOR THEMSELVES (11 December, growing up; nosca.sql manages_self): anybody who is
+     not a junior, and a junior of 16 or over whose step an adult has allowed. Read off the fresh row (the profile the
+     sign-in carried until the first load), so an adult's yes, or a switch-off, reaches the junior's app on the next
+     load. The same sum the database does, so the interface and the policies never disagree. */
+  const meRow = me && profile && me.id === profile.id ? me : profile;
+  const managesSelf = isCoach || !meRow ? true : managesSelfBy(meRow);
 
   /* a booking in the diary. A player creating one may only request; the
      database enforces that, so the status is set accordingly here. */
   const addBooking = async ({ playerId, groupName, date, time, duration = 45, note = "" }) => {
-    if (!isCoach && isJunior) {
-      /* The interface already hides this action for a junior; this is
-         the second, independent line — reached if it's ever called
-         some other way. The database itself is the third and final
-         line, in supabase/nosca.sql. */
-      return { error: { message: "Booking is arranged by your coach." } };
+    if (!isCoach && !managesSelf) {
+      /* The interface already hides this action for a junior without the
+         sixteen step; this is the second, independent line — reached if
+         it's ever called some other way. The database itself is the
+         third and final line, in supabase/nosca.sql. */
+      return { error: { message: "A parent books your lessons." } };
     }
     const kin = !isCoach && playerId && playerId !== profile.id ? dependants.find((k) => k.id === playerId) : null;
     if (!isCoach && playerId && playerId !== profile.id && !kin) return { error: { message: "You can only book for someone in your family." } };
@@ -1818,8 +1999,12 @@ export function useNoscaData(profile) {
     if (sport !== undefined && sport) patch.sport = sport;
     if (dateOfBirth !== undefined) {
       if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return { error: { message: "That date isn't right." } };
-      patch.date_of_birth = dateOfBirth || null;
+      /* the date as it stands is no change, and goes nowhere: Account sends it with every save */
+      if ((dateOfBirth || null) !== ((meRow && meRow.date_of_birth) || null)) patch.date_of_birth = dateOfBirth || null;
     }
+    /* A JUNIOR'S DATE OF BIRTH IS THE ADULTS' (11 December, growing up; nosca.sql trg_profiles_dob_guard): an adult
+       of the family sets it from the child's screen. Said in the database's own words before it refuses. */
+    if ("date_of_birth" in patch && !isCoach && juniorBy(meRow)) return { error: { message: "A parent changes a junior's date of birth." } };
     if (!Object.keys(patch).length) return {};
     /* NOBODY EDITS THEMSELVES ACROSS EIGHTEEN (5 December; nosca.sql,
        "profiles: change your own row"). The date is the person's own to
@@ -1912,7 +2097,7 @@ export function useNoscaData(profile) {
      and it was going straight into the toast. */
   const cannotSend = { message: "That message didn't send. Check you're still with this coach." };
   const sendMessage = async (playerId, body, lessonId = null) => {
-    if (!isCoach && isJunior) {
+    if (!isCoach && !managesSelf) {
       return { error: { message: "Messages with your coach are handled by your parent or guardian." } };
     }
     const thread = threadFor(playerId);
@@ -1932,7 +2117,7 @@ export function useNoscaData(profile) {
      one line in the thread that opens it. Offered only where the
      project's SQL has the column (canSendClip), like a drill's day. */
   const sendClip = async ({ playerId, file, focus, note }) => {
-    if (!isCoach && isJunior) return { error: { message: "Clips to your coach go through your parent or guardian." } };
+    if (!isCoach && !managesSelf && (!playerId || playerId === profile.id)) return { error: { message: "Clips to your coach go through your parent or guardian." } };
     const who = playerId || profile.id;
     const thread = threadFor(who);
     if (!thread.coach_id || !thread.player_id) return { error: { message: "You don't have a coach yet." } };
@@ -1998,18 +2183,27 @@ export function useNoscaData(profile) {
   /* Everything the other side sent in this thread, marked read. Local
      state is updated straight away so the badge clears as the thread
      opens; the database write follows. */
-  const markRead = async (playerId) => {
-    const th = threads.find((t) => t.playerId === playerId);
+  /* opening a thread is reading it: the thread's own key (a closed thread with a former coach is "<player>~<coach>",
+     11 December), or the player's id for the thread with the coaches they have now. The lines marked are that
+     thread's own, by id — a former coach's unread lines are not read by opening the thread with the coach now */
+  const markRead = async (key) => {
+    const th = threads.find((t) => t.key === key) || threads.find((t) => t.playerId === key && !t.closed) || null;
     if (!th || !th.unread) return {};
-    setThreads((v) => v.map((t) => (t.playerId === playerId
+    const ids = th.messages.filter((m) => m.unread && m.id).map((m) => m.id);
+    setThreads((v) => v.map((t) => ((t.key || t.playerId) === (th.key || th.playerId)
       ? { ...t, unread: 0, messages: t.messages.map((m) => ({ ...m, unread: false })) }
       : t)));
-    const { error } = await supabase.from("messages")
-      .update({ read_at: new Date().toISOString() })
-      .eq("player_id", playerId)
-      .neq("sender_id", profile.id)
-      .is("read_at", null)
-      .select("id");
+    /* a line whose writer's account has gone carries no sender (11 December), and "<>" against nobody is null:
+       it would never be marked, and the badge never clear */
+    let error = null;
+    for (let i = 0; i < ids.length && !error; i += 100) {
+      ({ error } = await supabase.from("messages")
+        .update({ read_at: new Date().toISOString() })
+        .in("id", ids.slice(i, i + 100))
+        .or(`sender_id.is.null,sender_id.neq.${profile.id}`)
+        .is("read_at", null)
+        .select("id"));
+    }
     if (error) await load();
     return { error };
   };
@@ -2061,7 +2255,35 @@ export function useNoscaData(profile) {
     if (!clean) return { found: null };
     const { data: rows, error } = await supabase.rpc(kind === "family" ? "find_family_by_code" : "find_coach_by_code", { p_code: clean });
     if (error) return { found: null, error: { message: rpcMessage(error, "Couldn't check that code.") } };
-    return { found: (rows && rows[0]) || null };
+    /* a family's code past the count of wrong ones (11 December, the family's door): no code is looked at, and the
+       boxes say so — `asks` on a family found: joining it asks an adult in it first */
+    const row = (rows && rows[0]) || null;
+    if (row && row.state === "wait") return { found: null, wait: true, error: { message: FAMILY_WAIT } };
+    return { found: row };
+  };
+
+  /* GROWING UP (11 December; nosca.sql section 10d). An adult of the family answers a junior's sixteen step — Allow,
+     Not yet, or a yes switched off — and sets or corrects the junior's date of birth; the junior asks again after a
+     Not yet. The database writes the answer and tells everybody it concerns, in its own words; a refusal is said as
+     it is. Each answers where the step now stands, or the date. */
+  const answerSelfStep = async (juniorId, yes) => {
+    const { data: state, error } = await supabase.rpc("answer_self_step", { p_junior: juniorId, p_yes: !!yes });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't save that.") } };
+    await load();
+    return { state };
+  };
+  const askSelfStep = async () => {
+    const { error } = await supabase.rpc("ask_self_step");
+    if (error) return { error: { message: rpcMessage(error, "Couldn't ask.") } };
+    await load();
+    return {};
+  };
+  const setJuniorBirthday = async (juniorId, iso) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return { error: { message: "That date isn't right." } };
+    const { error } = await supabase.rpc("set_junior_birthday", { p_junior: juniorId, p_dob: iso });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't save the date.") } };
+    await load();
+    return {};
   };
 
   /* THE PILOT'S DOOR, FROM THE FOUNDER'S SIDE (5 December; nosca.sql
@@ -2151,13 +2373,53 @@ export function useNoscaData(profile) {
     return { family: fam };
   };
 
+  /* THE FAMILY'S DOOR (11 December): join_family lets a junior, or anybody into a family with no junior, in at once;
+     an adult entering the code of a family with a junior asks, and an adult in it answers — { pending: true } back,
+     the ask on the screen once the load lands. A code that matches nothing comes back as { state: "miss" } (counted
+     against a guesser, which a raised error would undo), and past the count it raises "Too many tries". */
   const joinFamily = async (rawCode) => {
     const clean = (rawCode || "").trim().toUpperCase();
     if (clean.length < 4) return { error: { message: "Enter the full code." } };
     const { data: fam, error } = await supabase.rpc("join_family", { p_code: clean });
     if (error) return { error: { message: rpcMessage(error, "Couldn't join that family. Please try again.") } };
+    if (fam && fam.state === "miss") return { error: { message: "That code doesn't match a family." } };
     await load();
+    if (fam && fam.pending) return { pending: true, family: fam };
     return { family: fam };
+  };
+
+  /* an adult of the family answers an ask: yes lets them in, no tells them it was not accepted. A refusal ("That
+     request isn't waiting any more") reads the list again, so the card leaves the screen rather than wait there */
+  const answerFamilyRequest = async (id, yes) => {
+    const { data: res, error } = await supabase.rpc("answer_family_request", { p_id: id, p_yes: !!yes });
+    if (error) {
+      const message = rpcMessage(error, "Couldn't answer that.");
+      if (!/couldn't reach the server/i.test(message)) await load();
+      return { error: { message } };
+    }
+    await load();
+    return { status: (res && res.status) || (yes ? "accepted" : "declined") };
+  };
+  /* the asker takes their ask back */
+  const cancelFamilyRequest = async (id) => {
+    const { error } = await supabase.rpc("cancel_family_request", { p_id: id || (familyAsk && familyAsk.id) });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't withdraw that.") } };
+    await load();
+    return {};
+  };
+  /* a new family code: the old one stops working, and the other adults are told */
+  const newFamilyCode = async () => {
+    const { data: code, error } = await supabase.rpc("new_family_code");
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make a new code.") } };
+    await load();
+    return { code: code || null };
+  };
+  /* an adult takes another adult out of the family; everybody is told */
+  const removeFamilyMember = async (personId) => {
+    const { error } = await supabase.rpc("remove_family_member", { p_person: personId });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't remove them.") } };
+    await load();
+    return {};
   };
 
   const renameFamily = async (name) => {
@@ -2265,6 +2527,36 @@ export function useNoscaData(profile) {
     } catch (e) { channel = null; }
     return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
   }, [profile?.id, multiCoach, load]);
+  /* the family's door on a channel of its own, once a load has found the table (11 December): an ask made, answered
+     or taken back reaches the family's screen and the asker's while they are open */
+  useEffect(() => {
+    if (!profile?.id || !familyDoor || typeof supabase.channel !== "function") return;
+    let channel;
+    try {
+      channel = supabase.channel(`door:${profile.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "family_requests" }, () => {
+          if (reloadTimer.current) clearTimeout(reloadTimer.current);
+          reloadTimer.current = setTimeout(() => { reloadTimer.current = null; load(); }, 800);
+        })
+        .subscribe();
+    } catch (e) { channel = null; }
+    return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
+  }, [profile?.id, familyDoor, load]);
+  /* an ended link and a shared lesson, live, on a channel of their own once a load has found them (11 December): a
+     coach removed on one phone, or lessons shared and stopped, reach the other — and a channel naming the tables on a
+     project whose SQL has not been re-run would be refused whole */
+  useEffect(() => {
+    if (!profile?.id || !canPart || typeof supabase.channel !== "function") return;
+    let channel;
+    try {
+      const later = () => { if (reloadTimer.current) clearTimeout(reloadTimer.current); reloadTimer.current = setTimeout(() => { reloadTimer.current = null; load(); }, 800); };
+      channel = supabase.channel(`parting:${profile.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "former_links" }, later)
+        .on("postgres_changes", { event: "*", schema: "public", table: "lesson_shares" }, later)
+        .subscribe();
+    } catch (e) { channel = null; }
+    return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
+  }, [profile?.id, canPart, load]);
   /* an import's batches on a channel of their own, opened once the probe has found the table — the table is
      in the publication only once the founder re-runs the SQL, and a channel naming it before then is refused whole */
   useEffect(() => {
@@ -2303,12 +2595,39 @@ export function useNoscaData(profile) {
     return {};
   };
 
-  /* leave a coach: the one named where the project carries more than one (11 December), else the one */
-  const leaveCoach = async (coachId) => {
-    const { error } = await supabase.rpc("leave_coach", multiCoach && coachId ? { p_coach: coachId } : {});
+  /* LEAVE A COACH: the one named where the project carries more than one (11 December), else the one — for
+     yourself, or (parting ways, the same day) for a junior you look after (`playerId`). The database cancels the
+     lessons ahead between the two, ends their standing arrangements, keeps everything else, and tells the other
+     side once; `count` is how many lessons ahead it cancelled. Named arguments, so an older project's
+     leave_coach(p_coach) still answers a call for yourself. */
+  const leaveCoach = async (coachId, playerId = null) => {
+    const args = { ...(multiCoach && coachId ? { p_coach: coachId } : {}), ...(playerId && playerId !== profile.id ? { p_player: playerId, p_coach: coachId || null } : {}) };
+    const { data: n, error } = await supabase.rpc("leave_coach", args);
     if (error) return { error: { message: rpcMessage(error, "Couldn't leave. Please try again.") } };
     await load();
-    return {};
+    return { count: typeof n === "number" ? n : 0 };
+  };
+  /* THE COACH REMOVES A PLAYER from their roster (11 December): behind the coach's password, which the caller asks
+     first (verifyPassword). The same ending as a player leaving; `count` the lessons ahead it cancelled. */
+  const endCoaching = async (playerId) => {
+    const { data: n, error } = await supabase.rpc("end_coaching", { p_player: playerId });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't remove them. Please try again.") } };
+    await load();
+    return { count: typeof n === "number" ? n : 0 };
+  };
+  /* EARLIER LESSONS SHARED WITH A COACH, AND STOPPED (11 December): the player's own lessons with other coaches,
+     all of them (no list) or the ones ticked, for themselves or a junior they look after. `count`: how many. */
+  const shareLessons = async (coachId, lessonIds = null, playerId = null) => {
+    const { data: n, error } = await supabase.rpc("share_lessons", { p_coach: coachId, p_lessons: lessonIds && lessonIds.length ? lessonIds : null, p_player: playerId && playerId !== profile.id ? playerId : null });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't share those lessons.") } };
+    await load();
+    return { count: typeof n === "number" ? n : 0 };
+  };
+  const unshareLessons = async (coachId, lessonIds = null, playerId = null) => {
+    const { data: n, error } = await supabase.rpc("unshare_lessons", { p_coach: coachId, p_lessons: lessonIds && lessonIds.length ? lessonIds : null, p_player: playerId && playerId !== profile.id ? playerId : null });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't stop sharing.") } };
+    await load();
+    return { count: typeof n === "number" ? n : 0 };
   };
 
   const leaveFamily = async () => {
@@ -2318,46 +2637,21 @@ export function useNoscaData(profile) {
     return {};
   };
 
-  /* Deletes this account and everything belonging to it, for good.
-     Uploaded files go first — storage objects can't be reached once
-     their rows are gone — then the database call removes the account
-     itself and cascades through every table. */
+  /* DELETES THIS ACCOUNT, FOR GOOD — the database first (11 December). One
+     call, one transaction: what the account's going does to everybody else
+     is delete_my_account()'s (nosca.sql section 9) — the lessons ahead
+     cancelled and the other side told, a coach's lessons kept by the players
+     they were with, a parent's clips and lines kept by the child. The files
+     are the hourly sweep's: every file no row names any more goes once it is
+     two days old (netlify/functions/import-sweep.mjs). The app used to list
+     and remove the account's own folders first, and a lost connection
+     between the two left a coach's account standing with every player's
+     clips gone; nor can a phone tell which of its files another account's
+     lessons still name. What only the phone holds it removes once the
+     database has said the account is gone: its downloads and their files,
+     the posters, the kept copy, the outbox, an import's manifest, and every
+     key filed under the account's id. */
   const deleteAccount = async () => {
-    try {
-      /* Files live at <person>/<lesson>/<file>. A storage listing is
-         one level deep and removing a folder path deletes nothing, so
-         each lesson folder is listed in turn and the full file paths
-         are removed. An entry with no id is a folder; one with an id
-         is a file. */
-      /* EVERY FOLDER, NOT THE FIRST HUNDRED (5 December). A listing answers
-         a hundred entries unless it is asked for more, and this asked once:
-         a coach with more lessons than that deleted their account and left
-         the files of every lesson past the hundredth in the bucket, with no
-         row anywhere that named them. Listed a thousand at a time until a
-         short page, as the import lists its folder, and removed a hundred at
-         a time. */
-      const bucket = supabase.storage.from("media");
-      const listAll = async (store, prefix) => {
-        const out = [];
-        for (let offset = 0; ; offset += 1000) {
-          const { data: page, error } = await store.list(prefix, { limit: 1000, offset });
-          if (error || !page) break;
-          out.push(...page);
-          if (page.length < 1000) break;
-        }
-        return out;
-      };
-      const removeAll = async (store, list) => { for (let i = 0; i < list.length; i += 100) await store.remove(list.slice(i, i + 100)); };
-      const paths = [];
-      for (const entry of await listAll(bucket, profile.id)) {
-        if (entry.id) { paths.push(`${profile.id}/${entry.name}`); continue; }
-        for (const f of await listAll(bucket, `${profile.id}/${entry.name}`)) if (f.id) paths.push(`${profile.id}/${entry.name}/${f.name}`);
-      }
-      await removeAll(bucket, paths);
-      const pics = supabase.storage.from("avatars");
-      await removeAll(pics, (await listAll(pics, profile.id)).filter((f) => f.id).map((f) => `${profile.id}/${f.name}`));
-    } catch (e) { /* nothing uploaded, or already gone */ }
-
     const { error } = await supabase.rpc("delete_my_account");
     if (error) return { error: { message: error.message } };
     /* AND WHAT THIS PHONE KEPT OF IT (5 December). The account went and its
@@ -2374,6 +2668,19 @@ export function useNoscaData(profile) {
     } catch (e) { /* private mode */ }
     await supabase.auth.signOut();
     return {};
+  };
+
+  /* DOWNLOAD MY DATA (11 December; GDPR Articles 15 and 20): everything Nosca
+     holds about this person as one object. export_my_data() reads it as them
+     (security invoker), so it holds nothing the policies would not hand them;
+     the address they sign in with is the sign-in's, and joins it here. A
+     project whose SQL has not been re-run says it isn't available yet. */
+  const exportMyData = async (email) => {
+    const { data: d, error } = await supabase.rpc("export_my_data");
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make the file. Please try again.") } };
+    if (!d || typeof d !== "object") return { error: { message: "Couldn't make the file. Please try again." } };
+    const { exported_at: at, ...rest } = d;
+    return { data: { about: "Everything Nosca holds about you", exported_at: at || new Date().toISOString(), email: email || null, ...rest } };
   };
 
   /* Verifies the password belongs to this account, by signing in again
@@ -2609,7 +2916,16 @@ export function useNoscaData(profile) {
      coach's own lessons and diary, and a junior's whom an adult looks after, are never narrowed. */
   const scopeTo = multiCoach && links && Array.isArray(links.coaches) && links.coaches.length > 1 ? (activeCoach || links.coach) : null;
   const meNow = profile ? profile.id : null;
-  const otherCoach = (cid) => !!scopeTo && !!cid && cid !== scopeTo && cid !== meNow;
+  /* A FORMER COACH'S LESSONS STAY IN VIEW (11 December): narrowed only between the coaches a player has now, they
+     go with the coach of the same sport, else the first — never out of sight behind the swap */
+  const homeOf = (cid) => {
+    if (!scopeTo || !cid || (links.coaches || []).includes(cid)) return cid;
+    const was = pastPeople.find((x) => x.id === cid && x.coachId === cid && x.playerId === meNow);
+    if (!was) return cid;
+    const same = coaches.find((c) => c.sport && was.sport && c.sport === was.sport);
+    return same ? same.id : (links.coach || cid);
+  };
+  const otherCoach = (cid) => !!scopeTo && !!cid && homeOf(cid) !== scopeTo && cid !== meNow;
   const shownLessons = scopeTo ? lessons.filter((l) => !(otherCoach(l.coachId) && (l.playerId === meNow || l.playerId == null))) : lessons;
   const shownDrills = scopeTo ? drills.filter((d) => !(d.playerId === meNow && otherCoach(d.coachId))) : drills;
   const shownTips = scopeTo ? tips.filter((t) => !(t.playerId === meNow && otherCoach(t.coachId))) : tips;
@@ -2618,7 +2934,8 @@ export function useNoscaData(profile) {
     .map(([k, day]) => [k, (day || []).filter((b) => !(otherCoach(b.coachId) && (b.playerId === meNow || b.playerId == null)))])
     .filter(([, day]) => day.length)) : bookings;
   const shownThreads = scopeTo ? threads.map((th) => {
-    if (th.playerId !== meNow) return th;
+    /* a closed thread with a former coach is its own, whoever is in use */
+    if (th.playerId !== meNow || th.closed) return th;
     const msgs = th.messages.filter((m) => !otherCoach(m.coachId));
     if (!msgs.length) return null;
     return { ...th, coachId: scopeTo, messages: msgs, unread: msgs.filter((x) => x.unread).length, last: msgs[msgs.length - 1].body || "", when: relTime(msgs[msgs.length - 1].iso) };
@@ -2626,7 +2943,7 @@ export function useNoscaData(profile) {
   const activeInfo = scopeTo ? (coaches.find((c) => c.id === scopeTo) || null) : null;
   /* what waits with each of the other coaches, for the swap to say */
   const waitingByCoach = {};
-  if (scopeTo) threads.forEach((th) => { if (th.playerId === meNow) th.messages.forEach((m) => { if (m.unread && otherCoach(m.coachId)) waitingByCoach[m.coachId] = (waitingByCoach[m.coachId] || 0) + 1; }); });
+  if (scopeTo) threads.forEach((th) => { if (th.playerId === meNow && !th.closed) th.messages.forEach((m) => { if (m.unread && otherCoach(m.coachId)) waitingByCoach[m.coachId] = (waitingByCoach[m.coachId] || 0) + 1; }); });
   /* the swap: instant for what is on the phone, and a load behind it for the rest (the review, the summary) */
   const setActiveCoach = (id) => {
     if (!id || id === activeCoachRef.current || !(links && (links.coaches || []).includes(id))) return false;
@@ -2648,6 +2965,8 @@ export function useNoscaData(profile) {
     /* the family: { id, code, name, displayName, members } or null; the
        juniors an adult looks after; each one's coach's hours */
     family, dependants, hoursByPlayer,
+    /* the family's door: whether the project carries it, the ask this person has out, the asks waiting on their family */
+    familyDoor, familyAsk, familyAsks,
     /* who is asking to join this coach; the request a player has out;
        who last declined them */
     requests, myRequest, declinedBy,
@@ -2656,8 +2975,8 @@ export function useNoscaData(profile) {
     me, avatarUrl: avatarUrl(me?.avatar_path || null), uploadAvatar, removeAvatar,
     uploads, retryUploads, dismissUploads,
     roster, lessons: shownLessons, drills: shownDrills, tips: shownTips, registers, registerDays, registersByDay,
-    /* when the last load reached the server — never the kept copy */
-    loadedAt: offline ? 0 : goodAt,
+    /* when the last load reached the server — never the kept copy — and whether its lessons were every one */
+    loadedAt: offline ? 0 : goodAt, lessonsWhole: lessonsWhole.current,
     bookings: shownBookings, competitions, recurring, prefs, threads: shownThreads,
     reviewSummary, myReview, reviews, busyByPlayer,
     coachAvailability: scopeTo ? (hoursByCoach[scopeTo] || {}) : coachAvailability,
@@ -2670,8 +2989,22 @@ export function useNoscaData(profile) {
     addRecurring, removeRecurring,
     savePrefs, saveAvailability, saveGroups, updateProfile, changePassword, sendMessage, broadcast, markRead, submitReview, setLessonExtras,
     joinCoach, respondToRequest, cancelRequest, leaveCoach,
+    /* parting ways (11 December): who has been parted from, whether the project carries it, the shares, and the calls */
+    pastPeople, canPart, shares, endCoaching, shareLessons, unshareLessons,
     createFamily, joinFamily, renameFamily, leaveFamily,
-    verifyPassword, deleteAccount, lookupCode,
+    answerFamilyRequest, cancelFamilyRequest, newFamilyCode, removeFamilyMember,
+    verifyPassword, deleteAccount, exportMyData, lookupCode,
+    /* GROWING UP (11 December): whether this person books and messages for themselves (managesSelf — anybody but a
+       junior without the sixteen step); a junior's own step (`selfStep`, with the adults who still read everything,
+       by first name); whether the project carries it (canStep); and the three calls */
+    managesSelf, canStep, selfStep: (() => {
+      if (isCoach || !meRow || !juniorBy(meRow)) return null;
+      const s = stepOf(meRow); if (!s) return null;
+      const nameOf = (id) => { const p = id ? (people.find((x) => x.id === id) || ((family && family.members) || []).find((x) => x.id === id)) : null; return p && p.name ? String(p.name).split(" ")[0] : null; };
+      const adults = ((family && family.members) || []).filter((m) => !m.me && m.adult).map((m) => String(m.name || "").split(" ")[0]).filter(Boolean);
+      return { ...s, okByName: nameOf(s.okBy), noByName: nameOf(s.noBy), adults };
+    })(),
+    answerSelfStep, askSelfStep, setJuniorBirthday,
     /* the pilot's door, for the founder's own account */
     listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */

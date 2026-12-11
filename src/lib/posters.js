@@ -75,6 +75,20 @@ export function keepPoster(path, lessonId, blob) {
   store.putPoster({ key: path, owner, lessonId: lessonId == null ? null : String(lessonId), blob, at: Date.now() }).catch(() => {});
 }
 
+/* a lesson that has left the phone (useDownloads' purge) takes its pictures
+   with it: the posters of its files, and the note of which one its row shows */
+export function forgetPosters(lessonId, paths) {
+  for (const p of paths || []) {
+    const u = urls.get(p);
+    if (u) { try { URL.revokeObjectURL(u); } catch (e) { /* fine */ } urls.delete(p); emit("p:" + p); }
+    store.removePoster(p).catch(() => {});
+  }
+  if (lessonId == null) return;
+  const id = String(lessonId);
+  if (leads.delete(id)) emit("l:" + id);
+  if (owner) store.removePoster(`lead:${owner}:${id}`).catch(() => {});
+}
+
 /* which file a lesson's row shows, remembered for the next open */
 export function noteLead(lessonId, item) {
   if (lessonId == null) return;

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, Eye } from "lucide-react";
-import { supabase, LINK_ERROR } from "../lib/supabase";
+import { supabase, LINK_ERROR, dropHeldLink } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
 import { isNative, publicOrigin, openExternal } from "../lib/native";
+import { FAMILY_WAIT } from "../lib/useNoscaData";
 import {
   ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
@@ -83,6 +84,9 @@ export const friendly = (msg) => {
     return `Use at least ${MIN_PASS} characters`;
   if (m.includes("email rate limit") || m.includes("email_send_rate")) return "Too many emails just now. Try again in an hour";
   if (m.includes("not authorized") || m.includes("not authorised")) return "Email can't be sent to this address yet";
+  /* the project's email sender refused or could not be reached ("Error sending confirmation email", "… recovery
+     email"): the server's words went straight to the screen */
+  if (m.includes("error sending")) return "The email couldn't be sent just now. Try again in a minute";
   if (m.includes("rate limit") || m.includes("too many")) return "Too many tries. Wait a minute";
   if (m.includes("database error")) return "Something went wrong. Try again";
   if (m.includes("failed to fetch") || m.includes("networkerror") || m.includes("network request failed") || m.includes("load failed"))
@@ -495,6 +499,8 @@ function useCodeLookup(fn, value) {
         const { data, error } = await supabase.rpc(fn, { p_code: code });
         if (!alive) return;
         if (error) setState({ status: "error", code: error.code || null });
+        /* a family's code past the count of wrong ones (the family's door, 11 December): nothing was looked at */
+        else if (data && data.length && fn === "find_family_by_code" && data[0].state === "wait") setState({ status: "wait" });
         else if (data && data.length) setState({ status: "ok", ...data[0] });
         else setState({ status: "miss" });
       } catch (e) {
@@ -508,10 +514,15 @@ function useCodeLookup(fn, value) {
 
 /* under the boxes, one line: who the code belongs to, Checking…, the problem, or the hint — and the same height
    whichever, so the screen never moves under a code being typed */
-function CodeStatus({ look, value, issue, hint, tried }) {
+function CodeStatus({ look, value, issue, hint, tried, asks = false }) {
   const t = useT();
   const complete = cleanCode(value).length === 6;
-  const line = (children, color) => <p className="flex items-center justify-center gap-1.5 text-center" style={{ ...TYPE.small, minHeight: 20, marginTop: 10, color }}>{children}</p>;
+  const line = (children, color) => <p data-code-status="" className="flex items-center justify-center gap-1.5 text-center" style={{ ...TYPE.small, minHeight: 20, marginTop: 10, color }}>{children}</p>;
+  /* THE FAMILY'S DOOR: an adult's code into a family with a junior asks an adult in it — the line says so before the
+     account is made, and Arrival then reads "Asked to join" */
+  if (look.status === "ok" && asks) {
+    return line(<><Check size={15} color={STEADY} strokeWidth={2.2} /><span>{`${tr("Asks to join")} ${look.name}`}</span></>, t.ink);
+  }
   if (look.status === "ok") {
     return line(<><Check size={15} color={STEADY} strokeWidth={2.2} />
       <span>{look.name}{look.sport && SPORTS[look.sport] ? ` · ${SPORTS[look.sport].label}` : ""}{look.members != null ? ` · ${look.members} ${look.members === 1 ? tr("person") : tr("people")}` : ""}</span></>, t.ink);
@@ -603,6 +614,7 @@ function CodesStep({ junior, parent, initial, busy, err, onBack, onDone, onSkip,
     if (!c) return null;
     if (c.length < 6) return tr("Enter all six characters");
     if (look.status === "error") return tr("Couldn't check that code. Try again");
+    if (look.status === "wait") return tr(FAMILY_WAIT);
     if (look.status === "miss") return noun === "coach" ? tr("No coach with that code") : tr("No family with that code");
     return null;
   };
@@ -651,7 +663,7 @@ function CodesStep({ junior, parent, initial, busy, err, onBack, onDone, onSkip,
         {label(tr("Family code"))}
         <div style={CODE_ROW}><CodeBoxes value={fam} onChange={setFam} bad={!!famIssue && (cleanCode(fam).length === 6 || (tried && (junior || !!cleanCode(fam))))} /></div>
         <CodeStatus look={famLook} value={fam} issue={famIssue} tried={tried && junior}
-                    hint={junior ? FAMILY_REQUIRED : null} />
+                    hint={junior ? FAMILY_REQUIRED : null} asks={!junior && !!famLook.asks} />
       </div>
     </AuthShell>
   );
@@ -747,6 +759,64 @@ function ForgotStep({ initialEmail, busy, err, onBack, onSend }) {
                    autoFocus={!initialEmail} error={eEmail} autoComplete="email" inputMode="email" />
       </div>
     </AuthShell>
+  );
+}
+
+/* ---------- an email's link, tapped (11 December) ----------
+   The sign-up and reset emails link to /confirm?token_hash=…&type=… (supabase/email/*.html): a page of the app's
+   own that spends nothing until the person taps its one key, because a mail scanner opening every link to check it
+   used the one-time link up first and the person met "That link has expired or was already used". The gate in
+   App.jsx shows this before anything else while a link is held (HELD_LINK, lib/supabase.js). The tap is
+   verifyOtp; the library then says PASSWORD_RECOVERY for a reset (the gate's New password) or SIGNED_IN for a
+   confirmed address (the app). A spent or expired link says so, and its key goes where a new one is asked for:
+   Reset password for a reset, Sign in for a sign-up (whose sign-in offers Resend email). Back sets the link aside. */
+export function ConfirmLink({ link, onDone }) {
+  const recovery = link.type === "recovery";
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [spent, setSpent] = useState(false);
+  const leave = (start) => { dropHeldLink(); onDone(start ? { start } : null); };
+  const go = async () => {
+    if (busy) return;
+    if (spent) { haptic(6); leave(recovery ? "forgot" : "signin"); return; }
+    setBusy(true); setErr("");
+    try {
+      const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+      if (error) {
+        hapticWarn();
+        const said = `${error.code || ""} ${error.message || ""}`;
+        if (error.status === 403 || /expired|invalid|otp|not found/i.test(said)) {
+          setSpent(true);
+          setErr(tr("That link has expired or was already used. Send a new one"));
+        } else setErr(friendly(error.message));
+        setBusy(false);
+        return;
+      }
+      hapticSuccess();
+      leave(null);
+    } catch (e) {
+      hapticWarn(); setErr(friendly(e && e.message)); setBusy(false);
+    }
+  };
+  const key = spent ? (recovery ? tr("Send a new one") : tr("Sign in"))
+            : recovery ? tr("Continue") : tr("Confirm email");
+  return (
+    <Neutral>
+      <AuthShell onBack={() => leave(null)}
+                 title={recovery ? tr("Reset password") : tr("Confirm your email")}
+                 sub={spent ? null : recovery ? tr("Next, choose a new password.") : tr("Nosca opens as soon as it's confirmed.")}
+                 footer={<>
+                   <ErrLine>{err}</ErrLine>
+                   <span data-confirm-link={spent ? "spent" : link.type} style={{ display: "contents" }}>
+                     <Button tone="ink" disabled={busy} onClick={go}>{busy ? "…" : key}</Button>
+                   </span>
+                 </>}>
+        {/* the cast gold piece as the page's one object: a page of one key read as a form left empty */}
+        <div aria-hidden="true" data-confirm-seal="" className="flex justify-center" style={{ paddingTop: 64 }}>
+          <Mark size={96} color={foilPaint(true)} />
+        </div>
+      </AuthShell>
+    </Neutral>
   );
 }
 
