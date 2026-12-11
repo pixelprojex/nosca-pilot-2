@@ -431,6 +431,41 @@ select $(grep -c 'create in the dashboard.*AND DELETE the policy "avatars: anyon
    and $(grep -c "AND DELETE" "$D/storage-run.txt") = 0;
 SQL
 
+# GROWING UP ON THE RE-RUN (11 December). A project that ran the file
+# before it: a junior who signed up as one and is 19 by the date, in a
+# parent's family, a line the parent wrote in the junior's thread. Run
+# this file (twice): the junior graduates at once — an adult's account,
+# out of the family, which stays the parent's — with the day's notices
+# once, and the old line carries its sender's name.
+echo "== upgrade path: the nosca.sql before growing up, a junior already past 18, then this one (twice)"
+createdb -h "$D" -p $PORT -U super -O supa grown; $PS -d grown -f "$D/fixture-db.sql"
+if git -C "$ROOT" show 7e9106b:supabase/nosca.sql > "$D/pre-grown.sql" 2>/dev/null; then
+  $PU -d grown --single-transaction -f "$D/pre-grown.sql" >/dev/null 2>&1
+  $PU -d grown >/dev/null 2>&1 <<'SQL'
+insert into public.access_codes (code) values ('GROWN2');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('81818181-8181-4181-8181-818181818181', 'g.coach@x.ie', '{"role":"coach","name":"Grown Coach","sport":"golf","account_type":"coach","access_code":"GROWN2"}'),
+ ('82828282-8282-4282-8282-828282828282', 'g.parent@x.ie', '{"role":"player","name":"Gwen Parent","sport":"golf","account_type":"parent","date_of_birth":"1975-01-01"}');
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('83838383-8383-4383-8383-838383838383', 'g.kid@x.ie', jsonb_build_object('role','player','name','Gus Grown','sport','golf','account_type','junior',
+   'date_of_birth', (current_date - interval '19 years')::date::text,
+   'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = '82828282-8282-4282-8282-828282828282')));
+update public.profiles set coach_id = '81818181-8181-4181-8181-818181818181' where id = '83838383-8383-4383-8383-838383838383';
+insert into public.messages (coach_id, player_id, sender_id, body) values
+ ('81818181-8181-4181-8181-818181818181', '83838383-8383-4383-8383-838383838383', '82828282-8282-4282-8282-828282828282', 'Gus has a cold');
+SQL
+  $PU -d grown --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null 2>&1
+  $PU -d grown --single-transaction -f "$ROOT/supabase/nosca.sql" >/dev/null 2>&1
+  VDB=grown verdict "on the re-run a junior already past 18 graduates at once — an adult's account, out of the family, which stays the parent's — told once with the parent and the coach, and an old line carries its sender's name" "the re-run left a grown junior in the family, told twice or nobody, or an old line unnamed" <<'SQL'
+select (select account_type = 'adult' and family_id is null from public.profiles where id = '83838383-8383-4383-8383-838383838383')
+   and (select family_id is not null from public.profiles where id = '82828282-8282-4282-8282-828282828282')
+   and (select sender_name from public.messages where body = 'Gus has a cold') = 'Gwen Parent'
+   and (select count(*) from public.notifications where kind = 'growing' and user_id = '83838383-8383-4383-8383-838383838383' and title = 'Your account is yours alone now') = 1
+   and (select count(*) from public.notifications where kind = 'growing' and user_id = '82828282-8282-4282-8282-828282828282' and title = 'Gus is 18') = 1
+   and (select count(*) from public.notifications where kind = 'growing' and user_id = '81818181-8181-4181-8181-818181818181' and title = 'Gus Grown is 18') = 1;
+SQL
+else echo "NOT RUN the re-run's graduation: 7e9106b is not in this clone (git fetch --unshallow)"; fi
+
 # the fresh run's own FAILs, read from what it printed: running
 # behaviour.sql a second time on the same database stopped at its first
 # sign-up (the account was already there), counted nothing, and so no
