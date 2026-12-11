@@ -96,8 +96,8 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       await page.locator('[data-tour="auth-terms"]').click(); await page.waitForTimeout(700);
       const tt = (await reader(page, "terms").count()) ? await readerText(page, "terms") : "";
       check("(b) Terms opens over the form: Terms of Service, Last updated 11 December 2026", /^Terms of Service Last updated 11 December 2026/.test(tt), tt.slice(0, 120));
-      check("(b2) …saying what sign-up does: under 18 joins with a parent's or guardian's family code; a coach's account needs an access code in the pilot",
-        /Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them\./.test(tt) && /a coach's account needs an access code from us/.test(tt) && !/16 or older to hold an account/.test(tt), tt.slice(0, 400));
+      check("(b2) …saying what sign-up does: under 18 joins with a parent's or guardian's family code; a coach's account may need an access code in the pilot (true whichever way the door is switched)",
+        /Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them\./.test(tt) && /a coach's account may need an access code from us/.test(tt) && !/16 or older to hold an account/.test(tt), tt.slice(0, 400));
       check("(b3) …and Nosca in its sentences, never NOSCA", !/NOSCA/.test(tt) && /These terms govern your use of Nosca\./.test(tt), tt.slice(0, 160));
       const body = await reader(page, "terms").locator("[data-legal] section p").first().evaluate((el) => { const cs = getComputedStyle(el); return { size: cs.fontSize, lh: cs.lineHeight, color: cs.color }; });
       check("(b4) the words are the app's 16px body in the ink, at a reading line", body.size === "16px" && parseFloat(body.lh) >= 23 && body.color === "rgb(28, 28, 30)", JSON.stringify(body));

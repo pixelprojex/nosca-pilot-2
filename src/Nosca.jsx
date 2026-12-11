@@ -2590,7 +2590,7 @@ const PRIVACY_CONTACT = SUPPORT_EMAIL || "privacy@nosca.app";
 const LEGAL = {
   terms: { title: "Terms of Service", updated: "Last updated 11 December 2026", body: [
     ["Agreement", "These terms govern your use of Nosca. By creating an account you agree to them. If you use Nosca on behalf of a club or academy, you confirm you may bind that organisation."],
-    ["Accounts", "Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them. While Nosca is in its pilot, a coach's account needs an access code from us. Keep your password to yourself."],
+    ["Accounts", "Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them. While Nosca is in its pilot, a coach's account may need an access code from us. Keep your password to yourself."],
     ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes."],
     ["Coaches", "A coach is responsible for what they write about a player. Record what the coaching needs, keep it confidential, and keep injury and medical details to what the coaching needs."],
     ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it and show it to the people you share it with."],
