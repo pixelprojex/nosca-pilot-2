@@ -1513,13 +1513,15 @@ begin
   e := null;  begin update public.profiles set account_type = 'adult' where id = kj::uuid; exception when insufficient_privilege then e := 'refused'; when others then e := sqlerrm; end;
   e2 := null; begin update public.profiles set role = 'coach' where id = kj::uuid; exception when insufficient_privilege then e2 := 'refused'; when others then e2 := sqlerrm; end;
   e3 := null; begin update public.profiles set invite_code = 'ZZZZZZ' where id = kj::uuid; exception when insufficient_privilege then e3 := 'refused'; when others then e3 := sqlerrm; end;
-  update public.profiles set name = 'Jo Junior-Byrne', date_of_birth = '1990-01-01', phone = '+353 1 000', sport = 'golf', bio = 'Left-handed', club = 'The club', avatar_path = kj || '/avatar-1.jpg' where id = kj::uuid;
+  -- her date of birth is her adults' since 11 December (growing up): refused in words, the row as it was
+  e4 := null; begin update public.profiles set date_of_birth = '1990-01-01' where id = kj::uuid; exception when insufficient_privilege then e4 := sqlerrm; when others then e4 := 'other: ' || sqlerrm; end;
+  update public.profiles set name = 'Jo Junior-Byrne', phone = '+353 1 000', sport = 'golf', bio = 'Left-handed', club = 'The club', avatar_path = kj || '/avatar-1.jpg' where id = kj::uuid;
   select public.is_junior() as junior, (select count(*) from public.my_family_ids()) as looks_after into q;
   perform pg_temp.as_owner();
-  select count(*) into n from public.profiles where id = kj::uuid and role = 'player' and account_type = 'junior' and invite_code is null and name = 'Jo Junior-Byrne' and phone = '+353 1 000' and sport = 'golf';
-  perform pg_temp.say8j(e = 'refused' and e2 = 'refused' and e3 = 'refused' and n = 1 and q.junior and q.looks_after = 0,
-    'a junior changes her own name, sport, date of birth, phone, club, line and picture, and cannot make herself an adult or a coach or take a code: she is still a junior and looks after nobody',
-    format('a junior changed what she is: account_type "%s" role "%s" code "%s" · row as wanted %s · still junior %s · looks after %s', coalesce(e, 'no refusal'), coalesce(e2, 'no refusal'), coalesce(e3, 'no refusal'), n, q.junior, q.looks_after));
+  select count(*) into n from public.profiles where id = kj::uuid and role = 'player' and account_type = 'junior' and invite_code is null and name = 'Jo Junior-Byrne' and phone = '+353 1 000' and sport = 'golf' and date_of_birth = '2013-06-06';
+  perform pg_temp.say8j(e = 'refused' and e2 = 'refused' and e3 = 'refused' and e4 = 'A parent changes a junior''s date of birth.' and n = 1 and q.junior and q.looks_after = 0,
+    'a junior changes her own name, sport, phone, club, line and picture, and cannot make herself an adult or a coach, take a code or change her date of birth: she is still a junior and looks after nobody',
+    format('a junior changed what she is: account_type "%s" role "%s" code "%s" date "%s" · row as wanted %s · still junior %s · looks after %s', coalesce(e, 'no refusal'), coalesce(e2, 'no refusal'), coalesce(e3, 'no refusal'), coalesce(e4, 'no refusal'), n, q.junior, q.looks_after));
 end $t$;
 select line from t_8j order by at;
 -- leave nobody behind for what follows
@@ -2097,15 +2099,18 @@ select (:'n' = '6'
     and not exists (select 1 from public.find_coach_by_code('HACK22'))) as ok \gset
 \if :ok \echo PASS a player cannot write role, account_type or an invite code onto their own row: nobody makes themselves a coach, and a junior does not make themselves an adult (11) \else \echo FAIL a person rewrote what they are: refused :n of 6 (11) \endif
 
--- (b) …and every detail the Account page writes is still theirs
+-- (b) …and every detail the Account page writes is still theirs — a junior's date of birth
+-- apart, which is the adults' since 11 December (growing up: (c) below, and section 15). The
+-- page sends the date as it stands with the rest, which is no change and passes.
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'np'), true) \gset _
-update public.profiles set name = 'Nosy P', sport = 'tennis', date_of_birth = (current_date - interval '13 years')::date, phone = '+353 1 000', club = 'The Club', avatar_path = 'x/avatar.jpg', bio = 'Hello' where id = :'np';
+update public.profiles set name = 'Nosy P', sport = 'tennis', date_of_birth = date_of_birth, phone = '+353 1 000', club = 'The Club', avatar_path = 'x/avatar.jpg', bio = 'Hello' where id = :'np';
 commit;
-select (name = 'Nosy P' and sport = 'tennis' and date_of_birth = (current_date - interval '13 years')::date and phone = '+353 1 000' and club = 'The Club' and avatar_path = 'x/avatar.jpg' and bio = 'Hello') as ok
+select (name = 'Nosy P' and sport = 'tennis' and date_of_birth = (current_date - interval '14 years')::date and phone = '+353 1 000' and club = 'The Club' and avatar_path = 'x/avatar.jpg' and bio = 'Hello') as ok
 from public.profiles where id = :'np' \gset
-\if :ok \echo PASS …and still changes every detail the Account page writes: name, sport, date of birth, phone, club, picture, bio (11) \else \echo FAIL own details not saved under the column grants (11) \endif
+\if :ok \echo PASS …and still changes every detail the Account page writes: name, sport, phone, club, picture, bio, the date sent unchanged (11) \else \echo FAIL own details not saved under the column grants (11) \endif
 
--- (c) nobody edits themselves across eighteen, either way; inside their own side the date is theirs to correct
+-- (c) nobody edits themselves across eighteen, either way; an adult's date is theirs to correct on their own
+-- side; and a junior's is not theirs at all (11 December, growing up: an adult of the family sets it)
 select set_config('test.np', :'np', false) \gset _
 select set_config('test.nj', :'nj', false) \gset _
 select set_config('test.na', :'na', false) \gset _
@@ -2115,10 +2120,10 @@ do $t$
 declare r record; res text;
 begin
   for r in select * from (values
-      (1, 'np', current_setting('test.np'), '1990-01-01'),                                      -- a junior by type: the date moves, they stay a junior
+      (1, 'np', current_setting('test.np'), '1990-01-01'),                                      -- a junior who said so at sign-up: not to an adult's
       (2, 'nj', current_setting('test.nj'), '1990-01-01'),                                      -- a junior by the date alone: not to an adult's
       (3, 'nj', current_setting('test.nj'), null),                                              -- …nor to no date at all
-      (4, 'nj', current_setting('test.nj'), (current_date - interval '16 years')::date::text),  -- …but to another under-18 date
+      (4, 'nj', current_setting('test.nj'), (current_date - interval '16 years')::date::text),  -- …nor to another under-18 date: the adults' to set
       (5, 'na', current_setting('test.na'), (current_date - interval '9 years')::date::text),   -- an adult: not to a child's
       (6, 'na', current_setting('test.na'), '1989-03-03'),                                      -- …but to another adult's
       (7, 'nc', current_setting('test.nc'), (current_date - interval '9 years')::date::text),   -- a parent never asked a date: not to a child's
@@ -2136,12 +2141,12 @@ begin
   end loop;
 end $t$;
 select string_agg(outcome, ',' order by ord) as dob_outcomes from t_dob \gset
-select (:'dob_outcomes' = 'saved,refused,refused,saved,refused,saved,refused,saved'
-    and public.is_junior_of(:'np') and (select date_of_birth from public.profiles where id = :'np') = '1990-01-01'
-    and public.is_junior_of(:'nj') and (select date_of_birth from public.profiles where id = :'nj') = (current_date - interval '16 years')::date
+select (:'dob_outcomes' = 'refused,refused,refused,refused,refused,saved,refused,saved'
+    and public.is_junior_of(:'np') and (select date_of_birth from public.profiles where id = :'np') = (current_date - interval '14 years')::date
+    and public.is_junior_of(:'nj') and (select date_of_birth from public.profiles where id = :'nj') = (current_date - interval '15 years')::date
     and not public.is_junior_of(:'na') and (select date_of_birth from public.profiles where id = :'na') = '1989-03-03'
     and not public.is_junior_of(:'nc') and (select date_of_birth from public.profiles where id = :'nc') = '1979-09-09') as ok \gset
-\if :ok \echo PASS nobody edits themselves across eighteen: a junior s date cannot become an adult s (or nothing), an adult s or a parent s cannot become a child s, and each still corrects the date on their own side (11) \else \echo FAIL the date of birth moved an account across eighteen: :dob_outcomes (11) \endif
+\if :ok \echo PASS nobody edits themselves across eighteen: a junior changes no date of their own (an adult s, nothing, another child s), an adult s or a parent s cannot become a child s, and an adult still corrects their own on their own side (11) \else \echo FAIL the date of birth moved an account across eighteen, or a junior wrote their own: :dob_outcomes (11) \endif
 drop table t_dob;
 \echo === 12. a coach writes for their own players, and nobody else s
 \set wc '1c1c1c1c-1c1c-41c1-81c1-1c1c1c1c1c1c'
@@ -3916,4 +3921,393 @@ begin
   perform pg_temp.say16(e = '42501' and v = '42501', 'nobody writes an ended link or a share through the API', format('former %s share %s', coalesce(e, 'written'), coalesce(v, 'written')));
 end $t$;
 select line from t_15 order by at;
+\echo === 17. growing up: sixteen and eighteen (11 December)
+-- docs/plans/2026-12-11-growing-up-and-parting.md, part 1. Its own people, made here: a coach; the Quinns —
+-- Pat (a parent, whose family it is) and Dara (an adult who joined it), and their juniors at every age that
+-- matters — and a stranger. Each part runs as the person who would do it; the lines go to t_15.
+create temp table t_15 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_15 to authenticated;
+create or replace function pg_temp.say17(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_15 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (15)' else 'FAIL ' || fail || ' (15)' end); end $f$;
+-- a notice's title (and body) to somebody about a junior, kind growing: "title|body", or '' when none
+create or replace function pg_temp.g15(p_user text, p_kid text, p_like text default '%') returns text language sql as $f$
+  select coalesce(string_agg(n.title || '|' || coalesce(n.body, ''), ' ;; ' order by n.created_at, n.title), '')
+    from public.notifications n
+   where n.user_id = p_user::uuid and n.kind = 'growing' and n.data->>'kid' = p_kid and n.title like p_like $f$;
+insert into public.access_codes (code, label) values ('BHV151', 'Growing coach');
+-- everybody signs up plainly, and is put in the Quinns' family by hand (as the functions of part 4 would, once an
+-- adult said yes): what is tested here is growing up, not the family's door
+do $mk$
+declare
+  today date := public.irish_today();
+  people constant text[][] := array[
+    -- key, name, role, the type chosen at sign-up, date of birth (null: none)
+    ['c1', 'Kate Coach',     'coach',  'coach',  null],
+    ['a1', 'Pat Quinn',      'player', 'parent', '1979-02-02'],
+    ['a2', 'Dara Quinn',     'player', 'adult',  '1982-08-08'],
+    ['e1', 'Sam Outsider',   'player', 'adult',  '1985-05-05'],
+    ['51', 'Sadhbh Quinn',   'player', 'junior', ((today + 20) - interval '16 years')::date::text],   -- 16 in 20 days
+    ['52', 'Tadhg Quinn',    'player', 'junior', ((today - 10) - interval '16 years')::date::text],   -- 16 ten days ago
+    ['53', 'Yvonne Quinn',   'player', 'junior', (today - interval '15 years')::date::text],          -- 15 today
+    ['54', 'Zoe Quinn',      'player', 'junior', null],                                                -- no date of birth
+    ['60', 'Ger Quinn',      'player', 'junior', (today - interval '18 years')::date::text],          -- 18 today
+    ['61', 'Muireann Quinn', 'player', 'junior', ((today + 30) - interval '16 years')::date::text],   -- 16 in 30 days
+    ['62', 'Niall Quinn',    'player', 'junior', ((today + 7) - interval '16 years')::date::text],    -- 16 in a week
+    ['63', 'Orlaith Quinn',  'player', 'junior', (today - interval '16 years')::date::text],          -- 16 today, a yes given before
+    ['64', 'Piaras Quinn',   'player', 'junior', (today - interval '16 years')::date::text],          -- 16 today, nobody answered
+    ['65', 'Ruairí Quinn',   'player', 'junior', ((today - 14) - interval '16 years')::date::text],   -- 16 a fortnight ago, nobody answered
+    ['66', 'Saorla Quinn',   'player', 'junior', ((today + 30) - interval '18 years')::date::text],   -- 18 in 30 days
+    ['67', 'Tomás Quinn',    'player', 'junior', ((today + 7) - interval '18 years')::date::text],    -- 18 in a week
+    ['68', 'Úna Quinn',      'player', 'adult',  (today - interval '17 years')::date::text]];         -- 17, said adult: a junior by the date
+  i int; fid uuid; pid uuid;
+begin
+  for i in 1 .. array_length(people, 1) loop
+    insert into auth.users (id, email, raw_user_meta_data) values (
+      ('f5000000-0000-4000-8000-0000000000' || people[i][1])::uuid, 'grow.' || people[i][1] || '@example.ie',
+      jsonb_strip_nulls(jsonb_build_object('role', people[i][3], 'name', people[i][2], 'sport', 'tennis', 'account_type', people[i][4],
+                                           'date_of_birth', people[i][5], 'access_code', case when people[i][3] = 'coach' then 'BHV151' end)));
+  end loop;
+  insert into public.families (code, created_by) values (public.new_code(), 'f5000000-0000-4000-8000-0000000000a1') returning id into fid;
+  -- a family sign-up made for Pat on its own goes: theirs is this one
+  delete from public.families f where f.created_by = 'f5000000-0000-4000-8000-0000000000a1' and f.id <> fid;
+  for i in 2 .. array_length(people, 1) loop
+    pid := ('f5000000-0000-4000-8000-0000000000' || people[i][1])::uuid;
+    if people[i][1] <> 'e1' then update public.profiles set family_id = fid where profiles.id = pid; end if;
+    if people[i][1] ~ '^[56]' then update public.profiles set coach_id = 'f5000000-0000-4000-8000-0000000000c1' where profiles.id = pid; end if;
+  end loop;
+end $mk$;
+-- the squad Tadhg, Yvonne and Ger are in, as Kate saved it
+insert into public.preferences (id, groups) values ('f5000000-0000-4000-8000-0000000000c1', jsonb_build_array(jsonb_build_object('id', 'gq', 'name', 'Quinn squad',
+  'memberIds', jsonb_build_array('f5000000-0000-4000-8000-000000000052', 'f5000000-0000-4000-8000-000000000053', 'f5000000-0000-4000-8000-000000000060'))))
+on conflict (id) do update set groups = excluded.groups;
+do $t$
+declare
+  kc text := 'f5000000-0000-4000-8000-0000000000c1'; kp text := 'f5000000-0000-4000-8000-0000000000a1'; kd text := 'f5000000-0000-4000-8000-0000000000a2';
+  ks text := 'f5000000-0000-4000-8000-000000000051'; kt text := 'f5000000-0000-4000-8000-000000000052'; ky text := 'f5000000-0000-4000-8000-000000000053';
+  kz text := 'f5000000-0000-4000-8000-000000000054'; kx text := 'f5000000-0000-4000-8000-0000000000e1';
+  today date := public.irish_today();
+  e text; e2 text; e3 text; e4 text; r text; n int; q record; bk uuid; gb uuid; ok boolean;
+begin
+  -- ---- (a) who is a junior: the date first, then the choice; a birthday from the start of its day; 29 February ----
+  perform pg_temp.say17(public.junior_by('player', null, (today + 1 - interval '18 years')::date)
+                    and not public.junior_by('player', 'junior', (today - interval '18 years')::date)
+                    and not public.junior_by('player', 'junior', '1990-01-01') and public.junior_by('player', 'adult', (today - interval '17 years')::date)
+                    and public.junior_by('player', 'junior', null) and not public.junior_by('player', 'adult', null) and not public.junior_by('coach', 'junior', (today - interval '12 years')::date)
+                    and public.growing_day('2008-02-29', 18) = '2026-03-01' and public.growing_day('2008-02-29', 16) = '2024-02-29' and public.growing_day('2010-05-05', 16) = '2026-05-05'
+                    and date '2008-02-29' > date '2026-02-28' - interval '18 years' and not (date '2008-02-29' > date '2026-03-01' - interval '18 years')
+                    and public.is_junior_of(kt::uuid) and not public.is_junior_of('f5000000-0000-4000-8000-000000000060'::uuid)
+                    and public.is_junior_of('f5000000-0000-4000-8000-000000000068'::uuid),
+    'a junior is under 18 by the date of birth on Ireland''s calendar — eighteen today is an adult whatever was chosen, a date says junior whatever was chosen — and with no date what was chosen; 29 February turns 18 on 1 March',
+    'the junior rule is wrong somewhere in junior_by, growing_day or is_junior_of');
+
+  -- ---- (b) who looks after the juniors: never a graduate still marked junior ----
+  perform pg_temp.as_user('f5000000-0000-4000-8000-000000000060');
+  select public.is_junior() as junior, (select count(*) from public.my_family_ids()) as looks_after, public.manages_self() as self into q;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(not q.junior and q.looks_after = 0 and q.self
+                    and kp::uuid in (select public.adults_for(ky::uuid)) and kd::uuid in (select public.adults_for(ky::uuid))
+                    and 'f5000000-0000-4000-8000-000000000060'::uuid not in (select public.adults_for(ky::uuid))
+                    and not exists (select public.adults_for('f5000000-0000-4000-8000-000000000060'::uuid)),
+    'a graduate still marked junior in the minutes before the job is an adult by the calendar, books for themselves, looks after nobody, is nobody''s adult and has none',
+    format('the graduate in the window: junior %s looks after %s self %s', q.junior, q.looks_after, q.self));
+
+  -- ---- (c) the sixteen step: an adult answers ----
+  perform pg_temp.as_user(kp);
+  e := null; begin perform public.answer_self_step(ky::uuid, true); exception when others then e := sqlerrm; end;
+  e2 := null; begin perform public.answer_self_step(kz::uuid, true); exception when others then e2 := sqlerrm; end;
+  perform pg_temp.as_user(kx);
+  e3 := null; begin perform public.answer_self_step(ks::uuid, true); exception when others then e3 := sqlerrm; end;
+  perform pg_temp.as_user(kt);
+  e4 := null; begin perform public.answer_self_step(ks::uuid, true); exception when others then e4 := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(e = 'That can be answered from ' || public.nice_date(public.growing_day((select date_of_birth from public.profiles where id = ky::uuid), 16) - 30) || '.'
+                    and e2 = 'Add Zoe''s date of birth first.' and e3 = 'Only an adult in the family can answer that.' and e4 = 'Only an adult in the family can answer that.'
+                    and public.answer_self_step(null, true) is null,
+    'the step is answered only by an adult of the family, from thirty days before 16, and only once there is a date of birth; asked with no junior it answers nothing (the app''s probe)',
+    format('refusals: too early "%s" no date "%s" stranger "%s" a junior "%s"', e, e2, e3, e4));
+  -- Sadhbh (16 in 20 days): Pat allows it; it waits for the birthday; Dara and Sadhbh are told who answered, from when
+  perform pg_temp.as_user(kp);
+  r := public.answer_self_step(ks::uuid, true);
+  e := public.answer_self_step(ks::uuid, true);
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(r = 'allowed' and e = 'allowed' and not public.manages_self_of(ks::uuid)
+                    and pg_temp.g15(ks, ks) = 'Pat allowed booking and messages|From ' || public.nice_date(today + 20)
+                    and pg_temp.g15(kd, ks) = 'Pat allowed Sadhbh to book lessons and message the coach|From ' || public.nice_date(today + 20)
+                    and pg_temp.g15(kp, ks) = '' and pg_temp.g15(kc, ks) = '',
+    'a yes before the birthday waits for the day; the junior and the other adult are told who answered and from when — once, said twice — and the coach not yet',
+    format('allowed early: %s %s · junior "%s" · Dara "%s" · Pat "%s" · coach "%s"', r, e, pg_temp.g15(ks, ks), pg_temp.g15(kd, ks), pg_temp.g15(kp, ks), pg_temp.g15(kc, ks)));
+  -- …and Dara switches it off before the day: the junior and Pat told, the coach not (it never took effect)
+  perform pg_temp.as_user(kd);
+  r := public.answer_self_step(ks::uuid, false);
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(r = 'off' and pg_temp.g15(ks, ks, 'Booking%') = 'Booking and messages are with your parents again|Dara switched it off'
+                    and pg_temp.g15(kp, ks) = 'Dara switched off Sadhbh''s booking and messages|' and pg_temp.g15(kc, ks) = '',
+    'any adult switches it off: the junior is told who did, the other adult told, the coach told nothing of a step that never took effect',
+    format('off early: %s · junior "%s" · Pat "%s" · coach "%s"', r, pg_temp.g15(ks, ks), pg_temp.g15(kp, ks), pg_temp.g15(kc, ks)));
+  -- Tadhg (16 ten days ago): Pat says not yet — once, said twice; Tadhg may ask again from the thirtieth day
+  perform pg_temp.as_user(kp);
+  r := public.answer_self_step(kt::uuid, false);
+  e := public.answer_self_step(kt::uuid, false);
+  perform pg_temp.as_user(kt);
+  e2 := null; begin perform public.ask_self_step(); exception when others then e2 := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(r = 'not yet' and e = 'not yet' and not public.manages_self_of(kt::uuid)
+                    and pg_temp.g15(kt, kt) = 'Pat said not yet|You can ask again from ' || public.nice_date(today + 30)
+                    and pg_temp.g15(kd, kt) = 'Pat said not yet for Tadhg|' and pg_temp.g15(kp, kt) = ''
+                    and e2 = 'You can ask again from ' || public.nice_date(today + 30) || '.',
+    'Not yet is said once; the junior reads who said it and when they may ask again, and asking before then is refused in those words',
+    format('not yet: %s %s · junior "%s" · Dara "%s" · early ask "%s"', r, e, pg_temp.g15(kt, kt), pg_temp.g15(kd, kt), e2));
+  -- thirty days on, Tadhg asks again: both adults told, once; a second ask refused
+  update public.profiles set self_no_at = now() - interval '31 days' where id = kt::uuid;
+  perform pg_temp.as_user(kt);
+  ok := public.ask_self_step();
+  e := null; begin perform public.ask_self_step(); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(ky);
+  e2 := null; begin perform public.ask_self_step(); exception when others then e2 := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(ok and e = 'You''ve asked already.' and e2 like 'You can ask from %'
+                    and pg_temp.g15(kp, kt, '%asked%') = 'Tadhg asked to book lessons and message the coach|'
+                    and pg_temp.g15(kd, kt, '%asked%') = 'Tadhg asked to book lessons and message the coach|',
+    'from the thirtieth day the junior asks again: each adult is told, once; a second ask, and a junior too young to ask, are refused in words',
+    format('ask again: %s · second "%s" · fifteen "%s" · Pat "%s"', ok, e, e2, pg_temp.g15(kp, kt, '%asked%')));
+  -- Dara allows it now: on at once (Tadhg is 16), the junior and Pat told who, the coach told the junior can message them
+  perform pg_temp.as_user(kd);
+  r := public.answer_self_step(kt::uuid, true);
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(r = 'allowed' and public.manages_self_of(kt::uuid)
+                    and pg_temp.g15(kt, kt, '%allowed%') = 'Dara allowed booking and messages|'
+                    and pg_temp.g15(kp, kt, '%allowed%') = 'Dara allowed Tadhg to book lessons and message the coach|'
+                    and pg_temp.g15(kc, kt) = 'Tadhg Quinn can message you now|Tadhg''s parents still read the thread',
+    'a yes after the birthday is on at once: the junior and the other adult told who answered, the coach told the junior can message them now',
+    format('allowed on: %s self %s · junior "%s" · Pat "%s" · coach "%s"', r, public.manages_self_of(kt::uuid), pg_temp.g15(kt, kt), pg_temp.g15(kp, kt), pg_temp.g15(kc, kt)));
+
+  -- ---- (d) what the step allows, and what it does not ----
+  insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, kt::uuid, today + 6, '10:00 am', 'confirmed') returning id into bk;
+  insert into public.bookings (coach_id, group_name, booking_date, start_time, status, kind) values (kc::uuid, 'Quinn squad', today + 8, '4:00 pm', 'confirmed', 'group') returning id into gb;
+  perform pg_temp.as_user(kt);
+  n := 0;
+  begin insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, kt::uuid, today + 9, '11:00 am', 'requested'); n := n + 1; exception when others then null; end;
+  begin insert into public.messages (coach_id, player_id, sender_id, body, sender_name) values (kc::uuid, kt::uuid, kt::uuid, 'Can we work on my serve?', 'Not Tadhg'); n := n + 1; exception when others then null; end;
+  begin insert into public.lessons (coach_id, player_id, focus, sent_by) values (kc::uuid, kt::uuid, 'Serve', kt::uuid) returning id into bk; n := n + 1;
+        insert into public.lesson_media (lesson_id, kind, storage_path) values (bk, 'video', kt || '/' || bk || '/serve.mp4'); n := n + 1; exception when others then null; end;
+  begin perform public.set_group_absence(gb, kt::uuid, true); n := n + 1; exception when others then null; end;
+  begin perform public.move_booking((select id from public.bookings where player_id = kt::uuid and status = 'confirmed' and start_time = '10:00 am'), today + 6, '2:00 pm'); n := n + 1; exception when others then null; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(n = 6 and (select count(*) from public.bookings where player_id = kt::uuid and status = 'requested') = 2
+                    and exists (select 1 from public.group_absences where booking_id = gb and player_id = kt::uuid and set_by = kt::uuid)
+                    and (select sender_name from public.messages where sender_id = kt::uuid and body = 'Can we work on my serve?') = 'Tadhg Quinn',
+    'with the step a junior of 16 asks for a lesson, writes to the coach, sends a clip with its file, says Not going and asks to move a lesson, each as themselves — and a line keeps its sender''s own name, never one the client sent',
+    format('allowed junior did %s of 6', n));
+  -- the coach's line reaches the junior themselves now, and the adults still; the junior's own line tells the coach and nobody else
+  perform pg_temp.as_user(kc);
+  insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, kt::uuid, kc::uuid, 'Yes — bring your second serve');
+  insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, ky::uuid, kc::uuid, 'See you Saturday, Yvonne');
+  perform pg_temp.as_owner();
+  select (select count(*) from public.notifications where user_id = kt::uuid and kind = 'message' and title = 'Kate Coach' and body = 'Yes — bring your second serve' and data->>'screen' = 'thread') as tj,
+         (select count(*) from public.notifications where user_id = kp::uuid and kind = 'message' and title = 'Kate Coach messaged Tadhg') as tp,
+         (select count(*) from public.notifications where user_id = kd::uuid and kind = 'message' and title = 'Kate Coach messaged Tadhg') as td,
+         (select count(*) from public.notifications where user_id = kc::uuid and kind = 'message' and title = 'Tadhg Quinn' and body = 'Can we work on my serve?') as tc,
+         (select count(*) from public.notifications where user_id in (kp::uuid, kd::uuid) and kind = 'message' and body = 'Can we work on my serve?') as tx,
+         (select count(*) from public.notifications where user_id = ky::uuid and kind = 'message' and title = 'Kate Coach messaged your family' and body is null) as yj,
+         (select count(*) from public.notifications where user_id = ky::uuid and kind = 'message' and body = 'See you Saturday, Yvonne') as yb into q;
+  perform pg_temp.say17(q.tj = 1 and q.tp = 1 and q.td = 1 and q.tc = 1 and q.tx = 0 and q.yj = 1 and q.yb = 0,
+    'the coach''s line reaches a junior with the step themselves and both adults still; the junior''s own line tells the coach and no adult; a junior without the step is told only that the family was messaged',
+    format('message notices: junior %s Pat %s Dara %s coach %s adults-of-own %s · fifteen: family %s words %s', q.tj, q.tp, q.td, q.tc, q.tx, q.yj, q.yb));
+  -- Yvonne (15, no step) does none of it; her practice is still her own
+  perform pg_temp.as_user(ky);
+  n := 0;
+  begin insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, ky::uuid, today + 9, '1:00 pm', 'requested'); n := n + 1; exception when others then null; end;
+  begin insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, ky::uuid, ky::uuid, 'Hi'); n := n + 1; exception when others then null; end;
+  begin insert into public.lessons (coach_id, player_id, focus, sent_by) values (kc::uuid, ky::uuid, 'Serve', ky::uuid); n := n + 1; exception when others then null; end;
+  e := null; begin perform public.set_group_absence(gb, ky::uuid, true); exception when others then e := sqlerrm; end;
+  ok := false; begin insert into public.lessons (coach_id, player_id, focus, kind, sent_by) values (kc::uuid, ky::uuid, 'Footwork', 'practice', ky::uuid); ok := true; exception when others then null; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(n = 0 and e = 'A parent answers for a junior.' and ok,
+    'a junior without the step asks for nothing, writes nothing, sends no clip and is answered for by a parent — and still logs a practice of their own',
+    format('fifteen did %s of 3, Not going "%s", practice %s', n, e, ok));
+  -- Pat switches Tadhg's step off: the coach, the junior and Dara told; the composer is shut again
+  perform pg_temp.as_user(kp);
+  r := public.answer_self_step(kt::uuid, false);
+  perform pg_temp.as_user(kt);
+  ok := false; begin insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, kt::uuid, kt::uuid, 'One more?'); ok := true; exception when others then null; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(r = 'off' and not ok and not public.manages_self_of(kt::uuid)
+                    and pg_temp.g15(kc, kt, '%again%') = 'Tadhg Quinn''s messages go through the parents again|'
+                    and pg_temp.g15(kt, kt, 'Booking%') = 'Booking and messages are with your parents again|Pat switched it off'
+                    and pg_temp.g15(kd, kt, '%switched%') = 'Pat switched off Tadhg''s booking and messages|',
+    'switched off after the day: the coach told the messages go through the parents again, the junior told who did, the other adult told, and the junior writes nothing more',
+    format('off: %s wrote %s · coach "%s" · junior "%s" · Dara "%s"', r, ok, pg_temp.g15(kc, kt), pg_temp.g15(kt, kt, 'Booking%'), pg_temp.g15(kd, kt)));
+
+  -- ---- (e) the date of birth is the adults' ----
+  perform pg_temp.as_user(kp);
+  e := null; begin perform public.set_junior_birthday(ky::uuid, today + 1); exception when others then e := sqlerrm; end;
+  e2 := null; begin perform public.set_junior_birthday(ky::uuid, '2000-01-01'); exception when others then e2 := sqlerrm; end;
+  r := public.set_junior_birthday(ky::uuid, ((today + 40) - interval '16 years')::date)::text;
+  r := r || ' ' || public.set_junior_birthday(kz::uuid, (today - interval '12 years')::date)::text;
+  perform pg_temp.as_user(kx);
+  e3 := null; begin perform public.set_junior_birthday(ky::uuid, (today - interval '14 years')::date); exception when others then e3 := sqlerrm; end;
+  perform pg_temp.as_user(ky);
+  e4 := null; begin perform public.set_junior_birthday(ky::uuid, (today - interval '14 years')::date); exception when others then e4 := sqlerrm; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(e = 'A date of birth can''t be in the future.' and e2 = 'A date of birth can''t move an account across 18 here. Contact us to change it.'
+                    and e3 = 'Only an adult in the family can change that.' and e4 = 'Only an adult in the family can change that.'
+                    and (select date_of_birth from public.profiles where id = ky::uuid) = ((today + 40) - interval '16 years')::date
+                    and (select date_of_birth from public.profiles where id = kz::uuid) = (today - interval '12 years')::date
+                    and pg_temp.g15(ky, ky) = 'Pat changed your date of birth|' and pg_temp.g15(kd, ky) = 'Pat changed Yvonne''s date of birth|'
+                    and pg_temp.g15(kz, kz) = 'Pat added your date of birth|' and pg_temp.g15(kp, ky) = ''
+                    and public.set_junior_birthday(null, null) is null,
+    'an adult of the family sets or corrects a junior''s date of birth — never in the future, never across 18 — and the junior and the other adult are told it changed, never what it is; a stranger and the junior themselves cannot',
+    format('dob: future "%s" across "%s" stranger "%s" junior "%s" set %s · junior "%s" Dara "%s"', e, e2, e3, e4, r, pg_temp.g15(ky, ky), pg_temp.g15(kd, ky)));
+end $t$;
+select line from t_15 order by at;
+truncate t_15;
+
+-- ---- (f) the job at nine: each milestone once, and eighteen ----
+-- before the job: notices the parents hold about Ger, who turns 18 today, and about Yvonne beside her — a private
+-- lesson, a drill, the coach's line, a group lesson both were at, an older group notice with no kid on it, and a
+-- line Pat wrote in Ger's thread; and Orlaith's yes, given five days before her birthday
+do $t$
+declare kc text := 'f5000000-0000-4000-8000-0000000000c1'; kp text := 'f5000000-0000-4000-8000-0000000000a1';
+        kg text := 'f5000000-0000-4000-8000-000000000060'; ky text := 'f5000000-0000-4000-8000-000000000053';
+        gl uuid; gb uuid; today date := public.irish_today();
+begin
+  -- written while Ger was 17 (last week, say): the date a day on for the writing, then back as it is
+  update public.profiles set date_of_birth = ((today + 1) - interval '18 years')::date where id = kg::uuid;
+  perform pg_temp.as_user(kc);
+  insert into public.lessons (coach_id, player_id, focus) values (kc::uuid, kg::uuid, 'Return of serve');
+  insert into public.drills (coach_id, player_id, title) values (kc::uuid, kg::uuid, 'Split step');
+  insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, kg::uuid, kc::uuid, 'Well played, Ger');
+  insert into public.lessons (coach_id, group_name, kind, focus) values (kc::uuid, 'Quinn squad', 'group', 'Doubles') returning id into gl;
+  insert into public.lesson_attendees (lesson_id, player_id) values (gl, kg::uuid), (gl, ky::uuid);
+  perform pg_temp.as_user(kp);
+  insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, kg::uuid, kp::uuid, 'Ger will be ten minutes late');
+  perform pg_temp.as_owner();
+  update public.profiles set date_of_birth = (today - interval '18 years')::date where id = kg::uuid;
+  select id into gb from public.bookings where group_name = 'Quinn squad' limit 1;
+  insert into public.notifications (user_id, kind, title, body, data) values
+    (kp::uuid, 'booking', 'Ger''s Quinn squad cancelled', 'Rain · ' || public.nice_date(today + 8), jsonb_build_object('screen', 'family', 'id', gb)),
+    (kp::uuid, 'booking', 'Yvonne''s Quinn squad cancelled', 'Rain · ' || public.nice_date(today + 8), jsonb_build_object('screen', 'family', 'id', gb)),
+    (kp::uuid, 'growing', 'Ger turns 18 on ' || public.nice_date(today), null, jsonb_build_object('screen', 'family', 'kid', kg, 'age', '18-7'));
+  update public.profiles set self_ok_at = now() - interval '5 days', self_ok_by = kp::uuid where id = 'f5000000-0000-4000-8000-000000000063';
+end $t$;
+select set_config('test.ger_before', (select count(*) from public.notifications where user_id = 'f5000000-0000-4000-8000-0000000000a1'
+          and (data->>'kid' = 'f5000000-0000-4000-8000-000000000060' or data->>'id' = 'f5000000-0000-4000-8000-000000000060'
+               or title like 'Ger''s %' or title like '% for Ger' or title like '%messaged Ger'))::text, false) \gset _
+select set_config('test.yv_before', (select count(*) from public.notifications where user_id = 'f5000000-0000-4000-8000-0000000000a1' and title like 'Yvonne%')::text, false) \gset _
+select public.age_steps(8) as at8 \gset
+select public.age_steps(9) as at9 \gset
+select public.age_steps(9) as again \gset
+do $t$
+declare
+  kc text := 'f5000000-0000-4000-8000-0000000000c1'; kp text := 'f5000000-0000-4000-8000-0000000000a1'; kd text := 'f5000000-0000-4000-8000-0000000000a2';
+  m30 text := 'f5000000-0000-4000-8000-000000000061'; m7 text := 'f5000000-0000-4000-8000-000000000062'; m0a text := 'f5000000-0000-4000-8000-000000000063';
+  m0u text := 'f5000000-0000-4000-8000-000000000064'; m14 text := 'f5000000-0000-4000-8000-000000000065'; n30 text := 'f5000000-0000-4000-8000-000000000066';
+  n7 text := 'f5000000-0000-4000-8000-000000000067'; ku text := 'f5000000-0000-4000-8000-000000000068';
+  today date := public.irish_today();
+begin
+  -- sixteen
+  perform pg_temp.say17(pg_temp.g15(m30, m30) = 'You turn 16 on ' || public.nice_date(today + 30) || '|A parent can then let you book lessons and message your coach'
+                    and pg_temp.g15(kp, m30) = 'Muireann turns 16 on ' || public.nice_date(today + 30) || '|Muireann can then book lessons and message the coach, if you allow it'
+                    and pg_temp.g15(kd, m30) = pg_temp.g15(kp, m30) and pg_temp.g15(kc, m30) = '',
+    'thirty days before 16 the junior and each adult are told the day, the junior that a parent can then let them book and message, the adults that it is theirs to allow',
+    format('16-30: junior "%s" Pat "%s" coach "%s"', pg_temp.g15(m30, m30), pg_temp.g15(kp, m30), pg_temp.g15(kc, m30)));
+  perform pg_temp.say17(pg_temp.g15(m7, m7) = '' and pg_temp.g15(kp, m7) = 'Niall turns 16 on ' || public.nice_date(today + 7) || '|Nobody has answered yet'
+                    and pg_temp.g15(kd, m7) = pg_temp.g15(kp, m7),
+    'seven days before 16, with nobody answered, each adult is reminded, and the junior is told nothing more',
+    format('16-7: junior "%s" Pat "%s"', pg_temp.g15(m7, m7), pg_temp.g15(kp, m7)));
+  perform pg_temp.say17(pg_temp.g15(m0a, m0a) = 'You can book lessons and message your coach now|Pat and Dara still see your lessons and messages'
+                    and pg_temp.g15(kp, m0a) = 'Orlaith books lessons and messages the coach now|You still see everything until Orlaith is 18'
+                    and pg_temp.g15(kc, m0a) = 'Orlaith Quinn can message you now|Orlaith''s parents still read the thread'
+                    and public.manages_self_of(m0a::uuid),
+    'on the 16th birthday with a yes given before it, the step is on: the junior is told who still sees everything, each adult that they still do until 18, and the coach that the junior can message them now',
+    format('16 allowed: junior "%s" Pat "%s" coach "%s"', pg_temp.g15(m0a, m0a), pg_temp.g15(kp, m0a), pg_temp.g15(kc, m0a)));
+  perform pg_temp.say17(pg_temp.g15(m0u, m0u) = 'You''re 16 today|Waiting for a parent to answer'
+                    and pg_temp.g15(kp, m0u) = 'Piaras is 16 today|Nobody has answered yet' and pg_temp.g15(kc, m0u) = '' and not public.manages_self_of(m0u::uuid),
+    'on the 16th birthday with nobody answered, the junior is told they wait on a parent and each adult that nobody has answered; silence is never a yes',
+    format('16 unanswered: junior "%s" Pat "%s" coach "%s"', pg_temp.g15(m0u, m0u), pg_temp.g15(kp, m0u), pg_temp.g15(kc, m0u)));
+  perform pg_temp.say17(pg_temp.g15(kp, m14) = 'Ruairí is 16|Still waiting for an answer' and pg_temp.g15(m14, m14) = '',
+    'a fortnight after 16, still unanswered, each adult is reminded once more',
+    format('16+14: Pat "%s" junior "%s"', pg_temp.g15(kp, m14), pg_temp.g15(m14, m14)));
+  -- eighteen ahead
+  perform pg_temp.say17(pg_temp.g15(n30, n30) = 'Your account becomes yours alone on ' || public.nice_date(today + 30) || '|Your parents stop seeing your lessons and messages then'
+                    and pg_temp.g15(kp, n30) = 'Saorla turns 18 on ' || public.nice_date(today + 30) || '|Saorla''s lessons and messages stop showing to you then'
+                    and pg_temp.g15(kc, n30) = ''
+                    and pg_temp.g15(n7, n7) = 'Your account becomes yours alone on ' || public.nice_date(today + 7) || '|Your parents stop seeing your lessons and messages then'
+                    and pg_temp.g15(kd, n7) = 'Tomás turns 18 on ' || public.nice_date(today + 7) || '|Tomás''s lessons and messages stop showing to you then'
+                    and pg_temp.g15(kc, n7) = 'Tomás Quinn turns 18 on ' || public.nice_date(today + 7) || '|Tomás books and messages you from then',
+    'thirty days before 18 the junior and each adult are told the day; seven days before, the coach too',
+    format('18-30 junior "%s" Pat "%s" · 18-7 junior "%s" Dara "%s" coach "%s"', pg_temp.g15(n30, n30), pg_temp.g15(kp, n30), pg_temp.g15(n7, n7), pg_temp.g15(kd, n7), pg_temp.g15(kc, n7)));
+  -- Úna, a junior by the date alone, is marked one, so her eighteenth birthday will find her
+  perform pg_temp.say17((select account_type from public.profiles where id = ku::uuid) = 'junior' and public.is_junior_of(ku::uuid),
+    'a junior by the date alone (an account that said adult at sign-up) is marked junior by the job, so the day they turn 18 finds them',
+    format('date-only junior marked %s', (select account_type from public.profiles where id = ku::uuid)));
+end $t$;
+select line from t_15 order by at;
+truncate t_15;
+select (:at8 = 0 and :at9 > 0 and :again = 0) as ok \gset
+\if :ok \echo PASS the job acts only at nine by Ireland s clock, and a second run of the same morning writes nothing (15) \else \echo FAIL the job ran at the wrong hour or twice: at8=:at8 at9=:at9 again=:again (15) \endif
+-- eighteen today: Ger
+do $t$
+declare
+  kc text := 'f5000000-0000-4000-8000-0000000000c1'; kp text := 'f5000000-0000-4000-8000-0000000000a1'; kd text := 'f5000000-0000-4000-8000-0000000000a2';
+  kg text := 'f5000000-0000-4000-8000-000000000060'; ky text := 'f5000000-0000-4000-8000-000000000053';
+  fam uuid := (select family_id from public.profiles where id = 'f5000000-0000-4000-8000-0000000000a1');
+  q record; n int; ok boolean; seen int;
+begin
+  select p.account_type, p.family_id into q from public.profiles p where p.id = kg::uuid;
+  perform pg_temp.say17(q.account_type = 'adult' and q.family_id is null and exists (select 1 from public.families where id = fam)
+                    and not exists (select public.adults_for(kg::uuid)) and kg::uuid not in (select public.adults_for(ky::uuid)),
+    'on the 18th birthday the account becomes an adult''s and leaves the family, which stays for the others; nobody looks after the graduate',
+    format('graduate: type %s family %s', q.account_type, q.family_id));
+  perform pg_temp.say17(pg_temp.g15(kg, kg) = 'Your account is yours alone now|You''ve left Pat''s family on Nosca'
+                    and pg_temp.g15(kp, kg) = 'Ger is 18 today|Ger has left the family on Nosca' and pg_temp.g15(kd, kg) = pg_temp.g15(kp, kg)
+                    and pg_temp.g15(kc, kg) = 'Ger Quinn is 18 today|Ger books and messages you now',
+    'the graduate, each former adult and the coach are told on the day — and the adults'' notice of a week before is gone with the rest',
+    format('18: graduate "%s" Pat "%s" coach "%s"', pg_temp.g15(kg, kg), pg_temp.g15(kp, kg), pg_temp.g15(kc, kg)));
+  select (select count(*) from public.notifications where user_id = kp::uuid
+            and (data->>'kid' = kg or data->>'id' = kg or title like 'Ger''s %' or title like '% for Ger' or title like '%messaged Ger')
+            and not (kind = 'growing' and data->>'age' = '18')) as ger,
+         (select count(*) from public.notifications where user_id = kp::uuid and title like 'Yvonne%') as yv,
+         (select count(*) from public.notifications where user_id = kp::uuid and title = 'Yvonne''s Quinn squad cancelled') as yvg into q;
+  perform pg_temp.say17(q.ger = 0 and q.yv = current_setting('test.yv_before')::int and q.yvg = 1 and current_setting('test.ger_before')::int >= 6,
+    'the former adults'' notices about the graduate are cleared in the same go — a lesson, a drill, the coach''s line, a group lesson, an older group notice — and their notices about a sister at the same group lesson stay',
+    format('cleared: about Ger left %s (had %s), about Yvonne %s of %s, the shared group notice %s', q.ger, current_setting('test.ger_before'), q.yv, current_setting('test.yv_before'), q.yvg));
+  -- what carries over: the graduate's own lessons and thread, the parent's line still named; they book for themselves
+  perform pg_temp.as_user(kg);
+  select count(*) into seen from public.profiles where id = kp::uuid;
+  select (select sender_name from public.messages where player_id = kg::uuid and sender_id = kp::uuid) as nm into q;
+  n := (select count(*) from public.messages where player_id = kg::uuid) + (select count(*) from public.lessons where player_id = kg::uuid);
+  ok := false; begin insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, kg::uuid, public.irish_today() + 10, '9:00 am', 'requested'); ok := true; exception when others then null; end;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(q.nm = 'Pat Quinn' and seen = 0 and n = 3 and ok,
+    'what was the graduate''s stays theirs — their lessons and their thread, the parent''s line still named Pat though the graduate no longer reads Pat''s row — and they book for themselves',
+    format('carried: sender "%s" reads Pat %s lessons+lines %s books %s', q.nm, seen, n, ok));
+  perform pg_temp.as_user(kp);
+  select (select count(*) from public.lessons where player_id = kg::uuid) as l, (select count(*) from public.messages where player_id = kg::uuid) as m,
+         (select count(*) from public.drills where player_id = kg::uuid) as d into q;
+  perform pg_temp.as_owner();
+  perform pg_temp.say17(q.l = 0 and q.m = 0 and q.d = 0 and not public.graduate(kg::uuid),
+    'the former parents read none of the graduate''s lessons, thread or drills any more, and graduating twice does nothing',
+    format('Pat reads lessons %s messages %s drills %s', q.l, q.m, q.d));
+end $t$;
+select line from t_15 order by at;
+-- a graduate who was the family's only member takes the empty family with them
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('f5000000-0000-4000-8000-000000000069', 'grow.alone@example.ie', jsonb_build_object('role','player','name','Vera Alone','sport','tennis','account_type','junior','date_of_birth', (public.irish_today() - interval '19 years')::date::text));
+do $t$
+declare fid uuid;
+begin
+  insert into public.families (code, created_by) values (public.new_code(), 'f5000000-0000-4000-8000-000000000069') returning id into fid;
+  update public.profiles set family_id = fid where id = 'f5000000-0000-4000-8000-000000000069';
+  perform set_config('test.alone_fam', fid::text, false);
+end $t$;
+select public.graduate('f5000000-0000-4000-8000-000000000069') as grad \gset
+select (:'grad'::boolean and not exists (select 1 from public.families where id = current_setting('test.alone_fam')::uuid)
+    and (select title || '|' || coalesce(body, '') from public.notifications where user_id = 'f5000000-0000-4000-8000-000000000069' and kind = 'growing') = 'Your account is yours alone now|You''ve left Vera''s family on Nosca'
+    and (select account_type from public.profiles where id = 'f5000000-0000-4000-8000-000000000069') = 'adult') as ok \gset
+\if :ok \echo PASS a graduate who was the family s only member takes the empty family with them, and is told they have left it (15) \else \echo FAIL a family left empty by a graduate stayed, or the notice is wrong (15) \endif
+-- leave nobody behind
+delete from public.families where id in (select family_id from public.profiles where id = 'f5000000-0000-4000-8000-0000000000a1');
+delete from auth.users where id::text like 'f5000000-0000-4000-8000-0000000000%';
+delete from public.access_codes where code = 'BHV151';
 \echo === done

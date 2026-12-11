@@ -50,17 +50,73 @@ export const localDate = (ymd) => {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(ymd);
 };
 
-/* Whole years since a date of birth — the same sum the database's
-   is_junior_of() does, so the two never disagree about who is a junior. */
-export const yearsOld = (dob) => {
+/* TODAY ON IRELAND'S CALENDAR, "2026-12-11" (11 December, growing up; nosca.sql irish_today). A birthday counts
+   from the start of its day in Ireland, whatever clock the phone keeps. A day of the calendar, never a moment:
+   `irishDayOf` gives the Irish day of a moment the database wrote. */
+const ymdOf = (parts) => { const v = (k) => (parts.find((x) => x.type === k) || {}).value; return v("year") && v("month") && v("day") ? `${v("year")}-${v("month")}-${v("day")}` : null; };
+export const irishDayOf = (at) => {
+  const d = at instanceof Date ? at : new Date(at);
+  if (isNaN(d.getTime())) return null;
+  try { const s = ymdOf(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Dublin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d)); if (s) return s; } catch (e) { /* no zones here: the phone's day */ }
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export const irishToday = () => irishDayOf(new Date());
+/* a day of the calendar moved by whole days: "2026-03-14" + 30 */
+export const addDays = (ymd, n) => { const d = localDate(ymd); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/* Whole years since a date of birth on Ireland's calendar — the same sum the
+   database's junior_by() does, so the two never disagree about who is a
+   junior. A 29 February birthday comes on 1 March in the other years. */
+export const yearsOld = (dob, today = irishToday()) => {
   if (!dob) return null;
-  const b = localDate(dob), n = new Date();
+  const b = localDate(dob), n = localDate(today);
   if (isNaN(b.getTime())) return null;
   let a = n.getFullYear() - b.getFullYear();
   if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a -= 1;
   return a;
 };
-const juniorRow = (p) => p.role === "player" && (p.account_type === "junior" || (yearsOld(p.date_of_birth) != null && yearsOld(p.date_of_birth) < 18));
+/* the day somebody born on `dob` turns `years` (nosca.sql growing_day): 29 February is 1 March in the other years */
+export const growingDay = (dob, years) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dob || "")); if (!m) return null;
+  const y = Number(m[1]) + years, leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return m[2] === "02" && m[3] === "29" && !leap ? `${y}-03-01` : `${y}-${m[2]}-${m[3]}`;
+};
+/* WHO IS A JUNIOR (11 December, growing up; nosca.sql junior_by): a player whose date of birth says under 18 on
+   Ireland's calendar; with no date of birth, what they chose at sign-up. Either answer used to make a junior, for
+   ever — an 18-year-old stayed one until somebody changed the database. */
+export const juniorBy = (p) => !!p && p.role === "player" && (p.date_of_birth ? (yearsOld(p.date_of_birth) ?? 99) < 18 : p.account_type === "junior");
+/* …and who looks after the family's juniors (nosca.sql adult_by): a member who is not a junior, and never a graduate
+   still marked junior in the minutes before the morning's job tidies the account */
+export const adultBy = (p) => !!p && !juniorBy(p) && p.account_type !== "junior";
+const juniorRow = juniorBy;
+/* THE SIXTEEN STEP of a junior's row (nosca.sql manages_self_of): the latest answer a yes */
+const stepAllowed = (p) => { const ok = p && p.self_ok_at ? Date.parse(p.self_ok_at) : NaN, no = p && p.self_no_at ? Date.parse(p.self_no_at) : NaN; return !isNaN(ok) && (isNaN(no) || no < ok); };
+/* does this person book and message for themselves: anybody who is not a junior, and a junior of 16 or over whose
+   step an adult has allowed (a yes before the birthday takes effect on the day) */
+export const managesSelfBy = (p) => !!p && (!juniorBy(p) || (!!p.date_of_birth && (yearsOld(p.date_of_birth) ?? 0) >= 16 && stepAllowed(p)));
+/* where a junior's step stands, as both sides' screens read it — null for anybody who is not a junior */
+export const stepOf = (p, today = irishToday()) => {
+  if (!juniorBy(p)) return null;
+  const t = (x) => (x ? Date.parse(x) : NaN);
+  const ok = t(p.self_ok_at), no = t(p.self_no_at), asked = t(p.self_asked_at);
+  const allowed = stepAllowed(p), dob = p.date_of_birth || null;
+  const sixteen = growingDay(dob, 16), eighteen = growingDay(dob, 18);
+  const age = dob ? yearsOld(dob, today) : null;
+  const open = !!sixteen && today >= addDays(sixteen, -30);            // the window opens thirty days before 16
+  const answered = !isNaN(ok) || !isNaN(no);
+  const said = !allowed && !isNaN(no);                                 // the latest answer a no
+  const askedAgain = said && !isNaN(asked) && asked > no;
+  const askFrom = said ? addDays(irishDayOf(p.self_no_at), 30) : null;
+  return {
+    dob, sixteen, eighteen, age, open, allowed, inEffect: allowed && age != null && age >= 16, answered, said,
+    switchedOff: said && !isNaN(ok), askedAgain, askFrom, canAsk: said && !askedAgain && open && !!askFrom && today >= askFrom,
+    okAt: p.self_ok_at || null, okBy: p.self_ok_by || null, noAt: p.self_no_at || null, noBy: p.self_no_by || null,
+    /* the adults' card (Allow · Not yet): the window open, not allowed, and nobody answered — or the junior asked again */
+    card: open && !allowed && (!answered || askedAgain),
+    /* from thirty days before 18 */
+    soon18: !!eighteen && today >= addDays(eighteen, -30),
+  };
+};
 
 /* run `fn` holding a named lock where the browser has them (Web Locks), plainly where it has not */
 const withLock = (name, fn) => {
@@ -220,7 +276,9 @@ const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia"
   "savePrefs", "saveAvailability", "saveGroups", "setReminderTime", "setPlayerImports", "updateProfile", "uploadAvatar", "removeAvatar", "changePassword", "sendMessage", "broadcast",
   "markRead", "submitReview", "joinCoach", "respondToRequest", "cancelRequest", "leaveCoach", "createFamily", "joinFamily", "renameFamily", "leaveFamily", "verifyPassword",
   "answerFamilyRequest", "cancelFamilyRequest", "newFamilyCode", "removeFamilyMember",
-  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications", "endCoaching", "shareLessons", "unshareLessons"];
+  "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications", "endCoaching", "shareLessons", "unshareLessons",
+  /* growing up (11 December) */
+  "answerSelfStep", "askSelfStep", "setJuniorBirthday"];
 
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
@@ -244,6 +302,10 @@ export function useNoscaData(profile) {
   const [canRsvp, setCanRsvp] = useState(false); // does group_absences exist on this project?
   const [canMove, setCanMove] = useState(false); // does move_booking() exist on this project?
   const [canDeleteForAll, setCanDeleteForAll] = useState(false); // does lesson_delete() exist on this project?
+  /* GROWING UP (11 December): does this project carry the sixteen step — profiles.self_ok_at and the rest, read on
+     every load beside the people. A project whose SQL has not been re-run answers 42703: no card, no row, and a
+     junior is a junior as before */
+  const [canStep, setCanStep] = useState(false);
   /* THE IMPORT (docs/import/SPEC.md). Offered only once the project's SQL
      carries it: one probe a session — import_lessons(null, null, null)
      answers null and raises nothing, and a project without it says
@@ -377,6 +439,7 @@ export function useNoscaData(profile) {
     setMultiCoach(!!d.multiCoach); setCoaches(d.coaches || []); setHoursByCoach(d.hoursByCoach || {}); setBusyByCoach(d.busyByCoach || {});
     setCoachedIds(d.coachedIds || null);
     setPastPeople(d.pastPeople || []); setCanPart(!!d.canPart); setShares(d.shares || []);
+    setCanStep(!!d.canStep);
   };
   const mediaCache = useRef(new Map());          // lesson id -> { at, count, items }
   const mediaFlight = useRef(new Map());         // lesson id -> the request in the air
@@ -488,7 +551,7 @@ export function useNoscaData(profile) {
     try {
       /* Everything in parallel — these are independent queries and the
          database applies the same security to each regardless of order. */
-      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes, frRes, ppRes, shRes] = await Promise.all([
+      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes, frRes, ppRes, shRes, stRes] = await Promise.all([
         supabase.from("profiles").select("id, name, role, sport, invite_code, family_id, coach_id, account_type, date_of_birth, avatar_path, bio, club, created_at"),
         lessonPages(),
         supabase.from("drills").select("*").order("created_at", { ascending: false }),
@@ -530,6 +593,10 @@ export function useNoscaData(profile) {
            has not been re-run answers an error for both, and nothing of it is drawn */
         supabase.rpc("past_people").then((r) => r, () => ({ data: null, error: true })),
         supabase.from("lesson_shares").select("lesson_id, coach_id, shared_by").then((r) => r, () => ({ data: null, error: true })),
+        /* THE SIXTEEN STEP (11 December, growing up): the answers on every row this person reads — a junior's own, an
+           adult's juniors', a coach's junior players' — read apart from the people so a project without the columns
+           (42703) loses nothing else; never named in the people's own list */
+        supabase.from("profiles").select("id, self_ok_at, self_ok_by, self_no_at, self_no_by, self_asked_at").then((r) => r, () => ({ data: null, error: true })),
       ]);
       answered = true;
 
@@ -543,7 +610,7 @@ export function useNoscaData(profile) {
          account with none. Any of the reads everything is drawn from
          failing for want of a network is the network gone: the screen (or
          the kept copy) stays, Offline is said, and the one retry follows. */
-      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, pcRes].some(netErr);
+      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, pcRes, stRes].some(netErr);
       if (loadedOnce.current && dropped) { lostNetwork(); return; }
       if (dropped) {
         if (await useSnapshot()) { lostNetwork(); return; }
@@ -557,7 +624,12 @@ export function useNoscaData(profile) {
       if (pRes.error || lRes.error) throw new Error((pRes.error || lRes.error).message || "Couldn't load your data.");
       setOffline(false);
 
-      const people = pRes.data || [];
+      /* the step's answers on each row they belong to (none where the project has no such columns) */
+      const stepRows = stRes && !stRes.error && Array.isArray(stRes.data) ? stRes.data : null;
+      setCanStep(!!stepRows);
+      const stepById = new Map((stepRows || []).map((r) => [r.id, r]));
+      const withStep = (x) => (x && stepById.has(x.id) ? { ...x, ...stepById.get(x.id) } : x);
+      const people = (pRes.data || []).map(withStep);
       /* THE PEOPLE PARTED FROM (11 December): their rows are no longer the reader's to read, so past_people() hands
          back the name, the picture and the sport the lessons between them carry. They name a lesson, a booking or a
          thread like anybody else, marked `former`, and never join a roster or a family. */
@@ -572,6 +644,9 @@ export function useNoscaData(profile) {
       const shareRows = shRes && !shRes.error && Array.isArray(shRes.data) ? shRes.data : [];
       setShares(shareRows);
       const personOf = (id) => people.find((x) => x.id === id) || formerPeople.find((x) => x.id === id) || null;
+      const firstNameOf = (id) => { const p = id ? personOf(id) : null; return p && p.name ? String(p.name).split(" ")[0] : null; };
+      /* a junior's step, with whose the answers were, by first name */
+      const stepFor = (x) => { const s = stepOf(x); return s ? { ...s, okByName: firstNameOf(s.okBy), noByName: firstNameOf(s.noBy) } : null; };
 
       /* the import's probe, the first time: anything but PGRST202 is yes, and the two reads follow at once */
       let ibRes = ibRes0;
@@ -617,11 +692,12 @@ export function useNoscaData(profile) {
          contains rows RLS lets us see (our players, our coach), and
          our own row may not be in it when we have no connections yet.
          A direct .eq("id", profile.id) always works. */
-      const { data: mine } = await supabase.from("profiles")
+      const { data: mineRow } = await supabase.from("profiles")
         .select("id, name, role, sport, invite_code, coach_id, family_id, account_type, date_of_birth, avatar_path, bio, club, phone")
         .eq("id", profile.id)
         .maybeSingle();
       if (stale()) return;
+      const mine = withStep(mineRow);
       /* a signed-in person's own row always comes back; a reload without it is not a load */
       if (loadedOnce.current && !mine) return;
       setMe(mine || null);
@@ -640,16 +716,21 @@ export function useNoscaData(profile) {
       const coachedSet = new Set([...people.filter((x) => x.coach_id === profile.id).map((x) => x.id),
                                   ...(linkRows || []).filter((r) => r.coach_id === profile.id).map((r) => r.player_id)]);
       setCoachedIds([...coachedSet]);
-      const iAmJunior = mine ? juniorRow(mine) : false;
+      /* who this person looks after: the family's juniors, if they are an adult of it (adult_by: never a graduate
+         still marked junior in the minutes before the morning's job) */
+      const iLookAfter = mine ? adultBy(mine) : true;
 
       /* The family: its row (security lets only members read it) and
          everyone in it, each marked adult or junior by their own row.
-         An adult's dependants are the juniors; a junior has none. */
+         An adult's dependants are the juniors; a junior has none. A
+         junior carries their sixteen step (`step`) and whether they book
+         and message for themselves now (`managesSelf`). */
       const famRow = (fRes.data || []).find((f) => f.id === mine?.family_id) || null;
       const members = famRow ? people.filter((x) => x.family_id === famRow.id).map((x) => ({
         id: x.id, name: x.name, sport: x.sport || null, dateOfBirth: x.date_of_birth || null,
-        junior: juniorRow(x), me: x.id === profile.id, avatarPath: x.avatar_path || null,
+        junior: juniorRow(x), adult: adultBy(x), me: x.id === profile.id, avatarPath: x.avatar_path || null,
         coachId: x.coach_id || null, coachName: (personOf(x.coach_id) || {}).name || null, role: x.role,
+        step: stepFor(x), managesSelf: managesSelfBy(x),
       })) : [];
       const creator = famRow ? personOf(famRow.created_by) : null;
       setFamily(famRow ? {
@@ -657,7 +738,7 @@ export function useNoscaData(profile) {
         displayName: famRow.name || (creator ? `${creator.name.split(" ")[0]}'s family` : "Your family"),
         members: members.sort((a, b) => (a.junior === b.junior ? a.name.localeCompare(b.name) : a.junior ? 1 : -1)),
       } : null);
-      const kids = !iAmJunior ? members.filter((m) => m.junior && !m.me) : [];
+      const kids = iLookAfter ? members.filter((m) => m.junior && !m.me) : [];
       /* every coach a junior has now, for the adult's way to leave one for them, or to share their earlier lessons
          with one (parting ways, 11 December): the child's screen → the coach → Leave */
       kids.forEach((k) => { k.coaches = coachIdsOf(k.id, k.coachId).map((cid) => { const c = personOf(cid) || {};
@@ -751,11 +832,13 @@ export function useNoscaData(profile) {
         name: p.name,
         sport: p.sport || null,
         junior: juniorRow(p),
+        /* a junior who books and messages for themselves now (the sixteen step, 11 December) */
+        managesSelf: managesSelfBy(p),
         dateOfBirth: p.date_of_birth || null,
         avatarPath: p.avatar_path || null,
         /* the adults in a junior's family, so the coach knows who to speak to */
         guardians: juniorRow(p) && p.family_id
-          ? people.filter((a) => a.family_id === p.family_id && a.id !== p.id && !juniorRow(a)).map((a) => a.name)
+          ? people.filter((a) => a.family_id === p.family_id && a.id !== p.id && adultBy(a)).map((a) => a.name)
           : [],
         /* their private lessons AND the group sessions they were marked
            at — the coach's count and the player's own must agree */
@@ -999,6 +1082,9 @@ export function useNoscaData(profile) {
              player's family writing on their behalf. A parent's message
              must never read as the child's, or as the coach's. */
           senderId: msg.sender_id,
+          /* their name as the line was written (messages.sender_name, 11 December): a parent's line keeps the
+             parent's name once a junior is 18 and the reader may no longer read that parent's row */
+          senderName: msg.sender_name || null,
           /* whose thread it is in: a player may have more than one coach (11 December) */
           coachId: msg.coach_id,
           fromCoach: msg.sender_id === msg.coach_id,
@@ -1095,7 +1181,7 @@ export function useNoscaData(profile) {
     putSnapshot(profile.id, { roster, lessons, drills, tips, registers, bookings, competitions, recurring, prefs, inviteCode, coachName, coachSport, coach, people,
                               family, dependants, hoursByPlayer, familyDoor, familyAsk, familyAsks, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
                               coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds,
-                              pastPeople, canPart, shares }).catch(() => {});
+                              pastPeople, canPart, shares, canStep }).catch(() => {});
   }, [goodAt]);
   /* BACK TO THE FRONT: LOAD AGAIN. A phone that was put away kept no
      socket — the browser throttles the heartbeat in the background and
@@ -1593,29 +1679,22 @@ export function useNoscaData(profile) {
     return { session };
   };
 
-  /* Whole years since a date of birth — kept in step with the same
-     calculation in App.jsx so the two can never disagree. */
-  const isJunior = (() => {
-    if (isCoach || !profile?.date_of_birth) return false;
-    /* a date column is a day. new Date("2008-09-23") is midnight UTC —
-       the evening before west of Greenwich — so on a birthday this
-       disagreed with every other age check in the app. */
-    const b = localDate(profile.date_of_birth);
-    const now = new Date();
-    let age = now.getFullYear() - b.getFullYear();
-    if (now.getMonth() < b.getMonth() || (now.getMonth() === b.getMonth() && now.getDate() < b.getDate())) age--;
-    return age < 18;
-  })();
+  /* DOES THIS PERSON BOOK AND MESSAGE FOR THEMSELVES (11 December, growing up; nosca.sql manages_self): anybody who is
+     not a junior, and a junior of 16 or over whose step an adult has allowed. Read off the fresh row (the profile the
+     sign-in carried until the first load), so an adult's yes, or a switch-off, reaches the junior's app on the next
+     load. The same sum the database does, so the interface and the policies never disagree. */
+  const meRow = me && profile && me.id === profile.id ? me : profile;
+  const managesSelf = isCoach || !meRow ? true : managesSelfBy(meRow);
 
   /* a booking in the diary. A player creating one may only request; the
      database enforces that, so the status is set accordingly here. */
   const addBooking = async ({ playerId, groupName, date, time, duration = 45, note = "" }) => {
-    if (!isCoach && isJunior) {
-      /* The interface already hides this action for a junior; this is
-         the second, independent line — reached if it's ever called
-         some other way. The database itself is the third and final
-         line, in supabase/nosca.sql. */
-      return { error: { message: "Booking is arranged by your coach." } };
+    if (!isCoach && !managesSelf) {
+      /* The interface already hides this action for a junior without the
+         sixteen step; this is the second, independent line — reached if
+         it's ever called some other way. The database itself is the
+         third and final line, in supabase/nosca.sql. */
+      return { error: { message: "A parent books your lessons." } };
     }
     const kin = !isCoach && playerId && playerId !== profile.id ? dependants.find((k) => k.id === playerId) : null;
     if (!isCoach && playerId && playerId !== profile.id && !kin) return { error: { message: "You can only book for someone in your family." } };
@@ -1920,8 +1999,12 @@ export function useNoscaData(profile) {
     if (sport !== undefined && sport) patch.sport = sport;
     if (dateOfBirth !== undefined) {
       if (dateOfBirth && !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) return { error: { message: "That date isn't right." } };
-      patch.date_of_birth = dateOfBirth || null;
+      /* the date as it stands is no change, and goes nowhere: Account sends it with every save */
+      if ((dateOfBirth || null) !== ((meRow && meRow.date_of_birth) || null)) patch.date_of_birth = dateOfBirth || null;
     }
+    /* A JUNIOR'S DATE OF BIRTH IS THE ADULTS' (11 December, growing up; nosca.sql trg_profiles_dob_guard): an adult
+       of the family sets it from the child's screen. Said in the database's own words before it refuses. */
+    if ("date_of_birth" in patch && !isCoach && juniorBy(meRow)) return { error: { message: "A parent changes a junior's date of birth." } };
     if (!Object.keys(patch).length) return {};
     /* NOBODY EDITS THEMSELVES ACROSS EIGHTEEN (5 December; nosca.sql,
        "profiles: change your own row"). The date is the person's own to
@@ -2014,7 +2097,7 @@ export function useNoscaData(profile) {
      and it was going straight into the toast. */
   const cannotSend = { message: "That message didn't send. Check you're still with this coach." };
   const sendMessage = async (playerId, body, lessonId = null) => {
-    if (!isCoach && isJunior) {
+    if (!isCoach && !managesSelf) {
       return { error: { message: "Messages with your coach are handled by your parent or guardian." } };
     }
     const thread = threadFor(playerId);
@@ -2034,7 +2117,7 @@ export function useNoscaData(profile) {
      one line in the thread that opens it. Offered only where the
      project's SQL has the column (canSendClip), like a drill's day. */
   const sendClip = async ({ playerId, file, focus, note }) => {
-    if (!isCoach && isJunior) return { error: { message: "Clips to your coach go through your parent or guardian." } };
+    if (!isCoach && !managesSelf && (!playerId || playerId === profile.id)) return { error: { message: "Clips to your coach go through your parent or guardian." } };
     const who = playerId || profile.id;
     const thread = threadFor(who);
     if (!thread.coach_id || !thread.player_id) return { error: { message: "You don't have a coach yet." } };
@@ -2177,6 +2260,30 @@ export function useNoscaData(profile) {
     const row = (rows && rows[0]) || null;
     if (row && row.state === "wait") return { found: null, wait: true, error: { message: FAMILY_WAIT } };
     return { found: row };
+  };
+
+  /* GROWING UP (11 December; nosca.sql section 10d). An adult of the family answers a junior's sixteen step — Allow,
+     Not yet, or a yes switched off — and sets or corrects the junior's date of birth; the junior asks again after a
+     Not yet. The database writes the answer and tells everybody it concerns, in its own words; a refusal is said as
+     it is. Each answers where the step now stands, or the date. */
+  const answerSelfStep = async (juniorId, yes) => {
+    const { data: state, error } = await supabase.rpc("answer_self_step", { p_junior: juniorId, p_yes: !!yes });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't save that.") } };
+    await load();
+    return { state };
+  };
+  const askSelfStep = async () => {
+    const { error } = await supabase.rpc("ask_self_step");
+    if (error) return { error: { message: rpcMessage(error, "Couldn't ask.") } };
+    await load();
+    return {};
+  };
+  const setJuniorBirthday = async (juniorId, iso) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return { error: { message: "That date isn't right." } };
+    const { error } = await supabase.rpc("set_junior_birthday", { p_junior: juniorId, p_dob: iso });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't save the date.") } };
+    await load();
+    return {};
   };
 
   /* THE PILOT'S DOOR, FROM THE FOUNDER'S SIDE (5 December; nosca.sql
@@ -2887,6 +2994,17 @@ export function useNoscaData(profile) {
     createFamily, joinFamily, renameFamily, leaveFamily,
     answerFamilyRequest, cancelFamilyRequest, newFamilyCode, removeFamilyMember,
     verifyPassword, deleteAccount, exportMyData, lookupCode,
+    /* GROWING UP (11 December): whether this person books and messages for themselves (managesSelf — anybody but a
+       junior without the sixteen step); a junior's own step (`selfStep`, with the adults who still read everything,
+       by first name); whether the project carries it (canStep); and the three calls */
+    managesSelf, canStep, selfStep: (() => {
+      if (isCoach || !meRow || !juniorBy(meRow)) return null;
+      const s = stepOf(meRow); if (!s) return null;
+      const nameOf = (id) => { const p = id ? (people.find((x) => x.id === id) || ((family && family.members) || []).find((x) => x.id === id)) : null; return p && p.name ? String(p.name).split(" ")[0] : null; };
+      const adults = ((family && family.members) || []).filter((m) => !m.me && m.adult).map((m) => String(m.name || "").split(" ")[0]).filter(Boolean);
+      return { ...s, okByName: nameOf(s.okBy), noByName: nameOf(s.noBy), adults };
+    })(),
+    answerSelfStep, askSelfStep, setJuniorBirthday,
     /* the pilot's door, for the founder's own account */
     listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */

@@ -78,6 +78,20 @@ alter table public.profiles add column if not exists bio           text;
 --   where id = (select id from auth.users where lower(email) = lower('you@example.com'))
 --   returning name, is_admin;
 alter table public.profiles add column if not exists is_admin      boolean not null default false;
+-- THE SIXTEEN STEP (11 December, growing up). From a junior's sixteenth
+-- birthday, once one adult of the family has said yes, the junior books
+-- lessons and messages their coaches themselves (manages_self_of, section
+-- 7). The answers live on the junior's own row, written only by section
+-- 10d's functions — none of them is in the update grant of section 12:
+--   self_ok_at · self_ok_by    the last yes, and whose it was
+--   self_no_at · self_no_by    the last Not yet or switch-off, and whose
+--   self_asked_at              the junior asking again after a Not yet
+-- The latest answer stands: allowed while the yes is newer than any no.
+alter table public.profiles add column if not exists self_ok_at    timestamptz;
+alter table public.profiles add column if not exists self_ok_by    uuid references public.profiles (id) on delete set null;
+alter table public.profiles add column if not exists self_no_at    timestamptz;
+alter table public.profiles add column if not exists self_no_by    uuid references public.profiles (id) on delete set null;
+alter table public.profiles add column if not exists self_asked_at timestamptz;
 
 -- ---------- families ----------
 -- Created on purpose, by whoever wants one, from You → Family. The
@@ -511,6 +525,12 @@ create table if not exists public.messages (
 
 -- a line in the thread that carries a lesson — "Sent a clip" opens it
 alter table public.messages add column if not exists lesson_id uuid references public.lessons (id) on delete set null;
+-- WHO WROTE IT, AS THEY WERE NAMED THEN (11 December, growing up): filled
+-- by trg_messages_sender_name (section 10d) as each line is written. A
+-- parent's line in a junior's thread keeps the parent's name after the
+-- junior turns 18 and leaves the family, when neither the graduate nor the
+-- coach may read that parent's row any more.
+alter table public.messages add column if not exists sender_name text;
 
 -- ---------- reviews ----------
 -- One per player per coach; leaving another replaces it.
@@ -1746,29 +1766,78 @@ as $fn$
                     and b.note is not distinct from p_note);
 $fn$;
 
--- is this person a junior? Either answer marks them as one — what they
--- chose at sign-up, or their date of birth — the same rule the app uses.
+-- TODAY ON IRELAND'S CALENDAR (11 December, growing up). Full age is
+-- reached at the start of the eighteenth birthday (Age of Majority Act
+-- 1985), and a birthday is a day in Ireland whatever clock the server keeps.
+create or replace function public.irish_today()
+returns date language sql stable set search_path = ''
+as $fn$ select (now() at time zone 'Europe/Dublin')::date; $fn$;
+
+-- WHO IS A JUNIOR (11 December, growing up). A player whose date of birth
+-- says under 18 on Ireland's calendar; with no date of birth, what they
+-- chose at sign-up. A birthday counts from the start of its day, and a 29
+-- February from 1 March in the other years (the date less 18 years, which
+-- Postgres takes to 28 February, is still short of it). Until today either
+-- answer made a junior — account_type 'junior' held for ever, and an
+-- 18-year-old stayed one until somebody changed the database; now the date
+-- decides, and the job of section 10d tidies the account on the day.
+create or replace function public.junior_by(p_role text, p_type text, p_dob date)
+returns boolean language sql stable set search_path = ''
+as $fn$
+  select coalesce(p_role = 'player'
+                  and case when p_dob is not null then p_dob > public.irish_today() - interval '18 years'
+                           else p_type is not distinct from 'junior' end, false);
+$fn$;
+
+-- WHO LOOKS AFTER THE FAMILY'S JUNIORS: a member who is not a junior —
+-- and not a graduate who still carries account_type 'junior', the minutes
+-- between an eighteenth birthday and the job that tidies it (section 10d),
+-- who is an adult by the calendar and still in the family. Every "the
+-- adults of the family" reads this one rule: my_family_ids(), adults_for()
+-- and my_players_guardian_ids().
+create or replace function public.adult_by(p_role text, p_type text, p_dob date)
+returns boolean language sql stable set search_path = ''
+as $fn$ select not public.junior_by(p_role, p_type, p_dob) and p_type is distinct from 'junior'; $fn$;
+
+-- is this person a junior? The rule above, on their own row.
 create or replace function public.is_junior_of(p_id uuid)
 returns boolean language sql stable security definer set search_path = ''
 as $fn$
-  select coalesce((select p.role = 'player'
-                      and (p.account_type = 'junior'
-                           or (p.date_of_birth is not null
-                               and p.date_of_birth > (current_date - interval '18 years')))
+  select coalesce((select public.junior_by(p.role, p.account_type, p.date_of_birth)
                    from public.profiles p where p.id = p_id), false);
 $fn$;
 
 -- A junior cannot request a booking or message a coach themselves;
--- an adult in their family does it for them.
+-- an adult in their family does it for them — until the sixteen step
+-- (manages_self, below).
 create or replace function public.is_junior()
 returns boolean language sql stable security definer set search_path = ''
 as $fn$ select public.is_junior_of(auth.uid()); $fn$;
 
--- BEGIN STUB manages_self_of (part 1 replaces)
+-- DOES THIS PERSON BOOK AND MESSAGE FOR THEMSELVES? (11 December, growing
+-- up.) Anybody who is not a junior; and a junior of sixteen or over, by
+-- Ireland's calendar, whose sixteen step an adult of the family has allowed
+-- — the latest answer on their row a yes (self_ok_at newer than any
+-- self_no_at). A yes given before the birthday takes effect on the day, by
+-- the date alone. A junior with no date of birth never does: nothing happens
+-- until an adult adds one. Every policy and function that asked "not
+-- is_junior()" of the person doing it — a request, a message, a clip, Not
+-- going, a move — asks this now. Reading stays as it was: the adults still
+-- read everything until 18.
 create or replace function public.manages_self_of(p_id uuid)
 returns boolean language sql stable security definer set search_path = ''
-as $fn$ select not public.is_junior_of(p_id); $fn$;
--- END STUB manages_self_of
+as $fn$
+  select coalesce((select not public.junior_by(p.role, p.account_type, p.date_of_birth)
+                          or (p.date_of_birth is not null
+                              and p.date_of_birth <= public.irish_today() - interval '16 years'
+                              and p.self_ok_at is not null
+                              and (p.self_no_at is null or p.self_no_at < p.self_ok_at))
+                   from public.profiles p where p.id = p_id), false);
+$fn$;
+
+create or replace function public.manages_self()
+returns boolean language sql stable security definer set search_path = ''
+as $fn$ select public.manages_self_of(auth.uid()); $fn$;
 
 -- your family (null until you create or join one)
 create or replace function public.my_family_id()
@@ -1784,15 +1853,17 @@ as $fn$
 $fn$;
 
 -- the people you look after: the juniors in your family, if you are an
--- adult in it. Every policy that says "your family's" means this.
+-- adult in it (adult_by, above). Every policy that says "your family's"
+-- means this.
 create or replace function public.my_family_ids()
 returns setof uuid language sql stable security definer set search_path = ''
 as $fn$
   select p.id from public.profiles p
   where p.family_id is not null and p.family_id = public.my_family_id()
     and p.id <> auth.uid()
-    and not public.is_junior()
-    and public.is_junior_of(p.id);
+    and exists (select 1 from public.profiles me
+                 where me.id = auth.uid() and public.adult_by(me.role, me.account_type, me.date_of_birth))
+    and public.junior_by(p.role, p.account_type, p.date_of_birth);
 $fn$;
 
 -- THE FAMILY'S DOOR (11 December). Who in a family is an ADULT of it: a
@@ -1909,7 +1980,8 @@ as $fn$
   from public.profiles j
   join public.profiles a on a.family_id = j.family_id and a.id <> j.id
   where j.id in (select public.my_player_ids()) and j.family_id is not null
-    and public.is_junior_of(j.id) and not public.is_junior_of(a.id);
+    and public.junior_by(j.role, j.account_type, j.date_of_birth)
+    and public.adult_by(a.role, a.account_type, a.date_of_birth);
 $fn$;
 
 -- the coach of a given player
@@ -2162,7 +2234,8 @@ begin
   if p_player is null or (p_player <> me and p_player not in (select public.my_family_ids())) then
     raise exception 'Only the player or their parent can change that.';
   end if;
-  if p_player = me and public.is_junior() then
+  -- a junior answers for themselves from the sixteen step (manages_self)
+  if p_player = me and not public.manages_self() then
     raise exception 'A parent answers for a junior.';
   end if;
   select bk.id, bk.coach_id, bk.group_name, bk.booking_date, bk.start_time, bk.status, bk.kind, bk.player_id
@@ -2239,7 +2312,8 @@ begin
   mine := (me = b.coach_id);
   theirs := (me = b.player_id) or (b.player_id in (select public.my_family_ids()));
   if not mine and not theirs then raise exception 'Only the coach, the player or their parent can move that.'; end if;
-  if not mine and me = b.player_id and public.is_junior() then raise exception 'A parent moves a junior''s lesson.'; end if;
+  -- a junior asks to move their own from the sixteen step (manages_self)
+  if not mine and me = b.player_id and not public.manages_self() then raise exception 'A parent moves a junior''s lesson.'; end if;
   -- a lesson with somebody who has since left that coach is called off,
   -- never moved, by either side: section 12's rule for what a coach may
   -- write (5 December), which a function that runs as the owner must
@@ -2338,7 +2412,8 @@ begin
     'booking_unchanged(uuid,uuid,uuid,date,text,smallint,text,text)',
     'is_coach()', 'my_player(uuid)', 'drill_unchanged(uuid,uuid,uuid,text,date)',
     'is_family_adult(uuid)', 'may_answer_family(uuid)', 'my_family_requester_ids()',
-    'my_shared_lesson_ids()', 'past_name_of(uuid)'
+    'my_shared_lesson_ids()', 'past_name_of(uuid)',
+    'irish_today()', 'junior_by(text,text,date)', 'adult_by(text,text,date)', 'manages_self_of(uuid)', 'manages_self()'
   ] loop
     execute format('revoke all on function public.%s from public, anon', fn);
     execute format('grant execute on function public.%s to authenticated', fn);
@@ -3498,7 +3573,8 @@ $fn$;
 revoke all on function public.notify(uuid, text, text, text, jsonb) from public, anon, authenticated;
 
 -- The adults who look after a junior — told the same things the junior
--- is. An adult player's own family is not told about their lessons.
+-- is. An adult player's own family is not told about their lessons. The
+-- adults are section 7's adult_by(): never a graduate still marked junior.
 create or replace function public.adults_for(p_player uuid)
 returns setof uuid
 language sql
@@ -3510,7 +3586,8 @@ as $fn$
   from public.profiles j
   join public.profiles a on a.family_id = j.family_id and a.id <> j.id
   where j.id = p_player and j.family_id is not null
-    and public.is_junior_of(j.id) and not public.is_junior_of(a.id);
+    and public.junior_by(j.role, j.account_type, j.date_of_birth)
+    and public.adult_by(a.role, a.account_type, a.date_of_birth);
 $fn$;
 revoke all on function public.adults_for(uuid) from public, anon, authenticated;
 
@@ -3651,9 +3728,8 @@ begin
   if new.delete_asked_at is not null and old.delete_asked_at is null and new.deleted_at is null then
     perform public.notify(new.player_id, 'lesson', public.first_name_of(new.coach_id) || ' asked to delete a lesson', what,
       jsonb_build_object('screen', 'lesson', 'id', new.id));
-    for g in select p.id from public.profiles p
-              where p.family_id is not null and p.id <> new.player_id and p.account_type is distinct from 'junior'
-                and p.family_id = (select k.family_id from public.profiles k where k.id = new.player_id and k.account_type = 'junior') loop
+    -- the junior's adults by the one rule (section 7's adult_by, 11 December)
+    for g in select public.adults_for(new.player_id) loop
       perform public.notify(g, 'lesson', public.first_name_of(new.coach_id) || ' asked to delete ' || public.first_name_of(new.player_id) || $q$'s lesson$q$, what,
         jsonb_build_object('screen', 'lesson', 'id', new.id));
     end loop;
@@ -3701,7 +3777,7 @@ begin
     perform public.notify(p, 'lesson', what, public.name_of(l.coach_id), jsonb_build_object('screen', 'lesson', 'id', l.id));
     for a in select public.adults_for(p) loop
       perform public.notify(a, 'lesson', what || ' for ' || public.first_name_of(p), public.name_of(l.coach_id),
-        jsonb_build_object('screen', 'family', 'id', l.id));
+        jsonb_build_object('screen', 'family', 'id', l.id, 'kid', p));
     end loop;
   end loop;
   return new;
@@ -3726,7 +3802,7 @@ begin
       jsonb_build_object('screen', 'lesson', 'id', r.id));
     for a in select public.adults_for(r.player_id) loop
       perform public.notify(a, 'lesson', public.first_name_of(r.player_id) || '''s lesson logged', r.focus || ' · ' || public.name_of(r.coach_id),
-        jsonb_build_object('screen', 'family', 'id', r.id));
+        jsonb_build_object('screen', 'family', 'id', r.id, 'kid', r.player_id));
     end loop;
   end loop;
   return null;
@@ -3988,7 +4064,7 @@ begin
         jsonb_build_object('screen', 'calendar', 'id', r.first_id));
       for a in select public.adults_for(m) loop
         perform public.notify(a, 'booking', public.first_name_of(m) || '''s ' || grp || ' booked', what,
-          jsonb_build_object('screen', 'family', 'id', r.first_id));
+          jsonb_build_object('screen', 'family', 'id', r.first_id, 'kid', m));
       end loop;
     end loop;
   end loop;
@@ -4137,7 +4213,10 @@ begin
       perform public.notify(a, 'message', public.name_of(new.coach_id) || ' messaged ' || public.first_name_of(new.player_id), snip,
         jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
     end loop;
-    if adults = 0 then
+    -- …and a junior with the sixteen step (manages_self_of, 11 December)
+    -- reads the thread themselves: told as any player is, the adults still
+    -- told beside them. Of the junior's own lines nobody but the coach is told.
+    if adults = 0 or public.manages_self_of(new.player_id) then
       -- the coach rides on the notice: a player may have a coach in each sport (11 December)
       perform public.notify(new.player_id, 'message', public.name_of(new.coach_id), snip,
         jsonb_build_object('screen', 'thread', 'id', new.player_id, 'coach', new.coach_id));
@@ -4293,7 +4372,7 @@ begin
           jsonb_build_object('screen', 'calendar', 'id', gb.id, 'remind', gb.id));
         for a in select public.adults_for(m) loop
           perform public.notify(a, 'booking', public.first_name_of(m) || '''s ' || gb.grp || ' tomorrow · ' || gb.start_time,
-            public.name_of(gb.coach_id), jsonb_build_object('screen', 'family', 'id', gb.id, 'remind', gb.id));
+            public.name_of(gb.coach_id), jsonb_build_object('screen', 'family', 'id', gb.id, 'remind', gb.id, 'kid', m));
         end loop;
         n := n + 1;
       end loop;
@@ -5065,6 +5144,450 @@ end $g$;
 
 
 -- ============================================================
+-- 10d · GROWING UP: SIXTEEN AND EIGHTEEN (11 December)
+--
+-- docs/plans/2026-12-11-growing-up-and-parting.md, part 1. The founder:
+-- "when they turn 16, they begin to get more controls … a month before,
+-- they get told … your parent needs to accept this … when they become 18,
+-- they move on to the adult account … a very, very comprehensive transfer
+-- method so that it is all done seamlessly."
+--
+-- 18 is the law (Age of Majority Act 1985); 16 is Ireland's convention
+-- (Data Protection Act 2018 s.31), a choice Nosca makes. From the sixteenth
+-- birthday, once ONE adult of the family has said yes, a junior asks for a
+-- lesson, asks to move one, answers Not going, messages their coaches and
+-- sends a clip (manages_self_of, section 7); the adults keep reading
+-- everything until 18, and are still told of the coach's lines. Silence is
+-- never a yes; Not yet is the junior's to ask again after thirty days; any
+-- adult switches it off. On the eighteenth birthday the account is the
+-- person's alone (graduate, below): nobody's yes, and nobody can stop it.
+--
+-- Every notice here is kind 'growing' and carries the junior (data.kid);
+-- the hourly job's carry their milestone (data.age) too, so each goes
+-- once. A junior's own land on their account (the profile pill's sheet,
+-- where their card is), an adult's on Family, a coach's on the player's
+-- file.
+-- ============================================================
+
+-- the day somebody born on p_dob turns p_years, by the rule junior_by()
+-- keeps: a 29 February birthday is 1 March in the other years
+create or replace function public.growing_day(p_dob date, p_years integer)
+returns date language sql immutable set search_path = ''
+as $fn$
+  select case when p_dob is null then null
+              when (p_dob + make_interval(years => p_years))::date - make_interval(years => p_years) < p_dob
+                then (p_dob + make_interval(years => p_years))::date + 1
+              else (p_dob + make_interval(years => p_years))::date end;
+$fn$;
+
+-- every coach a player has (player_coaches, and the first on their own row)
+create or replace function public.growing_coaches(p_player uuid)
+returns setof uuid language sql stable security definer set search_path = ''
+as $fn$
+  select pc.coach_id from public.player_coaches pc where pc.player_id = p_player
+  union
+  select p.coach_id from public.profiles p where p.id = p_player and p.coach_id is not null;
+$fn$;
+
+-- first names as a sentence says them: "Orla", "Orla and Dara", "Orla, Dara and Seán"
+create or replace function public.growing_names(p_ids uuid[])
+returns text language sql stable security definer set search_path = ''
+as $fn$
+  with n as (select public.first_name_of(x) as f, ord from unnest(p_ids) with ordinality as u(x, ord))
+  select case when count(*) = 0 then null
+              when count(*) = 1 then min(f)
+              else string_agg(f, ', ' order by ord) filter (where ord < (select max(ord) from n))
+                   || ' and ' || (select f from n order by ord desc limit 1) end
+  from n;
+$fn$;
+
+-- One notice of this part. With a milestone (p_age) it is written once per
+-- person and junior: the job runs every hour, and a run said twice tells
+-- nobody twice. Returns whether it wrote one.
+create or replace function public.growing_tell(p_user uuid, p_title text, p_body text, p_kid uuid, p_screen text, p_age text default null)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+begin
+  if p_user is null then return false; end if;
+  if p_age is not null and exists (select 1 from public.notifications x
+                                    where x.user_id = p_user and x.kind = 'growing'
+                                      and x.data->>'kid' = p_kid::text and x.data->>'age' = p_age) then
+    return false;
+  end if;
+  perform public.notify(p_user, 'growing', p_title, p_body,
+    jsonb_strip_nulls(jsonb_build_object('screen', p_screen, 'kid', p_kid, 'age', p_age,
+                                         'id', case when p_screen = 'player' then p_kid end)));
+  return true;
+end $fn$;
+revoke all on function public.growing_day(date, integer), public.growing_coaches(uuid), public.growing_names(uuid[]),
+  public.growing_tell(uuid, text, text, uuid, text, text) from public, anon, authenticated;
+
+-- ---------- the date of birth is the adults' ----------
+-- A junior no longer changes their own (a fifteen-year-old could set a date
+-- that made them 18 tomorrow): an adult of the family does, through
+-- set_junior_birthday() below. Like the roster guard this looks only at a
+-- client's own write — the functions here, the SQL editor and the service
+-- key pass. 42501, so PostgREST answers 403 with the sentence.
+create or replace function public.trg_profiles_dob_guard() returns trigger language plpgsql set search_path = '' as $fn$
+begin
+  if current_user = 'authenticated'
+     and new.date_of_birth is distinct from old.date_of_birth
+     and public.junior_by(old.role, old.account_type, old.date_of_birth) then
+    raise exception 'A parent changes a junior''s date of birth.' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+drop trigger if exists profiles_dob_guard on public.profiles;
+create trigger profiles_dob_guard before update of date_of_birth on public.profiles
+  for each row execute function public.trg_profiles_dob_guard();
+
+-- ---------- a message keeps its sender's name ----------
+-- messages.sender_name (section 1), written here as each line is: whatever
+-- the client sent in it is replaced. A parent's line in a junior's thread
+-- keeps "Orla" after the junior turns 18, when the coach and the graduate
+-- may no longer read that parent's row. The lines written before this are
+-- named once, below; every run after finds none to name.
+create or replace function public.trg_messages_sender_name() returns trigger language plpgsql security definer set search_path = '' as $fn$
+begin
+  new.sender_name := (select p.name from public.profiles p where p.id = new.sender_id);
+  return new;
+exception when others then
+  return new;
+end $fn$;
+drop trigger if exists messages_sender_name on public.messages;
+create trigger messages_sender_name before insert on public.messages
+  for each row execute function public.trg_messages_sender_name();
+update public.messages m set sender_name = p.name
+  from public.profiles p where p.id = m.sender_id and m.sender_name is null;
+
+-- ---------- an adult answers the sixteen step ----------
+-- One adult is enough, and every other adult and the junior are told who
+-- answered. Yes: the step is on from the sixteenth birthday (on at once
+-- once it has come, the coaches then told). No: Not yet while it is off —
+-- once for each time the junior asks — or, once it is on, the switch off
+-- (the coaches told where it had taken effect). Said twice, told once. Asked
+-- with no junior it answers null and raises nothing: the app's probe.
+-- Returns where the step now stands: allowed · not yet · off.
+create or replace function public.answer_self_step(p_junior uuid, p_yes boolean)
+returns text language plpgsql security definer set search_path = '' as $fn$
+declare
+  me uuid := auth.uid();
+  j public.profiles%rowtype;
+  today date := public.irish_today();
+  sixteen date; was boolean; on_day boolean; who text; kid text; a uuid; c uuid;
+begin
+  if p_junior is null then return null; end if;
+  if me is null then raise exception 'You need to be signed in to do that.'; end if;
+  if p_junior not in (select public.my_family_ids()) then
+    raise exception 'Only an adult in the family can answer that.';
+  end if;
+  select * into j from public.profiles p where p.id = p_junior for update;
+  kid := public.first_name_of(j.id); who := public.first_name_of(me);
+  if j.date_of_birth is null then raise exception 'Add %''s date of birth first.', kid; end if;
+  sixteen := public.growing_day(j.date_of_birth, 16);
+  if today < sixteen - 30 then
+    raise exception 'That can be answered from %.', public.nice_date(sixteen - 30);
+  end if;
+  was := j.self_ok_at is not null and (j.self_no_at is null or j.self_no_at < j.self_ok_at);
+  on_day := today >= sixteen;
+  if coalesce(p_yes, false) then
+    if was then return 'allowed'; end if;
+    update public.profiles set self_ok_at = now(), self_ok_by = me where id = j.id;
+    perform public.growing_tell(j.id, who || ' allowed booking and messages',
+      case when not on_day then 'From ' || public.nice_date(sixteen) end, j.id, 'account');
+    for a in select public.adults_for(j.id) loop
+      continue when a = me;
+      perform public.growing_tell(a, who || ' allowed ' || kid || ' to book lessons and message the coach',
+        case when not on_day then 'From ' || public.nice_date(sixteen) end, j.id, 'family');
+    end loop;
+    -- allowed on or after the day: the coaches, now (before it, the day's job tells them)
+    if on_day then
+      for c in select public.growing_coaches(j.id) loop
+        perform public.growing_tell(c, public.name_of(j.id) || ' can message you now', kid || '''s parents still read the thread', j.id, 'player', '16');
+      end loop;
+    end if;
+    return 'allowed';
+  end if;
+  if was then
+    update public.profiles set self_no_at = now(), self_no_by = me where id = j.id;
+    perform public.growing_tell(j.id, 'Booking and messages are with your parents again', who || ' switched it off', j.id, 'account');
+    for a in select public.adults_for(j.id) loop
+      continue when a = me;
+      perform public.growing_tell(a, who || ' switched off ' || kid || '''s booking and messages', null, j.id, 'family');
+    end loop;
+    if on_day then
+      for c in select public.growing_coaches(j.id) loop
+        perform public.growing_tell(c, public.name_of(j.id) || '''s messages go through the parents again', null, j.id, 'player');
+      end loop;
+    end if;
+    return 'off';
+  end if;
+  -- Not yet: once for each time it is asked (the first time, and each ask again)
+  if j.self_no_at is not null and (j.self_asked_at is null or j.self_asked_at < j.self_no_at) then return 'not yet'; end if;
+  update public.profiles set self_no_at = now(), self_no_by = me where id = j.id;
+  perform public.growing_tell(j.id, who || ' said not yet', 'You can ask again from ' || public.nice_date(today + 30), j.id, 'account');
+  for a in select public.adults_for(j.id) loop
+    continue when a = me;
+    perform public.growing_tell(a, who || ' said not yet for ' || kid, null, j.id, 'family');
+  end loop;
+  return 'not yet';
+end $fn$;
+
+-- ---------- the junior asks again ----------
+-- After a Not yet (or a switch off), from its thirtieth day, once until it
+-- is answered: the adults' card comes back, and each adult is told.
+create or replace function public.ask_self_step()
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+declare
+  me uuid := auth.uid();
+  j public.profiles%rowtype;
+  today date := public.irish_today();
+  sixteen date; again date; a uuid;
+begin
+  if me is null then raise exception 'You need to be signed in to do that.'; end if;
+  select * into j from public.profiles p where p.id = me for update;
+  if not found or j.date_of_birth is null or not public.junior_by(j.role, j.account_type, j.date_of_birth) then
+    raise exception 'There is nothing to ask.';
+  end if;
+  sixteen := public.growing_day(j.date_of_birth, 16);
+  if today < sixteen - 30 then raise exception 'You can ask from %.', public.nice_date(sixteen - 30); end if;
+  if j.self_ok_at is not null and (j.self_no_at is null or j.self_no_at < j.self_ok_at) then
+    raise exception 'A parent has said yes already.';
+  end if;
+  if j.self_no_at is null then raise exception 'Waiting for a parent to answer.'; end if;
+  if j.self_asked_at is not null and j.self_asked_at > j.self_no_at then raise exception 'You''ve asked already.'; end if;
+  again := (j.self_no_at at time zone 'Europe/Dublin')::date + 30;
+  if today < again then raise exception 'You can ask again from %.', public.nice_date(again); end if;
+  update public.profiles set self_asked_at = now() where id = me;
+  for a in select public.adults_for(me) loop
+    perform public.growing_tell(a, public.first_name_of(me) || ' asked to book lessons and message the coach', null, me, 'family');
+  end loop;
+  return true;
+end $fn$;
+
+-- ---------- an adult sets or corrects a junior's date of birth ----------
+-- From the child's screen. Never in the future, and never across 18 either
+-- way (a support job, as an adult's own date is). The junior and the other
+-- adults are told it changed, never what it is. Asked with no junior it
+-- answers null and raises nothing: the app's probe.
+create or replace function public.set_junior_birthday(p_junior uuid, p_dob date)
+returns date language plpgsql security definer set search_path = '' as $fn$
+declare
+  me uuid := auth.uid();
+  j public.profiles%rowtype;
+  who text; kid text; verb text; a uuid;
+begin
+  if p_junior is null then return null; end if;
+  if me is null then raise exception 'You need to be signed in to do that.'; end if;
+  if p_junior not in (select public.my_family_ids()) then
+    raise exception 'Only an adult in the family can change that.';
+  end if;
+  if p_dob is null then raise exception 'Pick a date of birth.'; end if;
+  if p_dob > public.irish_today() then raise exception 'A date of birth can''t be in the future.'; end if;
+  select * into j from public.profiles p where p.id = p_junior for update;
+  if not public.junior_by(j.role, j.account_type, p_dob) then
+    raise exception 'A date of birth can''t move an account across 18 here. Contact us to change it.';
+  end if;
+  if j.date_of_birth is not distinct from p_dob then return p_dob; end if;
+  update public.profiles set date_of_birth = p_dob where id = j.id;
+  who := public.first_name_of(me); kid := public.first_name_of(j.id);
+  verb := case when j.date_of_birth is null then ' added ' else ' changed ' end;
+  perform public.growing_tell(j.id, who || verb || 'your date of birth', null, j.id, 'account');
+  for a in select public.adults_for(j.id) loop
+    continue when a = me;
+    perform public.growing_tell(a, who || verb || kid || '''s date of birth', null, j.id, 'family');
+  end loop;
+  return p_dob;
+end $fn$;
+
+revoke all on function public.answer_self_step(uuid, boolean), public.ask_self_step(), public.set_junior_birthday(uuid, date) from public, anon;
+grant execute on function public.answer_self_step(uuid, boolean), public.ask_self_step(), public.set_junior_birthday(uuid, date) to authenticated;
+
+-- ---------- eighteen: the account is the person's alone ----------
+-- For a player still marked junior who is 18 by the calendar, in one go:
+--   1. the former adults' notices about them go — a notice carrying them
+--      as data.kid, or one with no kid whose data.id is the graduate, a
+--      lesson or booking of theirs, or a group lesson or booking they were
+--      in whose title names them ("Saoirse's lesson logged", "New clip on
+--      Volleys for Saoirse"), so a brother's or sister's notices stay;
+--   2. account_type becomes adult;
+--   3. they leave the family — here, never through leave_family(), which
+--      keeps the last adult in a family with a junior; a family left with
+--      nobody in it goes. They can rejoin with the code, on purpose: an
+--      adult in a family looks after its juniors, and a graduate who stayed
+--      would read a younger brother's lessons and thread;
+--   4. the day's notices: the graduate, the former adults, the coaches.
+-- Everything that was theirs stays theirs — the thread (a parent's lines
+-- keep the parent's name, messages.sender_name), the bookings, imports,
+-- Progress, Saved and their settings — and from now on only they are told.
+create or replace function public.graduate(p_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+declare
+  g public.profiles%rowtype;
+  fam uuid; famword text; kid text; whole text; adults uuid[]; a uuid; c uuid; on_day boolean;
+begin
+  select * into g from public.profiles p where p.id = p_id for update;
+  if not found or g.role <> 'player' or g.account_type is distinct from 'junior'
+     or g.date_of_birth is null or public.junior_by(g.role, g.account_type, g.date_of_birth) then
+    return false;
+  end if;
+  fam := g.family_id;
+  adults := array(select p.id from public.profiles p
+                   where fam is not null and p.family_id = fam and p.id <> g.id
+                     and public.adult_by(p.role, p.account_type, p.date_of_birth)
+                   order by p.created_at, p.id);
+  kid := public.first_name_of(g.id); whole := public.name_of(g.id);
+  on_day := public.growing_day(g.date_of_birth, 18) = public.irish_today();
+  famword := (select coalesce(nullif(btrim(f.name), ''), public.first_name_of(f.created_by) || '''s family')
+                from public.families f where f.id = fam);
+  delete from public.notifications n
+   where n.user_id = any (adults)
+     and (n.data->>'kid' = g.id::text
+          or (not (n.data ? 'kid')
+              and (n.data->>'id' = g.id::text
+                   or n.data->>'id' in (select l.id::text from public.lessons l where l.player_id = g.id)
+                   or n.data->>'id' in (select b.id::text from public.bookings b where b.player_id = g.id)
+                   or ((n.title like kid || '''s %' or n.title like '% for ' || kid)
+                       and (n.data->>'id' in (select la.lesson_id::text from public.lesson_attendees la where la.player_id = g.id)
+                            or n.data->>'id' in (select b.id::text from public.bookings b
+                                                  where b.player_id is null and b.kind = 'group'
+                                                    and g.id in (select public.group_members(b.coach_id, b.group_name))))))));
+  update public.profiles set account_type = 'adult' where id = g.id;
+  if fam is not null then
+    update public.profiles set family_id = null where id = g.id;
+    if not exists (select 1 from public.profiles where family_id = fam) then
+      delete from public.families where id = fam;
+    end if;
+  end if;
+  perform public.growing_tell(g.id, 'Your account is yours alone now',
+    case when fam is not null then 'You''ve left ' || coalesce(famword, 'the family') || ' on Nosca' end, g.id, 'account', '18');
+  foreach a in array adults loop
+    perform public.growing_tell(a, kid || case when on_day then ' is 18 today' else ' is 18' end,
+      kid || ' has left the family on Nosca', g.id, 'family', '18');
+  end loop;
+  for c in select public.growing_coaches(g.id) loop
+    perform public.growing_tell(c, whole || case when on_day then ' is 18 today' else ' is 18' end,
+      kid || ' books and messages you now', g.id, 'player', '18');
+  end loop;
+  return true;
+end $fn$;
+revoke all on function public.graduate(uuid) from public, anon, authenticated;
+
+-- ---------- the hourly job: 16 and 18 ----------
+-- It acts at nine in the morning by Ireland's clock. The date decides who
+-- is a junior and the type follows it (a junior by the date alone, an older
+-- account, is marked so, or the day they turn 18 would find nobody to tidy);
+-- every player still marked junior who is 18 by the calendar graduates; and
+-- each milestone's notice goes on its day, once (growing_tell):
+--   30 days before 16   the junior, and each adult (while it is not allowed)
+--    7 days before 16   each adult, while nobody has answered
+--   the day             allowed: the junior, each adult, each coach;
+--                       nobody answered: the junior and each adult
+--   14 days after       each adult, while nobody has answered
+--   30 days before 18   the junior and each adult
+--    7 days before 18   the junior, each adult and each coach
+-- Returns how many it wrote or tidied, so the test can count. p_hour is for
+-- the test suite; the schedule passes nothing and the hour is now.
+create or replace function public.age_steps(p_hour integer default null)
+returns integer language plpgsql security definer set search_path = '' as $fn$
+declare
+  h integer := coalesce(p_hour, extract(hour from (now() at time zone 'Europe/Dublin'))::integer);
+  today date := public.irish_today();
+  r public.profiles%rowtype; a uuid; c uuid; n integer := 0;
+  s16 date; s18 date; allowed boolean; answered boolean; kid text; whole text; adults uuid[]; names text;
+begin
+  if h <> 9 then return 0; end if;
+  update public.profiles p set account_type = 'junior'
+   where p.role = 'player' and p.date_of_birth is not null
+     and p.date_of_birth > today - interval '18 years' and p.account_type is distinct from 'junior';
+  for r in select * from public.profiles p
+           where p.role = 'player' and p.account_type = 'junior' and p.date_of_birth is not null
+             and p.date_of_birth <= today - interval '18 years' loop
+    if public.graduate(r.id) then n := n + 1; end if;
+  end loop;
+  for r in select * from public.profiles p
+           where p.role = 'player' and p.date_of_birth is not null
+             and public.junior_by(p.role, p.account_type, p.date_of_birth)
+             and today >= public.growing_day(p.date_of_birth, 16) - 30 loop
+    s16 := public.growing_day(r.date_of_birth, 16); s18 := public.growing_day(r.date_of_birth, 18);
+    allowed := r.self_ok_at is not null and (r.self_no_at is null or r.self_no_at < r.self_ok_at);
+    answered := r.self_ok_at is not null or r.self_no_at is not null;
+    kid := public.first_name_of(r.id); whole := public.name_of(r.id);
+    adults := array(select public.adults_for(r.id));
+    if today = s16 - 30 and not allowed then
+      if public.growing_tell(r.id, 'You turn 16 on ' || public.nice_date(s16), 'A parent can then let you book lessons and message your coach', r.id, 'account', '16-30') then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' turns 16 on ' || public.nice_date(s16), kid || ' can then book lessons and message the coach, if you allow it', r.id, 'family', '16-30') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 - 7 and not answered then
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' turns 16 on ' || public.nice_date(s16), 'Nobody has answered yet', r.id, 'family', '16-7') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 and allowed then
+      names := public.growing_names(adults);
+      if public.growing_tell(r.id, 'You can book lessons and message your coach now', case when names is not null then names || ' still see your lessons and messages' end, r.id, 'account', '16') then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' books lessons and messages the coach now', 'You still see everything until ' || kid || ' is 18', r.id, 'family', '16') then n := n + 1; end if;
+      end loop;
+      for c in select public.growing_coaches(r.id) loop
+        if public.growing_tell(c, whole || ' can message you now', kid || '''s parents still read the thread', r.id, 'player', '16') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 and not answered then
+      if public.growing_tell(r.id, 'You''re 16 today', 'Waiting for a parent to answer', r.id, 'account', '16') then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' is 16 today', 'Nobody has answered yet', r.id, 'family', '16') then n := n + 1; end if;
+      end loop;
+    elsif today = s16 + 14 and not answered then
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' is 16', 'Still waiting for an answer', r.id, 'family', '16+14') then n := n + 1; end if;
+      end loop;
+    elsif today = s18 - 30 or today = s18 - 7 then
+      if public.growing_tell(r.id, 'Your account becomes yours alone on ' || public.nice_date(s18), 'Your parents stop seeing your lessons and messages then', r.id, 'account',
+                             case when today = s18 - 30 then '18-30' else '18-7' end) then n := n + 1; end if;
+      foreach a in array adults loop
+        if public.growing_tell(a, kid || ' turns 18 on ' || public.nice_date(s18), kid || '''s lessons and messages stop showing to you then', r.id, 'family',
+                               case when today = s18 - 30 then '18-30' else '18-7' end) then n := n + 1; end if;
+      end loop;
+      if today = s18 - 7 then
+        for c in select public.growing_coaches(r.id) loop
+          if public.growing_tell(c, whole || ' turns 18 on ' || public.nice_date(s18), kid || ' books and messages you from then', r.id, 'player', '18-7') then n := n + 1; end if;
+        end loop;
+      end if;
+    end if;
+  end loop;
+  return n;
+end $fn$;
+revoke all on function public.age_steps(integer) from public, anon, authenticated;
+
+-- the same hourly clock as the reminders; the function itself keeps to nine
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'nosca-age-steps';
+  perform cron.schedule('nosca-age-steps', '0 * * * *', 'select public.age_steps()');
+exception when others then
+  raise notice 'pg_cron unavailable (%) — sixteen and eighteen wait for pg_cron', sqlerrm;
+end $$;
+
+-- ON THE RE-RUN: the date decides who is a junior and the type follows it,
+-- and a junior already past 18 graduates at once, with the day's notices
+-- (the adults of a 16- or 17-year-old find the card in the app at once).
+-- A second run finds nobody.
+do $grown$
+declare r record;
+begin
+  update public.profiles p set account_type = 'junior'
+   where p.role = 'player' and p.date_of_birth is not null
+     and p.date_of_birth > public.irish_today() - interval '18 years' and p.account_type is distinct from 'junior';
+  for r in select p.id from public.profiles p
+           where p.role = 'player' and p.account_type = 'junior' and p.date_of_birth is not null
+             and p.date_of_birth <= public.irish_today() - interval '18 years' loop
+    perform public.graduate(r.id);
+  end loop;
+end
+$grown$;
+
+
+-- ============================================================
 -- 11 · THE LESSONS VIEW
 --
 -- What the app reads instead of the lessons table: each lesson with
@@ -5317,17 +5840,17 @@ create policy "profiles: the people you are linked to" on public.profiles
 -- calendar still does it by itself on an eighteenth birthday; a real
 -- mistake across the line is put right in the SQL editor, by the owner.
 -- is_junior() reads the row as it stands, the new row's own columns say
--- what it would be.
+-- what it would be — by section 7's one rule, junior_by() (11 December:
+-- the date first, then the choice). And since 11 December a junior does
+-- not change their own date at all (trg_profiles_dob_guard, section 10d):
+-- an adult of the family does, through set_junior_birthday().
 create policy "profiles: change your own row" on public.profiles
   for update to authenticated
   using (id = auth.uid())
   with check (id = auth.uid()
               and coach_id is not distinct from public.my_coach_id()
               and family_id is not distinct from public.my_family_id()
-              and public.is_junior() = (role = 'player'
-                                        and (account_type is not distinct from 'junior'
-                                             or (date_of_birth is not null
-                                                 and date_of_birth > (current_date - interval '18 years')))));
+              and public.is_junior() = public.junior_by(role, account_type, date_of_birth));
 
 -- ---------- families ----------
 create policy "families: yours" on public.families
@@ -5417,11 +5940,14 @@ create policy "lessons: the coach deletes a group's" on public.lessons
 -- themselves, or an adult's for a junior in their family — marked
 -- sent_by and addressed to that player's own coach; the coach's policy
 -- above then lets the coach work on it (Mark it up, a reply) like any
--- lesson of theirs. A player may not log a lesson any other way.
+-- lesson of theirs. A player may not log a lesson any other way. A junior
+-- sends a clip of their own from the sixteen step (manages_self, 11
+-- December) and logs a practice at any age: the journal is their own.
 create policy "lessons: a player sends a clip to their coach" on public.lessons
   for insert to authenticated with check (
     sent_by = auth.uid()
-    and (player_id = auth.uid() or player_id in (select public.my_family_ids()))
+    and ((player_id = auth.uid() and (kind = 'practice' or public.manages_self()))
+         or player_id in (select public.my_family_ids()))
     and coach_id is not null
     and public.is_coach_of(player_id, coach_id)
   );
@@ -5459,12 +5985,13 @@ create policy "lesson_media: the lesson's coach writes them" on public.lesson_me
 
 -- the sender attaches the clip to the lesson they sent (the file itself
 -- goes under their own folder in the media bucket, as every upload does)
--- — while it is still theirs to send: the player is them or a junior
--- they look after, and the lesson's coach is still that player's coach
+-- — while it is still theirs to send: the player is them (a junior from
+-- the sixteen step) or a junior they look after, and the lesson's coach is
+-- still that player's coach
 create policy "lesson_media: the sender attaches their clip" on public.lesson_media
   for insert to authenticated with check (
     exists (select 1 from public.lessons l where l.id = lesson_id and l.sent_by = auth.uid()
-             and (l.player_id = auth.uid() or l.player_id in (select public.my_family_ids()))
+             and ((l.player_id = auth.uid() and public.manages_self()) or l.player_id in (select public.my_family_ids()))
              and public.is_coach_of(l.player_id, l.coach_id))
   );
 
@@ -5599,13 +6126,13 @@ create policy "bookings: the coach changes the diary" on public.bookings
                    end));
 
 -- A player may only ask; the coach confirms. A junior's guardian asks
--- for them.
+-- for them — and from the sixteen step the junior asks too (manages_self).
 create policy "bookings: a player requests one with their coach" on public.bookings
   for insert to authenticated with check (
     player_id = auth.uid()
     and public.is_coach_of(auth.uid(), coach_id)
     and status = 'requested'
-    and not public.is_junior()
+    and public.manages_self()
   );
 
 create policy "bookings: a guardian requests one for their family" on public.bookings
@@ -5723,13 +6250,15 @@ create policy "messages: threads you belong to" on public.messages
   );
 
 -- Always as yourself, always in a thread that is really between that
--- coach and that player. A junior's guardian writes for them.
+-- coach and that player. A junior's guardian writes for them; from the
+-- sixteen step the junior writes too (manages_self), the adults still
+-- reading every line.
 create policy "messages: send as yourself in your own thread" on public.messages
   for insert to authenticated with check (
     sender_id = auth.uid()
     and (
       (coach_id = auth.uid() and public.is_coach_of(player_id, auth.uid()))
-      or (player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id) and not public.is_junior())
+      or (player_id = auth.uid() and public.is_coach_of(auth.uid(), coach_id) and public.manages_self())
       or (player_id in (select public.my_family_ids()) and public.is_coach_of(player_id, coach_id))
     )
   );
@@ -6220,6 +6749,12 @@ with
                         'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
                         'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',
                         'trg_family_requests_notify', 'trg_family_requests_close', 'trg_families_code_notify']) as f
+    -- growing up, 16 and 18 (section 10d)
+    union all
+    select unnest(array['irish_today', 'junior_by', 'adult_by', 'manages_self_of', 'manages_self',
+                        'growing_day', 'growing_coaches', 'growing_names', 'growing_tell', 'trg_profiles_dob_guard',
+                        'trg_messages_sender_name', 'answer_self_step', 'ask_self_step', 'set_junior_birthday',
+                        'graduate', 'age_steps'])
   ),
   have_functions as (
     select p.proname as f
@@ -6277,6 +6812,16 @@ select
   (select case when exists (select 1 from pg_extension where extname = 'pg_cron')
      then 'scheduled, 6 pm the evening before'
      else 'off — enable pg_cron under Database › Extensions and re-run' end)        as lesson_reminders,
+  -- growing up (section 10d): the sixteen step's and the eighteenth's notices,
+  -- and the account made the person's own on the day
+  (select case when exists (select 1 from pg_extension where extname = 'pg_cron')
+     then format('scheduled, 9 am — %s junior(s) allowed to book and message, %s waiting on an answer',
+                 (select count(*) from public.profiles p where public.junior_by(p.role, p.account_type, p.date_of_birth)
+                    and p.self_ok_at is not null and (p.self_no_at is null or p.self_no_at < p.self_ok_at)),
+                 (select count(*) from public.profiles p where public.junior_by(p.role, p.account_type, p.date_of_birth)
+                    and p.date_of_birth is not null and public.irish_today() >= public.growing_day(p.date_of_birth, 16) - 30
+                    and p.self_ok_at is null and p.self_no_at is null))
+     else 'off — enable pg_cron under Database › Extensions and re-run' end)        as age_steps,
   -- the WhatsApp import: ready once this has run; a coach sees Import once
   -- the function's key is set on Netlify (netlify/functions/lesson-import.mjs)
   (select format('ready — %s areas, %s import(s), %s still filling',

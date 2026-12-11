@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useCapture, pickMime, VIDEO_TYPES } from "./lib/useCapture";
 import QRCode from "qrcode";
 import { joinLink, accessLink, shareOrCopy, copyText } from "./lib/share";
-import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate, FAMILY_WAIT } from "./lib/useNoscaData";
+import { MAX_UPLOAD_MB, avatarUrl, registerKey, localDate, FAMILY_WAIT, irishToday, irishDayOf } from "./lib/useNoscaData";
 import { useDownloads, fmtBytes } from "./lib/useDownloads";
 import { usePosterUrl, useLeadPoster, ensurePoster, whenNear, isVisual } from "./lib/posters";
 import { pushSupport, subscribePush, unsubscribePush, currentSubscription } from "./lib/push";
@@ -81,7 +81,7 @@ import {
   Delete, Lock, Mail, Camera, Video as VideoIcon, Image as ImageIcon, ChevronDown, Search, Bell, FileText,
   Trash2, ShieldCheck, ExternalLink, Tag, Phone, Paperclip, Clock,
   ListChecks, Download, Palette, PenLine, Eye, Minimize2, Lightbulb, Volume2, VolumeX, UserPlus, Pencil, MoveUpRight, Undo2, Circle, Ruler,
-  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon, UserMinus } from "lucide-react";
+  Edit3, Trophy, Star, CalendarX, CloudRain, Copy, Columns2, ArrowLeftRight, WifiOff, Grid3X3, Film, Repeat, SlidersHorizontal, List as ListIcon, UserMinus, UserCheck } from "lucide-react";
 
 /* ==================================================================
    BRAND · NOSCA — an anglicised spelling of the Irish nascadh, linking
@@ -2603,7 +2603,7 @@ const LEGAL = {
     ["What we collect", "Your name and email address; your date of birth if you join as a player; your mobile number if you give it; the lessons, video, photos, voice notes, drills, tips, notes and messages you and your coach add; your bookings and your settings; and, if you turn notifications on, the address your phone or browser gives us for sending them. Our hosting providers keep short technical logs, such as IP addresses, to keep the service secure."],
     ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, by the adults in a junior's family, and by any coach the player shares it with, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
     ["Coaches' responsibilities", "A coach who records health information about a player is a controller of that information in their own right. Our terms ask coaches to record only what the coaching needs and to keep it confidential. We provide the tools; the coach remains responsible for what they write."],
-    ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them. A coach sees that a player is under 18 when they ask to join."],
+    ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them, until the junior is 18. They set the junior's date of birth. From 16, once one of them allows it, a junior can also book lessons and message their coach themselves; the adults still read everything, and any of them can switch it off. On the 18th birthday the account becomes the person's own: they leave the family, and its adults no longer see their lessons or messages. A coach sees that a player is under 18 when they ask to join."],
     ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, for a group lesson by the people who were at it, and by any coach the player (or a junior's parent or guardian) shares it with, until they stop sharing. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. When coaching ends, both sides keep reading the lessons and messages between them, and the thread takes no new message. Everything is encrypted in transit and at rest."],
     ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Download my data, in Settings under Privacy, saves a copy of everything Nosca holds about you as one file. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
     ["Retention", "We keep your content while your account is open. When you delete it, your account and what is only yours are removed at once, and the files no longer part of any lesson within two days, unless we must keep records for tax or legal reasons. A lesson a coach taught stays with the player it was for, as the player's record, under Former coach; what a parent sent for a child stays the child's; and your name comes off your coach's notes and groups."],
@@ -2616,7 +2616,7 @@ const LEGAL = {
     /* TRUE, NOT PROMISED (24 November, the class study): there are no payments, no messaging note to open, and no
        switch per kind of notice — the three lines said all three. A parent reads this page; it says what the app does */
     ["Notifications", "Used for lessons, bookings, requests, drills, tips and messages. Choose as they happen, once a day or only what is urgent, or turn them off."],
-    ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them. A message to a group goes into each member's own thread, so no family reads another's."],
+    ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them; from 16, once an adult allows it, the junior writes there as well, and the thread names the adults who read it. A message to a group goes into each member's own thread, so no family reads another's."],
     ["Sound", "A handful of short confirmation tones. Off switches it everywhere."],
     ["Notes on a player", "A coach's own notes on a player are the coach's alone: the player and their family never read them. A lesson's write-up is shared with the player, so it keeps injury and medical details to what the coaching needs."],
     ["Your data", `For a copy of everything tied to your account, tap Download my data in Settings under Privacy, or email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
@@ -7848,7 +7848,7 @@ export const ratingLine = (sum) => {
   if (sum.count < 3) return `${sum.count} ${sum.count === 1 ? tr("review") : tr("reviews")}`;
   return `${tr("Rated")} ${sum.average.toFixed(1)} ${tr("out of 5 by")} ${sum.count} ${tr("players")}`;
 };
-function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeave, onEarlier, earlierValue, juvenile, pop, title, meta, review = true }) {
+function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmitReview, onMessage, onLeave, onEarlier, earlierValue, juvenile, locked = juvenile, pop, title, meta, review = true }) {
   const t = useT();
   const [rating, setRating] = useState(myReview?.rating || 0);
   const [comment, setComment] = useState(myReview?.comment || "");
@@ -7910,7 +7910,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
               glyph and the word, one key family with Submit review under it
               (it was hand-drawn at 50 on the control's corner over the 52-tall
               Button); the Button buzzes, so the handler does not */}
-          {!juvenile && onMessage && (
+          {!locked && onMessage && (
             <div style={{ marginBottom: SPACE.section }}>
               <Button tone="quiet" tour="coach-message" onClick={() => { soft(); onMessage(); }}>
                 <span className="inline-flex items-center justify-center gap-2"><MessageCircle size={18} color={t.ink} strokeWidth={1.9} />{tr("Message")}</span>
@@ -7956,7 +7956,7 @@ function CoachProfile({ coachName, sport, club, reviewSummary, myReview, onSubmi
           {/* The way out. Without it a wrong six-character code bonded a
               player to a coach for the life of the account. It opens the sheet that says what leaving does (11
               December): the lessons ahead cancelled, everything else kept */}
-          {!juvenile && onLeave && (
+          {!locked && onLeave && (
             <div style={{ marginTop: onEarlier ? SPACE.row : SPACE.section - 16, paddingBottom: SPACE.block }}>
               <button data-tour="coach-leave" onClick={() => { haptic(8); onLeave(); }} className="w-full text-left py-4 active:opacity-50"
                       style={{ ...TYPE.body, color: DANGER, minHeight: 44 }}>{tr("Leave")} {first}</button>
@@ -8676,7 +8676,7 @@ function ManageKey({ tour, label, onTap, word }) {
 }
 
 function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = [], bookings = [], onOpenKid, onSettings, onSetUp, right, todayIso,
-                      door = false, ask = null, onWithdraw = null, asks = [], onAnswer = null, say }) {
+                      door = false, ask = null, onWithdraw = null, asks = [], onAnswer = null, say, growing = null }) {
   const t = useT();
   const ready = useLoad();
   const fmtDay = (iso) => fmtIsoDay(iso);
@@ -8710,6 +8710,9 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
      the household's list and nothing to do */
   const next = isJunior ? null : live[0] || null;
   const rest = isJunior ? live.slice(0, 6) : live.slice(1, 6);
+  /* growing up (11 December): a junior nearing 16 whose step nobody has answered — the card, first on the screen;
+     its Allow is then the screen's one deep key, so no child's row lights */
+  const asking = growing && !isJunior ? dependants.filter((k) => k.step && k.step.card) : [];
 
   /* one line per young player: who they are and the one thing that matters */
   const KidRow = ({ k, i, last }) => {
@@ -8720,7 +8723,7 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
        colour, white words, its own ledge — the household's next lesson is
        what a parent opens Family to read. With more than one child the
        Next up block above carries the colour and every child is a white row. */
-    const lit = !!nx && dependants.length === 1 && nx.status !== "requested";
+    const lit = !!nx && dependants.length === 1 && nx.status !== "requested" && !asking.length;
     const card = lit ? accentCard(t, true) : null;
     const row = (
       <PersonRow tour={i === 0 ? "family-kid" : undefined} onTap={() => { haptic(7); soft(); onOpenKid && onOpenKid(k); }}
@@ -8766,6 +8769,7 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
               </Card>
             </div>
           )}
+          {asking.map((k) => <GrowingCard key={k.id} kid={k} onAnswer={growing.onAnswer} />)}
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -8888,7 +8892,204 @@ function NextLessonCard({ b, todayIso, onOpen, tour }) {
   );
 }
 
-function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop, onCoach = null }) {
+/* ==================================================================
+   GROWING UP: SIXTEEN AND EIGHTEEN (11 December)
+   docs/plans/2026-12-11-growing-up-and-parting.md, part 1. The founder:
+   "when they turn 16, they begin to get more controls … a month before,
+   they get told, it's like Revolut … your parent needs to accept this …
+   when they become 18, they move on to the adult account". From the
+   sixteenth birthday, once one adult of the family has said yes, a junior
+   books, asks to move, answers Not going, messages their coach, sends a
+   clip and leaves a coach; the adults still see everything until 18. The
+   database decides (nosca.sql 10d, manages_self); these are the screens.
+   The words never guess a person's pronouns: "Saoirse can book lessons
+   and message the coach", never "her coach".
+================================================================== */
+/* names as a sentence says them: "Orla", "Orla and Dara", "Orla, Dara and Seán" */
+const andNames = (list) => { const xs = (list || []).filter(Boolean); return xs.length < 2 ? (xs[0] || "") : `${xs.slice(0, -1).join(", ")} ${tr("and")} ${xs[xs.length - 1]}`; };
+/* a date of birth with its year, as a birth date is written: "14 Mar 2010" */
+const fmtBirth = (iso) => { const [y, m, d] = String(iso || "").split("-").map(Number); return y && m && d ? `${d} ${MONTHS_FULL[m - 1].slice(0, 3)} ${y}` : ""; };
+
+/* THE ADULTS' CARD: from thirty days before the junior's 16th birthday until one adult has answered — and after a Not
+   yet, again only once the junior asks again — on Family and at the top of the child's own screen. The child and the
+   day, one line, and Allow (the screen's one deep key) beside Not yet (the quiet key). Silence is never a yes. */
+function GrowingCard({ kid, onAnswer, tour = "growing-card" }) {
+  const t = useT();
+  const [busy, setBusy] = useState(null);
+  const [err, setErr] = useState("");
+  const s = kid && kid.step;
+  if (!s || !s.card) return null;
+  const first = String(kid.name || "").split(" ")[0];
+  const answer = async (yes) => {
+    if (busy) return;
+    setBusy(yes ? "yes" : "no"); setErr("");
+    const r = onAnswer ? await onAnswer(kid, yes) : null;
+    setBusy(null);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+  };
+  return (
+    <Card tour={tour} className="px-5 pt-5 pb-4" style={{ marginBottom: SPACE.block }}>
+      <div data-growing-kid={kid.id}>
+        <p style={{ ...TYPE.title, color: t.ink, overflowWrap: "break-word" }}>
+          {s.age != null && s.age >= 16 ? `${first} ${tr("is 16")}` : `${first} ${tr("turns 16 on")} ${fmtIsoDay(s.sixteen)}`}
+        </p>
+        <p className="mt-1.5" style={{ ...TYPE.body, lineHeight: 1.45, color: t.sub }}>
+          {`${tr("Let")} ${first} ${tr("book lessons and message the coach? You'll still see everything until 18.")}`}
+        </p>
+        {s.askedAgain && <p className="mt-1.5" style={{ ...TYPE.small, color: t.sub }}>{`${first} ${tr("asked again")}`}</p>}
+        {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+        <div className="flex gap-2.5 mt-4">
+          <div className="flex-1 min-w-0"><Button tour="growing-allow" disabled={!!busy} onClick={() => answer(true)}>{busy === "yes" ? "…" : tr("Allow")}</Button></div>
+          <div className="flex-1 min-w-0"><Button tone="quiet" tour="growing-not-yet" disabled={!!busy} onClick={() => answer(false)}>{busy === "no" ? "…" : tr("Not yet")}</Button></div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/* ON THE CHILD'S SCREEN, for an adult: Books and messages, once allowed — since when and who allowed it, and a switch
+   that turns it off (with a plain confirm); and the Date of birth, the adults' to set ("Add" where there is none:
+   nothing about 16 or 18 happens until there is one). Settings' own rows in a white group. */
+function GrowingRows({ kid, onSwitchOff, onSwitchOn, onDob }) {
+  const t = useT();
+  if (!kid) return null;
+  const s = kid.step;
+  const today = irishToday();
+  const since = s && s.allowed ? (() => {
+    const okDay = s.okAt ? irishDayOf(s.okAt) : null;
+    const from = s.sixteen && (!okDay || s.sixteen > okDay) ? s.sixteen : okDay;
+    return from ? `${from > today ? tr("From") : tr("Since")} ${fmtIsoDay(from)}` : null;
+  })() : null;
+  return (
+    <div className="nsc-group" data-tour="kid-growing" style={{ marginBottom: SPACE.block }}>
+      {/* on once allowed; after a Not yet or a switch-off it stands Off, so the adult who said it can say yes after
+          all without waiting for the junior to ask (the card is the ask, and while it shows the row does not) */}
+      {s && (s.allowed || (s.said && !s.card)) && (
+        <Row tour="kid-books-messages" label={tr("Books and messages")}
+             sub={s.allowed ? [since, s.okByName ? `${s.okByName} ${tr("allowed it")}` : null].filter(Boolean).join(" · ") || null
+                            : `${s.noByName || tr("A parent")} ${s.switchedOff ? tr("switched it off") : tr("said not yet")}`}
+             right={<span data-tour="kid-books-messages-switch" data-on={s.allowed ? "" : undefined}>
+                      <Toggle on={!!s.allowed} label={tr("Books and messages")}
+                              onChange={(v) => { if (!v && onSwitchOff) onSwitchOff(kid); if (v && onSwitchOn) onSwitchOn(kid); }} /></span>} />
+      )}
+      <Row tour="kid-dob" label={tr("Date of birth")} last chevron
+           value={kid.dateOfBirth ? fmtBirth(kid.dateOfBirth) : tr("Add")} valueColor={kid.dateOfBirth ? undefined : t.accent}
+           onToggle={onDob ? () => onDob(kid) : undefined} />
+    </div>
+  );
+}
+
+/* THE DATE OF BIRTH, set or corrected by an adult (nosca.sql set_junior_birthday): day · month · year, the boxes
+   sign-up asks with. Never in the future, never across 18 — the database's words when it refuses. The junior and
+   the other adults are told it changed, never what it is. */
+function KidDobBody({ kid, onSave, close, done }) {
+  const t = useT();
+  const was = (kid && kid.dateOfBirth) || "";
+  const [d0, m0, y0] = was ? [was.slice(8, 10), was.slice(5, 7), was.slice(0, 4)] : ["", "", ""];
+  const [dd, setDd] = useState(d0); const [mm, setMm] = useState(m0); const [yy, setYy] = useState(y0);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const mRef = useRef(null), yRef = useRef(null);
+  const first = String((kid && kid.name) || "").split(" ")[0];
+  const iso = (() => {
+    const d = Number(dd), m = Number(mm), y = Number(yy);
+    if (!d || !m || yy.length !== 4 || m > 12 || d > 31) return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  })();
+  const same = iso && iso === was;
+  const save = async () => {
+    if (!iso || busy || same) return;
+    setBusy(true); setErr("");
+    const r = await onSave(kid, iso);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    close();
+    if (done) done(tr("Saved"), `${first}${tr("'s date of birth")}`);
+  };
+  return (
+    <div data-tour="kid-dob-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Date of birth")}</h2>
+      <p className="mb-5" style={{ ...TYPE.small, color: t.sub }}>{`${tr("For")} ${first}`}</p>
+      <div className="flex items-center gap-2 mb-3" data-tour="kid-dob-boxes">
+        <DobBox value={dd} onChange={(v) => { setDd(v); setErr(""); }} ph={tr("DD")} len={2} bad={!!err} onDone={() => mRef.current && mRef.current.focus()} />
+        <DobBox ref={mRef} value={mm} onChange={(v) => { setMm(v); setErr(""); }} ph={tr("MM")} len={2} bad={!!err} onDone={() => yRef.current && yRef.current.focus()} />
+        <DobBox ref={yRef} value={yy} onChange={(v) => { setYy(v); setErr(""); }} ph={tr("YYYY")} len={4} bad={!!err} />
+      </div>
+      <div className="mb-4" style={{ minHeight: 22 }}>
+        {err ? <p data-tour="kid-dob-error" style={{ ...TYPE.small, color: DANGER }}>{err}</p>
+             : iso ? <p style={{ ...TYPE.small, color: t.sub }}>{fmtBirth(iso)}</p> : null}
+      </div>
+      <Button tour="kid-dob-save" disabled={!iso || busy || same} onClick={save}>{busy ? "…" : tr("Save")}</Button>
+    </div>
+  );
+}
+
+/* SWITCHING THE STEP OFF: a plain confirm, the one sheet's. Switch off is the one red key, Keep it on the way back;
+   the junior is told who did. */
+function StepOffBody({ kid, onConfirm, close, done }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const first = String((kid && kid.name) || "").split(" ")[0];
+  const go = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    const r = await onConfirm(kid, false);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    close();
+    if (done) done(tr("Switched off"), first, DANGER);
+  };
+  return (
+    <div data-tour="step-off-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Books and messages")}</h2>
+      <p className="mb-6" style={{ ...TYPE.body, lineHeight: 1.45, color: t.sub }}>
+        {`${first} ${tr("books lessons and messages the coach through you again, and is told who switched it off.")}`}
+      </p>
+      {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <div className="mb-2.5"><Button tone="danger" tour="step-off-confirm" disabled={busy} onClick={go}>{busy ? "…" : tr("Switch off")}</Button></div>
+      <Button tone="quiet" tour="step-off-keep" onClick={() => close()}>{tr("Keep it on")}</Button>
+    </div>
+  );
+}
+
+/* THE JUNIOR'S CARD, in the profile pill's sheet under their own row, while it matters: from thirty days before 16
+   until the step is on (waiting for a parent · who said not yet, and Ask again from its thirtieth day · from when it
+   is on), and from thirty days before 18 the day the account becomes theirs alone. Nothing at other times. */
+function JuniorStepCard({ step, onAsk }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const s = step;
+  if (!s) return null;
+  let title = null, line = null, ask = false;
+  if (s.soon18 && s.eighteen) { title = `${tr("Your account becomes yours alone on")} ${fmtIsoDay(s.eighteen)}`; line = tr("Your parents stop seeing your lessons and messages then"); }
+  else if (!s.open || s.inEffect) return null;
+  else if (s.allowed) { title = `${tr("From")} ${fmtIsoDay(s.sixteen)} ${tr("you can book lessons and message your coach")}`; line = s.okByName ? `${s.okByName} ${tr("allowed it")}` : null; }
+  else if (s.said && !s.askedAgain) {
+    title = tr("At 16 you can book lessons and message your coach, once a parent allows it");
+    line = `${s.noByName || tr("A parent")} ${s.switchedOff ? tr("switched it off") : tr("said not yet")}`;
+    ask = true;
+  } else { title = tr("At 16 you can book lessons and message your coach, once a parent allows it"); line = tr("Waiting for a parent"); }
+  const askAgain = async () => {
+    if (busy || !onAsk) return;
+    setBusy(true); setErr("");
+    const r = await onAsk();
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); }
+  };
+  return (
+    <Card tour="growing-junior" className="px-5 py-4 mb-3">
+      <p style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.4, color: t.ink, overflowWrap: "break-word" }}>{title}</p>
+      {line && <p data-tour="growing-junior-line" className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{line}</p>}
+      {ask && !s.canAsk && s.askFrom && <p className="mt-1" style={{ ...TYPE.small, color: t.sub }}>{`${tr("You can ask again from")} ${fmtIsoDay(s.askFrom)}`}</p>}
+      {err && <p className="mt-2" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      {ask && s.canAsk && <div className="mt-3"><Button tone="quiet" tour="growing-ask" disabled={busy} onClick={askAgain}>{busy ? "…" : tr("Ask again")}</Button></div>}
+    </Card>
+  );
+}
+
+function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onBook, onMessage, onOpenLesson, onAllLessons, onProgress, todayIso, liveMedia, onNeedMedia, onOpenNext, pop, onCoach = null,
+                     growing = null }) {
   const t = useT();
   if (!kid) return null;
   const first = (n) => (n || "").split(" ")[0];
@@ -8900,6 +9101,9 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
     .sort(byWhen)[0];
   const shown = mine.slice(0, 5);
   const asleep = { background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.faint, boxShadow: "none", transform: "translateY(3px)" };
+  /* the sixteen step's card at the top (Allow is then the screen's deep key, and Book a lesson the paper one) */
+  const asking = !!(growing && kid.step && kid.step.card);
+  const paperBook = !!next || asking;
 
   return (
     <SwipeBack onBack={pop}>
@@ -8913,6 +9117,7 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               title). It was the first row of a two-row table, "Next" in a
               grey column beside the day in the body's size, the same weight
               as "Drills" */}
+          {asking && <GrowingCard kid={kid} onAnswer={growing.onAnswer} tour="kid-growing-card" />}
           {next && <NextLessonCard b={next} todayIso={todayIso} tour="kid-next" onOpen={onOpenNext || null} />}
 
           {/* the pair at the Button's own size; a key not yet live is the
@@ -8924,8 +9129,8 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
                 and Book a lesson the paper key beside Message coach, as the
                 coach's home carries its card and no deep key; with nothing
                 booked, Book a lesson is the one action in the sport's colour */}
-            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={next ? undefined : ""}
-                    style={{ ...(next ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
+            <button data-tour="kid-book" onClick={() => { hapticCommit(); onBook && onBook(kid); }} disabled={!canBook} className="flex-1 n-key" data-deep={paperBook ? undefined : ""}
+                    style={{ ...(paperBook ? { border: `${EDGE_W}px solid ${KEY_RING(t)}`, color: t.ink } : { "--key-lip": LIP(t.accent), background: t.accent, color: t.onAccent }),
                              minHeight: 52, borderRadius: R.surface, ...TYPE.subhead, fontWeight: 600, ...(canBook ? null : asleep) }}>
               {canBook ? tr("Book a lesson") : kid.coachId ? tr("No hours set") : tr("Book a lesson")}
             </button>
@@ -8951,6 +9156,9 @@ function FamilyKid({ kid, lessons = [], drills = [], bookings = [], canBook, onB
               <HomeRow key={c.id} boxed tour="kid-coach" label={tr("Coach")} value={c.name} onPress={() => onCoach(c)} />
             ))}
           </div>
+
+          {/* growing up (11 December): Books and messages once allowed, and the Date of birth — the adults' to set */}
+          {growing && <GrowingRows kid={kid} onSwitchOff={growing.onSwitchOff} onSwitchOn={(k) => growing.onAnswer(k, true)} onDob={growing.onDob} />}
 
           {mine.length > 0 && (<>
             <RowHead>{tr("Lessons")}</RowHead>
@@ -10337,10 +10545,10 @@ function ViewToggle({ value, onChange, tour }) {
     </div>
   );
 }
-function Toggle({ on, onChange }) {
+function Toggle({ on, onChange, label }) {
   const t = useT();
   return (
-    <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} className="rounded-full shrink-0 relative"
+    <button onClick={() => { haptic(6); onChange(!on); }} aria-pressed={on} aria-label={label} className="rounded-full shrink-0 relative"
             style={{ width: 50, height: 30, background: on ? t.accent : "#D9D9DE", transition: "background 280ms cubic-bezier(.22,1,.36,1)" }}>
       <span className="absolute rounded-full" style={{ width: 26, height: 26, top: 2, left: on ? 22 : 2, background: "#fff",
                      boxShadow: "0 1px 3px rgba(0,0,0,0.2)", transition: "left 200ms cubic-bezier(.32,.72,0,1)" }} />
@@ -12375,7 +12583,8 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
 function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, done, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null,
                        lookup = null, onJoinFamily = null, onLeaveCoach = null, coachId = null, coachName = null, familyId = null, pending = null, onWithdraw = null,
                        multiCoach = false, coachIds = [], coachList = [], activeCoachId = null, onSwapCoach = null, waitingByCoach = {},
-                       familyAsk = null, onWithdrawFamily = null }) {
+                       familyAsk = null, onWithdrawFamily = null,
+                       growing = null, onAskGrowing = null }) {
   const t = useT();
   const [stage, setStage] = useState("root");   // root | coachCode | famCode (a real account) · child | childSport | childCode | sport | code (the harness)
   /* A CODE IS TYPED IN THE SHEET ITSELF (11 December; the founder, of this sheet: "As soon as you open it up, there
@@ -12626,6 +12835,8 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                onToggle={() => { close(); onAccount && onAccount(); }} />
         </Card>
       )}
+      {/* growing up (11 December): a junior's sixteen and eighteen, under their own row while it matters */}
+      {live && growing && <JuniorStepCard step={growing} onAsk={onAskGrowing} />}
       {/* THE TWO KEYS (11 December): the two things a person comes to this sheet to do and could not find (29 November,
           and again today), as keys under their own row: Add a coach and Join a family, or Your family once they are in
           one. Each opens its page of the sheet, above, with the code boxes. Before, Add a coach was a row that left the
@@ -17989,7 +18200,9 @@ const NOTIF_ICON = { booking: CalendarDays, request: UserPlus, message: MessageC
                      /* an account gone from Nosca ("Niamh Byrne left Nosca", "Saoirse's account was deleted", 11 December) */
                      gone: UserMinus ,
                      /* coaching ended, either side ("Cian Murphy left", "Niamh Byrne ended your coaching", 11 December) */
-                     ended: UserMinus };
+                     ended: UserMinus ,
+                     /* growing up (11 December): 16 and 18 — a person and a tick, the account's standing */
+                     growing: UserCheck };
 
 /* Everything a coach has ever logged, searchable. Fifty players over a
    season is a lot of lessons to scroll, so search and filters carry it. */
@@ -20972,7 +21185,9 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
   const seenKey = lastMine && lastMine.readAt ? lastMine.id : null;
   const msgs = live ? live.messages.map((m) => ({
     from: m.mine ? role : other, who: m.senderId || null, text: m.body, at: m.at, iso: m.iso, key: m.id, lessonId: m.lessonId || null, seen: seenKey != null && m.id === seenKey,
-    via: !m.mine && !isCoachMsg(m) && !isTheirs(m) ? (((live.nameOf && live.nameOf(m.senderId)) ? `${live.nameOf(m.senderId).split(" ")[0]} · ${tr("parent")}` : tr("Parent"))) : null,
+    /* the name as the line was written (messages.sender_name, 11 December) where the reader can no longer read that
+       parent's row — a junior's thread after 18 */
+    via: !m.mine && !isCoachMsg(m) && !isTheirs(m) ? (((live.nameOf && live.nameOf(m.senderId)) || m.senderName) ? `${String((live.nameOf && live.nameOf(m.senderId)) || m.senderName).split(" ")[0]} · ${tr("parent")}` : tr("Parent")) : null,
   })) : local.map((m) => ({ ...m, who: m.from }));
   const runs = runsOf(msgs);
   const [draft, setDraft] = useState(""); const [typing, setTyping] = useState(false); const [sending, setSending] = useState(false);
@@ -21019,6 +21234,11 @@ function Thread({ role, name, isGroup, pop, say, live, banner }) {
               over an empty one. A real thread is dated by the day each
               message was actually sent. */}
           {!live && msgs.length > 0 && <p className="text-center mb-5" style={{ ...TYPE.caption, color: t.faint }}>{L.today}</p>}
+          {/* THE JUNIOR SEES THE WATCHING (11 December, growing up; the DPC's Fundamentals): a junior's thread says, at its
+              head, which adults read it — to the junior, the coach and the parents alike, each adult by first name */}
+          {live && live.watchers && live.watchers.length > 0 && (
+            <p data-tour="thread-watchers" className="text-center mb-5" style={{ ...TYPE.caption, color: t.sub }}>{`${andNames(live.watchers)} ${tr("can read this")}`}</p>
+          )}
           {msgs.length === 0 ? null : msgs.map((m, i) => (
             <React.Fragment key={m.key || i}>
               {live && dayOf(m.iso) !== dayOf(msgs[i - 1] && msgs[i - 1].iso) && (
@@ -21320,11 +21540,21 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
                 </div>
               </div>
             )}
-            <div className="px-5 py-3.5" style={{ borderBottom: `1px solid ${t.hair}` }}>
+            {/* A JUNIOR'S DATE OF BIRTH IS THE ADULTS' (11 December, growing up): read here, set from the child's screen
+                by an adult of the family (a 15-year-old could set a date that made them 18 tomorrow) */}
+            {role !== "coach" && account && account.juvenile ? (
+              <div className="px-5 py-3.5" data-tour="profile-dob" data-readonly="" style={{ borderBottom: `1px solid ${t.hair}` }}>
+                <div style={{ ...TYPE.caption, color: t.faint }}>{tr("Date of birth")}{age != null ? ` · ${age}` : ""}</div>
+                <div className="mt-1" style={{ ...TYPE.body, color: f.dob ? t.ink : t.faint }}>{f.dob ? fmtBirth(f.dob) : tr("Not set")}</div>
+                <div className="mt-0.5" style={{ ...TYPE.caption, color: t.faint }}>{tr("A parent can change this")}</div>
+              </div>
+            ) : (
+            <div className="px-5 py-3.5" data-tour="profile-dob" style={{ borderBottom: `1px solid ${t.hair}` }}>
               <div style={{ ...TYPE.caption, color: t.faint }}>{tr("Date of birth")}{age != null ? ` · ${age}` : ""}</div>
               <input type="date" value={f.dob || ""} onChange={(e) => setF({ ...f, dob: e.target.value })} aria-label={tr("Date of birth")} className="w-full outline-none mt-1"
                      style={{ fontFamily: ui, fontSize: 16, color: t.ink, background: "transparent" }} />
             </div>
+            )}
             {field(tr("Phone"), "phone", { type: "tel", autoComplete: "tel", placeholder: "+353" })}
             {role === "coach" && field(tr("Club or academy"), "club", { placeholder: tr("Shown to your players") })}
             <div className="px-5 py-3.5">
@@ -23003,7 +23233,9 @@ const KIND_ROLE = { message: HUE.green, lesson: HUE.green, request: HUE.teal, ac
                     /* an account gone: the system's own word, never a colour that reads as a function */
                     gone: HUE.slate ,
                     /* coaching ended: the people role's own, as a request and its answer are — an ending is not an alarm */
-                    ended: HUE.teal };
+                    ended: HUE.teal ,
+                    /* growing up (11 December): people and setting up, the teal */
+                    growing: HUE.teal };
 /* the face of a row of the bell, and how many rows are drawn at a time */
 const BELL_FACE = 40, BELL_SHOWN = 30;
 /* the day a notice landed, as the bell heads it: Today, Yesterday, then
@@ -24478,6 +24710,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Keyed on who the account is, not its every field: saving a name or
      a club refreshes the profile, and that must not reset the screen. */
   }, [account && account.id, account && account.role]);
+  /* GROWING UP (11 December): the morning a junior turns 18 the next load is an adult's app, whatever screen is open
+     (App.jsx reads the fresh row); and from the sixteen step a junior books, moves, answers Not going, messages, sends
+     a clip and leaves a coach — `juvLocked` is what the step still keeps from them (data.managesSelf, the database's
+     own sum). The rest of the junior's app — the header, Family, imports — reads `juvenile` as before. */
+  useEffect(() => { if (account) setJuvenile(!!account.juvenile); }, [account && account.juvenile]);
+  const juvLocked = juvenile && !(data && data.managesSelf);
+  const [growKid, setGrowKid] = useState(null);   // the junior a growing-up sheet is about
   const [celeb, setCeleb] = useState(null);
   const [joined, setJoined] = useState(null);   // { coachName, sport } while the join screen plays
   /* a coach accepting while the app is open: the moment hasCoach turns on */
@@ -26245,6 +26484,17 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
      This is what used to be a full-screen celebration. */
   const done = (text, sub, tone) => { hapticSuccess(); setToast({ text, sub, done: true, tone });
                                       setTimeout(() => setToast(null), 1600); };
+  /* GROWING UP, an adult's side (11 December): the card's Allow · Not yet, the switch, the date of birth. Only where
+     the project carries the step (`canStep`: the columns and the functions came in one re-run of nosca.sql). */
+  const growing = data && data.canStep && !juvenile ? {
+    onAnswer: async (k, yes) => {
+      const r = await data.answerSelfStep(k.id, yes);
+      if (!(r && r.error)) done(yes ? tr("Allowed") : tr("Not yet"), String(k.name || "").split(" ")[0]);
+      return r;
+    },
+    onSwitchOff: (k) => { setGrowKid(k); setSheet("stepOff"); },
+    onDob: (k) => { setGrowKid(k); setSheet("kidDob"); },
+  } : null;
   /* a fresh push starts at the top; a pop lets go of the screen it
      leaves; a tab switch keeps every tab's own place */
   /* the push and the pop move as the phone's do (viewMove, 10 December); the walkthrough's showcase, Reduce Motion
@@ -27101,7 +27351,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
          as though the child had written it. */
       const firstOf = (id) => { const p = (data.people || []).find((x) => x.id === id) || ((data.family && data.family.members) || []).find((x) => x.id === id); return p && p.name ? p.name.split(" ")[0] : null; };
       const rows = (data.roster || []).filter((r) => byId[r.id]).map((r) => {
-        const rw = row(r.id, r.name, r.junior ? tr("Parent replies") : "", { coachId: account.id, junior: !!r.junior });
+        const rw = row(r.id, r.name, r.junior && !r.managesSelf ? tr("Parent replies") : "", { coachId: account.id, junior: !!r.junior });
         const th = byId[r.id]; const lastMsg = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
         /* a line with no writer now (a parent's account deleted, 11 December) is still a parent's, never the child's */
         if (lastMsg && !lastMsg.mine && !lastMsg.fromCoach && lastMsg.senderId !== r.id) { const f = lastMsg.senderId ? firstOf(lastMsg.senderId) : null; rw.last = `${f || lastMsg.senderName || tr("Parent")}: ${rw.last}`; }
@@ -27130,7 +27380,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       const own = account && m.senderId === account.id ? String(account.name || "").split(" ")[0] : null;
       const kid = m.senderId === f.id ? f.name.split(" ")[0] : null;
       const p = (data.people || []).find((x) => x.id === m.senderId) || ((data.family && data.family.members) || []).find((x) => x.id === m.senderId);
-      return own || kid || (p && p.name ? p.name.split(" ")[0] : tr("Parent"));
+      return own || kid || (p && p.name ? p.name.split(" ")[0] : m.senderName ? String(m.senderName).split(" ")[0] : tr("Parent"));
     };
     (data.dependants || []).filter((f) => f.coachId).forEach((f) => {
       const rw = row(f.id, f.coachName || tr("Their coach"), `${tr("For")} ${f.name.split(" ")[0]}`, { kind: "child", child: f.name.split(" ")[0], childName: f.name, coachId: f.coachId });
@@ -27273,6 +27523,16 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        it keeps its place */
     const land = (st) => { dropDeeperMemory(1); setStack(st); };
     const hasTab = (id) => tabs.some((tb) => tb.id === id);
+    /* GROWING UP (11 December): a notice about a junior's 16 or 18 opens where it is answered or read — to a coach,
+       the player's file; to the junior, the profile pill's sheet, where their card is; to an adult, the child's own
+       screen (the card, the switch, the date), or Family once the child has left it at 18 */
+    if (kind === "growing") {
+      if (role === "coach") { if (d.kid) land(["roster", `player:${d.kid}`]); else go(home); return; }
+      if (account && (scr === "account" || d.kid === account.id)) { go(home); setSheet("family"); return; }
+      const fam = hasTab("family") ? "family" : home;
+      if (d.kid && (data.dependants || []).some((k) => k.id === d.kid)) { land([fam, `familyKid:${d.kid}`]); return; }
+      go(fam); return;
+    }
     /* A NOTICE ABOUT ANOTHER OF THE PLAYER'S COACHES swaps to that coach first (11 December): what a player reads is
        the coach in use's, so the lesson, booking, drill, tip or thread it names would not be there. The coach rides
        on the notice (`coach`), or is the coach of the lesson or booking it names. */
@@ -27332,7 +27592,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     if (scr === "requests") { land(["roster", "requests"]); return; }
     /* the thread route takes the player's id — the same key for a coach,
        the player themselves, or an adult reading a junior's thread */
-    if (scr === "thread" && d.id && !juvenile) { land(["messages", `thread:${d.id}`]); return; }
+    if (scr === "thread" && d.id && !juvLocked) { land(["messages", `thread:${d.id}`]); return; }
     if (scr === "tips") { land([home, "tips"]); return; }
     /* an import's notices: the coach on the player's file, the importer on Import */
     if (scr === "player" && d.id && role === "coach") { land(["roster", `player:${d.id}`]); return; }
@@ -27362,7 +27622,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       if (kind !== "accepted" && !data.hasCoach) { go(home); if (home === "family") setSheet("family"); return; }
     }
     /* a junior told that their coach messaged the family: the family, where their adults are */
-    if (scr === "home" && kind === "message" && juvenile && hasTab("family")) { go("family"); return; }
+    if (scr === "home" && kind === "message" && juvLocked && hasTab("family")) { go("family"); return; }
     if (scr === "family" || scr === "home" || scr === "today" || scr === "calendar" || scr === "practice" || scr === "messages") {
       const target = scr === "home" ? home : scr;
       if (hasTab(target) || target === "family") { go(target); return; }
@@ -27434,7 +27694,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* Safeguarding: messaging is withheld for anyone under 18, whether
      they signed in themselves or a parent switched to them. */
   const viewingChild = !!(activeProfile && activeProfile.age);
-  const noChat = juvenile || viewingChild;
+  const noChat = juvLocked || viewingChild;
   const tabs = role === "coach"
     /* a coach's family, if they have one, lives under You — the bar is
        already five wide and the roster is the thing they open all day */
@@ -27444,9 +27704,10 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
          the lessons, the diary is the children's, chat is with the
          children's coaches */
       ? [{ id: "family", icon: Users, label: tr("Family") }, { id: "log", icon: FileText, label: tr("Lessons") }, { id: "calendar", icon: CalendarDays, label: tr("Diary") }, ...(noChat ? [] : [{ id: "messages", icon: MessageCircle, label: tr("Chat"), count: unread }])]
-    : juvenile
+    : juvLocked
       /* No messaging for an under-18 account. Deliberate: a child's
-         contact with an adult coach runs through their parent. */
+         contact with an adult coach runs through their parent — until
+         the sixteen step, once an adult has said yes (11 December). */
       ? [{ id: "home", icon: Home, label: tr("Home") }, { id: "practice", icon: ListChecks, label: tr("Drills") }, { id: "calendar", icon: CalendarDays, label: tr("Diary") }, ...(inFamily ? [familyTab] : [])]
     : hasFamily
       /* Family stands in for Home — a parent's home IS the family view —
@@ -27591,7 +27852,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                 setActiveProfileId(1); setActiveId(1); setCoachSport(signupSport);
                                 setRole("player"); setFlow("app"); setStack(["home"]); hapticSuccess(); chime(); }} />,
     }[flow];
-  } else if (juvenile && (screen === "messages" || screen.startsWith("thread:"))) {
+  } else if (juvLocked && (screen === "messages" || screen.startsWith("thread:"))) {
     body = (
       <Screen monument title={tr("Chat")} right={slimRight}>
         <div className="px-6">
@@ -27630,7 +27891,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       }
       if (role === "coach") {
         const r = (data.roster || []).find((x) => x.id === threadKey || x.name === threadKey);
-        return r ? { playerId: r.id, who: r.name, sub: r.junior ? tr("Parent replies") : "",
+        return r ? { playerId: r.id, who: r.name, sub: r.junior && !r.managesSelf ? tr("Parent replies") : "",
                      coachId: account ? account.id : null, junior: !!r.junior } : null;
       }
       const kid = (data.dependants || []).find((f) => f.coachId && (f.id === threadKey || f.name === threadKey));
@@ -27655,12 +27916,21 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     const liveThread = open ? {
       playerId: open.playerId, sub: open.sub, unread: th ? th.unread : 0, messages: th ? th.messages : [],
       coachId: open.coachId || (th ? th.coachId : null), child: open.child || null, nameOf: (id) => nameOfId[id] || null,
+      /* who reads a junior's thread besides the junior and the coach: the adults of the family, by first name */
+      watchers: (() => {
+        const firstOf = (n) => String(n || "").split(" ")[0];
+        if (role === "coach") { const r = (data.roster || []).find((x) => x.id === open.playerId); return r && r.junior ? (r.guardians || []).map(firstOf).filter(Boolean) : []; }
+        const members = (data.family && data.family.members) || [];
+        if (open.kind === "child") return members.filter((m) => m.adult).map((m) => firstOf(m.name)).filter(Boolean);
+        if (juvenile && account && open.playerId === account.id) return members.filter((m) => m.adult && !m.me).map((m) => firstOf(m.name)).filter(Boolean);
+        return [];
+      })(),
       /* ended (11 December): read only, ending on its line */
       closed: open.closed || null,
       send: open.closed ? async () => ({ error: { message: tr("This conversation has ended.") } }) : (text) => data.sendMessage(open.playerId, text),
       markRead: () => data.markRead(open.key || open.playerId),
       /* a clip to the coach, from the person's own thread or a child's — offered only where the project's SQL carries it */
-      sendClip: data.canSendClip && !juvenile && !open.closed && ((open.playerId === (account && account.id) && data.hasCoach) || open.kind === "child")
+      sendClip: data.canSendClip && !juvLocked && !open.closed && ((open.playerId === (account && account.id) && data.hasCoach) || open.kind === "child")
         ? () => { setClipFor({ playerId: open.playerId, who: open.who, child: open.child || null }); setSheet("clipCapture"); } : null,
       openLesson: (id) => push(role === "coach" ? `clesson:${id}` : `lesson:${id}`),
       /* the clip's poster for a line that carries one, from the same map
@@ -27787,14 +28057,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       kids: role !== "coach" && data ? (data.dependants || []).filter((k) => k && k.id) : [],
       /* the Diary, for someone who books: a player with a coach, an adult with a
          child who has one — never a junior, whose diary a parent books */
-      onBook: role !== "coach" && !juvenile && (data ? (!!data.hasCoach || (data.dependants || []).some((k) => k && k.coachId)) : true) ? () => go("calendar") : null,
+      onBook: role !== "coach" && !juvLocked && (data ? (!!data.hasCoach || (data.dependants || []).some((k) => k && k.coachId)) : true) ? () => go("calendar") : null,
       /* where the Drills tab offers it: a player with a coach, a junior too, never a parent */
       onPractice: role !== "coach" && data && data.canSendClip && data.hasCoach && !parentAccount ? () => setSheet("practiceLog") : null,
       /* where the thread's camera is: a player's own thread with their coach,
          an adult's on a child's — never a junior's, who has no thread */
-      onSendClip: role !== "coach" && data && data.canSendClip && data.hasCoach && !juvenile && account && myCoachName
+      onSendClip: role !== "coach" && data && data.canSendClip && data.hasCoach && !juvLocked && account && myCoachName
         ? () => { setClipFor({ playerId: account.id, who: myCoachName, child: null }); setSheet("clipCapture"); } : null,
-      clipKids: role !== "coach" && data && data.canSendClip && !juvenile ? (data.dependants || []).filter((k) => k && k.id && k.coachId) : [],
+      clipKids: role !== "coach" && data && data.canSendClip && !juvLocked ? (data.dependants || []).filter((k) => k && k.id && k.coachId) : [],
       onSendClipFor: (k) => { setClipFor({ playerId: k.id, who: k.coachName || tr("Their coach"), child: String(k.name || "").split(" ")[0] }); setSheet("clipCapture"); },
     });
     body = <SearchScreen role={role} cfg={cfg} library={role === "coach" ? myLibrary : (myPractice || [])} tips={myTips} lessons={data ? (role === "coach" ? taught(data.lessons) : playerLessons) : null} people={data ? data.roster : null} threads={liveThreads} pop={pop} go={go} push={push} goto={goto} />;
@@ -28057,9 +28327,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                           onMessage={() => go("messages")}
                           onLeave={data ? () => openLeave(data.activeCoachId, coachName) : null}
                           /* the player's lessons with other coaches, shared with this one to read (11 December) */
-                          onEarlier={data && !juvenile && account && data.activeCoachId && earlierGroupsFor(account.id, data.activeCoachId).length ? () => openShare(data.activeCoachId, coachName) : null}
+                          onEarlier={data && !juvLocked && account && data.activeCoachId && earlierGroupsFor(account.id, data.activeCoachId).length ? () => openShare(data.activeCoachId, coachName) : null}
                           earlierValue={data && account ? earlierValue(account.id, data.activeCoachId) : ""}
-                          juvenile={juvenile} pop={pop} />;
+                          juvenile={juvenile} locked={juvLocked} pop={pop} />;
   } else if (screen === "attendance") {
     /* the register is keyed by player id for a real account, by name in
        the harness; the name is looked up only to show it */
@@ -28237,12 +28507,13 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                         onBook={(x) => { setBookFor(x); go("calendar"); }} onMessage={(x) => push("thread:" + x.name)}
                         onOpenLesson={(l) => push("lesson:" + l.id)} onAllLessons={() => { pop(); go("log"); }} onProgress={() => push("progress:" + (k ? k.id : "first"))}
                         liveMedia={data ? mediaMap : null} onNeedMedia={data ? needMedia : null}
-                        onOpenNext={data ? ((b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); }) : null} pop={pop} />;
+                        onOpenNext={data ? ((b) => { const at = landingDay(b.date); if (!at) return; landOnDay(at, b); go("calendar"); }) : null} pop={pop}
+                        growing={growing} />;
     } else {
       body = <FamilyHome family={fam} isJunior={juvenile} dependants={juvenile ? [] : kids}
                          lessons={famLessons} drills={famDrills} bookings={famBookings} todayIso={iso}
                          onOpenKid={(k) => push("familyKid:" + k.id)} onSettings={() => push("familyCode")} onSetUp={() => push("familyCode")}
-                         right={navRight} say={say} {...familyDoorProps} />;
+                         right={navRight} say={say} {...familyDoorProps} growing={growing} />;
     }
   } else if (screen === "family") {
     body = <FamilyDashboard profiles={profiles} conns={conns} practice={practice} tips={tips} bookings={bookings}
@@ -28251,7 +28522,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } else if (screen === "tips") { body = <TipsHistory cfg={cfg} tips={myTips} pop={pop} />;
   } else if (screen === "you") { body = <Settings {...settingsProps()} />;
   } else if (screen.startsWith("you:")) { body = <Settings {...settingsProps()} page={screen.slice(4)} />;
-  } else if (screen === "calendar") { body = <CalendarScreen role={role} lessonsFor={data ? (n) => (((roster || []).find((r) => r.name === n) || {}).lessons ?? 0) : null} conn={bookFor ? { coach: bookFor.coachName || tr("their coach"), sport: bookFor.sport } : conn} juvenile={juvenile} avail={bookFor ? ((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).days || {}) : myAvail} now={todayMD}
+  } else if (screen === "calendar") { body = <CalendarScreen role={role} lessonsFor={data ? (n) => (((roster || []).find((r) => r.name === n) || {}).lessons ?? 0) : null} conn={bookFor ? { coach: bookFor.coachName || tr("their coach"), sport: bookFor.sport } : conn} juvenile={juvLocked} avail={bookFor ? ((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).days || {}) : myAvail} now={todayMD}
                                                             blocked={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).blocked, calendar) : myBlocked}
                                                             extra={bookFor ? datedOf((((data && data.hoursByPlayer) || {})[bookFor.id] || {}).extra, calendar) : myExtra} parent={parentAccount && !bookFor}
                                                             away={bookFor ? awayDays(((data && data.hoursByPlayer) || {})[bookFor.id]) : myAway}
@@ -28259,7 +28530,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                                             setBlocked={(fn) => { if (data) { const next = typeof fn === "function" ? fn(myBlocked) : fn; data.saveAvailability({ ...(liveHours || {}), blocked: next.map((b) => `${isoOf(b.m, b.d)}|${b.time}`) }); return; }
                                                               setBlocked((p) => ({ ...p, [coachSport]: typeof fn === "function" ? fn(p[coachSport]) : fn })); }}
                                                             bookings={role === "player" ? (bookFor ? (liveBookingRows || []).filter((b) => (b.playerId === bookFor.id || (b.forIds || []).includes(bookFor.id)) && (b.status === "requested" || b.status === "confirmed")).map((b) => ({ ...b, connId: 1, out: (b.outIds || []).includes(bookFor.id) })) : myBookings) : []}
-                                                            onGroupOut={data && data.canRsvp ? async (bk, out) => { const pid = bookFor ? bookFor.id : account.id; const r = await data.setGroupAbsence(bk.id, pid, out); if (r && r.error) { say(r.error.message); return; } done(out ? tr("Not going") : tr("Going"), [bookFor ? bookFor.name.split(" ")[0] : null, bk.groupName, bk.date ? fmtIsoDay(bk.date) : null].filter(Boolean).join(" · ")); } : null} seedBooked={coachDiaryBooked || playerBooked} onBook={bookFor ? (b) => bookKid(bookFor, b) : book} onCancel={cancel} say={say} push={push} right={juvenile ? juvRight : role === "player" ? navRight : slimRight} family={data ? null : familyCalendar} duration={duration} recurrence={recurrence} setRecurrence={setRecurrence} readOnly={juvenile && !bookFor}
+                                                            onGroupOut={data && data.canRsvp ? async (bk, out) => { const pid = bookFor ? bookFor.id : account.id; const r = await data.setGroupAbsence(bk.id, pid, out); if (r && r.error) { say(r.error.message); return; } done(out ? tr("Not going") : tr("Going"), [bookFor ? bookFor.name.split(" ")[0] : null, bk.groupName, bk.date ? fmtIsoDay(bk.date) : null].filter(Boolean).join(" · ")); } : null} seedBooked={coachDiaryBooked || playerBooked} onBook={bookFor ? (b) => bookKid(bookFor, b) : book} onCancel={cancel} say={say} push={push} right={juvenile ? juvRight : role === "player" ? navRight : slimRight} family={data ? null : familyCalendar} duration={duration} recurrence={recurrence} setRecurrence={setRecurrence} readOnly={juvLocked && !bookFor}
                                                             seriesList={mySeries} onEditSeries={(r) => { setRecurId(r.id || null); setRecurFor(r.playerId ? personOf(r.playerId) : { name: r.who }); setSheet("recurring"); }} onWeather={weatherCancel}
                                                             prefs={calPrefs} setPrefs={setCalPrefs} onLogFor={(b) => { setPrefill({ m: todayMD.m, d: todayMD.d, ...b }); go("log"); }} onWeatherDay={(day) => { setCallOffFor(day || null); setSheet("weather"); }} onCancelWithReason={(l) => { setCancelling(typeof l === "string" ? l : l.label || `${l.who} · ${l.time}`); setCancelBk(typeof l === "string" ? null : l); setSheet("cancel"); }}
                                                             onPeek={(bk) => { setPeek(bk); setSheet("peek"); }}
@@ -28342,7 +28613,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   } else {
     /* a downloaded lesson opens even when the list no longer carries it */
     const playerLessonsPlus = data ? [...playerLessons, ...downloads.list.filter((x) => x.status === "saved" && x.record && x.record.lesson && !binnedIds.has(String(x.id)) && !playerLessons.some((l) => String(l.id) === x.id)).map((x) => x.record.lesson)] : playerLessons;
-    const shared = { cfg, conn, lessons: playerLessonsPlus, go, fresh: published, saved: mySaved, juvenile };
+    const shared = { cfg, conn, lessons: playerLessonsPlus, go, fresh: published, saved: mySaved, juvenile: juvLocked };
     /* The walkthrough shows the no-coach screen as a state of its own;
        a real account reaches it through the gate above. */
     if (sc && screen === "nocoach") { body = <NoCoach juvenile={juvenile} onJoin={async () => ({})} />; bare = true; }
@@ -28682,6 +28953,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
             : sheet === "family" ? <FamilySheet profiles={profiles} activeProfileId={activeProfileId} onSwitchProfile={switchProfile} onAddChild={addChild} conns={conns} activeConnId={activeId} onProgress={() => push("progress")} onTips={myTips && myTips.length ? () => push("tips") : null} onPickConn={(id) => { setActiveId(id); go("home"); }} onAddConn={addConn} onViewGroups={() => push("groups")} onFamily={() => push("familyCode")} onSettings={() => push("you")} onPhoto={() => setSheet("photo")}
                                             me={data ? { name: myName, email: account && account.email, avatar: myAvatar } : null} onAccount={() => push("profile")} onCoach={() => push("coachProfile")}
                                             familyName={data && data.family ? data.family.displayName : null}
+                                            growing={data && data.canStep ? data.selfStep : null}
+                                            onAskGrowing={data ? async () => { const r = await data.askSelfStep(); if (!(r && r.error)) done(tr("Asked"), tr("A parent is told")); return r; } : null}
                                             live={!!data} hasCoach={data ? !!data.hasCoach : false}
                                             onJoinCode={data ? (c) => (onJoinCoach ? onJoinCoach(c) : data.joinCoach(c)) : null}
                                             lookup={data ? data.lookupCode : null} coachId={data ? data.coachId : null} coachName={data ? data.coachName : null}
@@ -28721,6 +28994,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             onSet={doSetTip} close={() => setSheet(null)} />
               : sheet === "import" ? <ImportRoster noun={cfg.noun} nouns={cfg.nouns} code={data && data.inviteCode} 
                                                     close={() => setSheet(null)} say={say} />
+              : sheet === "kidDob" ? (growKid ? <KidDobBody kid={growKid} onSave={(k, iso) => data.setJuniorBirthday(k.id, iso)} close={() => setSheet(null)} done={done} /> : null)
+              : sheet === "stepOff" ? (growKid ? <StepOffBody kid={growKid} onConfirm={(k, yes) => data.answerSelfStep(k.id, yes)} close={() => setSheet(null)} done={done} /> : null)
               : sheet === "password" ? <ChangePasswordBody onSubmit={data ? (pw) => data.changePassword(pw) : null} say={say} close={() => setSheet(null)} />
               : sheet === "inviteOffer" && pendingInvite && data ? <InviteOffer invite={pendingInvite} lookup={data.lookupCode}
                                             currentCoach={data.coachId} currentCoachName={data.coachName} currentGuardian={data.familyId}
