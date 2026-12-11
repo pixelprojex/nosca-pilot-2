@@ -205,7 +205,7 @@ const reached = (fn) => async (...args) => {
   if (!r || !r.error) return r;
   const say = (m) => ({ ...r, error: typeof r.error === "string" ? m : { ...r.error, message: m } });
   if (netFail(r.error) || (await signInWaiting())) return say(NO_REACH);
-  if (TECHNICAL.test(messageOf(r.error))) { console.warn("write:", messageOf(r.error)); return say(TRY_AGAIN); }
+  if (TECHNICAL.test(messageOf(r.error))) { console.info("write:", messageOf(r.error)); return say(TRY_AGAIN); }
   return r;
 };
 const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia", "binLessonForAll", "askDeleteLesson", "setDrill", "setDrills", "updateDrill", "removeDrill", "tickDrill",
@@ -1045,7 +1045,7 @@ export function useNoscaData(profile) {
         : /not allowed|policy|row-level|403/i.test(m) ? "Nosca couldn't store this file. Tap Retry, and contact us if it fails again."
         : "The upload failed. Tap Retry to send it again.";
       /* the storage server's own words are for us, never the screen (the design audit, 10 December) */
-      if (m) console.warn("upload:", m);
+      if (m) console.info("upload:", m);
       return { error: why };
     }
     const { error: rowErr } = await supabase.from("lesson_media").insert({
@@ -1816,7 +1816,7 @@ export function useNoscaData(profile) {
     try { blob = await shrinkImage(file); } catch (e) { return { error: { message: e.message || "Couldn't read that picture." } }; }
     const path = `${profile.id}/avatar-${Date.now()}.jpg`;
     const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: true });
-    if (upErr) { console.warn("avatar:", upErr.message || upErr); return { error: { message: NET_FAIL.test(upErr.message || "") ? NO_REACH : "Your photo couldn't be saved. Try again in a moment." } }; }
+    if (upErr) { console.info("avatar:", upErr.message || upErr); return { error: { message: NET_FAIL.test(upErr.message || "") ? NO_REACH : "Your photo couldn't be saved. Try again in a moment." } }; }
     const old = me?.avatar_path || null;
     const { data: rows, error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", profile.id).select("id");
     if (error || !rows || !rows.length) return { error: { message: (error && error.message) || "Couldn't save the picture." } };
@@ -2350,7 +2350,7 @@ export function useNoscaData(profile) {
       : network ? "The connection dropped."
       : /not allowed|policy|row-level|403/i.test(m) ? "Nosca couldn't store this file. Try again, and contact us if it keeps happening."
       : "The upload failed. Try again in a moment.";
-    if (m && !network) console.warn("upload:", m);
+    if (m && !network) console.info("upload:", m);
     return { error: why, network };
   };
   /* the batch's folder as Storage lists it, a thousand at a time: what is already up */

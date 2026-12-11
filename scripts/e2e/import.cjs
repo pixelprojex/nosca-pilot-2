@@ -1000,7 +1000,7 @@ const cut = (page) => page.evaluate(() => {
       if (await count(c.page, '[data-label="Cian M"][data-role=""]')) await setRole(c.page, "Cian M", "player");
       await setFor(c.page, IDS.cian);
       const consent = (await c.page.locator(sel("import-consent")).innerText()).replace(/\s+/g, " ");
-      check("(x1) with the speech service set up the page says where a voice note goes", /voice notes to a speech service to be written down/.test(consent) && /no photo or video is sent/.test(consent), consent);
+      check("(x1) with the speech service set up the page says where a voice note goes", /voice notes to a speech service to be written down\. No photo or video is sent\./.test(consent), consent);
       await c.page.locator(sel("import-sort")).click(); await c.page.waitForTimeout(600);
       await sorted(c.page);
       const vp = db.voicePosts || [];

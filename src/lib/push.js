@@ -158,7 +158,7 @@ function reasonFor(err) {
   const message = (err && err.message) || "";
   /* plain sentences with the next step: "VAPID", "service worker" and "subscription" (which reads as a payment)
      were said to people (the design audit, 10 December); the browser's own words go to the console */
-  if (message) console.warn("push:", name || "", message);
+  if (message) console.info("push:", name || "", message);
   if (name === "NotAllowedError") return DECLINED;
   if (name === "AbortError") return "Couldn't reach the notification service. Try again in a moment.";
   if (name === "InvalidStateError") return "Turn notifications off and on again to finish setting them up.";
@@ -187,7 +187,7 @@ async function saveRow(supabase, row) {
     .from("push_subscriptions")
     .upsert(row, { onConflict: "endpoint" })
     .select();
-  if (error) { console.warn("push: row", error.message || error); return { ok: false, reason: "Couldn't turn notifications on. Try again in a moment." }; }
+  if (error) { console.info("push: row", error.message || error); return { ok: false, reason: "Couldn't turn notifications on. Try again in a moment." }; }
   // An update blocked by RLS returns success with zero rows.
   if (!data || data.length === 0) return { ok: false, reason: "Couldn't turn notifications on. Try again in a moment." };
   return { ok: true };
@@ -235,7 +235,7 @@ export async function subscribePush(supabase, userId) {
     const key = vapidKey();
     if (!key) return { ok: false, reason: NOT_YET };
     let keyBytes;
-    try { keyBytes = urlBase64ToUint8Array(key); } catch { console.warn("push: the public key is not valid"); return { ok: false, reason: NOT_YET }; }
+    try { keyBytes = urlBase64ToUint8Array(key); } catch { console.info("push: the public key is not valid"); return { ok: false, reason: NOT_YET }; }
 
     /* PERMISSION FIRST. Safari ties the prompt to a live user gesture,
        and registering plus waiting for the worker can take longer than
@@ -304,7 +304,7 @@ export async function unsubscribePush(supabase) {
       const endpoint = await nativePushOff();
       if (supabase && endpoint) {
         const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-        if (error) { console.warn("push: row", error.message || error); return { ok: false, reason: OFF_AGAIN }; }
+        if (error) { console.info("push: row", error.message || error); return { ok: false, reason: OFF_AGAIN }; }
       }
       return { ok: true };
     }
@@ -314,11 +314,11 @@ export async function unsubscribePush(supabase) {
     try { await subscription.unsubscribe(); } catch { /* the row still goes */ }
     if (supabase && endpoint) {
       const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
-      if (error) { console.warn("push: row", error.message || error); return { ok: false, reason: OFF_AGAIN }; }
+      if (error) { console.info("push: row", error.message || error); return { ok: false, reason: OFF_AGAIN }; }
     }
     return { ok: true };
   } catch (err) {
-    if (err && err.message) console.warn("push:", err.message);
+    if (err && err.message) console.info("push:", err.message);
     return { ok: false, reason: OFF_AGAIN };
   }
 }
