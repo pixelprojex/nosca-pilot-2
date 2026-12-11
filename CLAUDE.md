@@ -118,6 +118,35 @@ seeded data and no account.
   `€` is in the import's list of payment words to take out of a chat
   (the `job` chunk), and its only "Subscription" is the browser's own
   push names (`getSubscription`, the worker's `oldSubscription`).
+  **It shows nothing that did not happen either (11 December, the design
+  audit's Appendix D).** Removed:
+  - the coach's three invented reviews (its Reviews reads "No reviews
+    yet", as a real coach with none does);
+  - "watched 95%", "100 lessons on Nosca", "Handicap down to 12.4" and
+    "12°C, light wind";
+  - Connections: the whole screen of integrations Nosca does not have
+    (Apple Health, TrackMan, Strava, Playtomic, Concept2), with its row
+    and route;
+  - "They join free";
+  - "revenue";
+  - the "now live" line;
+  - "Pays in cash";
+  - Competitions' "Worth sharpening" block;
+  - the categories of notices Nosca never sends.
+  Its seeded times and days are the app's own forms ("9:15 am", "Wed 22
+  Jul"), never "20 min ago" or "09:15". A seed that claims a result, a
+  figure or an integration is the founder's product speaking. If it is
+  not true of the live app, it does not go in.
+- **The name in a sentence is Nosca; NOSCA is drawn (11 December).**
+  - `NAME` ("Nosca") is the word inside every sentence: the invitations
+    ("Join me on Nosca"), the exported files, a mail's subject, the legal
+    pages.
+  - `BRAND` ("NOSCA") and `BRAND_NAME` are the wordmark as drawn: the
+    splash's word, the lockups, the business card.
+  - The exported lesson log and season report are the app's white page in
+    its neutral greys, their labels in sentence case. `core-loop.cjs` (b)
+    and `progress.cjs` (f4b) fail on any other colour, any spaced
+    capitals, or "NOSCA".
 - **Profile pictures are listed by nobody (5 December, the systems
   audit).** The `avatars` bucket is public, so a picture's own address
   (`<account id>/avatar-<time>.jpg`, given out only by a profile row the
