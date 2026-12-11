@@ -11561,8 +11561,9 @@ function AskKeys({ onAccept, onDecline, acceptTour, declineTour }) {
   const t = useT();
   return (
     <span data-ask-keys="" className="shrink-0 flex items-center gap-2" style={{ minHeight: 48, paddingBottom: 4 }}>
-      {onAccept && <button data-tour={acceptTour} onClick={onAccept} className="shrink-0 n-key" style={ACCEPT_KEY(t)}>{tr("Accept")}</button>}
-      {onDecline && <button data-tour={declineTour} onClick={onDecline} className="shrink-0 n-key" style={DECLINE_KEY(t)}>{tr("Decline")}</button>}
+      {/* drawn 40, and 44 to a finger: a reach of 2 above and below that paints nothing (11 December, the family's door) */}
+      {onAccept && <button data-tour={acceptTour} onClick={onAccept} className="relative shrink-0 n-key" style={ACCEPT_KEY(t)}><span aria-hidden="true" className="absolute" style={{ top: -3, bottom: -3, left: 0, right: 0 }} />{tr("Accept")}</button>}
+      {onDecline && <button data-tour={declineTour} onClick={onDecline} className="relative shrink-0 n-key" style={DECLINE_KEY(t)}><span aria-hidden="true" className="absolute" style={{ top: -3, bottom: -3, left: 0, right: 0 }} />{tr("Decline")}</button>}
     </span>
   );
 }

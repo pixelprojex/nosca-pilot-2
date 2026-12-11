@@ -95,8 +95,9 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
     await boxes.first().click(); await page.keyboard.type(code, { delay: 35 }); await page.waitForTimeout(900);
   };
   const clearFamily = async (page, scope = '[data-tour="family-join"]') => {
+    /* the boxes keep their own state: emptied the way a thumb empties them, from the last */
     const boxes = page.locator(`${scope} input`);
-    for (let i = 5; i >= 0; i--) await boxes.nth(i).fill("");
+    await boxes.nth(5).click(); for (let i = 0; i < 7; i++) await page.keyboard.press("Backspace");
     await page.waitForTimeout(200);
   };
   /* every element with words inside `scope`: cut, off the screen, or under the 12px floor */
@@ -388,6 +389,7 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       const a2 = await audit(page); await shot(`j-${w}-family-screen`);
       check(`(j) ${w}: the Family screen with an ask, the code and New code — nothing cut or under 12px`, a2.cut.length === 0 && a2.small.length === 0, JSON.stringify(a2));
       await tap(page, '[data-tour="family-new-code"]', 500);
+      await page.locator('[data-tour="family-new-code-confirm"]').scrollIntoViewIfNeeded().catch(() => {}); await page.waitForTimeout(300);
       const a3 = await audit(page); await shot(`j-${w}-new-code`);
       const kk = await fit(page, '[data-tour="family-new-code-keep"]'), kg = await fit(page, '[data-tour="family-new-code-go"]');
       check(`(j) ${w}: New code's confirm whole, its keys 44 to a finger`, a3.cut.length === 0 && a3.small.length === 0 && !kk && !kg, JSON.stringify({ a3, kk, kg }));
