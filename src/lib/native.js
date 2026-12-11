@@ -232,7 +232,7 @@ export async function nativePushRow(userId, ask) {
     } catch (e) { perm = "denied"; }
   }
   if (perm === "denied") return { ok: false, reason: "Notifications are off for Nosca in the phone's Settings" };
-  if (perm !== "granted") return { ok: false, reason: "Permission declined" };
+  if (perm !== "granted") return { ok: false, reason: "Notifications were declined. Allow them for Nosca in this phone's settings, then try again." };
   const got = await tokenOnce(m.PushNotifications);
   if (!got.token) return { ok: false, reason: got.error };
   const endpoint = (nativePlatform() === "ios" ? "apns:" : "fcm:") + got.token;

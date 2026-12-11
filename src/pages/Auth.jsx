@@ -7,7 +7,7 @@ import { isNative, publicOrigin, openExternal } from "../lib/native";
 import {
   ThemeCtx, NEUTRAL_PAPER as NEUTRAL, BRAND, SPORTS, tr, ui, display, TYPE, R, DANGER, STEADY, SPACE, useT, lipOf, SOFT_LIP, EDGE_W,
   hapticSuccess, hapticWarn, haptic, openAbout, Mark, Choice, Button, FOIL, MicBtn, SportGrid,
-  CodeBoxes, DobBox, sportPhoto, FoilStyle, foilPaint,
+  CodeBoxes, DobBox, sportPhoto, FoilStyle, foilPaint, LegalText, legalDoc,
 } from "../Nosca";
 
 /* SIGN UP AND SIGN IN
@@ -200,6 +200,45 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
   );
 }
 
+/* THE TERMS AND THE PRIVACY POLICY, READ HERE (11 December). Sign-up's line asked people to accept two pages
+   nobody could open until they had an account (the design audit, 10 December: "Sign-up asks people to accept
+   the Terms and Privacy Policy in plain text with no links"). Each is a link now and opens the page over the
+   form, which stays as it was typed; Back (or Escape) closes it. The same reader is the gate's /terms and
+   /privacy, for anyone, signed in or not, with a way across to the other page (`onOther`). */
+export function LegalReader({ doc, onClose, onOther }) {
+  const d = legalDoc(doc);
+  useEffect(() => {
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [onClose]);
+  return (
+    <ThemeCtx.Provider value={NEUTRAL}>
+      <div data-legal-reader={doc} role="dialog" aria-modal="true" aria-label={d.title} className="fixed inset-0 z-[80]" style={{ background: NEUTRAL.page }}>
+        <AuthShell onBack={onClose} title={d.title} sub={d.updated}>
+          <LegalText docKey={doc} />
+          {onOther && (
+            <div style={{ marginTop: SPACE.block }}>
+              <Button tone="quiet" tour="legal-other" onClick={onOther}>{doc === "terms" ? tr("Privacy Policy") : tr("Terms of Service")}</Button>
+            </div>
+          )}
+        </AuthShell>
+      </div>
+    </ThemeCtx.Provider>
+  );
+}
+
+/* a word in a sentence that opens a page: the sentence's own size, the ink, underlined */
+const InlineLink = ({ children, onClick, tour }) => {
+  const t = useT();
+  return (
+    <button type="button" data-tour={tour} onClick={() => { haptic(6); onClick(); }} className="active:opacity-50"
+            style={{ font: "inherit", color: t.ink, fontWeight: 600, textDecoration: "underline", textDecorationThickness: 1, textUnderlineOffset: 3, padding: 0, background: "none" }}>
+      {children}
+    </button>
+  );
+};
+
 /* THE APP'S OWN TEXT BOX, with its label over it: the wash on its soft
    foot, 54 tall, the words at 16 (under which iOS zooms the page); a
    red ring and one plain line under it for a problem, the brand's ring
@@ -370,6 +409,7 @@ function DetailsStep({ role, initial, busy, err, onBack, onDone, onSignInInstead
   const [y, setY] = useState(initial?.dob?.y || "");
   const [touched, setTouched] = useState({});
   const [tried, setTried] = useState(false);
+  const [reading, setReading] = useState(null);   // the Terms or the Privacy Policy, open over the form
   const mark = (k) => setTouched((x) => ({ ...x, [k]: true }));
   const dRef = useRef(null), mRef = useRef(null), yRef = useRef(null);
   const dobWrap = useRef(null), nameWrap = useRef(null), emailWrap = useRef(null), passWrap = useRef(null);
@@ -431,7 +471,12 @@ function DetailsStep({ role, initial, busy, err, onBack, onDone, onSignInInstead
       <div ref={emailWrap}><AuthField label={tr("Email")} value={email} onChange={setEmail} onBlur={() => mark("email")} type="email" error={errEmail} autoComplete="email" inputMode="email" /></div>
       <AuthField label={`${tr("Mobile")} · ${tr("optional")}`} value={phone} onChange={setPhone} type="tel" autoComplete="tel" inputMode="tel" />
       <div ref={passWrap}><AuthField label={tr("Password")} value={pass} onChange={setPass} onBlur={() => mark("pass")} type="password" error={errPass} reveal autoComplete="new-password" /></div>
-      <p style={{ ...TYPE.caption, color: t.faint, marginTop: 4 }}>{tr("By continuing you accept the Terms and Privacy Policy.")}</p>
+      {/* agreed to, and explained: nobody "accepts" a privacy policy (the audit's wording), and both open here */}
+      <p data-auth-legal="" style={{ ...TYPE.small, color: t.sub, marginTop: 4 }}>
+        {tr("By creating an account you agree to the")} <InlineLink tour="auth-terms" onClick={() => setReading("terms")}>{tr("Terms")}</InlineLink>.{" "}
+        {tr("The")} <InlineLink tour="auth-privacy" onClick={() => setReading("privacy")}>{tr("Privacy Policy")}</InlineLink> {tr("explains how your details are used.")}
+      </p>
+      {reading && <LegalReader doc={reading} onClose={() => setReading(null)} />}
     </AuthShell>
   );
 }

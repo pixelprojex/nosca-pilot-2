@@ -1033,8 +1033,10 @@ export function useNoscaData(profile) {
         : /quota|insufficient|storage is full|space/i.test(m) ? "Storage is full"
         : /exceeded|too large|413|maximum/i.test(m) ? `Too big for the storage limit (${MAX_UPLOAD_MB} MB).`
         : /network|fetch|load failed/i.test(m) ? "The connection dropped."
-        : /not allowed|policy|row-level|403/i.test(m) ? "Storage refused it — run supabase/nosca.sql again."
-        : m || "The upload failed.";
+        : /not allowed|policy|row-level|403/i.test(m) ? "Nosca couldn't store this file. Tap Retry, and contact us if it fails again."
+        : "The upload failed. Tap Retry to send it again.";
+      /* the storage server's own words are for us, never the screen (the design audit, 10 December) */
+      if (m) console.warn("upload:", m);
       return { error: why };
     }
     const { error: rowErr } = await supabase.from("lesson_media").insert({
@@ -1599,7 +1601,7 @@ export function useNoscaData(profile) {
      Only through move_booking() — the policies let a player change a
      booking's status and reason and nothing else. */
   const askMove = async (id, { date, time } = {}) => {
-    if (!canMove) return { error: { message: "The coach's app needs updating before a lesson can be moved." } };
+    if (!canMove) return { error: { message: "Moving a lesson isn't available yet. Cancel it and book the new time instead." } };
     const { error } = await supabase.rpc("move_booking", { p_booking: id, p_date: date, p_time: time });
     if (error) return { error: { message: rpcMessage(error, "Couldn't move that lesson.") } };
     await load();
@@ -1805,7 +1807,7 @@ export function useNoscaData(profile) {
     try { blob = await shrinkImage(file); } catch (e) { return { error: { message: e.message || "Couldn't read that picture." } }; }
     const path = `${profile.id}/avatar-${Date.now()}.jpg`;
     const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000", upsert: true });
-    if (upErr) return { error: { message: /not found|bucket/i.test(upErr.message || "") ? "The avatars bucket is missing — run supabase/nosca.sql again." : (upErr.message || "Couldn't save the picture.") } };
+    if (upErr) { console.warn("avatar:", upErr.message || upErr); return { error: { message: NET_FAIL.test(upErr.message || "") ? NO_REACH : "Your photo couldn't be saved. Try again in a moment." } }; }
     const old = me?.avatar_path || null;
     const { data: rows, error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", profile.id).select("id");
     if (error || !rows || !rows.length) return { error: { message: (error && error.message) || "Couldn't save the picture." } };
@@ -1887,7 +1889,7 @@ export function useNoscaData(profile) {
     const { data: made, error } = await supabase.from("lessons").insert(row).select().single();
     if (error) {
       const m = String(error.message || "");
-      return { error: { message: /sent_by|42703/.test(m) ? "Your coach's app needs updating before clips can be sent." : /row-level|policy|42501/i.test(m) ? "That didn't send. Check you're still with this coach." : (m || "That didn't send.") } };
+      return { error: { message: /sent_by|42703/.test(m) ? "Sending a clip isn't available yet. Try again later." : /row-level|policy|42501/i.test(m) ? "That didn't send. Check you're still with this coach." : (m || "That didn't send.") } };
     }
     uploadFiles(made.id, [file]).catch(() => {});
     await supabase.from("messages").insert({ ...thread, sender_id: profile.id, body: "Sent a clip", lesson_id: made.id });
@@ -1910,7 +1912,7 @@ export function useNoscaData(profile) {
     const { data: made, error } = await supabase.from("lessons").insert(row).select().single();
     if (error) {
       const m = String(error.message || "");
-      return { error: { message: /kind_check|23514|sent_by|42703/.test(m) ? "Your coach's app needs updating before a practice can be logged." : /row-level|policy|42501/i.test(m) ? "That didn't save. Check you're still with this coach." : (m || "That didn't save.") } };
+      return { error: { message: /kind_check|23514|sent_by|42703/.test(m) ? "Logging a practice isn't available yet. Try again later." : /row-level|policy|42501/i.test(m) ? "That didn't save. Check you're still with this coach." : (m || "That didn't save.") } };
     }
     await load();
     return { lesson: made };
@@ -1991,7 +1993,7 @@ export function useNoscaData(profile) {
   const rpcMessage = (error, fallback) => {
     const m = (error && error.message) || "";
     if (NET_FAIL.test(m)) return NO_REACH;
-    if (error && error.code === "PGRST202") return "The database needs updating. Run supabase/nosca.sql, then try again.";
+    if (error && error.code === "PGRST202") return "This isn't available yet. Try again later, or contact us.";
     return m || fallback;
   };
 
@@ -2337,8 +2339,9 @@ export function useNoscaData(profile) {
     const why = /quota|insufficient|storage is full|space/i.test(m) ? "Storage is full"
       : /exceeded|too large|413|maximum/i.test(m) ? `Too big for the storage limit (${MAX_UPLOAD_MB} MB).`
       : network ? "The connection dropped."
-      : /not allowed|policy|row-level|403/i.test(m) ? "Storage refused it — run supabase/nosca.sql again."
-      : m || "The upload failed.";
+      : /not allowed|policy|row-level|403/i.test(m) ? "Nosca couldn't store this file. Try again, and contact us if it keeps happening."
+      : "The upload failed. Try again in a moment.";
+    if (m && !network) console.warn("upload:", m);
     return { error: why, network };
   };
   /* the batch's folder as Storage lists it, a thousand at a time: what is already up */

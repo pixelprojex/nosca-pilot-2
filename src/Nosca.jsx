@@ -2573,50 +2573,45 @@ const REPLIES = {
   player: ["No problem, I'll sort it.", "That works, see you then.", "Grand, I'll have it booked."],
 };
 
+/* THE PAPERWORK, TRUE (11 December). The design audit found the Privacy Policy saying three things the app
+   does not do: 18 as "Ireland's digital age of consent" (it is 16), a consent step before a coach records a
+   health note (there is none) and health notes deleted when coaching ends (nothing deletes them). The Terms
+   said 16 where sign-up says 18, and "visible only to the coach, the player and the managing parent" left out
+   a junior's other adults and the people at a group lesson. Each line now says what the code does: a player
+   under 18 joins with a parent's or guardian's family code (Auth.jsx), a junior's adults read the junior's
+   lessons, drills, tips and coach thread, a coach's own notes on a player are the coach's alone
+   (`player_notes`), a group lesson is read by the people at it (`my_lesson_ids()`). A line that stops being
+   true comes off. Two unlinked pages that described a product Nosca is not (group threads, deleting a message
+   for everyone, reporting one) are gone. The data controller's name and the contact mailbox are the founder's
+   to confirm (docs/cycles/2026-12-11.md): the contact is the support address the site sets, and the
+   privacy@ address only where it sets none. Read in the app (Settings), from sign-up's line, and signed out
+   at /terms and /privacy (`LegalText` here, `LegalReader` in Auth.jsx, the gate in App.jsx). */
+const PRIVACY_CONTACT = SUPPORT_EMAIL || "privacy@nosca.app";
 const LEGAL = {
-  terms: { title: "Terms of Service", updated: "Last updated 1 July 2026", body: [
-    ["Agreement", `These terms govern your use of ${BRAND}. By creating an account you accept them. If you use ${BRAND} on behalf of a club or academy, you confirm you may bind that organisation.`],
-    ["Accounts", "You must be 16 or older to hold an account, or have a parent or guardian create one on your behalf. A parent account may add linked profiles for their children. Keep your login details private."],
-    ["Coach and player relationship", `Coaching is arranged directly between coaches and players. ${BRAND} provides the software; it does not employ coaches, supervise lessons, or guarantee outcomes.`],
-    ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it, and show it to the people you share it with."],
-    ["Money", `${BRAND} does not process lesson fees — what a coach charges and how they collect it stays between them and their players.`],
-    ["Ending your account", "You can close your account at any time from Settings. We may suspend accounts that breach these terms or put other people at risk."],
+  terms: { title: "Terms of Service", updated: "Last updated 11 December 2026", body: [
+    ["Agreement", "These terms govern your use of Nosca. By creating an account you agree to them. If you use Nosca on behalf of a club or academy, you confirm you may bind that organisation."],
+    ["Accounts", "Anyone under 18 joins with a parent's or guardian's family code, and that adult agrees to these terms for them. While Nosca is in its pilot, a coach's account needs an access code from us. Keep your password to yourself."],
+    ["Coach and player relationship", "Coaching is arranged directly between coaches and players. Nosca provides the software; it does not employ coaches, supervise lessons or guarantee outcomes."],
+    ["Coaches", "A coach is responsible for what they write about a player. Record what the coaching needs, keep it confidential, and keep injury and medical details to what the coaching needs."],
+    ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it and show it to the people you share it with."],
+    ["Money", "Nosca does not process lesson fees. What a coach charges, and how they collect it, stays between them and their players."],
+    ["Ending your account", "You can delete your account at any time: in Settings, open your account and tap Delete account. We may suspend an account that breaches these terms or puts other people at risk."],
     ["Governing law", "These terms are governed by the laws of Ireland, and the Irish courts have jurisdiction."],
   ]},
-  privacy: { title: "Privacy Policy", updated: "Last updated 1 July 2026", body: [
-    ["Who we are", `${BRAND} is an Irish company and the data controller for the information described here. Reach our data protection contact at privacy@nosca.app.`],
-    ["What we collect", "Your name, email, mobile and date of birth; lessons, video, audio, drills, notes and messages; and basic device and usage information."],
-    ["Health and injury information", "Coaching notes often touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data and carries a higher bar than ordinary personal data. We ask for your explicit consent before a coach can record it against your profile, we never use it for anything but delivering your coaching, and you can withdraw that consent or delete the notes at any time."],
-    ["Coaches' obligations", "A coach recording health information about a player is a controller of that data in their own right. Our terms require coaches to collect only what coaching genuinely needs, keep it confidential, and delete it when a player leaves. We provide the tools; the coach remains responsible for what they write."],
-    ["Children", `Accounts are for people aged ${CONSENT_AGE} and over, which is Ireland's digital age of consent. A younger player takes part through a profile managed by their parent or guardian, who can see that profile's lessons, notes and coach messages. Coaches are told when a profile is parent-managed.`],
-    ["Video, audio and messages", "Lesson media and messages are visible only to the coach, the player, and — for a parent-managed profile — the managing parent. Everything is encrypted in transit and at rest."],
-    ["Your rights", "Under GDPR you can request access to your data, correct it, export it, restrict how it's used, or have it erased. Use Data & permissions in Settings, or email us. We respond within one month."],
-    ["Retention", "We keep your content while your account is open, and delete it within 30 days of closure unless we must keep records for tax or legal reasons. Health-related notes are deleted as soon as a coaching relationship ends."],
-    ["Complaints", "If you are unhappy with how we handle your data you can complain to the Irish Data Protection Commission."],
-  ]},
-  record: { title: "Your sporting record", updated: "Portability and sharing", body: [
-    ["What it is", "Everything logged about your coaching: lessons, video, drills, stats and any notes. Taken together it is a record of how you have developed, and it belongs to you."],
-    ["Changing or adding a coach", "You choose what a new coach can see, part by part, before they see anything. Nothing transfers automatically. If you would rather start fresh, that is a valid choice and we do not push against it."],
-    ["What your previous coach keeps", "A coach retains their own record of lessons they personally gave. That is their work and their own legal record, and sharing your file with someone new does not erase it. They lose access to anything logged after you leave."],
-    ["Injury and health notes", "Treated as special category data under GDPR Article 9. It is never included by default, is marked separately whenever you are choosing, and requires you to opt in explicitly each time."],
-    ["Withdrawing access", "You can withdraw sharing at any time in Settings. Access ends immediately. Anything the new coach had already downloaded is outside our control, which is why the choice is presented carefully in the first place."],
-    ["Where this comes from", "Article 20 of the GDPR gives you the right to receive your data and have it moved to another provider. This feature exists to make that right usable rather than theoretical."],
-    ["Under-18s", "Where a profile is parent-managed, the parent makes these decisions. When the young person turns 18 and takes over the account, the choices become theirs."],
-  ]},
-  messaging: { title: "Messaging privacy", updated: "How the messaging centre works", body: [
-    ["What messaging is for", "Direct messages carry short, practical things — a change of time, a closed court, running late. Lessons, drills and progress notes have their own place in the app and are not part of this."],
-    ["Who can read a message", "Only the people in the conversation: the coach and the player, or every member of a group thread. Nobody at Nosca reads your messages as a matter of course, and we do not use their contents for advertising, profiling or training AI models."],
-    ["Parent-managed profiles", "Where a player's profile is managed by a parent, that parent can read the coach's messages to that profile. Both the coach and the player are told this is the case. It is a deliberate safeguarding decision, not a technical accident, and it cannot be switched off while the profile is parent-managed."],
-    ["Group threads", "Anyone added to a group can read everything sent to that group from the moment they join. They cannot see messages sent before they joined. Leaving a group ends their access immediately."],
-    ["Storage and encryption", "Messages are encrypted in transit and at rest on servers in the European Union. They are stored so that you can scroll back through your own history — this is not end-to-end encrypted messaging, and you should not use it for anything you would not want restored from a backup."],
-    ["Attachments", "Photos you attach follow the same rules as the message itself. They are not added to a player's lesson record unless you put them there deliberately."],
-    ["Health and personal information", "Please keep injury details, medical information and anything similar in a coaching note rather than a message. Notes carry the explicit-consent protections that special category data requires under GDPR; a casual message does not."],
-    ["Retention and deletion", "Deleting a message removes it for everyone in the conversation. Closing your account deletes your messages within 30 days. Reported messages are held for up to 90 days so we can investigate."],
-    ["Reporting", "Any message can be reported. Reports are reviewed by a person, not automatically, and we may suspend an account that puts someone at risk — particularly where a minor is involved."],
+  privacy: { title: "Privacy Policy", updated: "Last updated 11 December 2026", body: [
+    ["Who we are", `Nosca is an Irish company and the data controller for the information described here. Reach our data protection contact at ${PRIVACY_CONTACT}.`],
+    ["What we collect", "Your name and email address; your date of birth if you join as a player; your mobile number if you give it; the lessons, video, photos, voice notes, drills, tips, notes and messages you and your coach add; your bookings and your settings; and, if you turn notifications on, the address your phone or browser gives us for sending them. Our hosting providers keep short technical logs, such as IP addresses, to keep the service secure."],
+    ["Health and injury information", "Coaching notes sometimes touch on injuries, physical limitations, recovery and fitness. Under GDPR this is special category data. Nosca has no separate place for it: a lesson's write-up is read by the player, and by the adults in a junior's family, so a coach keeps such details to what the coaching needs. A coach's own notes on a player are read by that coach alone. You can ask us to correct or delete any note about you."],
+    ["Coaches' responsibilities", "A coach who records health information about a player is a controller of that information in their own right. Our terms ask coaches to record only what the coaching needs and to keep it confidential. We provide the tools; the coach remains responsible for what they write."],
+    ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them. A coach sees that a player is under 18 when they ask to join."],
+    ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, and, for a group lesson, by the people who were at it. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. Everything is encrypted in transit and at rest."],
+    ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
+    ["Retention", "We keep your content while your account is open, and delete it within 30 days of closure unless we must keep records for tax or legal reasons."],
+    ["Complaints", "If you are unhappy with how we handle your data, you can complain to the Data Protection Commission (dataprotection.ie)."],
   ]},
   data: { title: "Data & permissions", updated: "What the app asks for and why", body: [
     ["Camera", "Needed to record lesson video in the app. Only used while the camera screen is open."],
-    ["Microphone", "Needed for voice notes. Recording only starts when you tap the record button."],
+    ["Microphone", "Needed for voice notes and for dictation. It listens only after you tap the record button or a microphone."],
     ["Photos", "Needed to pick existing clips from your library. We only read the files you choose."],
     /* TRUE, NOT PROMISED (24 November, the class study): there are no payments, no messaging note to open, and no
        switch per kind of notice — the three lines said all three. A parent reads this page; it says what the app does */
@@ -2624,7 +2619,7 @@ const LEGAL = {
     ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them. A message to a group goes into each member's own thread, so no family reads another's."],
     ["Sound", "A handful of short confirmation tones. Off switches it everywhere."],
     ["Notes on a player", "A coach's own notes on a player are the coach's alone: the player and their family never read them. A lesson's write-up is shared with the player, so it keeps injury and medical details to what the coaching needs."],
-    ["Your data", "Request an export or deletion of everything tied to your account at any time."],
+    ["Your data", `For a copy of everything tied to your account, email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
   ]},
   licences: { title: "Licences", updated: "Open-source software used in this app", body: [
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
@@ -21796,9 +21791,10 @@ function InstallScreen({ pop }) {
     </SwipeBack>
   );
 }
-/* THE IMPORT'S PARAGRAPH (docs/import/SPEC.md), a draft for legal review: Privacy and
-   Messaging gain it, and the EU-servers sentence its exception — only once the region and
-   the confirmed retention are filled in at switch-on, so nothing reads a placeholder.
+/* THE IMPORT'S PARAGRAPH (docs/import/SPEC.md), a draft for legal review: Privacy gains it
+   (the Messaging page that carried it too, and its EU-servers sentence, went on 11 December)
+   — only once the region and the confirmed retention are filled in at switch-on, so nothing
+   reads a placeholder.
    Filled for the launch (28 November): the region is Netlify Functions' default, which the
    founder has not changed; the retention is Anthropic's privacy centre's for the API (inputs
    and outputs deleted within 30 days unless flagged under its usage policy or kept longer by
@@ -21819,22 +21815,35 @@ const withImportLegal = (d, key) => {
     return { ...d, body: [...d.body.slice(0, k), row, ...d.body.slice(k)] }; };
   if (key === "terms") return put("Content", true, ["Import", IMPORT_TERMS]);
   if (key === "data") return put("Your data", false, ["Import", IMPORT_DATA]);
-  if (key !== "privacy" && key !== "messaging") return d;
+  if (key !== "privacy") return d;
   const para = `If you import a chat, it is read on your phone. To sort it into lessons, only the coach's messages from it are sent, through Nosca's server (Netlify, ${IMPORT_LEGAL.region}), to Anthropic, which processes them in the United States. Before they leave your phone, names Nosca can recognise, phone numbers, email addresses, links and places are taken out, and lines with common health and payment words are held back. No other person's messages and no video, photo or voice note is sent. ${IMPORT_LEGAL.retention} Anthropic does not use them to train its models. Nosca keeps none of the chat, only the lessons you choose to import. A player or parent can import a chat with their coach only if the coach allows it, and every lesson they import is marked as theirs. We do this in our legitimate interest in keeping the coaching record the coach and the family asked for. Anyone an import is about can remove it, which also removes its files from Nosca.`;
-  return { ...d, body: [...d.body.map(([h, p]) => [h, p.replace("on servers in the European Union.", "on servers in the European Union, except as described under Import.")]), ["Import", para]] };
+  return { ...d, body: [...d.body, ["Import", para]] };
 };
+/* THE LEGAL PAGES' WORDS, ONE WAY WHEREVER THEY ARE READ (11 December): in Settings, over sign-up's form and
+   signed out at /terms and /privacy. The app's 16px body in the ink at a reading line of 1.5, a measure of about
+   seventy characters, each section under the system's head. It was 14.5px grey at 1.65, the smallest and
+   faintest long text in the app (the design audit, 10 December; the directive: "Statutory pages are set in the
+   same refined typography, with clear headings and comfortable reading measure"). */
+export const legalDoc = (key) => withImportLegal(LEGAL[key] || LEGAL.terms, key);
+export function LegalText({ docKey }) {
+  const t = useT(); const d = legalDoc(docKey);
+  return (
+    <div data-legal={docKey} style={{ maxWidth: "34em" }}>
+      {d.body.map(([h, p]) => (<section key={h} style={{ marginBottom: 28 }}>
+        {/* a section's head, never a title: the system's own heading (20/600 since the 22:00 release; seven of
+            them at 24/700 down one page read as seven titles) */}
+        <h3 style={{ ...TYPE.head, color: t.ink, marginBottom: 6 }}>{h}</h3>
+        <p style={{ ...TYPE.body, lineHeight: 1.5, color: t.ink }}>{p}</p></section>))}
+      <p style={{ ...TYPE.caption, color: t.sub, paddingTop: 4 }}>Nosca · Registered in Ireland</p>
+    </div>
+  );
+}
 function Legal({ docKey, pop }) {
-  const t = useT(); const d = withImportLegal(LEGAL[docKey] || LEGAL.terms, docKey);
+  const d = legalDoc(docKey);
   return (
     <SwipeBack onBack={pop}>
       <Screen title={d.title} onBack={pop} meta={d.updated}>
-        <div className="px-6 pb-4">
-          {d.body.map(([h, p]) => (<div key={h} className="mb-6">
-            {/* a section's head, never a title: the system's own heading (20/600 since the 22:00 release; seven of
-                them at 24/700 down one page read as seven titles) */}
-            <h3 className="mb-1.5" style={{ ...TYPE.head, color: t.ink }}>{h}</h3><p style={{ fontFamily: ui, fontSize: 14.5, lineHeight: 1.65, color: t.sub }}>{p}</p></div>))}
-          <p className="pt-2" style={{ fontFamily: ui, fontSize: 12, color: t.faint }}>{BRAND} · Registered in Ireland</p>
-        </div>
+        <div className="px-6 pb-4"><LegalText docKey={docKey} /></div>
       </Screen>
     </SwipeBack>
   );

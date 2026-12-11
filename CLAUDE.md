@@ -567,6 +567,57 @@ seeded data and no account.
   keys of a sport the same colour" (the colour and class studies) and the
   plus's eight colours under "One deep key a screen; every other key
   filled"; `keys.cjs` (a), (a2) read the one family.
+- **The paperwork is true, readable and public (11 December).** The design
+  audit's "fix regardless" list, first part. What a later session keeps:
+  - **The legal pages say what the code does** (`LEGAL`, dated 11 December
+    2026). Fixed:
+    - "18, which is Ireland's digital age of consent" was false (it is 16).
+      The Terms said 16 where sign-up asks 18.
+    - The Privacy Policy promised a consent step before a coach records a
+      health note, and health notes deleted when coaching ends. Neither
+      exists.
+    - "Visible only to the coach, the player and the managing parent" left
+      out a junior's other adults and the people at a group lesson.
+    Now:
+    - a player under 18 joins with a parent's or guardian's family code
+      (Auth.jsx);
+    - a junior's adults read the junior's lessons, drills, tips and coach
+      thread;
+    - a coach's own notes are the coach's alone;
+    - a group lesson is read by the people at it.
+    The Terms gained Coaches (before Content: `import.cjs` (v10) reads
+    Content, Import, Money in that order). The unlinked `record` and
+    `messaging` pages are gone; they described group threads, deleting a
+    message for everyone and reporting one. **A line that stops being true
+    comes off in the same commit as the code that changed it.**
+  - **The contact** is `PRIVACY_CONTACT`: the support address the site sets
+    (`VITE_SUPPORT_EMAIL`), else privacy@nosca.app, which appears nowhere
+    else. Still the founder's to confirm, and not invented here: "Nosca is
+    an Irish company", "Registered in Ireland", and who the data controller
+    is.
+  - **One reader** (`LegalText`): the app's 16px body in the ink at a line of
+    1.5, a measure of 34em, each section under `TYPE.head`. It was 14.5px
+    grey.
+  - **Where it is read:**
+    - Settings;
+    - over sign-up's form (`LegalReader` in Auth.jsx). The line reads "By
+      creating an account you agree to the Terms. The Privacy Policy
+      explains how your details are used." with both as links, the form
+      kept as typed;
+    - signed out or in, at **/terms** and **/privacy** (the gate in App.jsx,
+      like /install): the address the stores ask for, the other page one
+      tap away (`legal-other`), Back to "/" pushed.
+  - **No developer instruction reaches a person.**
+    - "Run supabase/nosca.sql", "No VAPID key configured", "service worker"
+      and "subscription" (which reads as a payment) are now sentences with
+      the next step.
+    - "The coach's app needs updating" is now "… isn't available yet".
+    - The server's own words go to the console.
+    - The account error page folds the database's words under Details.
+    - Not changed: the first load's "Couldn't load your data" still shows
+      what it said (`refresh.cjs` (i)), and Recurring's "The database needs
+      updating …" line (`recurring.cjs`).
+  `legal.cjs` (31).
 - **The premium pass: monumental type, a layered stage, studio light,
   the phone's own motion (10 December, live).** The founder, of the
   Premium Design Directive: "That entire text set… you didn't implement
@@ -5130,7 +5181,7 @@ seeded data and no account.
   last day, the areas most worked on), on both sides and in the
   season report. The `lessons_kind_check` constraint is replaced to
   admit 'practice' where a project still has the first one; until the
-  founder re-runs the SQL, Save says the coach's app needs updating.
+  founder re-runs the SQL, Save says logging a practice isn't available yet.
   Tennispreneur's whole product is a player's journal the coach reads
   and comments on; Ace It carries a practice log with a coach
   dashboard. `scripts/e2e/practice.cjs`; behaviour.sql 8e.
