@@ -2595,7 +2595,7 @@ const LEGAL = {
     ["Coaches", "A coach is responsible for what they write about a player. Record what the coaching needs, keep it confidential, and keep injury and medical details to what the coaching needs."],
     ["Content", "You keep ownership of the video and audio you upload. You grant us the licence needed to store it, process it and show it to the people you share it with."],
     ["Money", "Nosca does not process lesson fees. What a coach charges, and how they collect it, stays between them and their players."],
-    ["Ending your account", "You can delete your account at any time: in Settings, open your account and tap Delete account. We may suspend an account that breaches these terms or puts other people at risk."],
+    ["Ending your account", "You can delete your account at any time: in Settings, open your account and tap Delete account. Lessons still ahead are cancelled and the other side is told. A player's lessons are deleted with their account. When a coach deletes their account, each player keeps the lessons the coach taught them, with their notes and files, under Former coach. What a parent sent for a child stays the child's. We may suspend an account that breaches these terms or puts other people at risk."],
     ["Governing law", "These terms are governed by the laws of Ireland, and the Irish courts have jurisdiction."],
   ]},
   privacy: { title: "Privacy Policy", updated: "Last updated 11 December 2026", body: [
@@ -2605,8 +2605,8 @@ const LEGAL = {
     ["Coaches' responsibilities", "A coach who records health information about a player is a controller of that information in their own right. Our terms ask coaches to record only what the coaching needs and to keep it confidential. We provide the tools; the coach remains responsible for what they write."],
     ["Children", "Ireland's digital age of consent is 16. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code, and that adult agrees for them. The adults in a junior's family can see the junior's lessons, drills and tips and their messages with their coach, and can write to the coach for them. A coach sees that a player is under 18 when they ask to join."],
     ["Video, audio and messages", "A lesson, its files and its write-up are seen by its coach and its player, by the adults in a junior's family, and, for a group lesson, by the people who were at it. Messages are read by the player and their coach, and in a junior's thread by the adults in the family. Everything is encrypted in transit and at rest."],
-    ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
-    ["Retention", "We keep your content while your account is open, and delete it within 30 days of closure unless we must keep records for tax or legal reasons."],
+    ["Your rights", `Under GDPR you can ask for a copy of your data, have it corrected, restrict how it is used or have it erased. Download my data, in Settings under Privacy, saves a copy of everything Nosca holds about you as one file. Email ${PRIVACY_CONTACT} and we will reply within one month. You can also delete your account yourself: in Settings, open your account and tap Delete account.`],
+    ["Retention", "We keep your content while your account is open. When you delete it, your account and what is only yours are removed at once, and the files no longer part of any lesson within two days, unless we must keep records for tax or legal reasons. A lesson a coach taught stays with the player it was for, as the player's record, under Former coach; what a parent sent for a child stays the child's; and your name comes off your coach's notes and groups."],
     ["Complaints", "If you are unhappy with how we handle your data, you can complain to the Data Protection Commission (dataprotection.ie)."],
   ]},
   data: { title: "Data & permissions", updated: "What the app asks for and why", body: [
@@ -2619,7 +2619,7 @@ const LEGAL = {
     ["Messaging", "A player's messages are read by the player and their coach. A junior's are read by the adults in their family too, who can write there for them. A message to a group goes into each member's own thread, so no family reads another's."],
     ["Sound", "A handful of short confirmation tones. Off switches it everywhere."],
     ["Notes on a player", "A coach's own notes on a player are the coach's alone: the player and their family never read them. A lesson's write-up is shared with the player, so it keeps injury and medical details to what the coaching needs."],
-    ["Your data", `For a copy of everything tied to your account, email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
+    ["Your data", `For a copy of everything tied to your account, tap Download my data in Settings under Privacy, or email ${PRIVACY_CONTACT}. To erase it, open your account in Settings and tap Delete account.`],
   ]},
   licences: { title: "Licences", updated: "Open-source software used in this app", body: [
     ["Third-party components", "This build includes open-source libraries released under permissive licences. Full attribution text ships with the app."],
@@ -8408,7 +8408,10 @@ function FamilyScreen({ family, isJunior, onCreate, onJoin, onLeave, onRename, l
     <SwipeBack onBack={pop}>
       <Screen title={family.displayName} onBack={pop} meta={`${family.members.length} ${family.members.length === 1 ? tr("person") : tr("people")}`}>
         <div className="px-6">
-          {!isJunior && (<>
+          {/* a junior whose family has no adult in it now (the last adult's account deleted, 11 December) is shown the
+              family's code, so a parent can join with it */}
+          {isJunior && !adults.length && <p data-tour="family-no-adult-code" className="mb-3 mt-1" style={{ ...TYPE.body, color: t.sub }}>{tr("Nobody looks after this account now. A parent or guardian joins with this code.")}</p>}
+          {(!isJunior || !adults.length) && (<>
             {/* ONE LEFT EDGE (28 November, the final hour): the labels and the
                 Members heading stand on the cards' own edge — Eyebrow's own 24
                 in, inside this page's 24, set them a second step in */}
@@ -8559,6 +8562,11 @@ function FamilyHome({ family, isJunior, dependants = [], lessons = [], drills = 
             action={<ManageKey tour="family-settings" label={tr("Family settings")} onTap={() => onSettings && onSettings()} />}>
       {!ready ? <HomeSkeleton /> : (
         <div className="px-6">
+          {/* A JUNIOR WHOSE FAMILY HAS NO ADULT IN IT NOW (11 December: the last adult's account was deleted). The
+              notice lands here; the family's code is behind Manage, shown to a junior only while nobody looks after them. */}
+          {isJunior && !(family.members || []).some((m) => !m.junior) && (
+            <p data-tour="family-no-adult" className="mb-6" style={{ ...TYPE.body, color: t.sub }}>{tr("Nobody looks after this account now. A parent or guardian joins with the family code, under Manage.")}</p>
+          )}
           {/* THE ONE THING HAPPENING NEXT, WHEN IT IS NOT ALREADY BELOW.
               With one child in the house this block read "Saoirse · Wed
               23 Sep · 10:00 am" and her row two inches under it read the
@@ -25267,6 +25275,25 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     hapticCommit();
     await shareTextFile({ text: icsOf(evs), name: `nosca-lessons-${isoOf(todayMD.m, todayMD.d)}.ics`, type: "text/calendar", title: tr("Lessons"), say });
   };
+  /* WHAT DELETING THIS ACCOUNT DOES (11 December, the design's part 3), said on the sheet before the password: a
+     coach's players keep the lessons, a player's lessons go, what a parent sent for a child stays the child's — and
+     the last adult of a family with a junior is told the child would have nobody looking after the account */
+  const deleteDetail = () => {
+    if (!data) return tr("Every lesson, video, message and drill on this account is removed for good. This cannot be undone.");
+    const fam = data.family; const meM = fam ? (fam.members || []).find((m) => m.me) : null;
+    const kidsHere = fam ? (fam.members || []).filter((m) => m.junior && !m.me) : [];
+    const lastAdult = !!meM && !meM.junior && kidsHere.length > 0 && !(fam.members || []).some((m) => !m.me && !m.junior);
+    const names = kidsHere.map((m) => String(m.name || "").split(" ")[0]);
+    const both = names.length > 1 ? `${names.slice(0, -1).join(", ")} ${tr("and")} ${names[names.length - 1]}` : names[0];
+    const main = role === "coach"
+      ? tr("Your players keep the lessons you taught them, with their notes and videos, under Former coach. Lessons ahead are cancelled and your players are told. Your messages, notes on players, drills, tips and groups are removed for good. This cannot be undone.")
+      : (data.dependants || []).length
+        ? tr("Your own lessons, messages and drills are removed for good, and lessons ahead are cancelled. What you sent for a child stays the child's. This cannot be undone.")
+        : tr("Your lessons, videos, messages and drills are removed for good. Lessons ahead are cancelled and your coach is told. This cannot be undone.");
+    if (!lastAdult) return main;
+    return (<>{main}<span data-tour="delete-last-adult" className="block mt-3" style={{ fontWeight: 600, color: DANGER }}>
+      {names.length > 1 ? `${both} ${tr("would have nobody looking after the accounts.")}` : `${both} ${tr("would have nobody looking after the account.")}`}</span></>);
+  };
   /* DOWNLOAD MY DATA (11 December): everything Nosca holds about this person, as one file, through the share-or-
      download path the phone calendar's file takes — nosca-data-<first name>-<date>.json. A second tap while the
      first is still being made is the same tap. */
@@ -26502,7 +26529,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       const rows = (data.roster || []).filter((r) => byId[r.id]).map((r) => {
         const rw = row(r.id, r.name, r.junior ? tr("Parent replies") : "", { coachId: account.id, junior: !!r.junior });
         const th = byId[r.id]; const lastMsg = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
-        if (lastMsg && !lastMsg.mine && lastMsg.senderId && lastMsg.senderId !== r.id) { const f = firstOf(lastMsg.senderId); rw.last = `${f || tr("Parent")}: ${rw.last}`; }
+        /* a line with no writer now (a parent's account deleted, 11 December) is still a parent's, never the child's */
+        if (lastMsg && !lastMsg.mine && !lastMsg.fromCoach && lastMsg.senderId !== r.id) { const f = lastMsg.senderId ? firstOf(lastMsg.senderId) : null; rw.last = `${f || lastMsg.senderName || tr("Parent")}: ${rw.last}`; }
         return rw;
       });
       /* a coach who takes lessons themselves has a coach of their own to talk to */
@@ -26520,7 +26548,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        coach's under the coach's name. */
     const leadFor = (f) => {
       const th = byId[f.id]; const m = th && th.messages.length ? th.messages[th.messages.length - 1] : null;
-      if (!m || m.fromCoach || !m.senderId) return "";
+      if (!m || m.fromCoach) return "";
+      /* a line whose writer's account has gone (11 December) is a parent's: never the coach's under the coach's name */
+      if (!m.senderId) return m.senderName || tr("Parent");
       const own = account && m.senderId === account.id ? String(account.name || "").split(" ")[0] : null;
       const kid = m.senderId === f.id ? f.name.split(" ")[0] : null;
       const p = (data.people || []).find((x) => x.id === m.senderId) || ((data.family && data.family.members) || []).find((x) => x.id === m.senderId);
@@ -28191,15 +28221,15 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                             onClose={() => setSheet(null)} />
               : sheet === "deleteAccount" ? <ConfirmPassword
                                             title={tr("Delete account")}
-                                            detail={tr("Every lesson, video, message and drill on this account is removed for good. This cannot be undone.")}
+                                            detail={deleteDetail()}
                                             actionLabel={tr("Delete everything")}
                                             onConfirm={async (pw) => {
                                               if (!data) return {};
                                               const check = await data.verifyPassword(pw);
                                               if (check.error) return check;
-                                              try { await downloads.removeAll(); } catch (e) { /* the account goes either way */ }
-                                              /* and an import's manifest on this phone (docs/import/SPEC.md) */
-                                              try { await clearImports(account.id); } catch (e) { /* the account goes either way */ }
+                                              /* THE DATABASE FIRST (11 December): what is on this phone goes only once the
+                                                 account has — the hook's deleteAccount clears the downloads, the posters, the
+                                                 kept copy, the outbox and an import's manifest after the call */
                                               const res = await data.deleteAccount();
                                               if (res.error) return { error: res.error.message };
                                               /* The account is gone and the session with
