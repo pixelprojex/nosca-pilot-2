@@ -3,50 +3,46 @@ title: Nosca · The coaching app for lessons, video and bookings
 description: Nosca brings lesson notes, video, drills and bookings into one app for coaches, players and parents, in golf, tennis, rowing, squash, padel and equestrian. In pilot in Ireland and open to all coaches from February 2027.
 world: green
 header: green
-preloadImage: assets/gold/stage.webp
-preloadPortrait: assets/gold/stage-960.webp
+preloadImage: assets/film/open-l.webp
+preloadPortrait: assets/film/open-p.webp
 -->
 
-<!-- ONE PAGE THAT BUILDS (10 December, the premium look): the watchmaker's stage, then the editorial parts, warm ivory
-     and the bottle green taking turns, each with one monumental headline in Fraunces. The app is shown as the product
-     it is, its phones lit on a real shadow. Two parts are PINNED SCENES on a computer (site.css 15c): their stage stays
-     on the screen while the scroll plays it, by the browser's own scroll-driven animation, so no script runs on the
-     scroll; on a phone or a tablet each is one screen that plays by itself, like a film, and nothing at all moves with
-     the scroll. At rest (no script, Reduce Motion) every part is a finished part of the page. -->
+<!-- ONE PAGE THAT BUILDS (10 December, the premium look; its opening the film of 6 December, back on 11 December):
+     the opening's film, then the editorial parts, warm ivory and the bottle green taking turns, each with one
+     monumental headline in Fraunces. The app is shown as the product it is, its phones lit on a real shadow. Two parts
+     are PINNED SCENES on a computer (site.css 15c): their stage stays on the screen while the scroll plays it, by the
+     browser's own scroll-driven animation, so no script runs on the scroll; on a phone or a tablet each is one screen
+     that plays by itself, like a film, and nothing at all moves with the scroll. At rest (no script, Reduce Motion)
+     every part is a finished part of the page. -->
 
-<!-- 1. THE STAGE, AND THE FILM ONE SWIPE PLAYS. The first screen is the watchmaker's stage: the bottle green lit softly
-     from above, the cast gold rings standing in their own pool of light (the page's one living object: on a computer
-     the piece turns toward the hand and one slow pass of light crosses it; on a phone one pass of light crosses the
-     picture of it), the proposition and the month. The first move down (a swipe, a wheel, a key) holds the page and
-     plays the film (js/index.js, as it always has): the stage dissolves into one continuous camera move at first light
-     (Matthias Groeneveld's clip, graded to the card's green and gold), the line under the proposition comes up with
-     it, and as the film comes to its end the page glides on to the app; once the opening is off the screen the stage
-     stands again over it, the rings and every word. No scroll skips it while it plays (Escape does, on a keyboard).
-     AT REST (no script, Reduce Motion, Save-Data, a page opened part way down): the stage and every word. -->
+<!-- 1. WHAT IT IS: ONE SWIPE PLAYS A FILM (6 December; back on 11 December). One continuous camera move at first light:
+     low over a dark field, on through the mist towards a row of trees with the sun behind them, up over the trees and
+     out over the misty country as the sun clears the horizon (tools/film/open-video.py: Matthias Groeneveld's clip,
+     graded to the card's deep green and its gold; the sun is the one thing that glows). The page opens on the film's
+     first frame, the small cast-gold mark and NOSCA, and Scroll at its foot. The first swipe down (or a wheel, a key, a
+     tap on Scroll or anywhere on the stage) holds the page and plays the film by the visitor's own decoder, the
+     proposition coming up a line at a time with it; as it ends, the page glides on by itself to the app. No scroll
+     skips it while it plays (Escape does, on a keyboard); there is no Skip key: the founder found it messy. Once played,
+     the opening is its last frame and every word. AT REST (no script, Reduce Motion, Save-Data): its first frame, every
+     word, and the page scrolls as ever.
+     It is the opening of 6 December, back as it was (11 December, the founder: "I actually really liked the first
+     section of the old about page. Maybe just bring that whole thing back exactly as it was. It was much more fluid,
+     more dynamic and it even had a scroll note so people knew to scroll"): the stage of 10 December, the huge cast
+     rings lit on the green, is gone ("The huge rings, I'm not sure I'm loving it"). Only its type is the page's now:
+     the proposition in Fraunces, sentence case, at the size it had, and its spaced capitals calmer. -->
 <section class="g-green op" id="top" data-header="green" data-film aria-labelledby="op-title">
   <div class="op__stage">
-    <!-- @include film name="open" class="op__film" still="low" end="0" -->
+    <!-- @include film name="open" class="op__film" -->
     <i class="op__veil" aria-hidden="true"></i>
-    <i class="op__lit" aria-hidden="true"></i>
     <div class="op__in wrap">
-      <div class="op__sig" aria-hidden="true">
-        <div class="op__gold" data-gold data-room=".82" data-tint=".55" data-key="1.08" data-yaw="-.1" data-pitch=".05">
-          <img class="op__gold-shadow" src="assets/gold/shadow.webp" width="700" height="513" alt="" decoding="async">
-          <picture class="op__gold-pic"><source media="(orientation: portrait)" srcset="assets/gold/stage-960.webp"><img src="assets/gold/stage.webp" width="2000" height="1250" alt="" decoding="async" fetchpriority="high"></picture>
-          <canvas class="op__gold-live"></canvas>
-          <i class="op__glint"><b></b></i>
-        </div>
-        <p class="wordmark op__word">Nosca</p>
-      </div>
+      <p class="op__sig" aria-hidden="true"><span class="op__gold"><img class="op__mark" src="assets/rings/mark-480.webp" srcset="assets/rings/mark-480.webp 480w, assets/rings/mark.webp 1440w" sizes="(min-width:900px) 250px, 160px" width="1440" height="1035" alt="" decoding="async" fetchpriority="high"></span><span class="wordmark op__word">Nosca</span></p>
       <div class="op__copy">
-        <h1 class="op__h" id="op-title">Lessons, video and bookings in one&nbsp;app</h1>
-        <p class="op__p" data-line style="--at:1.4s;--i:0">Notes, clips, drills and the diary, shared between coach, player and parent.</p>
+        <h1 class="op__h" id="op-title"><span class="ln" data-line style="--at:1.3s;--i:0"><span>Lessons, video</span></span> <span class="ln" data-line style="--at:2.2s;--i:1"><span>and bookings</span></span> <span class="ln" data-line style="--at:3.1s;--i:2"><span>in one app</span></span></h1>
+        <p class="op__p" data-line style="--at:4.4s;--i:3">Notes, clips, drills and the diary, shared between coach, player and parent.</p>
       </div>
-      <div class="op__when">
-        <p class="op__date"><span class="op__wk">Open to all coaches</span> <span class="op__wd">from February&nbsp;2027</span></p>
-        <p class="op__made">Made in Ireland</p>
-      </div>
+      <p class="op__when" data-line style="--at:5.5s;--i:4"><span class="op__wk">Open to all coaches</span><span class="op__wd">From February 2027</span></p>
     </div>
+    <button class="op__cue" type="button"><span>Scroll</span></button>
   </div>
 </section>
 
