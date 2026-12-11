@@ -4254,9 +4254,16 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
 
   return (
     <SwipeBack onBack={pop}>
-      <Screen title={tr("Reviews")} onBack={pop} meta={reviews.length ? `${avg} · ${reviews.length} ${tr("reviews")}` : ""}>
+      {/* the rating as the player's Your coach says it (`ratingLine`): an average only from three reviews, and below
+          that the tile says when one will show (11 December; it read "5.0 · 1 reviews" over a big 5.0) */}
+      <Screen title={tr("Reviews")} onBack={pop} meta={ratingLine({ count: reviews.length, average: Number(avg) })}>
         <div className="px-6 pb-2">
-          <Tile className="px-5 py-5 mb-4">
+          {reviews.length > 0 && reviews.length < 3 && (
+            <Tile className="px-5 py-5 mb-4" tour="reviews-soon">
+              <p style={{ ...TYPE.body, color: t.ink }}>{tr("Your rating shows on your profile from three reviews.")}</p>
+            </Tile>
+          )}
+          {reviews.length >= 3 && <Tile className="px-5 py-5 mb-4">
             <div className="flex items-center gap-4">
               <span style={{ fontFamily: display, fontSize: 40, lineHeight: 1, letterSpacing: "-0.035em", color: t.ink,
                              animation: "countUp 620ms cubic-bezier(.22,1,.36,1) both" }}>{avg}</span>
@@ -4273,7 +4280,7 @@ function Testimonials({ role, pop, say, live, reviews: given, summary, code }) {
                 </span>
               </span>
             </div>
-          </Tile>
+          </Tile>}
 
           {reviews.length === 0 && (
             <p className="py-10 text-center" style={{ fontFamily: ui, fontSize: 14, lineHeight: 1.6, color: t.faint }}>{tr("No reviews yet")}</p>
@@ -11989,7 +11996,7 @@ export function CreateAccount({ role, step = 3, onDone, onBack, busy }) {
           <Field label={L.password} value={pass} onChange={setPass} onBlur={() => mark("pass")} ph="At least 6 characters" Icon={Lock} type="password" error={errPass} reveal />
         </div>
         <p className="mt-5 text-center pb-6" style={{ fontFamily: ui, fontSize: 12, lineHeight: 1.5, color: t.faint }}>
-          By continuing you accept the {NAME} Terms and Privacy Policy.
+          By creating an account you agree to the Terms. The Privacy Policy explains how your details are used.
         </p>
       </div>
     </Frame>
