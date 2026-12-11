@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { AuthProvider, useAuth } from "./lib/AuthContext";
-import Auth, { AuthShell, LegalReader } from "./pages/Auth";
+import Auth, { AuthShell, LegalReader, ConfirmLink } from "./pages/Auth";
 import Arrival from "./pages/Arrival";
 import InstallPage from "./pages/Install";
 import Nosca, { ThemeCtx, NEUTRAL, TYPE, Button, haptic } from "./Nosca";
 import { useNoscaData, avatarUrl, localDate } from "./lib/useNoscaData";
 import { registerSw, syncSubscription } from "./lib/push";
-import { supabase } from "./lib/supabase";
+import { supabase, HELD_LINK } from "./lib/supabase";
 import { BrandLoader } from "./lib/brandmark.jsx";
 import { isStandalone } from "./lib/install";
 
@@ -263,6 +263,8 @@ function Gate() {
   const [onInstall, setOnInstall] = useState(installAtStart);
   const [onLegal, setOnLegal] = useState(legalAt);
   const [authStart, setAuthStart] = useState(null);
+  /* an email's link held for a tap (HELD_LINK, lib/supabase.js): its page stands before everything else */
+  const [heldLink, setHeldLink] = useState(HELD_LINK);
   useEffect(() => {
     const read = () => { setOnInstall(isInstallUrl()); setOnLegal(legalAt()); };
     window.addEventListener("popstate", read);
@@ -303,6 +305,7 @@ function Gate() {
   if (demo) return <Nosca demo />;
   if (onInstall) return <InstallPage onLeave={leaveInstall} />;
   if (onLegal) return <LegalReader key={onLegal} doc={onLegal} onClose={leaveLegal} onOther={otherLegal} />;
+  if (heldLink) return <ConfirmLink link={heldLink} onDone={(next) => { if (next && next.start) setAuthStart(next.start); setHeldLink(null); }} />;
 
   if (session === undefined) return null;
   if (!session) return <Auth invite={invite} onInviteUsed={inviteUsed} start={authStart} />;

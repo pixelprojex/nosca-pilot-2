@@ -761,6 +761,31 @@ seeded data and no account.
       what it said (`refresh.cjs` (i)), and Recurring's "The database needs
       updating …" line (`recurring.cjs`).
   `legal.cjs` (31).
+- **An email's link waits for a tap (11 December).** Supabase's own link
+  (`{{ .ConfirmationURL }}`) is spent the moment it is opened, so a mail
+  scanner that opens every link to check it (Microsoft Defender's Safe
+  Links, a school's, a club's) used a reset link up before the person
+  could: "That link has expired or was already used" (28 November).
+  - The two templates (`supabase/email/*.html`) link to the app's own
+    `/confirm?token_hash={{ .TokenHash }}&type=email|recovery`. A reset's
+    type must be `recovery`, or the server signs the person in instead.
+  - `HELD_LINK` (lib/supabase.js) reads it off the address before
+    anything else, keeps it for the tab (a reload still has it) and
+    cleans the address.
+  - The gate shows `ConfirmLink` (Auth.jsx) before everything else: the
+    cast gold piece and one key, Confirm email or Continue. Only the tap
+    is `verifyOtp`; the library then says PASSWORD_RECOVERY (New
+    password) or SIGNED_IN (the app). A spent link says so and goes to
+    Reset password or Sign in; Back sets the link aside.
+  - Supabase's own links already in inboxes still work
+    (`detectSessionInUrl`, `LINK_ERROR`).
+  - **The built-in sender sends only to the project's team** (Supabase:
+    it "will refuse to deliver messages to addresses that are not part of
+    the project's team", two an hour). The real sender — Resend on
+    nosca.ie — is the founder's to set up, and `supabase/email/README.md`
+    is every click of it.
+  `email-link.cjs` (7). The mock answers `POST /auth/v1/verify`
+  (`M.issueLink`, `db.verifies`).
 - **The premium pass: monumental type, a layered stage, studio light,
   the phone's own motion (10 December, live).** The founder, of the
   Premium Design Directive: "That entire text set… you didn't implement
@@ -827,7 +852,8 @@ seeded data and no account.
     test mailer** (a couple of emails an hour, poor delivery): on the
     night two were accepted and neither link was ever opened. A real
     sender on the founder's own domain is the fix, and it is set in the
-    Supabase dashboard (Authentication › SMTP), not here.
+    Supabase dashboard (Authentication › SMTP), not here;
+    `supabase/email/README.md` is every click of it (11 December).
   - **On the website a film is painted only once it is playing.** An
     iPhone in Low Power Mode starts no film by itself and draws its own
     play button over one that waits; the founder opened the About page

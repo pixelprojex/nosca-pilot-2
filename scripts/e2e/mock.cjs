@@ -851,6 +851,19 @@ async function attach(page, db, opts = {}) {
       if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); db.auth.push({ grant, ok: !!u }); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
     }
     if (p === "/auth/v1/recover" && method === "POST") { db.emails.push({ kind: "recovery", to: String(body.email || "").toLowerCase(), redirectTo: url.searchParams.get("redirect_to") }); return json(200, {}); }
+    /* AN EMAIL'S LINK, TAPPED (11 December): ConfirmLink's verifyOtp({ token_hash, type }). db.linkTokens holds what
+       M.issueLink sent — token_hash → { email, type, used } — and a hash that is unknown, spent or of the other kind is
+       refused as the auth server refuses it (403, otp_expired); a good one is spent and answers a sign-in. A sign-up's
+       link is checked as "email" (the template's type), which the server takes for "signup" too. */
+    if (p === "/auth/v1/verify" && method === "POST") {
+      db.verifies = db.verifies || []; db.verifies.push(body || {});
+      const t = (db.linkTokens || {})[body && body.token_hash];
+      const u = t && db.users[t.email];
+      const kind = (x) => (x === "signup" ? "email" : x);
+      if (!t || t.used || !u || kind(t.type) !== kind(body.type) || !db.alive) return json(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
+      t.used = true;
+      return json(200, session(u, db));
+    }
     if (p === "/auth/v1/resend" && method === "POST") { db.emails.push({ kind: body.type || "signup", to: String(body.email || "").toLowerCase() }); return json(200, {}); }
     if (p === "/auth/v1/user" && method === "PUT") { const u = Object.values(db.users).find((x) => x.id === me()); if (!u) return json(401, { msg: "invalid JWT" }); db.userPuts.push(body); db.auth.push({ method: "PUT", body, by: u.id });
       if (body.password) u.password = body.password; if (body.data) u.meta = { ...u.meta, ...body.data }; return json(200, session(u, db).user); }
@@ -1723,10 +1736,18 @@ const SEEDED = ["Ray Doyle", "ray@hollowbrook", "+353 87 123 4567", "Marcus Tran
   "Captain's Prize", "Club Championship", "Garda", "Safeguarding", "Face-on", "Down the line", "Marcus T.", "Priya E.", "Dan O.", "1284",
   "24 Jul", "Friday 24", "Good session. Most of it went", "Apple Health", "Keep at what we worked on", "Luca Ferri", "Eoin Breathnach", "Niamh Cronin", "Eoin Hayes"];
 
+/* an email's link: the token_hash a sign-up or reset email carries (ConfirmLink), spent by one verify */
+function issueLink(db, email, type) {
+  db.linkTokens = db.linkTokens || {};
+  const hash = "th_" + Object.keys(db.linkTokens).length + "_" + String(email).replace(/[^a-z0-9]/gi, "").slice(0, 12);
+  db.linkTokens[hash] = { email: String(email).toLowerCase(), type, used: false };
+  return hash;
+}
+
 module.exports = {
   SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow,
   emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
-  session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
+  session, issueLink, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
   factsFit, factsWhole, fingerFit,

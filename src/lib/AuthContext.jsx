@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { supabase } from "./supabase";
+import { supabase, HELD_LINK } from "./supabase";
 import { unsubscribePush } from "./push";
 
 const Ctx = createContext(null);
@@ -46,6 +46,8 @@ const heldSession = () => {
    reset, an email confirmation — whose answer is the one to wait for. */
 const HELD_WAIT_MS = 1200;
 const LINK_IN_URL = (() => {
+  /* an email's link held for a tap (HELD_LINK, lib/supabase.js) was taken out of the address before this ran */
+  if (HELD_LINK) return true;
   try { return /(^|[#?&])(access_token|refresh_token|code|token_hash|type)=/.test(`${window.location.hash}${window.location.search}`); } catch (e) { return false; }
 })();
 /* the sign-in is held and not yet renewed: a request made now goes out with
