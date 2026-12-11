@@ -542,9 +542,9 @@ const HOUSEHOLD = {
   ],
 
   alerts: [
-    { who: "Niall Furlong", what: "Called off Cathal's 6pm — range is flooded", when: "20 min ago", kind: "weather" },
-    { who: "Lorcan Devlin", what: "New tip for Ailbhe · recover to the middle", when: "1 hour ago", kind: "tip" },
-    { who: "Junior squad", what: "Lorcan: Bring a spare grip on Saturday", when: "2 hours ago", kind: "group" },
+    { who: "Niall Furlong", what: "Called off Cathal's 6:00 pm — range is flooded", when: "8:40 am", kind: "weather" },
+    { who: "Lorcan Devlin", what: "New tip for Ailbhe · recover to the middle", when: "8:00 am", kind: "tip" },
+    { who: "Junior squad", what: "Lorcan: Bring a spare grip on Saturday", when: "7:00 am", kind: "group" },
     { who: "Lorcan Devlin", what: "Three of yours are drawn at Fernbank on Monday", when: "Yesterday", kind: "comp" },
   ],
 };
@@ -602,8 +602,8 @@ function buildArchive(cfg, live) {
 }
 
 const SEED_REQUESTS = [
-  { name: "Aoife Brennan", when: "12m ago", note: "Code RD4K9P" },
-  { name: "Cian Murphy",   when: "2h ago",  note: "Code RD4K9P" },
+  { name: "Aoife Brennan", when: "Fri 24 Jul", note: "Code RD4K9P" },
+  { name: "Cian Murphy",   when: "Fri 24 Jul", note: "Code RD4K9P" },
 ];
 
 /* Ireland set the GDPR digital age of consent at 16, which is what
