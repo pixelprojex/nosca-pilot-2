@@ -5,6 +5,19 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 11 December 2026
+
+- **The About page opens on the film of 6 December again.** The founder, of the large lit rings that opened
+  it from 10 December: "The huge rings, I'm not sure I'm loving it", then "I actually really liked the first
+  section of the old about page. Maybe just bring that whole thing back exactly as it was. It was much more
+  fluid, more dynamic and it even had a scroll note so people knew to scroll." So the opening is the film's
+  first frame with the small cast mark over NOSCA, the proposition a line at a time, and Scroll at its foot;
+  the first move down plays the film and glides on to the app. Only its type follows the page (Fraunces,
+  sentence case). The rest of the 10 December page stands.
+- **The films of the app show no finger.** The founder, of the soft disc drawn where a finger touched: "It
+  just looks tacky and cheap. So please get rid of it." The four films on the site are taken again with
+  nothing drawn over the app, at the same unhurried pace.
+
 ## 10 December 2026
 
 - **Nosca is on Instagram only.** The founder: "I've decided not to use the Facebook page … So we're just
