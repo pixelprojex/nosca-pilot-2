@@ -8205,7 +8205,7 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
       )}
       <button onClick={() => { haptic(6); close(); }} className="w-full active:opacity-60"
               style={{ minHeight: 44, fontFamily: ui, fontSize: 14.5, color: t.sub }}>
-        {found && !already ? tr("Not now") : tr("OK")}
+        {found && !already ? tr("Not now") : tr("Close")}
       </button>
     </>
   );
@@ -22387,7 +22387,7 @@ function PushPrompt({ userId, say }) {
                 style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.accent }}>{busy ? "…" : tr("Turn on")}</button>
       )}
       <button onClick={() => { haptic(6); remember(); setState("hidden"); }} className="shrink-0 active:opacity-60"
-              style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.faint }}>{state === "ask" ? tr("Not now") : tr("OK")}</button>
+              style={{ minHeight: 44, ...TYPE.small, fontWeight: 600, color: t.faint }}>{state === "ask" ? tr("Not now") : tr("Dismiss")}</button>
     </div></div>
   );
 }
@@ -22975,7 +22975,7 @@ function ImportStopBody({ inCount, total, onStop, onKeep, onRemoveAll, close }) 
           <div className="mt-2.5"><Button tone="dangerQuiet" tour="import-remove-all" disabled={busy} onClick={run(onRemoveAll)}>{tr("Remove all")}</Button></div>
         </>
       ) : <Button tone="danger" tour="import-stop-go" disabled={busy} onClick={run(onStop)}>{tr("Stop")}</Button>}
-      <button onClick={close} className="w-full mt-2.5 active:opacity-60" style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Carry on")}</button>
+      <button onClick={close} className="w-full mt-2.5 active:opacity-60" style={{ minHeight: 48, ...TYPE.body, color: t.sub }}>{tr("Keep importing")}</button>
     </>
   );
 }
