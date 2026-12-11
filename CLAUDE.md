@@ -398,11 +398,13 @@ seeded data and no account.
   `clearOwner` (offline.js) was written for exactly this and never
   called. It is now, with every `nosca.*.<id>` key, once the database
   has said the account is gone. `delete-account.cjs`: 263 files in 132
-  folders, none left; (k), (k2). Not fixed, and it needs the server:
-  when a *player* deletes their account their lessons' rows cascade
-  away and the clips stay in the coach's folder, which only the coach
-  may delete from — as does a clip a coach removes from under a
-  player's folder (the mock now leaves such a file where it is, as
+  folders, none left; (k), (k2). (Since 11 December the app removes no
+  file itself and the hourly sweep clears every file no row names — the
+  bullet "Deleting an account removes only what is yours".) It was
+  not fixed then: when a *player* deleted their account their lessons'
+  rows cascaded away and the clips stayed in the coach's folder, which
+  only the coach may delete from — as does a clip a coach removes from
+  under a player's folder (the mock leaves such a file where it is, as
   Storage does). The hourly sweep that clears `import/` is where that
   belongs (the handoff's report has the plan).
 - **A write that never reached the server says so in the app's words,
@@ -442,9 +444,9 @@ seeded data and no account.
   (`updateProfile`, the picture, `markRead`). A new column the app
   must write on either table needs its grant. The mock answers a patch
   outside those columns 403 (`PROFILE_OWN`, `noColumn`);
-  `behaviour.sql` (8j). Not changed, and the founder's to decide: a
-  junior stays a junior after their eighteenth birthday —
-  `account_type = 'junior'` holds whatever the date of birth says.
+  `behaviour.sql` (8j). A junior no longer stays a junior after their
+  eighteenth birthday: the date of birth decides (the bullet "A junior is
+  the date first", 11 December).
 - **A row that names a player is written only while that coach coaches
   them — the roster guard (5 December).** The write policies asked "is
   `coach_id` you?" and nothing about the player, so anybody signed in
@@ -470,9 +472,8 @@ seeded data and no account.
   coach's player is left out quietly and the rest stands. Definer
   functions (the import, sign-up), the SQL editor and the service key
   pass. The mock refuses and leaves out the same (`PAIRED`,
-  `offRoster`); `behaviour.sql` (8j). Still open, and the founder's to
-  decide: a coach has no way to take a player off their roster — only
-  the player can leave.
+  `offRoster`); `behaviour.sql` (8j). A coach removes a player from
+  the roster since 11 December (the bullet "Parting ways").
 - **A group lesson is read by the people who were at it (5 December).**
   The lessons policy handed every group lesson of a coach to every
   player of that coach — and through `lesson_media` and the storage
@@ -761,6 +762,75 @@ seeded data and no account.
       what it said (`refresh.cjs` (i)), and Recurring's "The database needs
       updating …" line (`recurring.cjs`).
   `legal.cjs` (31).
+- **A junior is the date first; 16 is a step, 18 is the account's own
+  (11 December).** The founder: "when they turn 16, they begin to get more
+  controls … when they become 18, they move on to the adult account".
+  `docs/plans/2026-12-11-growing-up-and-parting.md` part 1, with its
+  research.
+  - `junior_by()` reads the date of birth on Ireland's calendar (29 Feb
+    counts from 1 Mar), `account_type` only when there is no date;
+    `adult_by()` is the one rule for "the adults of the family" (a graduate
+    still marked 'junior' looks after nobody).
+  - From the 16th birthday, once ONE adult says yes (`answer_self_step`),
+    `manages_self()` lets the junior book, move, answer Not going, message,
+    send a clip and leave a coach. The adults still read everything and are
+    told of the coach's lines; any adult may switch it off; the junior asks
+    again after 30 days (`ask_self_step`). Silence is never a yes.
+  - The date of birth is the adults' (`set_junior_birthday`, never across
+    18); a junior's own is read-only (`trg_profiles_dob_guard`).
+  - At 9 am on the 18th birthday `age_steps()` (pg_cron `nosca-age-steps`)
+    calls `graduate()`: the account becomes an adult's, leaves the family,
+    the adults' notices about them go, everyone concerned is told (kind
+    `growing`); the SQL re-run graduates anyone already past 18.
+  - `messages.sender_name` keeps a parent's first name on their lines; the
+    thread says who reads it ("Orla and Dara can read this").
+  - In the app, `juvLocked` is what the step still keeps from a junior.
+  behaviour.sql 17; `growing-up.cjs` (`M.ageSteps`).
+- **Parting ways (11 December).** Either side ends a coaching at once,
+  alone — no app in the research makes an ending wait for a yes.
+  `leave_coach(p_coach, p_player)` for the player or a junior's adult,
+  `end_coaching(p_player)` for the coach behind the password. Both go
+  through `part_ways()`: lessons ahead cancelled ("Coaching ended",
+  quietly via `nosca.quiet` and `cancel_ahead()`), standing runs ended,
+  requests closed, the ended link kept in `former_links`, one `ended` notice
+  each side. Names stay (`past_name_of`, the fallback in `lessons_view`),
+  the thread is read-only with its last line, Past players sits at the
+  roster's foot, and a player with no coach left keeps their lessons on
+  Home. Earlier lessons are shared, never moved (`lesson_shares`,
+  `my_shared_lesson_ids()`): read-only, "Earlier coach", never the old
+  coach's name. A junior's adults are told of the junior's coach requests
+  and answers. A new policy or view that names a lesson's people keeps the
+  `past_name_of` fallback. behaviour.sql 16; `parting.cjs`.
+- **Deleting an account removes only what is yours, and tells everybody
+  it touched (11 December).** `delete_my_account()` runs first, in one
+  transaction, and the app removes no file itself (a lost connection
+  between the two left a coach's account standing with its clips gone);
+  afterwards it clears only the phone's downloads, posters, snapshot,
+  outbox and `nosca.*.<id>` keys.
+  - A coach's lessons with a player (or people at them) stay with that
+    player under "Former coach" (`coach_id` null); lessons ahead go through
+    `cancel_ahead`, each side told once (kind `gone`).
+  - A parent's lines and sends stay (`sender_id` null, shown "Parent" or
+    the kept name); the last adult's sheet says the junior would have
+    nobody looking after the account, and that junior sees the code.
+  - The hourly sweep (`import-sweep.mjs`) deletes every file no row names
+    once it is 48 hours old — lessons', posters, avatars, imports.
+  - Download my data (Settings › Privacy) saves `nosca-data-<first>-<date>.json`
+    (`export_my_data()`); a download whose lesson has gone leaves the phone.
+  - A coach deletes outright only a lesson with no player; nobody deletes a
+    booking row.
+  behaviour.sql 15; `delete-lifecycle.cjs`; the sweep's node test.
+- **The family's door (11 December).** A family code admitted anybody, at
+  once, as an adult of every child in it. Now an adult entering the code of
+  a family with a junior asks (`family_requests`) and an adult of it
+  answers (`answer_family_request`; in a family with no adult, the junior);
+  until then the asker reads nothing of the family. A junior, or anybody
+  into a family with no junior, joins at once. Any adult makes a new code
+  (`new_family_code`) or removes another adult (`remove_family_member`).
+  `leave_family()` refuses the last adult of a family with a junior, and a
+  junior while an adult is in it. Wrong codes are counted
+  (`access_code_misses`, kind 'family') and then answered "Too many tries.
+  Wait a few minutes." behaviour.sql 18; `family-door.cjs`.
 - **An email's link waits for a tap (11 December).** Supabase's own link
   (`{{ .ConfirmationURL }}`) is spent the moment it is opened, so a mail
   scanner that opens every link to check it (Microsoft Defender's Safe
