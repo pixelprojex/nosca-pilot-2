@@ -1843,9 +1843,12 @@ select ((select count(*) from auth.users where id = '77777777-7777-4777-8777-777
    and (select count(*) from public.recurring where coach_id = '77777777-7777-4777-8777-777777777777') = 0
    and (select count(*) from public.bookings where coach_id = '77777777-7777-4777-8777-777777777777') = 0) as ok \gset
 \if :ok \echo PASS a coach deleting their account with a run and its lessons on the books removes both (10c) \else \echo FAIL coach deletion with a run left rows behind (10c) \endif
-\echo === 10d. a player who asked two coaches has one: the first yes is it
+\echo === 10d. a player who asked two coaches has both: each yes adds a coach (11 December)
 -- Gráinne asks Coach X at sign-up and Coach Y from the app; a junior,
 -- signed up into her mother's family, asks the same two the other way round.
+-- Until 11 December the first yes was the one coach and the other request
+-- closed; a player may have a coach in each sport now (player_coaches), so
+-- each yes adds that coach and nobody is moved.
 \set gx 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
 \set gy 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2'
 \set gp 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3'
@@ -1853,7 +1856,7 @@ select ((select count(*) from auth.users where id = '77777777-7777-4777-8777-777
 \set gj 'f5f5f5f5-f5f5-4f5f-8f5f-f5f5f5f5f5f5'
 insert into auth.users (id, email, raw_user_meta_data) values
  (:'gx', 'x.coach@example.ie', '{"role":"coach","name":"Xavier Coach","sport":"golf","account_type":"coach","access_code":"BHVC55"}'),
- (:'gy', 'y.coach@example.ie', '{"role":"coach","name":"Yvonne Coach","sport":"golf","account_type":"coach","access_code":"BHVC66"}'),
+ (:'gy', 'y.coach@example.ie', '{"role":"coach","name":"Yvonne Coach","sport":"tennis","account_type":"coach","access_code":"BHVC66"}'),
  (:'gm', 'mam@example.ie', '{"role":"player","name":"Bríd Daly","sport":"golf","account_type":"parent","date_of_birth":"1980-01-01"}');
 select invite_code as xcode from public.profiles where id = :'gx' \gset
 select invite_code as ycode from public.profiles where id = :'gy' \gset
@@ -1888,24 +1891,17 @@ select current_setting('test.err') as err_y \gset
 select (:'err_x' = '' and :'err_y' = ''
     and (select coach_id from public.profiles where id = :'gp') = :'gx'
     and (select coach_id from public.profiles where id = :'gj') = :'gy'
-    and (select status from public.coach_requests where id = :'req_py') = 'cancelled'
-    and (select status from public.coach_requests where id = :'req_jx') = 'cancelled'
-    and (select count(*) from public.coach_requests where player_id in (:'gp', :'gj') and status = 'pending') = 0) as ok \gset
-\if :ok \echo PASS the first yes links the player and closes every other request they had open (10d) \else \echo FAIL the first yes left the player s other requests open: py=:req_py jx=:req_jx err_x=:err_x err_y=:err_y (10d) \endif
-select ((select count(*) from public.notifications where user_id = :'gp' and kind in ('accepted', 'declined')) = 1
-    and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1
-    and (select count(*) from public.notifications where user_id = :'gj' and kind in ('accepted', 'declined')) = 1
+    and (select status from public.coach_requests where id = :'req_py') = 'pending'
+    and (select status from public.coach_requests where id = :'req_jx') = 'pending'
+    and exists (select 1 from public.player_coaches where player_id = :'gp' and coach_id = :'gx')
+    and exists (select 1 from public.player_coaches where player_id = :'gj' and coach_id = :'gy')) as ok \gset
+\if :ok \echo PASS the first yes makes the first coach, and the other request stays open for that coach to answer (10d) \else \echo FAIL the first yes: py=:req_py jx=:req_jx err_x=:err_x err_y=:err_y (10d) \endif
+select ((select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1
+    and (select count(*) from public.notifications where user_id = :'gj' and kind = 'accepted') = 1
     and (select count(*) from public.notifications where user_id = :'gm' and kind in ('accepted', 'declined', 'request')) = 0
-    and (select count(*) from public.notifications where user_id = :'gy' and kind = 'request') = 1
-    and (select count(*) from public.notifications where user_id = :'gx' and kind = 'request') = 1
-    and (select count(*) from public.notifications where user_id in (:'gx', :'gy')) = 2) as ok \gset
-\if :ok \echo PASS closing the other requests tells nobody: one accepted each, nothing to the parent or the other coach (10d) \else \echo FAIL closing the other requests told somebody (10d) \endif
--- the other coach's "asked to join" went with the request it was about; the one they can still answer stays
-select ((select count(*) from public.notifications where user_id = :'gy' and kind = 'request' and data->>'id' = :'req_py') = 0
-    and (select count(*) from public.notifications where user_id = :'gx' and kind = 'request' and data->>'id' = :'req_jx') = 0
-    and (select count(*) from public.notifications where user_id = :'gx' and kind = 'request' and data->>'id' = :'req_px') = 1
-    and (select count(*) from public.notifications where user_id = :'gy' and kind = 'request' and data->>'id' = :'req_jy') = 1) as ok \gset
-\if :ok \echo PASS the other coach s stale asked-to-join notice goes with the cancelled request, the answered one s stays (10d) \else \echo FAIL a cancelled request left its asked-to-join notice on the other coach s bell (10d) \endif
+    and (select count(*) from public.notifications where user_id = :'gy' and kind = 'request' and data->>'id' = :'req_py') = 1
+    and (select count(*) from public.notifications where user_id = :'gx' and kind = 'request' and data->>'id' = :'req_jx') = 1) as ok \gset
+\if :ok \echo PASS each yes tells the player once and the parent nothing, and the coach still to answer keeps the ask on their bell (10d) \else \echo FAIL the first yes told the wrong people, or took the other coach s ask away (10d) \endif
 
 -- Y, on a screen loaded before X said yes, accepts Gráinne; X does the same for Fionn
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'gy'), true) \gset _
@@ -1920,25 +1916,27 @@ do $t$ begin perform set_config('test.err', '', false); perform public.respond_t
 exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
 commit;
 select current_setting('test.err') as err_jx \gset
-select (:'err_py' = 'Gráinne is with another coach now.' and :'err_jx' = 'Fionn is with another coach now.'
+select (:'err_py' = '' and :'err_jx' = ''
     and (select coach_id from public.profiles where id = :'gp') = :'gx'
-    and (select coach_id from public.profiles where id = :'gj') = :'gy') as ok \gset
-\if :ok \echo PASS a second coach s Accept is refused in words and moves nobody, a junior included (:err_py) (10d) \else \echo FAIL a second coach s Accept moved the player: err_py=:err_py err_jx=:err_jx (10d) \endif
+    and (select coach_id from public.profiles where id = :'gj') = :'gy'
+    and public.is_coach_of(:'gp', :'gy') and public.is_coach_of(:'gp', :'gx')
+    and public.is_coach_of(:'gj', :'gx') and public.is_coach_of(:'gj', :'gy')
+    and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 2
+    and (select count(*) from public.coach_requests where player_id in (:'gp', :'gj') and status = 'pending') = 0) as ok \gset
+\if :ok \echo PASS a second coach s yes adds a second coach and moves nobody, a junior included: the first stays the first (10d) \else \echo FAIL a second coach s yes: err_py=:err_py err_jx=:err_jx (10d) \endif
 
--- a request left open from before the guard: still refused, still nobody moved
-insert into public.coach_requests (player_id, coach_id) values (:'gp', :'gy') returning id as req_old \gset
-begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'gy'), true) \gset _
-select set_config('test.req', :'req_old', false) \gset _
-do $t$ begin perform set_config('test.err', '', false); perform public.respond_to_request(current_setting('test.req')::uuid, true);
+-- asking a coach you already have is said so, and asks nothing
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'gp'), true) \gset _
+select set_config('test.code', :'ycode', false) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.join_coach(current_setting('test.code'));
 exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
 commit;
-select current_setting('test.err') as err_old \gset
-select (:'err_old' = 'Gráinne is with another coach now.' and (select coach_id from public.profiles where id = :'gp') = :'gx'
-    and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1) as ok \gset
-\if :ok \echo PASS an open request left from before is refused the same way (10d) \else \echo FAIL an old open request moved the player: err=:err_old (10d) \endif
-update public.coach_requests set status = 'cancelled', decided_at = now() where id = :'req_old';
+select current_setting('test.err') as err_ask \gset
+select (:'err_ask' = 'You''re with Yvonne Coach already.'
+    and (select count(*) from public.coach_requests where player_id = :'gp' and status = 'pending') = 0) as ok \gset
+\if :ok \echo PASS asking a coach the player already has is said in words and asks nothing (10d) \else \echo FAIL asking a coach you have: err=:err_ask (10d) \endif
 
--- X accepting Gráinne again, from a request left open: harmless, and she is not told twice
+-- an open request to a coach the player already has: closed quietly, nobody told twice
 insert into public.coach_requests (player_id, coach_id) values (:'gp', :'gx') returning id as req_again \gset
 begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'gx'), true) \gset _
 select set_config('test.req', :'req_again', false) \gset _
@@ -1947,9 +1945,102 @@ exception when others then perform set_config('test.err', sqlerrm, false); end $
 commit;
 select current_setting('test.err') as err_again \gset
 select (:'err_again' = '' and (select coach_id from public.profiles where id = :'gp') = :'gx'
-    and (select status from public.coach_requests where id = :'req_again') <> 'pending'
-    and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 1) as ok \gset
+    and (select status from public.coach_requests where id = :'req_again') = 'cancelled'
+    and (select count(*) from public.notifications where user_id = :'gp' and kind = 'accepted') = 2) as ok \gset
 \if :ok \echo PASS the coach who already has the player accepting again changes nothing and tells nobody (10d) \else \echo FAIL re-accepting: err=:err_again (10d) \endif
+
+-- each coach works for the player as their own coach; neither reads the other's
+create temp table t_10d (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_10d to authenticated;
+create or replace function pg_temp.say10d(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_10d (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (10d)' else 'FAIL ' || fail || ' (10d)' end); end $f$;
+select set_config('t.gx', :'gx', false), set_config('t.gy', :'gy', false), set_config('t.gp', :'gp', false),
+       set_config('t.gm', :'gm', false), set_config('t.gj', :'gj', false) \gset _
+insert into public.preferences (id, availability) values
+  (:'gx', '{"days":{"1":["9:00 am"]},"slots":["9:00 am"]}'::jsonb),
+  (:'gy', '{"days":{"2":["4:00 pm"]},"slots":["4:00 pm"]}'::jsonb)
+on conflict (id) do update set availability = excluded.availability;
+do $t$
+declare gx uuid := current_setting('t.gx')::uuid; gy uuid := current_setting('t.gy')::uuid; gp uuid := current_setting('t.gp')::uuid;
+        gm uuid := current_setting('t.gm')::uuid; gj uuid := current_setting('t.gj')::uuid;
+        e text; n int; n2 int; h jsonb; h2 jsonb; h3 jsonb; b int;
+begin
+  -- each coach logs a lesson for Gráinne and sets her a drill
+  perform pg_temp.as_user(gx::text);
+  e := null; begin insert into public.lessons (coach_id, player_id, lesson_date, focus) values (gx, gp, current_date, 'Putting');
+    insert into public.drills (coach_id, player_id, title) values (gx, gp, 'Gate drill'); exception when others then e := sqlerrm; end;
+  perform pg_temp.as_user(gy::text);
+  begin insert into public.lessons (coach_id, player_id, lesson_date, focus) values (gy, gp, current_date, 'Serve');
+    insert into public.drills (coach_id, player_id, title) values (gy, gp, 'Toss drill'); exception when others then e := coalesce(e, '') || sqlerrm; end;
+  perform pg_temp.say10d(e is null, 'each of her coaches logs a lesson and sets a drill for her', 'a coach of hers was refused: ' || coalesce(e, ''));
+  -- neither coach reads the other's
+  select count(*) into n from public.lessons where player_id = gp and coach_id = gx;
+  select count(*) into n2 from public.drills where player_id = gp and coach_id = gx;
+  perform pg_temp.say10d(n = 0 and n2 = 0, 'a coach reads their own lessons and drills of a shared player, never the other coach s', format('Y read X s lessons %s drills %s', n, n2));
+  -- both coaches have her on their roster, and read her row
+  select count(*) into n from public.profiles where id = gp;
+  perform pg_temp.as_user(gx::text);
+  select count(*) into n2 from public.profiles where id = gp;
+  perform pg_temp.say10d(n = 1 and n2 = 1, 'both coaches read her row', format('rows %s %s', n, n2));
+  -- she reads both lessons, both coaches, and books with each
+  perform pg_temp.as_user(gp::text);
+  select count(*) into n from public.lessons where player_id = gp;
+  select count(*) into n2 from public.profiles where id in (gx, gy);
+  perform pg_temp.say10d(n = 2 and n2 = 2, 'she reads the lessons of both coaches, and both coaches', format('lessons %s coaches %s', n, n2));
+  e := null; begin
+    insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (gy, gp, current_date + 9, '4:00 pm', 'requested');
+    insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (gx, gp, current_date + 8, '9:00 am', 'requested');
+    insert into public.messages (coach_id, player_id, sender_id, body) values (gy, gp, gp, 'See you Tuesday');
+    insert into public.messages (coach_id, player_id, sender_id, body) values (gx, gp, gp, 'See you Monday');
+  exception when others then e := sqlerrm; end;
+  perform pg_temp.say10d(e is null, 'she asks each coach for a lesson and writes to each in their own thread', 'refused: ' || coalesce(e, ''));
+  -- each coach reads their own thread with her and their own bookings, never the other coach's
+  perform pg_temp.as_user(gy::text);
+  select count(*) into n from public.messages where player_id = gp and coach_id = gx;
+  select count(*) into n2 from public.bookings where player_id = gp and coach_id = gx;
+  select count(*) into b from public.messages where player_id = gp and coach_id = gy;
+  perform pg_temp.say10d(n = 0 and n2 = 0 and b = 1, 'a coach reads their own thread and bookings with a shared player, never the other coach s',
+    format('Y read X s messages %s bookings %s, own messages %s', n, n2, b));
+  perform pg_temp.as_user(gp::text);
+  -- whose hours: the first coach's by default, the one asked for when that is hers, nobody else's
+  h := public.coach_availability(); h2 := public.coach_availability(null, gy); h3 := public.coach_availability(null, gm);
+  perform pg_temp.say10d(h->'days' ? '1' and h2->'days' ? '2' and h3 = '{}'::jsonb,
+    'her diary reads the hours of the coach asked for (the first by default), and nobody else s', format('%s · %s · %s', h, h2, h3));
+  -- the mother reads both of Fionn's coaches and books for him with either
+  perform pg_temp.as_user(gm::text);
+  select count(*) into n from public.profiles where id in (gx, gy);
+  e := null; begin
+    insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (gx, gj, current_date + 10, '9:00 am', 'requested');
+    insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (gy, gj, current_date + 11, '4:00 pm', 'requested');
+  exception when others then e := sqlerrm; end;
+  h := public.coach_availability(gj, gx);
+  select count(*) into b from public.coach_busy_slots(gj, gy);
+  perform pg_temp.say10d(n = 2 and e is null and h->'days' ? '1' and b >= 1,
+    'a junior s parent reads each of the junior s coaches, books with either, and reads either s hours and taken times',
+    format('coaches %s refused %s hours %s busy %s', n, coalesce(e, '-'), h, b));
+  -- she leaves Y: Y is gone from her coaches, X stays her first, and Y writes nothing more for her
+  perform pg_temp.as_user(gp::text);
+  perform public.leave_coach(gy);
+  perform pg_temp.as_user(gy::text);
+  e := null; begin insert into public.lessons (coach_id, player_id, lesson_date, focus) values (gy, gp, current_date, 'Volley'); exception when others then e := sqlerrm; end;
+  select count(*) into n from public.profiles where id = gp;
+  perform pg_temp.as_owner();
+  perform pg_temp.say10d(not public.is_coach_of(gp, gy) and public.is_coach_of(gp, gx)
+      and (select coach_id from public.profiles where id = gp) = gx and e = 'That player isn''t on your roster.' and n = 0,
+    'leaving one coach keeps the other: the coach left writes nothing more for her and no longer reads her row',
+    format('refusal %s row %s first %s', coalesce(e, '-'), n, (select coach_id from public.profiles where id = gp)));
+  -- Fionn's mother has no say over it; Fionn leaves his first coach, Y: X becomes his first
+  perform pg_temp.as_user(gj::text);
+  perform public.leave_coach();
+  perform pg_temp.as_owner();
+  perform pg_temp.say10d((select coach_id from public.profiles where id = gj) = gx and not public.is_coach_of(gj, gy),
+    'leaving the first coach makes the next of them the first', format('first now %s', (select coach_id from public.profiles where id = gj)));
+  -- the last coach's row taken away leaves nobody
+  delete from public.player_coaches where player_id = gj and coach_id = gx;
+  perform pg_temp.say10d((select coach_id from public.profiles where id = gj) is null,
+    'with the last coach s row gone, nobody is the first', format('first now %s', (select coach_id from public.profiles where id = gj)));
+end $t$;
+select line from t_10d order by at;
 \echo === 11. a person changes their own details, never what they are
 \set np 'e6e6e6e6-e6e6-4e6e-8e6e-e6e6e6e6e6e6'
 \set nj 'e7e7e7e7-e7e7-4e7e-8e7e-e7e7e7e7e7e7'

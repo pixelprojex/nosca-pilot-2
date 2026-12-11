@@ -67,6 +67,9 @@ const PROFILE_OWN = ["name", "sport", "date_of_birth", "phone", "club", "avatar_
 /* ---------------------------------------------------------------- the database */
 function emptyDb() {
   return {
+    /* player_coaches (11 December): every coach a player has; db.oneCoach plays a project whose SQL has not
+       been re-run — no such table, a second coach refused, a yes the one coach */
+    links: [], oneCoach: false,
     users: {},            // email -> { id, email, password, meta }
     profiles: {},         // id -> row
     families: {},         // id -> { id, code, name, created_by, created_at }
@@ -117,6 +120,29 @@ const nowIso = (db) => new Date(db.now()).toISOString();
 
 /* ---------------------------------------------------------------- fixtures */
 function addUser(db, { id, email, password = "secret12", meta = {} }) { const u = { id, email: email.toLowerCase(), password, meta }; db.users[u.email] = u; return u; }
+/* a player's coaches, as player_coaches and profiles.coach_id hold them (nosca.sql 11 December): the first is the
+   profile's own coach_id, the rest rows of db.links. db.oneCoach: the one coach_id, as before */
+function isCoachOf(db, pid, cid) {
+  if (!pid || !cid) return false;
+  if ((db.profiles[pid] || {}).coach_id === cid) return true;
+  return !db.oneCoach && db.links.some((l) => l.player_id === pid && l.coach_id === cid);
+}
+function coachIdsOf(db, pid) {
+  const first = (db.profiles[pid] || {}).coach_id || null;
+  const rest = db.oneCoach ? [] : db.links.filter((l) => l.player_id === pid).map((l) => l.coach_id);
+  return [...new Set([first, ...rest].filter(Boolean))];
+}
+function addLink(db, { playerId, coachId, createdAt = null }) {
+  if (!playerId || !coachId || playerId === coachId || db.links.some((l) => l.player_id === playerId && l.coach_id === coachId)) return;
+  db.links.push({ player_id: playerId, coach_id: coachId, created_at: createdAt || nowIso(db) });
+  const pl = db.profiles[playerId]; if (pl && !pl.coach_id) pl.coach_id = coachId;
+}
+/* a row taken away: the next of the player's coaches becomes the first (trg_coach_unlink) */
+function dropLink(db, playerId, coachId) {
+  db.links = db.links.filter((l) => !(l.player_id === playerId && l.coach_id === coachId));
+  const pl = db.profiles[playerId];
+  if (pl && (pl.coach_id === coachId || !pl.coach_id)) { const next = db.links.filter((l) => l.player_id === playerId).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0]; pl.coach_id = next ? next.coach_id : null; }
+}
 function addProfile(db, { id, role, name, sport = "golf", type = null, coachId = null, familyId = null, inviteCode = null, dob = null, phone = null, club = null, avatar = null, bio = null, createdAt = null, established = true, admin = false }) {
   /* `admin`: the pilot's own account (profiles.is_admin), set in the SQL editor and nowhere else */
   const row = { id, role, name, sport, account_type: type || (role === "coach" ? "coach" : null), coach_id: coachId, family_id: familyId, invite_code: role === "coach" ? (inviteCode || code6()) : null,
@@ -191,7 +217,7 @@ const groupMembers = (db, coachId, groupName) => {
   const want = String(groupName || "").trim().toLowerCase(); if (!want) return [];
   const g = (((db.prefs[coachId] || {}).groups) || []).find((x) => x && String(x.name || "").trim().toLowerCase() === want);
   if (!g) return [];
-  const roster = Object.values(db.profiles).filter((p) => p.role === "player" && p.coach_id === coachId);
+  const roster = Object.values(db.profiles).filter((p) => p.role === "player" && isCoachOf(db, p.id, coachId));
   const ids = Array.isArray(g.memberIds) && g.memberIds.length ? g.memberIds.map(String) : null;
   if (ids) return roster.filter((p) => ids.includes(p.id)).map((p) => p.id);
   return [...new Set((Array.isArray(g.members) ? g.members : []).map((n) => roster.filter((p) => p.name === n)).filter((xs) => xs.length === 1).map((xs) => xs[0].id))];
@@ -394,15 +420,15 @@ function onMessageInsert(db, m) {
     /* the coach's reply on a sent clip lands on the clip: the player is
        told "replied" with the words; a junior's adults on the thread */
     if (m.lesson_id) {
-      adultsFor(db, m.player_id).forEach((a) => notify(db, a, "message", `${nameOf(db, m.coach_id)} replied to ${firstOf(db, m.player_id)}`, snip, { screen: "thread", id: m.player_id }));
-      notify(db, m.player_id, "message", `${nameOf(db, m.coach_id)} replied`, snip, { screen: "lesson", id: m.lesson_id });
+      adultsFor(db, m.player_id).forEach((a) => notify(db, a, "message", `${nameOf(db, m.coach_id)} replied to ${firstOf(db, m.player_id)}`, snip, { screen: "thread", id: m.player_id, coach: m.coach_id }));
+      notify(db, m.player_id, "message", `${nameOf(db, m.coach_id)} replied`, snip, { screen: "lesson", id: m.lesson_id, coach: m.coach_id });
       return;
     }
     /* a junior's messages are told to the adults who look after them,
        named as theirs; the junior only hears directly if there are none */
     const adults = adultsFor(db, m.player_id);
-    adults.forEach((a) => notify(db, a, "message", `${nameOf(db, m.coach_id)} messaged ${firstOf(db, m.player_id)}`, snip, { screen: "thread", id: m.player_id }));
-    if (!adults.length) notify(db, m.player_id, "message", nameOf(db, m.coach_id), snip, { screen: "thread", id: m.player_id });
+    adults.forEach((a) => notify(db, a, "message", `${nameOf(db, m.coach_id)} messaged ${firstOf(db, m.player_id)}`, snip, { screen: "thread", id: m.player_id, coach: m.coach_id }));
+    if (!adults.length) notify(db, m.player_id, "message", nameOf(db, m.coach_id), snip, { screen: "thread", id: m.player_id, coach: m.coach_id });
     /* the child is told THAT it happened and never what it said */
     else notify(db, m.player_id, "message", `${nameOf(db, m.coach_id)} messaged your family`, null, { screen: "home" });
   } else {
@@ -417,11 +443,11 @@ function onDrillsInsert(db, rows) {
     /* the day rides in the body, as trg_drills_notify writes it */
     const dueOn = g.map((x) => x.due).filter(Boolean).sort()[0] || null;
     notify(db, r.player_id, "drill", n === 1 ? "New drill" : `${n} new drills`,
-      n === 1 ? `${r.title}${dueOn ? ` · by ${niceDate(dueOn)}` : ""} · ${nameOf(db, r.coach_id)}` : `${dueOn ? `by ${niceDate(dueOn)} · ` : ""}${nameOf(db, r.coach_id)}`, { screen: "practice" });
+      n === 1 ? `${r.title}${dueOn ? ` · by ${niceDate(dueOn)}` : ""} · ${nameOf(db, r.coach_id)}` : `${dueOn ? `by ${niceDate(dueOn)} · ` : ""}${nameOf(db, r.coach_id)}`, { screen: "practice", coach: r.coach_id });
     adultsFor(db, r.player_id).forEach((a) => notify(db, a, "drill", `${firstOf(db, r.player_id)} has ${n === 1 ? "a new drill" : `${n} new drills`}`, nameOf(db, r.coach_id), { screen: "family", id: r.player_id })); });
 }
 function onTipInsert(db, t) {
-  notify(db, t.player_id, "tip", "Something to work on", `${t.title} · ${nameOf(db, t.coach_id)}`, { screen: "tips" });
+  notify(db, t.player_id, "tip", "Something to work on", `${t.title} · ${nameOf(db, t.coach_id)}`, { screen: "tips", coach: t.coach_id });
   adultsFor(db, t.player_id).forEach((a) => notify(db, a, "tip", `${firstOf(db, t.player_id)} has something to work on`, t.title, { screen: "family", id: t.player_id }));
 }
 function onFamilyJoin(db, p) { if (!p.family_id) return; Object.values(db.profiles).filter((m) => m.family_id === p.family_id && m.id !== p.id).forEach((m) => notify(db, m.id, "family", `${p.name} joined your family`, null, { screen: "family" })); }
@@ -435,6 +461,7 @@ const importSpan = (d1, d2) => (!d1 ? "" : monYear(d1) === monYear(d2) ? monYear
 /* import_may(): the coach; the adult player or an adult for a junior they look after now, once the coach allows it */
 function importMay(db, meId, pid) {
   const me = db.profiles[meId]; if (!me || !pid || juniorRow(me, db.now())) return null;
+  if (pid !== meId && isCoachOf(db, pid, meId)) return "coach";
   const coach = (db.profiles[pid] || {}).coach_id || null; if (!coach) return null;
   if (coach === meId) return pid !== meId ? "coach" : null;
   if (!((db.prefs[coach] || {}).player_imports)) return null;
@@ -488,7 +515,7 @@ const importDays = (db, b) => { const days = db.lessons.filter((l) => l.import_i
 function importRpc(db, fn, args, meId) {
   const S = scopeFor(db, meId); const fail = (msg) => ({ error: msg });
   if (fn === "import_targets") {
-    const ids = [...new Set([...Object.values(db.profiles).filter((p) => p.coach_id === meId).map((p) => p.id), meId, ...S.looked])];
+    const ids = [...new Set([...Object.values(db.profiles).filter((p) => isCoachOf(db, p.id, meId)).map((p) => p.id), meId, ...S.looked])];
     return { data: ids.map((id) => ({ player_id: id, role: importMay(db, meId, id) })).filter((r) => r.role) };
   }
   if (fn === "import_gate") {
@@ -509,7 +536,7 @@ function importRpc(db, fn, args, meId) {
     if ((args.p_source || "whatsapp") !== "whatsapp") return fail("Unknown source");
     const held = db.lessons.filter((x) => x.player_id === args.p_player && x.import_id).length;
     let b = db.imports.find((x) => x.id === args.p_id);
-    if (!b) { b = { id: args.p_id, coach_id: (db.profiles[args.p_player] || {}).coach_id, player_id: args.p_player, imported_by: meId, removed_by: null, source: "whatsapp", sport: args.p_sport,
+    if (!b) { b = { id: args.p_id, coach_id: isCoachOf(db, args.p_player, meId) ? meId : (db.profiles[args.p_player] || {}).coach_id, player_id: args.p_player, imported_by: meId, removed_by: null, source: "whatsapp", sport: args.p_sport,
                     status: "adding", lessons: 0, files: 0, first_day: null, last_day: null, created_at: nowIso(db), touched_at: nowIso(db), done_at: null, swept_at: null }; db.imports.push(b); }
     else if (b.status === "adding" && b.imported_by === meId) b.touched_at = nowIso(db);
     if (b.imported_by !== meId || b.player_id !== args.p_player) return fail("Not your import");
@@ -523,7 +550,7 @@ function importRpc(db, fn, args, meId) {
     if (b.status === "removed") return fail("That import was removed");
     if (b.status === "done") return { data: { status: "done", total: b.lessons, lessons: [] } };
     const r = importMay(db, meId, b.player_id); if (!r) return fail("Not yours to import");
-    if ((db.profiles[b.player_id] || {}).coach_id !== b.coach_id) return fail(`${firstOf(db, b.player_id)} is with another coach now`);
+    if (!isCoachOf(db, b.player_id, b.coach_id)) return fail(`${firstOf(db, b.player_id)} is with another coach now`);
     const arr = args.p_lessons == null ? [] : args.p_lessons;
     if (!Array.isArray(arr)) return fail("Nothing to import");
     if (arr.length > 50) return fail("Too many lessons at once");
@@ -636,6 +663,8 @@ function signupTrigger(db, u) {
 /* the tables whose rows pair a coach with a player (the roster guard), and the columns of their own row a person may change */
 const PAIRED = ["lessons", "drills", "tips", "bookings", "recurring", "competitions"];
 const coachOfPlayer = (db, pid) => (db.profiles[pid] || {}).coach_id || null;
+/* is_coach_of(): the guard asks whether this coach is one of the player's */
+const offPaired = (db, pid, cid) => !isCoachOf(db, pid, cid);
 
 function scopeFor(db, meId) {
   const mine = db.profiles[meId] || null;
@@ -645,14 +674,14 @@ function scopeFor(db, meId) {
   const iAmJunior = mine ? juniorRow(mine, at) : false;
   const famOthers = famId ? all.filter((x) => x.family_id === famId && x.id !== meId) : [];
   const looked = iAmJunior ? [] : famOthers.filter((x) => juniorRow(x, at)).map((x) => x.id);       // my_family_ids()
-  const lookedCoaches = looked.map((id) => db.profiles[id].coach_id).filter(Boolean);              // my_family_coach_ids()
+  const lookedCoaches = looked.flatMap((id) => coachIdsOf(db, id));                                // my_family_coach_ids()
   const guardians = [];                                                                             // my_players_guardian_ids()
-  all.filter((j) => j.coach_id === meId && j.family_id && juniorRow(j, at)).forEach((j) => all.filter((a) => a.family_id === j.family_id && a.id !== j.id && !juniorRow(a, at)).forEach((a) => guardians.push(a.id)));
+  all.filter((j) => isCoachOf(db, j.id, meId) && j.family_id && juniorRow(j, at)).forEach((j) => all.filter((a) => a.family_id === j.family_id && a.id !== j.id && !juniorRow(a, at)).forEach((a) => guardians.push(a.id)));
   /* a coach you asked: while they decide, and for 30 days after a refusal (my_pending_coach_ids) */
   const pendingCoaches = db.requests.filter((r) => r.player_id === meId && (r.status === "pending"
     || (r.status === "declined" && r.decided_at && Date.now() - new Date(r.decided_at) < 30 * 86400000))).map((r) => r.coach_id);
   const requesting = db.requests.filter((r) => r.coach_id === meId && r.status === "pending").map((r) => r.player_id);
-  const profileVisible = (x) => !!mine && (x.id === meId || x.coach_id === meId || x.id === mine.coach_id || (!!x.family_id && x.family_id === famId)
+  const profileVisible = (x) => !!mine && (x.id === meId || x.coach_id === meId || isCoachOf(db, x.id, meId) || isCoachOf(db, meId, x.id) || (!!x.family_id && x.family_id === famId)
     || lookedCoaches.includes(x.id) || guardians.includes(x.id) || pendingCoaches.includes(x.id) || requesting.includes(x.id));
   const playerScope = (pid) => pid === meId || looked.includes(pid);
   const isCoach = !!mine && mine.role === "coach";
@@ -948,7 +977,7 @@ async function attach(page, db, opts = {}) {
     /* coach_of(), my_player() and booking_unchanged() of nosca.sql section 7: a coach writes for the players
        whose coach_id names them now, and nobody else's; a row with no player on it (a group's) needs a coach */
     const coachOf = (pid) => (db.profiles[pid] || {}).coach_id || null;
-    const myPlayer = (pid) => S.isCoach && !!pid && coachOf(pid) === meId;
+    const myPlayer = (pid) => S.isCoach && !!pid && isCoachOf(db, pid, meId);
     const forPlayer = (pid) => (pid == null ? S.isCoach : myPlayer(pid));
     const sameBooking = (a, b) => a.coach_id === b.coach_id && (a.player_id || null) === (b.player_id || null) && a.booking_date === b.booking_date
       && a.start_time === b.start_time && a.duration === b.duration && a.kind === b.kind && (a.note || null) === (b.note || null);
@@ -1004,30 +1033,38 @@ async function attach(page, db, opts = {}) {
         const c = Object.values(db.profiles).find((x) => x.role === "coach" && String(x.invite_code || "").toUpperCase() === code);
         if (!c) return human("That code doesn't match a coach.");
         if (c.id === meId) return human("That's your own code.");
-        if (mine.coach_id === c.id) return human(`You're with ${c.name} already.`);
-        if (mine.coach_id) return human("Leave your current coach first — open their profile from Home.");
+        if (isCoachOf(db, meId, c.id)) return human(`You're with ${c.name} already.`);
+        if (db.oneCoach && mine.coach_id) return human("Leave your current coach first — open their profile from Home.");
         if (!db.requests.some((r) => r.player_id === meId && r.coach_id === c.id && r.status === "pending")) addRequest(db, { playerId: meId, coachId: c.id, notify: true });
         return json(200, { id: c.id, name: c.name, sport: c.sport, status: "pending" });
       }
-      /* respond_to_request(): the first yes is the player's coach — a second
-         coach's Accept is refused in words, and the yes closes the player's
-         other open requests as 'cancelled', which tells nobody */
+      /* respond_to_request() (11 December): a yes adds that coach to the player's own and moves nobody — the first
+         stays profiles.coach_id, and the player's other open requests stay open for those coaches. db.oneCoach, a
+         project whose SQL has not been re-run: the first yes is the one coach, a second coach's Accept is refused in
+         words, and the yes closes the player's other open requests as 'cancelled', which tells nobody */
       if (fn === "respond_to_request") {
         const r = db.requests.find((x) => x.id === args.p_id && x.coach_id === meId);
         if (!r) return human("That request isn't waiting any more.");
         const player = db.profiles[r.player_id];
-        if (args.p_accept && player && player.coach_id && player.coach_id !== meId) return human(`${firstOf(db, r.player_id)} is with another coach now.`);
+        if (db.oneCoach && args.p_accept && player && player.coach_id && player.coach_id !== meId) return human(`${firstOf(db, r.player_id)} is with another coach now.`);
         if (r.status !== "pending") return human("That request isn't waiting any more.");
-        const already = !!(args.p_accept && player && player.coach_id === meId);
+        const already = !!(args.p_accept && player && isCoachOf(db, player.id, meId));
         r.status = already ? "cancelled" : args.p_accept ? "accepted" : "declined"; r.decided_at = nowIso(db);
-        if (args.p_accept) {
-          if (player) player.coach_id = meId;
-          db.requests.filter((x) => x.player_id === r.player_id && x.status === "pending" && x.id !== r.id).forEach((x) => { x.status = "cancelled"; x.decided_at = nowIso(db); onRequestDecided(db, x); });
+        if (args.p_accept && !already && player) {
+          if (db.oneCoach) {
+            player.coach_id = meId;
+            db.requests.filter((x) => x.player_id === r.player_id && x.status === "pending" && x.id !== r.id).forEach((x) => { x.status = "cancelled"; x.decided_at = nowIso(db); onRequestDecided(db, x); });
+          } else addLink(db, { playerId: player.id, coachId: meId });
         }
         onRequestDecided(db, r); return json(204, undefined);
       }
       if (fn === "cancel_request") { const r = db.requests.find((x) => x.id === args.p_id && x.player_id === meId && x.status === "pending"); if (r) { r.status = "cancelled"; r.decided_at = nowIso(db); onRequestDecided(db, r); } return json(204, undefined); }
-      if (fn === "leave_coach") { mine.coach_id = null; return json(204, undefined); }
+      /* leave_coach(p_coach): the coach named, or the first; the next of them becomes the first. db.oneCoach: the one */
+      if (fn === "leave_coach") {
+        if (db.oneCoach) { mine.coach_id = null; return json(204, undefined); }
+        const who = args.p_coach || mine.coach_id; if (who) dropLink(db, meId, who);
+        return json(204, undefined);
+      }
       if (fn === "create_family") {
         if (mine.family_id) return human("You're in a family already. Leave it first to start another.");
         const f = addFamily(db, { name: String(args.p_name || "").trim() || null, createdBy: meId }); mine.family_id = f.id;
@@ -1044,9 +1081,15 @@ async function attach(page, db, opts = {}) {
       }
       if (fn === "rename_family") { if (!mine.family_id) return human("You're not in a family."); if (S.iAmJunior) return human("An adult in the family names it."); db.families[mine.family_id].name = String(args.p_name || "").trim() || null; return json(204, undefined); }
       if (fn === "leave_family") { const fid = mine.family_id; mine.family_id = null; if (fid && !members(fid)) delete db.families[fid]; return json(204, undefined); }
+      /* coach_for(): the coach asked for (p_coach) when one of the player's, else the first; the player is me or a
+         junior I look after */
+      const coachFor = (who, asked) => {
+        const pid = !who || who === meId ? meId : S.looked.includes(who) ? who : null; if (!pid) return null;
+        if (!asked || db.oneCoach) return (db.profiles[pid] || {}).coach_id || null;
+        return isCoachOf(db, pid, asked) ? asked : null;
+      };
       if (fn === "coach_availability") {
-        const who = args.p_player; let coachId = null;
-        if (!who || who === meId) coachId = mine.coach_id; else if (S.looked.includes(who)) coachId = (db.profiles[who] || {}).coach_id;
+        const coachId = coachFor(args.p_player, args.p_coach);
         return json(200, (coachId && db.prefs[coachId] && db.prefs[coachId].availability) || {});
       }
       /* my_group_bookings(): the group lessons I, or a junior I look after,
@@ -1144,7 +1187,7 @@ async function attach(page, db, opts = {}) {
         if (!isCoach && !theirs) return human("Only the coach, the player or their parent can move that.");
         if (!isCoach && meId === b.player_id && S.iAmJunior) return human("A parent moves a junior's lesson.");
         /* a lesson with somebody who has since left that coach is called off, never moved, by either side */
-        if (coachOf(b.player_id) !== b.coach_id) return human(isCoach ? `${firstOf(db, b.player_id)} is not on your roster any more. Call the lesson off instead.` : "That lesson is with a former coach. Cancel it instead.");
+        if (!isCoachOf(db, b.player_id, b.coach_id)) return human(isCoach ? `${firstOf(db, b.player_id)} is not on your roster any more. Call the lesson off instead.` : "That lesson is with a former coach. Cancel it instead.");
         if (db.bookings.some((o) => o.coach_id === b.coach_id && o.id !== b.id && o.booking_date === args.p_date && String(o.start_time).trim() === nt && ["requested", "confirmed"].includes(o.status))) return human("That time is taken.");
         const old = { ...b };
         b.booking_date = args.p_date; b.start_time = nt; if (!isCoach) b.status = "requested";
@@ -1154,14 +1197,16 @@ async function attach(page, db, opts = {}) {
       /* the coach's taken times reach another player as times only — the
          same shape as the function in nosca.sql */
       if (fn === "coach_busy_slots") {
-        const who = args.p_player; let coachId = null;
-        if (!who || who === meId) coachId = mine.coach_id; else if (S.looked.includes(who)) coachId = (db.profiles[who] || {}).coach_id;
+        const who = args.p_player; const coachId = coachFor(who, args.p_coach);
         const asker = who || meId;
         return json(200, coachId ? db.bookings.filter((b) => b.coach_id === coachId && b.player_id !== asker && (b.status === "requested" || b.status === "confirmed"))
           .map((b) => ({ booking_date: b.booking_date, start_time: b.start_time, duration: b.duration })) : []);
       }
       if (fn === "delete_my_account") {
         Object.values(db.profiles).forEach((x) => { if (x.coach_id === meId) x.coach_id = null; });
+        /* player_coaches goes with either side's account; a player whose first coach this was takes the next */
+        db.links.filter((l) => l.coach_id === meId).forEach((l) => dropLink(db, l.player_id, meId));
+        db.links = db.links.filter((l) => l.player_id !== meId);
         const fid = mine.family_id; mine.family_id = null; if (fid && !members(fid)) delete db.families[fid];
         /* access_codes.used_by is on delete set null: the code stays spent, by nobody now */
         db.accessCodes.forEach((c) => { if (c.used_by === meId) c.used_by = null; if (c.created_by === meId) c.created_by = null; });
@@ -1197,13 +1242,17 @@ async function attach(page, db, opts = {}) {
       tips: { rows: () => (db.tips = db.tips.filter((x) => !x.lesson_id || db.lessons.some((l) => l.id === x.lesson_id))), see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
       attendance_sessions: { rows: () => db.sessions, see: (x) => x.coach_id === meId || db.marks.some((m) => m.session_id === x.id && S.playerScope(m.player_id)) },
       attendance_marks: { rows: () => db.marks, see: (x) => S.playerScope(x.player_id) || db.sessions.some((s) => s.id === x.session_id && s.coach_id === meId) },
-      bookings: { rows: () => db.bookings, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) || (x.kind === "group" && ((!!mine && x.coach_id === mine.coach_id) || S.looked.some((k) => (db.profiles[k] || {}).coach_id === x.coach_id))) },
+      bookings: { rows: () => db.bookings, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) || (x.kind === "group" && ((!!mine && coachIdsOf(db, meId).includes(x.coach_id)) || S.looked.some((k) => coachIdsOf(db, k).includes(x.coach_id)))) },
       competitions: { rows: () => db.competitions, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
       recurring: { rows: () => db.recurring, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
       preferences: { rows: () => Object.values(db.prefs), see: (x) => x.id === meId },
       messages: { rows: () => db.messages, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) },
       reviews: { rows: () => db.reviews, see: (x) => x.coach_id === meId || x.player_id === meId },
       ...(db.noAbsences ? {} : { group_absences: { rows: () => db.absences, see: (x) => x.coach_id === meId || S.playerScope(x.player_id) } }),
+      /* "player_coaches: yours, your players', your family's" — the rows the trigger keeps, every first coach among them */
+      ...(db.oneCoach ? {} : { player_coaches: { rows: () => { const out = db.links.map((l) => ({ ...l }));
+        Object.values(db.profiles).forEach((x) => { if (x.coach_id && !out.some((l) => l.player_id === x.id && l.coach_id === x.coach_id)) out.push({ player_id: x.id, coach_id: x.coach_id, created_at: x.created_at }); });
+        return out; }, see: (x) => x.player_id === meId || x.coach_id === meId || S.looked.includes(x.player_id) } }),
       /* "lesson_imports: the people it concerns": the coach, the player, an adult who looks after them now */
       ...(db.noImport ? {} : { lesson_imports: { rows: () => db.imports, see: (x) => x.coach_id === meId || x.player_id === meId || S.looked.includes(x.player_id) } }),
     };
@@ -1261,19 +1310,19 @@ async function attach(page, db, opts = {}) {
       /* THE ROSTER GUARD (trg_roster_guard, 5 December): a coach's row that names a player is written only while that
          coach coaches them — refused in the database's words — and a roll leaves out, quietly, a name that is not the
          coach's (a player's and a parent's own rows are held by the policies below, as they were) */
-      if (PAIRED.includes(table) && rows.some((r) => r.player_id && r.coach_id === meId && coachOfPlayer(db, r.player_id) !== r.coach_id)) { db.posts.push({ table, rows, by: meId, refused: true }); return offRoster(); }
-      if (table === "lesson_attendees") for (let i = rows.length - 1; i >= 0; i--) { const l = db.lessons.find((x) => x.id === rows[i].lesson_id); if (!l || coachOfPlayer(db, rows[i].player_id) !== l.coach_id) rows.splice(i, 1); }
-      if (table === "attendance_marks") for (let i = rows.length - 1; i >= 0; i--) { const se = db.sessions.find((x) => x.id === rows[i].session_id); if (!se || coachOfPlayer(db, rows[i].player_id) !== se.coach_id) rows.splice(i, 1); }
+      if (PAIRED.includes(table) && rows.some((r) => r.player_id && r.coach_id === meId && offPaired(db, r.player_id, r.coach_id))) { db.posts.push({ table, rows, by: meId, refused: true }); return offRoster(); }
+      if (table === "lesson_attendees") for (let i = rows.length - 1; i >= 0; i--) { const l = db.lessons.find((x) => x.id === rows[i].lesson_id); if (!l || offPaired(db, rows[i].player_id, l.coach_id)) rows.splice(i, 1); }
+      if (table === "attendance_marks") for (let i = rows.length - 1; i >= 0; i--) { const se = db.sessions.find((x) => x.id === rows[i].session_id); if (!se || offPaired(db, rows[i].player_id, se.coach_id)) rows.splice(i, 1); }
       const ok = (r) => {
         /* the coach's own, or a clip a player sends their coach: sent_by themselves, for themselves or a junior they look after, to that player's coach */
         /* "…: the coach writes them" — a coach, for one of their own players as the roster stands now, or for no
            player at all (a group's); and the player's own arms beside it */
         if (table === "lessons") return (r.coach_id === meId && forPlayer(r.player_id))
           /* the policy itself does not ask whether the sender is a junior — the app's camera does; a junior's own practice is theirs */
-          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === coachOf(r.player_id));
+          || (!!r.sent_by && r.sent_by === meId && (r.player_id === meId || S.looked.includes(r.player_id)) && !!r.coach_id && isCoachOf(db, r.player_id, r.coach_id));
         if (table === "lesson_media") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId && forPlayer(l.player_id))
           /* the sender's clip, while the lesson's coach is still that player's coach */
-          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId && (l.player_id === meId || S.looked.includes(l.player_id)) && l.coach_id === coachOf(l.player_id));
+          || db.lessons.some((l) => l.id === r.lesson_id && l.sent_by === meId && (l.player_id === meId || S.looked.includes(l.player_id)) && isCoachOf(db, l.player_id, l.coach_id));
         if (table === "lesson_attendees") return db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId) && myPlayer(r.player_id);
         if (table === "drills" || table === "tips") return r.coach_id === meId && myPlayer(r.player_id);
         if (table === "recurring") return r.coach_id === meId && forPlayer(r.player_id);
@@ -1281,9 +1330,9 @@ async function attach(page, db, opts = {}) {
         if (table === "attendance_marks") return db.sessions.some((s) => s.id === r.session_id && s.coach_id === meId) && myPlayer(r.player_id);
         if (table === "bookings") return (r.coach_id === meId && forPlayer(r.player_id))
           /* a player asks their own coach; an adult asks a junior's (a junior asks nobody) */
-          || ((r.status || "confirmed") === "requested" && ((r.player_id === meId && !S.iAmJunior) || S.looked.includes(r.player_id)) && !!r.coach_id && r.coach_id === coachOf(r.player_id));
+          || ((r.status || "confirmed") === "requested" && ((r.player_id === meId && !S.iAmJunior) || S.looked.includes(r.player_id)) && !!r.coach_id && isCoachOf(db, r.player_id, r.coach_id));
         if (table === "competitions") return (r.coach_id === meId && forPlayer(r.player_id))
-          || (r.player_id === meId && (r.coach_id == null || r.coach_id === coachOf(meId)));
+          || (r.player_id === meId && (r.coach_id == null || isCoachOf(db, meId, r.coach_id)));
         /* The three arms of "messages: send as yourself in your own
            thread", as nosca.sql actually writes them. This used to let a
            coach insert any row carrying their own coach_id, without
@@ -1293,13 +1342,13 @@ async function attach(page, db, opts = {}) {
            player could not message their own coach. */
         if (table === "messages") {
           if (r.sender_id !== meId || S.iAmJunior) return false;
-          if (S.isCoach && r.coach_id === meId && coachOf(r.player_id) === meId) return true;        // a coach, to one of theirs
-          if (r.player_id === meId && r.coach_id && r.coach_id === coachOf(meId)) return true;       // a player, to their coach
-          if (S.looked.includes(r.player_id) && r.coach_id === coachOf(r.player_id)) return true;    // an adult, for a child
+          if (S.isCoach && r.coach_id === meId && isCoachOf(db, r.player_id, meId)) return true;     // a coach, to one of theirs
+          if (r.player_id === meId && r.coach_id && isCoachOf(db, meId, r.coach_id)) return true;    // a player, to one of their coaches
+          if (S.looked.includes(r.player_id) && isCoachOf(db, r.player_id, r.coach_id)) return true; // an adult, for a child
           return false;
         }
         if (table === "preferences" || table === "push_subscriptions") return (r.id || r.user_id) === meId;
-        if (table === "reviews") return r.player_id === meId && r.coach_id === mine.coach_id;
+        if (table === "reviews") return r.player_id === meId && isCoachOf(db, meId, r.coach_id);
         if (table === "coach_requests" || table === "notifications" || table === "profiles" || table === "families") return false;   // functions and triggers only
         return false;
       };
@@ -1360,7 +1409,7 @@ async function attach(page, db, opts = {}) {
       /* the roster guard: an old row moved to another player or coach is asked the same question a new one is */
       if (PAIRED.includes(table) && (body.player_id !== undefined || body.coach_id !== undefined)
           && upd.some((r) => { const pl = body.player_id !== undefined ? body.player_id : r.player_id, co = body.coach_id !== undefined ? body.coach_id : r.coach_id;
-                               return (pl !== r.player_id || co !== r.coach_id) && pl && co === meId && coachOfPlayer(db, pl) !== co; })) {
+                               return (pl !== r.player_id || co !== r.coach_id) && pl && co === meId && offPaired(db, pl, co); })) {
         db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); return offRoster();
       }
       if (table === "notifications" || table === "preferences") upd = upd.filter((r) => (r.user_id || r.id) === meId);
@@ -1676,7 +1725,7 @@ const SEEDED = ["Ray Doyle", "ray@hollowbrook", "+353 87 123 4567", "Marcus Tran
 
 module.exports = {
   SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow,
-  emptyDb, addUser, addProfile, addAccessCode, addFamily, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
+  emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   session, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,

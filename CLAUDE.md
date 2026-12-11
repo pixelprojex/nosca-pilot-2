@@ -564,6 +564,79 @@ seeded data and no account.
   player an import: a squad's chat is imported once for each player it
   is wanted for; a group's lessons written once for the whole group is
   not built. `import.cjs` (u1)–(u10), `import-parse.mjs`.
+- **A coach in each sport, and a quick swap (11 December).** The founder,
+  29 November: "players can be players in more than one sport … they also
+  must be able to quickly swap between sports/coaches"; on 11 December the
+  sheet still offered no second coach. What a later session keeps:
+  - **The links are `player_coaches`** (nosca.sql section 1): a row for every
+    coach a player has, written only by section 8's functions.
+    `profiles.coach_id` stays the first of them: the coach a player's app
+    opens on, and "the coach" to every older reader. Two triggers keep it one
+    of the rows. A row taken away that was it makes the next coach the first
+    (`trg_coach_unlink`), and a coach_id moved in the SQL editor takes the
+    old coach's row with it (`trg_coach_link`).
+  - **`is_coach_of(player, coach)` is the question every policy and function
+    asks** where it asked `coach_of()` or `my_coach_id()`:
+    - `my_player()`, the roster guard and messages;
+    - bookings, the clip a player sends, and reviews;
+    - the import, `move_booking`, `group_members` and `my_group_bookings`.
+    `my_coach_ids()` and `my_player_ids()` are the sets. `coach_of()` and
+    `my_coach_id()` stay, for the first coach only. A new policy about "the
+    coach" asks `is_coach_of`.
+  - **A yes adds a coach and moves nobody.**
+    - `join_coach` refuses only a coach the player already has.
+    - `respond_to_request` adds the row (and sets coach_id only for a player
+      with none), and leaves the player's other requests open.
+    - `leave_coach(p_coach)` leaves the coach named, or the first when none
+      is named.
+    - The re-run's clean-up closes only a request to a coach the player
+      already has. It used to close every open request of a player with a
+      coach, on every run.
+    This supersedes "A player has one coach and the first yes is it" under
+    "Links move only through functions", and "A player has one coach, so Add
+    a coach is offered only while there is none" (29 November).
+  - **Each coach's hours.** `coach_availability(p_player, p_coach)` and
+    `coach_busy_slots(p_player, p_coach)` (through `coach_for`) read the
+    coach asked for when that is one of the player's coaches, else the first.
+  - **The app works with one coach at a time** (useNoscaData: `coaches`,
+    `activeCoachId`, `setActiveCoach`; kept on the phone as
+    `nosca.coach.<id>`). Where a player has more than one coach:
+    - what they read is the coach in use's: lessons, drills, tips, bookings
+      and the thread (`lessonsAll`, `bookingsAll`, `drillsAll`, `tipsAll`
+      keep everything);
+    - the Diary is that coach's hours;
+    - a request, a clip, a practice, a message and a review go to that coach;
+    - the app is in that coach's sport's colours (`data-app-sport` on the
+      root).
+    A coach's own lessons and diary are never narrowed, and nor is a junior's
+    that an adult looks after. A parent still books a junior with the
+    junior's first coach.
+  - **The swap is the profile pill's sheet.** With more than one coach, Your
+    coaches is a switch (`sheet-swap`): each coach by their sport, or by first
+    name where two share one. Under it:
+    - the coach in use's card, which opens their profile, and Leave there
+      leaves that coach alone;
+    - a line for a message waiting with another coach (`sheet-swap-waiting`),
+      which swaps to them.
+    A notice about another coach's lesson, booking, message, drill or tip
+    swaps to that coach first: the coach rides on the notice as `coach`, or
+    is the lesson's or booking's own.
+  - **Add a coach, with a coach,** reads "Six characters from the new coach.
+    Niamh Byrne stays your coach." and asks ("Ask Sinéad"). A request out
+    reads under the coach. A join link opened while signed in asks the same
+    way.
+  - **On a project whose SQL has not been re-run** (no `player_coaches`;
+    `multiCoach` false) everything is one coach as before, the sheet's
+    change-coach step included.
+  - **The coach's side:** the roster is every player the coach coaches
+    (`coachedIds`), first coach or not. A coach reads only their own lessons
+    and drills of a shared player.
+  - **The founder re-runs nosca.sql** before any of it reaches the live app.
+  behaviour.sql 10d (16 checks); `multi-coach.cjs` (22);
+  `account-sheet.cjs` in both shapes; `families-requests.cjs` (b2) on a
+  one-coach project and (b3); `signup.cjs` 16 and 16b. The mock carries
+  `db.links`, `M.addLink` and `M.isCoachOf`, and `db.oneCoach` for a
+  project without the table.
 - **The account sheet opens on two keys (11 December).** The founder, of the
   sheet the profile pill opens: "As soon as you open it up, there should be
   an easy way to add a code or join a family. Add a coach … You have
@@ -571,7 +644,10 @@ seeded data and no account.
   - **Under the person's own row** (`sheet-account`) stand two keys
     (`sheet-keys`): **Add a coach** (`sheet-add-coach`) and **Join a
     family** (`sheet-family`), which reads **Your family** once they are in
-    one and then opens the family's screen.
+    one and then opens the family's screen. They are function keys, so they
+    wear the sport's own family as the plus sheet's eight do (`hue`, the
+    colour study of the same day: drawn white, they were the one pair of
+    function keys off the family; https://claude.ai/artifact/DBvEYBAyjH9UoSLsyKcN7Z).
   - **Each key opens a page of the sheet** (`sheet-coach-page`,
     `sheet-family-page`) with the six boxes sign-up uses (`CodeBoxes`). The
     code is looked up as it is typed (`lookupCode`), so the page names the
@@ -581,10 +657,12 @@ seeded data and no account.
   - **The key says what it does:** "Ask Niamh"; "Join Orla's family", which
     raises Joined and opens the family; "Start a family instead" under the
     family's key opens the Family screen.
-  - **Until a player can have more than one coach**, a player with one reads
-    "You're with Niamh Byrne. A player has one coach on Nosca for now." The
-    key is the red quiet one and says both halves ("Leave Niamh and ask
-    Sinéad"): `leave_coach`, then `join_coach`.
+  - **On a project whose SQL has not been re-run** a player has one coach,
+    and a player with one reads "You're with Niamh Byrne. A player has one
+    coach on Nosca for now." The key is the red quiet one and says both
+    halves ("Leave Niamh and ask Sinéad"): `leave_coach`, then `join_coach`.
+    Where the project carries `player_coaches`, the new coach is asked and
+    nobody is left (the bullet above).
   - **A request out** reads under Your coach (`sheet-pending`, "Asked ·
     waiting for them to accept"), and its page withdraws it.
   - **Then** the coach, then Progress · Tips · Settings · About Nosca.
@@ -592,7 +670,7 @@ seeded data and no account.
     stored nothing (the photo is on Account).
   This supersedes, where they say otherwise, "Add a coach is offered only
   while there is none" and the sheet's Family row ("Family reads 'Start or
-  join'") in the bullet below. `account-sheet.cjs` (28); `boxes.cjs` (n0),
+  join'") in the bullet below. `account-sheet.cjs` (38); `boxes.cjs` (n0),
   (n0b); `families-requests.cjs` (c); `diary.cjs` (j).
 - **A player's sheet opens on the player, and a family is reached from
   the first screen (29 November).** The founder: "I can't find 'add
@@ -1505,6 +1583,9 @@ seeded data and no account.
   `create_family()` / `join_family()` / `leave_family()`. The profiles
   update policy refuses a row that changes either. A coach's code makes
   a `coach_requests` row, never a link; a family code joins at once.
+  (Superseded 11 December: a player may have a coach in each sport, and a
+  yes adds one — the bullet "A coach in each sport, and a quick swap". What
+  follows is how a project whose SQL has not been re-run still behaves.)
   A player has one coach and the first yes is it: `respond_to_request()`
   locks the player's row (`join_coach` too, so two coaches answering at
   once queue on it), refuses a second coach's Accept in words the app

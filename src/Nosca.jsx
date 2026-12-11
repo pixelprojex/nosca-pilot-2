@@ -8107,7 +8107,7 @@ function NoCoach({ onJoin, juvenile, initialCode, pending, onWithdraw, declinedB
    "Join Niamh Byrne?" — and says plainly when it is already done or the
    code matches nobody. Joining goes through the same calls as the code
    boxes on Home and Family. Rendered inside the app's one Sheet. */
-function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGuardian, onJoinCoach, onJoinFamily, onDone, close }) {
+function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGuardian, onJoinCoach, onJoinFamily, onDone, close, coachIds = [], multiCoach = false }) {
   const t = useT();
   const family = invite.kind === "family";
   const [found, setFound] = useState(undefined);   // undefined = checking · null = no match
@@ -8121,12 +8121,16 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
     return () => { alive = false; };
   }, [invite.kind, invite.code]);
 
-  const already = !!found && (family ? found.id === currentGuardian : found.id === currentCoach);
+  const already = !!found && (family ? found.id === currentGuardian : (found.id === currentCoach || coachIds.includes(found.id)));
+  /* a player may have a coach in each sport where the project carries it (11 December): the new coach is asked and
+     the one they have stays; on a project with one coach, they leave that one first */
+  const blocked = !family && !!currentCoachName && !multiCoach;
   const line = found === undefined ? tr("Checking the code…")
     : !found ? (family ? tr("No family with that code") : tr("No coach with that code"))
     : already ? (family ? `${tr("You're already in")} ${found.name}.` : `${tr("You're already with")} ${found.name}.`)
     : family ? `${tr("Join")} ${found.name}?${found.members ? ` ${found.members} ${found.members === 1 ? tr("person") : tr("people")} ${tr("in it.")}` : ""}`
-    : currentCoachName ? `${tr("Ask to join")} ${found.name}? ${tr("Leave")} ${currentCoachName} ${tr("first, from their profile.")}`
+    : blocked ? `${tr("Ask to join")} ${found.name}? ${tr("Leave")} ${currentCoachName} ${tr("first, from their profile.")}`
+    : !family && currentCoachName ? `${tr("Ask to join")} ${found.name}? ${currentCoachName} ${tr("stays your coach.")}`
     : `${tr("Ask to join")} ${found.name}? ${tr("They accept from their app.")}`;
   const join = async () => {
     if (!found || already || busy) return;
@@ -8143,7 +8147,7 @@ function InviteOffer({ invite, lookup, currentCoach, currentCoachName, currentGu
       <p className="mb-1" style={{ ...TYPE.body, color: t.sub, lineHeight: 1.55 }}>{line}</p>
       <p className="mb-5" style={{ ...TYPE.caption, color: t.faint, letterSpacing: "0.12em" }}>{invite.code}</p>
       {err && <p className="mb-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
-      {found && !already && !(!family && currentCoachName) && (
+      {found && !already && !blocked && (
         <div className="mb-3"><Button tone="ink" disabled={busy} onClick={join}>{busy ? "…" : family ? tr("Join") : tr("Ask to join")}</Button></div>
       )}
       <button onClick={() => { haptic(6); close(); }} className="w-full active:opacity-60"
@@ -12156,7 +12160,8 @@ function CoachCodeStep({ t, newSport, code, setCode, found, who, onBack, onJoin 
 }
 
 function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, conns, activeConnId, onPickConn, onAddConn, onViewGroups, onFamily, onSettings, onProgress, onTips, mySports = [], main, onSetMain, onPhoto, close, say, done, live, hasCoach, onJoinCode, me = null, onAccount, onCoach, familyName = null,
-                       lookup = null, onJoinFamily = null, onLeaveCoach = null, coachId = null, coachName = null, familyId = null, pending = null, onWithdraw = null }) {
+                       lookup = null, onJoinFamily = null, onLeaveCoach = null, coachId = null, coachName = null, familyId = null, pending = null, onWithdraw = null,
+                       multiCoach = false, coachIds = [], coachList = [], activeCoachId = null, onSwapCoach = null, waitingByCoach = {} }) {
   const t = useT();
   const [stage, setStage] = useState("root");   // root | coachCode | famCode (a real account) · child | childSport | childCode | sport | code (the harness)
   /* A CODE IS TYPED IN THE SHEET ITSELF (11 December; the founder, of this sheet: "As soon as you open it up, there
@@ -12293,14 +12298,18 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
   if (live && codeKind) {
     const fam = codeKind === "family";
     const firstOf = (n) => String(n || "").split(" ")[0];
-    const already = !!look && (fam ? !!familyId && look.id === familyId : !!coachId && look.id === coachId);
-    /* A PLAYER HAS ONE COACH (until more than one can be added): with a coach already, the page says so plainly and the
-       one key changes coach in one step, leaving the coach they have and asking the new one, in words that say both */
-    const changing = !fam && hasCoach && !!look && !already;
-    const waiting = !fam && !hasCoach && pending;
+    const already = !!look && (fam ? !!familyId && look.id === familyId : (!!coachId && look.id === coachId) || (coachIds || []).includes(look.id));
+    /* A PLAYER MAY HAVE A COACH IN EACH SPORT (11 December, player_coaches): the new coach is asked and every coach they
+       have stays. On a project whose SQL has not been re-run a player has one coach: with a coach already, the page
+       says so plainly and the one key changes coach in one step, leaving the coach they have and asking the new one,
+       in words that say both */
+    const changing = !fam && hasCoach && !!look && !already && !multiCoach;
+    const waiting = !fam && pending && (multiCoach || !hasCoach);
     const head = fam ? tr("Join a family") : tr("Add a coach");
     const line = fam ? tr("Six characters from someone in the family.")
       : waiting ? `${tr("You've asked")} ${pending.coachName}. ${tr("They accept from their app.")}`
+      : hasCoach && multiCoach ? (coachList.length > 1 ? tr("Six characters from the new coach. Your coaches stay as they are.")
+                                                       : `${tr("Six characters from the new coach.")} ${coachName || tr("Your coach")} ${tr("stays your coach.")}`)
       : hasCoach && coachName ? `${tr("You're with")} ${coachName}. ${tr("A player has one coach on Nosca for now.")}`
       : tr("Six characters from your coach.");
     const key = !look ? (fam ? tr("Join") : tr("Ask to join"))
@@ -12403,12 +12412,14 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
       {/* THE TWO KEYS (11 December): the two things a person comes to this sheet to do and could not find (29 November,
           and again today), as keys under their own row: Add a coach and Join a family, or Your family once they are in
           one. Each opens its page of the sheet, above, with the code boxes. Before, Add a coach was a row that left the
-          sheet once a coach was there, and Family a row among Photos and Settings that opened another screen. */}
+          sheet once a coach was there, and Family a row among Photos and Settings that opened another screen. They are
+          function keys, so they wear the sport's own family as the plus sheet's eight do: drawn white, they were the one
+          pair of function keys off the family (the colour study, the same day). */}
       {live && (
         <div className="mb-5" data-tour="sheet-keys">
           <TileGrid cols={2}>
-            <ActTile tour="sheet-add-coach" h={60} wrap Icon={UserPlus} label={tr("Add a coach")} onTap={() => openCode("coachCode")} />
-            <ActTile tour="sheet-family" h={60} wrap Icon={Users} label={familyName ? tr("Your family") : tr("Join a family")}
+            <ActTile tour="sheet-add-coach" h={60} wrap Icon={UserPlus} hue={HUE.teal} label={tr("Add a coach")} onTap={() => openCode("coachCode")} />
+            <ActTile tour="sheet-family" h={60} wrap Icon={Users} hue={HUE.teal} label={familyName ? tr("Your family") : tr("Join a family")}
                      onTap={() => { if (familyName) { close(); onFamily && onFamily(); } else openCode("famCode"); }} />
           </TileGrid>
         </div>
@@ -12436,10 +12447,38 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
                icon={<Avatar name={pending.coachName} size={38} />} onToggle={() => openCode("coachCode")} />
         </Card>
       </>)}
+      {/* QUICK SWAP BETWEEN COACHES (11 December; the founder, 29 November: "they also must be able to quickly swap
+          between sports/coaches"). With more than one coach, the switch names each by their sport (or first name,
+          where two share one), and a tap is that coach in use at once: the colours, the lessons, the drills, the
+          Diary's hours and the thread are theirs. A line under it says what waits with another coach, and is the way
+          to them. The card under it is the coach in use, and opens their profile. */}
+      {live && multiCoach && coachList.length > 1 && (() => {
+        const firstOf = (n) => String(n || "").split(" ")[0];
+        const sportCount = (sp) => coachList.filter((c) => c.sport === sp).length;
+        const labelOf = (c) => (c.sport && SPORTS[c.sport] && sportCount(c.sport) === 1 ? SPORTS[c.sport].label : firstOf(c.name));
+        const labels = coachList.map(labelOf);
+        const inUse = coachList.find((c) => c.id === activeCoachId) || coachList[0];
+        const waitingFrom = coachList.filter((c) => c.id !== inUse.id && (waitingByCoach[c.id] || 0) > 0);
+        return (
+          <div data-tour="sheet-coaches" className="mb-1">
+            <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Your coaches")}</div>
+            <div className="mb-3"><Segmented tour="sheet-swap" options={labels} value={labelOf(inUse)}
+                 onChange={(lab) => { const c = coachList[labels.indexOf(lab)]; if (c && c.id !== inUse.id && onSwapCoach) onSwapCoach(c.id); }} /></div>
+            {waitingFrom.map((c) => (
+              <button key={c.id} data-tour="sheet-swap-waiting" onClick={() => { haptic(6); onSwapCoach && onSwapCoach(c.id); }}
+                      className="w-full text-left mb-2 active:opacity-50" style={{ ...TYPE.small, fontWeight: 600, color: t.accent, minHeight: 44 }}>
+                {waitingByCoach[c.id] === 1 ? `${tr("A message from")} ${c.name}` : `${waitingByCoach[c.id]} ${tr("messages from")} ${c.name}`}
+              </button>
+            ))}
+          </div>
+        );
+      })()}
       {myConns.length > 0 && (<>
         {/* the label stands on the card's own left edge, as the title over it
             does (Eyebrow's own 24 in was a second inset inside the sheet's) */}
-        <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{kids.length ? `${profiles.find((p) => p.id === activeProfileId)?.name.split(" ")[0]}'s coaches` : live ? tr("Your coach") : "Your coaches"}</div>
+        {!(live && multiCoach && coachList.length > 1) && (
+          <div className="mb-2.5" style={{ ...TYPE.eyebrow, color: t.sub }}>{kids.length ? `${profiles.find((p) => p.id === activeProfileId)?.name.split(" ")[0]}'s coaches` : live ? tr("Your coach") : "Your coaches"}</div>
+        )}
         <Card className="mb-4">
           {myConns.map((c, i) => (
             /* a coach is a person in a list, so the row carries their face
@@ -12453,6 +12492,13 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
           ))}
         </Card>
       </>)}
+      {/* a request out to another coach, beside the coach they have (more than one, 11 December) */}
+      {live && multiCoach && pending && myConns.length > 0 && (
+        <Card className="mb-4">
+          <Row tour="sheet-pending" label={pending.coachName} sub={tr("Asked · waiting for them to accept")} chevron last
+               icon={<Avatar name={pending.coachName} size={38} />} onToggle={() => openCode("coachCode")} />
+        </Card>
+      )}
 
       {mySports.length > 1 && (
         <>
@@ -24780,10 +24826,14 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   /* A real account's connections are its own coach link and its
      family's — from the data, so joining or leaving a coach shows the
      moment it is written. A coach has none. */
+  /* MORE THAN ONE COACH (11 December): the app works with the coach in use (data.activeCoachId), whose sport
+     colours it and whose lessons, hours and thread it shows; the profile pill's sheet swaps between them */
+  const manyCoaches = !!(account && data && data.multiCoach && (data.coachIds || []).length > 1);
+  const coachInUseSport = manyCoaches && data.coachSport && SPORTS[data.coachSport] ? data.coachSport : null;
   const conns = account
     ? [
         ...(role === "player" && data && data.hasCoach
-          ? [{ id: 1, profileId: account.id, sport: account.sport, coach: data.coachName || "Your coach", club: "", seeded: false }] : []),
+          ? [{ id: 1, profileId: account.id, sport: coachInUseSport || account.sport, coach: data.coachName || "Your coach", club: (manyCoaches && data.coach && data.coach.club) || "", seeded: false }] : []),
         ...((data && data.dependants) || []).filter((f) => f.coachId).map((f, i) => (
           { id: 100 + i, profileId: f.id, sport: f.sport || account.sport, coach: f.coachName || "Their coach", club: "", seeded: false })),
       ]
@@ -25038,7 +25088,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
   })();
   const conn = account
     ? (role === "player"
-        ? { id: 1, profileId: account.id, sport: account.sport,
+        ? { id: 1, profileId: account.id, sport: coachInUseSport || account.sport,
             coach: (data && data.coachName) || "Your coach", club: "", seeded: false }
         : null)
     : (conns.find((c) => c.id === activeId && c.profileId === activeProfileId) || conns.find((c) => c.profileId === activeProfileId));
@@ -25052,7 +25102,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     ? [account.sport, ...(((data && data.prefs && data.prefs.extra_sports) || []).filter((x) => x && x !== account.sport && SPORTS[x]))]
     : [];
   const activeSport = mySports.length > 1 && pickedSport && mySports.includes(pickedSport) ? pickedSport
-                    : (account ? account.sport : coachSport);
+                    : (account ? (role !== "coach" && coachInUseSport ? coachInUseSport : account.sport) : coachSport);
   const sport = account ? activeSport : role === "coach" ? coachSport : (conn?.sport || "golf");
   /* Everything keyed by sport — the drill library, the tips, the groups
      — reads coachSport, so switching sport moves all of it together. */
@@ -26566,6 +26616,15 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
        it keeps its place */
     const land = (st) => { dropDeeperMemory(1); setStack(st); };
     const hasTab = (id) => tabs.some((tb) => tb.id === id);
+    /* A NOTICE ABOUT ANOTHER OF THE PLAYER'S COACHES swaps to that coach first (11 December): what a player reads is
+       the coach in use's, so the lesson, booking, drill, tip or thread it names would not be there. The coach rides
+       on the notice (`coach`), or is the coach of the lesson or booking it names. */
+    if (manyCoaches && account) {
+      const lessonOf = scr === "lesson" && d.id ? (data.lessonsAll || []).find((l) => l.id === d.id) : null;
+      const bookingOf = d.id && (scr === "calendar" || kind === "booking" || kind === "weather") ? Object.values(data.bookingsAll || {}).flat().find((b) => b && b.id === d.id) : null;
+      const via = d.coach || (lessonOf && lessonOf.playerId === account.id ? lessonOf.coachId : null) || (bookingOf && bookingOf.playerId === account.id ? bookingOf.coachId : null);
+      if (via && via !== data.activeCoachId && (data.coachIds || []).includes(via) && data.setActiveCoach) data.setActiveCoach(via);
+    }
     /* A BOOKING'S NOTICE OPENS ON ITS DAY. "Lesson confirmed · Thu 24
        Sep" opened the Diary wherever it had last been — today, or the
        month last looked at — and the lesson it named was a hunt away.
@@ -27269,7 +27328,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                           myReview={data ? data.myReview : null}
                           onSubmitReview={(rating, comment) => (data ? data.submitReview(rating, comment) : Promise.resolve({}))}
                           onMessage={() => go("messages")}
-                          onLeaveCoach={data ? async () => { const r = await data.leaveCoach(); if (r && r.error) return r; pop(); done(tr("Left"), coachName, DANGER); if (onProfileChanged) await onProfileChanged(); return {}; } : null}
+                          onLeaveCoach={data ? async () => { const r = await data.leaveCoach(data.activeCoachId); if (r && r.error) return r; pop(); done(tr("Left"), coachName, DANGER); if (onProfileChanged) await onProfileChanged(); return {}; } : null}
                           juvenile={juvenile} pop={pop} />;
   } else if (screen === "attendance") {
     /* the register is keyed by player id for a real account, by name in
@@ -27581,7 +27640,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
       {/* In demo mode the app sits on a dark stage under a wordmark, as
           it has throughout design. In the product it simply fills the
           screen. */}
-      <div className={demo ? "min-h-screen w-full flex flex-col items-center py-6 px-3" : "w-full"}
+      <div className={demo ? "min-h-screen w-full flex flex-col items-center py-6 px-3" : "w-full"} data-app-sport={sport || undefined}
            style={{ "--rule-hair": HAIR(theme.ink, 0.14), "--rule-section": HAIR(theme.ink, 0.24), "--surface": theme.surface, "--wash": theme.wash, "--edge": EDGE(theme), "--lip": SOFT_LIP(theme), "--group-rule": MIX(theme.wash, theme.mark || theme.accent || theme.ink, 0.12), "--faint": theme.faint, "--tint": TINT(theme), "--tint-lip": TINT_LIP(theme), ...cardOf(theme, HUE.green), "--white-ring": CARD_WHITE["--card-ring"], "--white-ledge": CARD_WHITE["--card-ledge"], "--card-line": CARD_LINE, "--card-shadow": CARD_SHADOW, "--row-rule": ROW_RULE,
                     ...(demo ? { background: "#0B0F0C" } : sc ? { background: theme.page, width: 390, height: 780, overflow: "hidden" } : { background: theme.page }) }}>
         {demo && (
@@ -27904,6 +27963,9 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                                               return r;
                                             } : null}
                                             done={done}
+                                            multiCoach={!!(data && data.multiCoach)} coachIds={data ? (data.coachIds || []) : []} coachList={data ? (data.coaches || []) : []}
+                                            activeCoachId={data ? data.activeCoachId : null} onSwapCoach={data && data.setActiveCoach ? (id) => data.setActiveCoach(id) : null}
+                                            waitingByCoach={data ? (data.waitingByCoach || {}) : {}}
                                             mySports={[...new Set(conns.filter((c) => c.profileId === activeProfileId).map((c) => c.sport))]}
                                             main={mainSport[activeProfileId]}
                                             onSetMain={(sp) => { setMainSport((v) => ({ ...v, [activeProfileId]: sp })); setCoachSport(sp); }}
@@ -27927,6 +27989,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               : sheet === "password" ? <ChangePasswordBody onSubmit={data ? (pw) => data.changePassword(pw) : null} say={say} close={() => setSheet(null)} />
               : sheet === "inviteOffer" && pendingInvite && data ? <InviteOffer invite={pendingInvite} lookup={data.lookupCode}
                                             currentCoach={data.coachId} currentCoachName={data.coachName} currentGuardian={data.familyId}
+                                            coachIds={data.coachIds || []} multiCoach={!!data.multiCoach}
                                             onJoinCoach={(c) => (onJoinCoach ? onJoinCoach(c) : data.joinCoach(c))}
                                             onJoinFamily={(c) => data.joinFamily(c)}
                                             onDone={(found, res) => {

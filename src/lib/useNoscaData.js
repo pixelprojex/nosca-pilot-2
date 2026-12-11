@@ -305,6 +305,21 @@ export function useNoscaData(profile) {
      family is reflected the moment it is written, with nothing else
      needing to remember to refresh. */
   const [links, setLinks] = useState(null);
+  /* A PLAYER'S COACHES (11 December; the founder, 29 November: "players can be players in more than one sport …
+     they also must be able to quickly swap between sports/coaches"). player_coaches holds every coach a player has,
+     the first being profiles.coach_id. The app works with one of them at a time — `activeCoach`, kept on the phone
+     and swapped from the profile pill's sheet — so the lessons, drills, tips, bookings and the thread a player reads
+     are that coach's, the Diary that coach's hours, and the colours that coach's sport. `multiCoach`: the project
+     carries the table; a project whose SQL has not been re-run has the one coach, as before. `coachedIds`: on a
+     coach's side, every player they coach. */
+  const [multiCoach, setMultiCoach] = useState(false);
+  const [coaches, setCoaches] = useState([]);
+  const [hoursByCoach, setHoursByCoach] = useState({});
+  const [busyByCoach, setBusyByCoach] = useState({});
+  const [coachedIds, setCoachedIds] = useState(null);
+  const coachKey = profile ? `nosca.coach.${profile.id}` : null;
+  const [activeCoach, setActiveCoachState] = useState(() => { try { return (coachKey && localStorage.getItem(coachKey)) || null; } catch (e) { return null; } });
+  const activeCoachRef = useRef(activeCoach); activeCoachRef.current = activeCoach;
   /* OFFLINE. The last good load is kept on the phone (the offline store)
      and served only when a load fails for want of a network — never for
      any other failure, which still says what went wrong. `offline` is
@@ -332,6 +347,8 @@ export function useNoscaData(profile) {
     setReviewSummary(d.reviewSummary || null); setMyReview(d.myReview || null); setReviews(d.reviews || []);
     setCoachAvailability(d.coachAvailability == null ? null : d.coachAvailability); setBusySlots(d.busySlots || []); setBusyByPlayer(d.busyByPlayer || {});
     setLinks(d.links || null);
+    setMultiCoach(!!d.multiCoach); setCoaches(d.coaches || []); setHoursByCoach(d.hoursByCoach || {}); setBusyByCoach(d.busyByCoach || {});
+    setCoachedIds(d.coachedIds || null);
   };
   const mediaCache = useRef(new Map());          // lesson id -> { at, count, items }
   const mediaFlight = useRef(new Map());         // lesson id -> the request in the air
@@ -442,7 +459,7 @@ export function useNoscaData(profile) {
     try {
       /* Everything in parallel — these are independent queries and the
          database applies the same security to each regardless of order. */
-      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0] = await Promise.all([
+      const [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, gmRes, gaRes, ipRes, itRes, ibRes0, pcRes] = await Promise.all([
         supabase.from("profiles").select("id, name, role, sport, invite_code, family_id, coach_id, account_type, date_of_birth, avatar_path, bio, club, created_at"),
         lessonPages(),
         supabase.from("drills").select("*").order("created_at", { ascending: false }),
@@ -474,6 +491,9 @@ export function useNoscaData(profile) {
         !importProbed.current ? supabase.rpc("import_lessons", { p_id: null, p_lessons: null, p_done: null }).then((r) => r, () => ({ data: null, error: { code: "PGRST202" } })) : null,
         canImportRef.current ? supabase.rpc("import_targets").then((r) => r, () => ({ data: null, error: true })) : null,
         canImportRef.current ? supabase.from("lesson_imports").select("*").then((r) => r, () => ({ data: null, error: true })) : null,
+        /* every coach of this person, of the juniors they look after, and every player they coach (11 December);
+           a project without the table answers an error that is not the network's, and has the one coach */
+        supabase.from("player_coaches").select("player_id, coach_id, created_at").then((r) => r, () => ({ data: null, error: true })),
       ]);
       answered = true;
 
@@ -487,7 +507,7 @@ export function useNoscaData(profile) {
          account with none. Any of the reads everything is drawn from
          failing for want of a network is the network gone: the screen (or
          the kept copy) stays, Offline is said, and the one retry follows. */
-      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes].some(netErr);
+      const dropped = [pRes, lRes, dRes, tRes, sRes, bRes, cRes, rRes, prRes, mRes, rvRes, fRes, qRes, nRes, aRes, pcRes].some(netErr);
       if (loadedOnce.current && dropped) { lostNetwork(); return; }
       if (dropped) {
         if (await useSnapshot()) { lostNetwork(); return; }
@@ -557,7 +577,20 @@ export function useNoscaData(profile) {
       if (loadedOnce.current && !mine) return;
       setMe(mine || null);
       setInviteCode(mine?.invite_code || null);
-      if (mine) setLinks({ coach: mine.coach_id || null, family: mine.family_id || null });
+      /* the first coach is the profile's own coach_id, the rest rows of player_coaches; the coach in use is the one
+         kept on the phone while it is still one of them, else the first */
+      const linkRows = pcRes && !pcRes.error ? (pcRes.data || []) : null;
+      setMultiCoach(!!linkRows);
+      const coachIdsOf = (pid, first) => [...new Set([first, ...(linkRows || []).filter((r) => r.player_id === pid)
+        .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || ""))).map((r) => r.coach_id)].filter(Boolean))];
+      const myCoachIds = mine ? coachIdsOf(profile.id, mine.coach_id || null) : [];
+      const wanted = activeCoachRef.current;
+      const active = wanted && myCoachIds.includes(wanted) ? wanted : ((mine && mine.coach_id) || myCoachIds[0] || null);
+      if (active !== activeCoachRef.current) { activeCoachRef.current = active; setActiveCoachState(active); }
+      if (mine) setLinks({ coach: active, family: mine.family_id || null, coaches: myCoachIds });
+      const coachedSet = new Set([...people.filter((x) => x.coach_id === profile.id).map((x) => x.id),
+                                  ...(linkRows || []).filter((r) => r.coach_id === profile.id).map((r) => r.player_id)]);
+      setCoachedIds([...coachedSet]);
       const iAmJunior = mine ? juniorRow(mine) : false;
 
       /* The family: its row (security lets only members read it) and
@@ -583,11 +616,20 @@ export function useNoscaData(profile) {
          comes through a function that returns just that. An adult in a
          family asks the same for each junior they look after. */
       const busyRows = (r) => (r && !r.error && Array.isArray(r.data) ? r.data : []).map((b) => ({ date: b.booking_date, time: b.start_time, duration: b.duration }));
-      if (!isCoach) {
+      if (!isCoach && linkRows && myCoachIds.length > 1) {
+        /* each coach's hours and taken times, so a swap is instant */
+        const got = await Promise.all(myCoachIds.map((cid) => Promise.all([supabase.rpc("coach_availability", { p_coach: cid }), supabase.rpc("coach_busy_slots", { p_coach: cid })])));
+        if (stale()) return;
+        const hb = Object.fromEntries(myCoachIds.map((cid, i) => [cid, got[i][0].error ? {} : (got[i][0].data || {})]));
+        const bb = Object.fromEntries(myCoachIds.map((cid, i) => [cid, busyRows(got[i][1])]));
+        setHoursByCoach(hb); setBusyByCoach(bb);
+        setCoachAvailability(hb[active] || {}); setBusySlots(bb[active] || []);
+      } else if (!isCoach) {
         const [{ data: hours, error: hoursErr }, busy] = await Promise.all([supabase.rpc("coach_availability"), supabase.rpc("coach_busy_slots")]);
         if (stale()) return;
         setCoachAvailability(hoursErr ? {} : (hours || {}));
         setBusySlots(busyRows(busy));
+        setHoursByCoach({}); setBusyByCoach({});
       }
       const withCoach = kids.filter((k) => k.coachId);
       if (withCoach.length) {
@@ -607,12 +649,13 @@ export function useNoscaData(profile) {
          the coach's own row is visible to them, so it comes back here.
          Looked up by the id on their own row, not "any coach in the
          list" — a family member's coach can be visible too. */
-      const theCoach = mine?.coach_id ? personOf(mine.coach_id) : null;
+      const theCoach = active ? personOf(active) : null;
+      setCoaches(myCoachIds.map(personOf).filter(Boolean).map((c) => ({ id: c.id, name: c.name, sport: c.sport || null, avatarPath: c.avatar_path || null, bio: c.bio || null, club: c.club || null })));
       setCoachName(theCoach?.name || null);
       setCoachSport(theCoach?.sport || null);
       setCoach(theCoach ? { id: theCoach.id, name: theCoach.name, sport: theCoach.sport || null, avatarPath: theCoach.avatar_path || null, bio: theCoach.bio || null, club: theCoach.club || null } : null);
       /* `coached`: this person is coached by the account now — a player on the roster, or a coach who takes lessons */
-      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: x.coach_id === profile.id })));
+      setPeople(people.map((x) => ({ id: x.id, name: x.name, role: x.role, avatarPath: x.avatar_path || null, coached: coachedSet.has(x.id) })));
 
       /* Requests: the ones waiting on this coach, with who is asking;
          or, for a player, the one they have out, with who they asked. */
@@ -633,7 +676,7 @@ export function useNoscaData(profile) {
       setNotifications((nRes.data || []).map(toNotification));
 
       /* the coach sees their players; a player sees only themselves */
-      const players = people.filter((x) => x.role === "player" && (isCoach ? x.coach_id === profile.id : true));
+      const players = people.filter((x) => x.role === "player" && (isCoach ? coachedSet.has(x.id) : true));
       setRoster(players.map((p) => ({
         id: p.id,
         name: p.name,
@@ -664,7 +707,7 @@ export function useNoscaData(profile) {
         }
         return l;
       }));
-      setDrills((dRes.data || []).map((d) => ({ id: d.id, t: d.title, done: d.done, playerId: d.player_id, createdAt: d.created_at, due: d.due || null })));
+      setDrills((dRes.data || []).map((d) => ({ id: d.id, t: d.title, done: d.done, playerId: d.player_id, coachId: d.coach_id, createdAt: d.created_at, due: d.due || null })));
       /* does this project's drills table carry a day yet? One probe a
          session; a project whose SQL has not been re-run answers 42703
          and the app sets no day rather than failing the whole write */
@@ -719,7 +762,7 @@ export function useNoscaData(profile) {
         const dt = new Date(t.created_at);
         return {
           id: t.id, title: t.title, body: t.body, focus: null,
-          playerId: t.player_id, createdAt: t.created_at,
+          playerId: t.player_id, coachId: t.coach_id, createdAt: t.created_at,
           date: `${String(dt.getDate()).padStart(2, "0")} ${MONTHS[dt.getMonth()]}`,
           weeksAgo: Math.max(0, Math.floor((Date.now() - dt.getTime()) / (7 * 86400000))),
         };
@@ -864,6 +907,8 @@ export function useNoscaData(profile) {
              player's family writing on their behalf. A parent's message
              must never read as the child's, or as the coach's. */
           senderId: msg.sender_id,
+          /* whose thread it is in: a player may have more than one coach (11 December) */
+          coachId: msg.coach_id,
           fromCoach: msg.sender_id === msg.coach_id,
           at: clock(new Date(msg.created_at)),
           /* the day it was sent, so a thread can put a divider between
@@ -896,7 +941,8 @@ export function useNoscaData(profile) {
        them), and — for a player — whichever review is their own, so
        the profile screen can show "you already said this" rather than
        a blank form. */
-    const allReviews = rvRes.data || [];
+    /* a player with more than one coach reads their review of the coach in use (11 December) */
+    const allReviews = (rvRes.data || []).filter((r) => isCoach || !(linkRows && myCoachIds.length > 1) || r.coach_id === active);
     setReviews(allReviews
       .slice()
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
@@ -947,7 +993,7 @@ export function useNoscaData(profile) {
     if (!goodAt || offline || !profile) return;
     putSnapshot(profile.id, { roster, lessons, drills, tips, registers, bookings, competitions, recurring, prefs, inviteCode, coachName, coachSport, coach, people,
                               family, dependants, hoursByPlayer, requests, myRequest, notifications, me, declinedBy, threads, reviewSummary, myReview, reviews,
-                              coachAvailability, busySlots, busyByPlayer, links }).catch(() => {});
+                              coachAvailability, busySlots, busyByPlayer, links, multiCoach, coaches, hoursByCoach, busyByCoach, coachedIds }).catch(() => {});
   }, [goodAt]);
   /* BACK TO THE FRONT: LOAD AGAIN. A phone that was put away kept no
      socket — the browser throttles the heartbeat in the background and
@@ -2204,6 +2250,21 @@ export function useNoscaData(profile) {
     } catch (e) { channel = null; }
     return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
   }, [profile?.id, canRsvp, load]);
+  /* a player's coaches, live, on a channel of their own once a load has found the table (11 December): a channel
+     naming it on a project whose SQL has not been re-run would be refused whole */
+  useEffect(() => {
+    if (!profile?.id || !multiCoach || typeof supabase.channel !== "function") return;
+    let channel;
+    try {
+      channel = supabase.channel(`coaches:${profile.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "player_coaches" }, () => {
+          if (reloadTimer.current) clearTimeout(reloadTimer.current);
+          reloadTimer.current = setTimeout(() => { reloadTimer.current = null; load(); }, 800);
+        })
+        .subscribe();
+    } catch (e) { channel = null; }
+    return () => { if (channel) { try { supabase.removeChannel(channel); } catch (e) { /* already gone */ } } };
+  }, [profile?.id, multiCoach, load]);
   /* an import's batches on a channel of their own, opened once the probe has found the table — the table is
      in the publication only once the founder re-runs the SQL, and a channel naming it before then is refused whole */
   useEffect(() => {
@@ -2242,8 +2303,9 @@ export function useNoscaData(profile) {
     return {};
   };
 
-  const leaveCoach = async () => {
-    const { error } = await supabase.rpc("leave_coach");
+  /* leave a coach: the one named where the project carries more than one (11 December), else the one */
+  const leaveCoach = async (coachId) => {
+    const { error } = await supabase.rpc("leave_coach", multiCoach && coachId ? { p_coach: coachId } : {});
     if (error) return { error: { message: rpcMessage(error, "Couldn't leave. Please try again.") } };
     await load();
     return {};
@@ -2542,8 +2604,47 @@ export function useNoscaData(profile) {
   };
   const mediaFor = lessonMediaShared;
 
+  /* THE COACH IN USE (11 December): where a player has more than one coach, what they read is that coach's —
+     their lessons, drills, tips, bookings and the thread with them — and the rest waits behind the swap; a
+     coach's own lessons and diary, and a junior's whom an adult looks after, are never narrowed. */
+  const scopeTo = multiCoach && links && Array.isArray(links.coaches) && links.coaches.length > 1 ? (activeCoach || links.coach) : null;
+  const meNow = profile ? profile.id : null;
+  const otherCoach = (cid) => !!scopeTo && !!cid && cid !== scopeTo && cid !== meNow;
+  const shownLessons = scopeTo ? lessons.filter((l) => !(otherCoach(l.coachId) && (l.playerId === meNow || l.playerId == null))) : lessons;
+  const shownDrills = scopeTo ? drills.filter((d) => !(d.playerId === meNow && otherCoach(d.coachId))) : drills;
+  const shownTips = scopeTo ? tips.filter((t) => !(t.playerId === meNow && otherCoach(t.coachId))) : tips;
+  /* bookings are kept by day ("11-05": [...]) */
+  const shownBookings = scopeTo ? Object.fromEntries(Object.entries(bookings || {})
+    .map(([k, day]) => [k, (day || []).filter((b) => !(otherCoach(b.coachId) && (b.playerId === meNow || b.playerId == null)))])
+    .filter(([, day]) => day.length)) : bookings;
+  const shownThreads = scopeTo ? threads.map((th) => {
+    if (th.playerId !== meNow) return th;
+    const msgs = th.messages.filter((m) => !otherCoach(m.coachId));
+    if (!msgs.length) return null;
+    return { ...th, coachId: scopeTo, messages: msgs, unread: msgs.filter((x) => x.unread).length, last: msgs[msgs.length - 1].body || "", when: relTime(msgs[msgs.length - 1].iso) };
+  }).filter(Boolean) : threads;
+  const activeInfo = scopeTo ? (coaches.find((c) => c.id === scopeTo) || null) : null;
+  /* what waits with each of the other coaches, for the swap to say */
+  const waitingByCoach = {};
+  if (scopeTo) threads.forEach((th) => { if (th.playerId === meNow) th.messages.forEach((m) => { if (m.unread && otherCoach(m.coachId)) waitingByCoach[m.coachId] = (waitingByCoach[m.coachId] || 0) + 1; }); });
+  /* the swap: instant for what is on the phone, and a load behind it for the rest (the review, the summary) */
+  const setActiveCoach = (id) => {
+    if (!id || id === activeCoachRef.current || !(links && (links.coaches || []).includes(id))) return false;
+    activeCoachRef.current = id; setActiveCoachState(id);
+    try { if (coachKey) localStorage.setItem(coachKey, id); } catch (e) { /* nothing kept on the phone: the swap lasts the sitting */ }
+    setLinks((l) => (l ? { ...l, coach: id } : l));
+    load();
+    return true;
+  };
   const api = {
-    loading, loadError, offline, isCoach, inviteCode, coachName, coachSport, coach, people,
+    loading, loadError, offline, isCoach, inviteCode, people,
+    coachName: activeInfo ? activeInfo.name : coachName, coachSport: activeInfo ? (activeInfo.sport || coachSport) : coachSport, coach: activeInfo || coach,
+    /* a player's coaches (11 December): every one, the one in use, the swap, and what waits with the others */
+    multiCoach, coaches, activeCoachId: scopeTo || (links ? links.coach : null), setActiveCoach, waitingByCoach,
+    coachIds: links && Array.isArray(links.coaches) ? links.coaches : (links && links.coach ? [links.coach] : []),
+    coachedIds,
+    /* every lesson, booking, drill and tip whatever coach is in use: a notice about another coach's swaps first */
+    lessonsAll: lessons, bookingsAll: bookings, drillsAll: drills, tipsAll: tips,
     /* the family: { id, code, name, displayName, members } or null; the
        juniors an adult looks after; each one's coach's hours */
     family, dependants, hoursByPlayer,
@@ -2554,11 +2655,13 @@ export function useNoscaData(profile) {
     markNotificationsRead, clearNotification, clearNotifications,
     me, avatarUrl: avatarUrl(me?.avatar_path || null), uploadAvatar, removeAvatar,
     uploads, retryUploads, dismissUploads,
-    roster, lessons, drills, tips, registers, registerDays, registersByDay,
+    roster, lessons: shownLessons, drills: shownDrills, tips: shownTips, registers, registerDays, registersByDay,
     /* when the last load reached the server — never the kept copy */
     loadedAt: offline ? 0 : goodAt,
-    bookings, competitions, recurring, prefs, threads,
-    reviewSummary, myReview, reviews, coachAvailability, busySlots, busyByPlayer,
+    bookings: shownBookings, competitions, recurring, prefs, threads: shownThreads,
+    reviewSummary, myReview, reviews, busyByPlayer,
+    coachAvailability: scopeTo ? (hoursByCoach[scopeTo] || {}) : coachAvailability,
+    busySlots: scopeTo ? (busyByCoach[scopeTo] || []) : busySlots,
     reload: load,
     logLesson, updateLesson, deleteLesson, removeLessonMedia, addLessonMedia, binLessonForAll, askDeleteLesson, canDeleteForAll,
     setDrill, setDrills: assignDrills, drillsDue, reminderOn, setReminderTime, noteUpload, onUploadRetry, canSendClip, cancelReasons, bookingNotes, canRsvp, setGroupAbsence, canMove, askMove, seriesLinks, updateRecurring, seriesBookings, linkSeries, sendClip, logPractice, markLessonSeen, updateDrill, removeDrill, tickDrill, setTip, takeRegister, mediaFor, lessonMedia: lessonMediaShared, requestRating,
