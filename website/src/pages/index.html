@@ -5,6 +5,7 @@ world: green
 header: green
 preloadImage: assets/film/open-l.webp
 preloadPortrait: assets/film/open-p.webp
+footPhoto: 1
 -->
 
 <!-- ONE PAGE THAT BUILDS (10 December, the premium look; its opening the film of 6 December, back on 11 December):
@@ -12,8 +13,11 @@ preloadPortrait: assets/film/open-p.webp
      monumental headline in Fraunces. The app is shown as the product it is, its phones lit on a real shadow. Two parts
      are PINNED SCENES on a computer (site.css 15c): their stage stays on the screen while the scroll plays it, by the
      browser's own scroll-driven animation, so no script runs on the scroll; on a phone or a tablet each is one screen
-     that plays by itself, like a film, and nothing at all moves with the scroll. At rest (no script, Reduce Motion)
-     every part is a finished part of the page. -->
+     that plays by itself, like a film, and nothing at all moves with the scroll. Every other part ARRIVES (12 December,
+     the founder: "the dynamics are just not there whatsoever"): on a phone once, by its own clock, as it comes on at
+     the foot of the screen (data-rv; site.css 15f, live.js reveals), on a desk with the scroll; its headline's words
+     rise out of their line, its photograph comes up out of the dark, its phones fan out, its steps come down their
+     gold thread, the cards are dealt. At rest (no script, Reduce Motion) every part is a finished part of the page. -->
 
 <!-- 1. WHAT IT IS: ONE SWIPE PLAYS A FILM (6 December; back on 11 December). One continuous camera move at first light:
      low over a dark field, on through the mist towards a row of trees with the sun behind them, up over the trees and
@@ -144,28 +148,28 @@ preloadPortrait: assets/film/open-p.webp
      later at 86.86% with drawings on the clips against 48.00% without. -->
 <section class="g-rest st" id="why" data-header="rest" aria-labelledby="st-title">
   <div class="wrap st__in">
-    <h2 class="st__h" id="st-title">What the research shows</h2>
+    <h2 class="st__h" id="st-title" data-words data-rv="words">What the research shows</h2>
     <div class="st__list">
-      <div class="st__item">
-        <p class="st__k">Feedback</p>
-        <p class="st__n">57%</p>
-        <p class="st__t">On average, young footballers kept 57% of their coach’s feedback, asked straight afterwards.</p>
-        <p class="st__s">Januário et al., Journal of Human Kinetics, 2016 <span class="nw">· 342 players</span></p>
+      <div class="st__item" data-rv="rule">
+        <p class="st__k" data-rv="up" style="--rd:.1s">Feedback</p>
+        <p class="st__n" data-rv="num" style="--rd:.1s"><span>57%</span></p>
+        <p class="st__t" data-rv="up" style="--rd:.2s">On average, young footballers kept 57% of their coach’s feedback, asked straight afterwards.</p>
+        <p class="st__s" data-rv="up" style="--rd:.28s">Januário et al., Journal of Human Kinetics, 2016 <span class="nw">· 342 players</span></p>
       </div>
-      <div class="st__item">
-        <p class="st__k">Written drills</p>
-        <p class="st__n">2×</p>
-        <p class="st__t">Exercises given in writing as well as aloud were done twice as consistently as ones only explained aloud: 77% against 38%.</p>
-        <p class="st__s">Schneiders et al., Manual Therapy, 1998 <span class="nw">· 96 patients</span></p>
+      <div class="st__item" data-rv="rule">
+        <p class="st__k" data-rv="up" style="--rd:.1s">Written drills</p>
+        <p class="st__n" data-rv="num" style="--rd:.1s"><span>2×</span></p>
+        <p class="st__t" data-rv="up" style="--rd:.2s">Exercises given in writing as well as aloud were done twice as consistently as ones only explained aloud: 77% against 38%.</p>
+        <p class="st__s" data-rv="up" style="--rd:.28s">Schneiders et al., Manual Therapy, 1998 <span class="nw">· 96 patients</span></p>
       </div>
-      <div class="st__item">
-        <p class="st__k">Video analysis</p>
-        <p class="st__n">87%</p>
-        <p class="st__t">Players shown clips with drawings on them recalled 87% of set-piece information a day later, against 48% without.</p>
-        <p class="st__s">Smith et al., Sports Innovation Journal, 2022 <span class="nw">· 14 professional footballers</span></p>
+      <div class="st__item" data-rv="rule">
+        <p class="st__k" data-rv="up" style="--rd:.1s">Video analysis</p>
+        <p class="st__n" data-rv="num" style="--rd:.1s"><span>87%</span></p>
+        <p class="st__t" data-rv="up" style="--rd:.2s">Players shown clips with drawings on them recalled 87% of set-piece information a day later, against 48% without.</p>
+        <p class="st__s" data-rv="up" style="--rd:.28s">Smith et al., Sports Innovation Journal, 2022 <span class="nw">· 14 professional footballers</span></p>
       </div>
     </div>
-    <p class="st__end">Nosca is built around these findings: a written record of each lesson, drills set in writing, and video you can annotate.</p>
+    <p class="st__end" data-rv="up">Nosca is built around these findings: a written record of each lesson, drills set in writing, and video you can annotate.</p>
   </div>
 </section>
 
@@ -174,19 +178,19 @@ preloadPortrait: assets/film/open-p.webp
      line for each of the three. -->
 <section class="g-green rl" id="roles" data-header="green" aria-labelledby="rl-title">
   <div class="rl__band">
-    <!-- @include photo name="equestrian-school-2" class="rl__pic plx" sizes="100vw" alt="" -->
-    <div class="rl__head wrap"><h2 class="rl__h" id="rl-title">Coaches, players and parents</h2></div>
+    <!-- @include photo name="equestrian-school-2" class="rl__pic plx" sizes="100vw" alt="" attrs="data-rv='pic'" -->
+    <div class="rl__head wrap"><h2 class="rl__h" id="rl-title" data-words data-rv="words" style="--rd:.25s">Coaches, players and parents</h2></div>
   </div>
   <div class="wrap rl__in">
-    <div class="rl__fan">
+    <div class="rl__fan" data-rv="fan">
       <div class="rl__ph rl__ph--l"><!-- @include phone screens="coach-today-golf" alts="A coach's day in Nosca: the lesson on now at the top, then the day's lessons" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
       <div class="rl__ph rl__ph--r"><!-- @include phone screens="parent-family" alts="A parent's family in Nosca: who is up next, the children, and what is coming up" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
       <div class="rl__ph rl__ph--c"><!-- @include phone screens="player-feed" alts="A player's feed in Nosca: a lesson's clip filling the screen, the coach's note under it" class="rl__phone" sizes="(min-width:600px) 780px, 34vw" attrs="data-arrive='none'" --></div>
     </div>
     <dl class="rl__roles">
-      <div class="rl__role"><dt>Coach</dt><dd>Log lessons, manage your diary, take registers and message players, all in one place.</dd></div>
-      <div class="rl__role"><dt>Player</dt><dd>Every lesson, clip and drill from your coach in one place, and lesson times requested directly.</dd></div>
-      <div class="rl__role"><dt>Parent</dt><dd>Follow your child’s progress lesson by lesson, and book on their behalf.</dd></div>
+      <div class="rl__role" data-rv="ruled"><dt>Coach</dt><dd>Log lessons, manage your diary, take registers and message players, all in one place.</dd></div>
+      <div class="rl__role" data-rv="ruled"><dt>Player</dt><dd>Every lesson, clip and drill from your coach in one place, and lesson times requested directly.</dd></div>
+      <div class="rl__role" data-rv="ruled"><dt>Parent</dt><dd>Follow your child’s progress lesson by lesson, and book on their behalf.</dd></div>
     </dl>
   </div>
 </section>
@@ -198,30 +202,31 @@ preloadPortrait: assets/film/open-p.webp
 <section class="g-rest wa" id="whatsapp" data-header="rest" aria-labelledby="wa-title">
   <div class="wrap wa__in">
     <div class="wa__copy">
-      <h2 class="wa__h" id="wa-title">Moving over from WhatsApp</h2>
-      <p class="wa__p">Much of today’s coaching happens over WhatsApp, where notes and videos are difficult to find again. Nosca can import an existing chat and arrange it into lessons.</p>
-      <ol class="steps">
-        <li><span>Export the chat from WhatsApp, including its media.</span></li>
-        <li><span>Nosca organises it into lessons by date, each with that day’s clips.</span></li>
-        <li><span>Choose the lessons you want. Each is saved under its own date.</span></li>
+      <h2 class="wa__h" id="wa-title" data-words data-rv="words">Moving over from WhatsApp</h2>
+      <p class="wa__p" data-rv="up">Much of today’s coaching happens over WhatsApp, where notes and videos are difficult to find again. Nosca can import an existing chat and arrange it into lessons.</p>
+      <ol class="steps" data-rv="steps">
+        <li style="--si:0"><span>Export the chat from WhatsApp, including its media.</span></li>
+        <li style="--si:1"><span>Nosca organises it into lessons by date, each with that day’s clips.</span></li>
+        <li style="--si:2"><span>Choose the lessons you want. Each is saved under its own date.</span></li>
       </ol>
-      <p class="wa__safe">The chat is processed on your phone. Only your own messages are sent for sorting, with names, phone numbers and links removed first. Photos and videos are never sent, and nothing is added until you approve it.</p>
+      <p class="wa__safe" data-rv="up">The chat is processed on your phone. Only your own messages are sent for sorting, with names, phone numbers and links removed first. Photos and videos are never sent, and nothing is added until you approve it.</p>
     </div>
-    <div class="wa__dev"><!-- @include phone screens="fx-import" alts="Import in Nosca: export the chat from WhatsApp, Nosca sorts it into lessons, tick the ones to keep, and how the chat is kept private" class="wa__phone" sizes="(min-width:600px) 780px, 56vw" --></div>
+    <div class="wa__dev" data-rv="phone"><!-- @include phone screens="fx-import" alts="Import in Nosca: export the chat from WhatsApp, Nosca sorts it into lessons, tick the ones to keep, and how the chat is kept private" class="wa__phone" sizes="(min-width:600px) 780px, 56vw" --></div>
   </div>
 </section>
 
-<!-- 6. THE NAME, on the green: the cast mark small, NOSCA, and the name's own line set monumental ("From the Irish
-     nascadh, linking.", the Irish word in Fraunces' own italic), the long form under it lighting word by word as the
-     page passes on a computer, and who made it, in one modest clause. -->
+<!-- 6. THE NAME, on the green: the cast mark small, with a lamp's light passing over it every seven seconds while it is
+     on the screen (website/tools/shine.py: nine pictures of the light, faded one after another), NOSCA, and the
+     name's own line set monumental ("From the Irish nascadh, linking.", the Irish word in Fraunces' own italic), the
+     long form under it lighting word by word as the page passes on a computer, and who made it, in one modest clause. -->
 <section class="g-green nm" id="story" data-header="green" aria-labelledby="nm-title">
   <div class="nm__in wrap">
-    <div class="nm__seal" aria-hidden="true"><!-- @include mark cast="1" class="nm__mark" --></div>
-    <p class="wordmark nm__word" aria-hidden="true">Nosca</p>
-    <h2 class="nm__h" id="nm-title">From the Irish <span class="nw"><i lang="ga">nascadh</i>,</span> linking.</h2>
-    <p class="nm__long lit" data-light>Nosca is an anglicised spelling of the Irish word <span class="nw"><i lang="ga">nascadh</i>,</span> which means linking.</p>
-    <p class="nm__more">The name reflects the idea behind the app: connecting coaches, players and families through a shared record of each lesson. Nosca was founded in 2026 by Fionn Breathnach, at fifteen, alongside his studies.</p>
-    <p class="nm__made">Designed and built in Ireland. Every release is tested against more than 1,500 automated checks.</p>
+    <div class="nm__seal" aria-hidden="true" data-rv="up" data-rv-s><span class="nm__shine" data-ambient><img class="nm__still" src="assets/shine/mark-shine.webp" width="518" height="360" alt="" decoding="async" loading="lazy"><i class="nm__glint" style="--k:0"></i><i class="nm__glint" style="--k:1"></i><i class="nm__glint" style="--k:2"></i><i class="nm__glint" style="--k:3"></i><i class="nm__glint" style="--k:4"></i><i class="nm__glint" style="--k:5"></i><i class="nm__glint" style="--k:6"></i><i class="nm__glint" style="--k:7"></i><i class="nm__glint" style="--k:8"></i></span></div>
+    <p class="wordmark nm__word" aria-hidden="true" data-rv="fade" style="--rd:.2s">Nosca</p>
+    <h2 class="nm__h" id="nm-title" data-words data-rv="words">From the Irish <span class="nw"><i lang="ga">nascadh</i>,</span> linking.</h2>
+    <p class="nm__long lit" data-light data-rv="up">Nosca is an anglicised spelling of the Irish word <span class="nw"><i lang="ga">nascadh</i>,</span> which means linking.</p>
+    <p class="nm__more" data-rv="up">The name reflects the idea behind the app: connecting coaches, players and families through a shared record of each lesson. Nosca was founded in 2026 by Fionn Breathnach, at fifteen, alongside his studies.</p>
+    <p class="nm__made" data-rv="up">Designed and built in Ireland. Every release is tested against more than 1,500 automated checks.</p>
   </div>
 </section>
 
@@ -230,14 +235,15 @@ preloadPortrait: assets/film/open-p.webp
      on request at any time; lesson media and messages seen only by the coach, the player and, for a parent-managed
      profile, the parent. -->
 <section class="cl" data-header="green" aria-labelledby="cl-title">
-  <!-- @include photo name="rowing-sculler-3" class="cl__pic plx" sizes="100vw" alt="" -->
+  <!-- @include photo name="rowing-sculler-3" class="cl__pic plx" sizes="100vw" alt="" attrs="data-rv='pic'" -->
   <div class="cl__in wrap">
-    <h2 class="cl__h" id="cl-title">Privacy and control</h2>
-    <p class="cl__p">Players can download, export or delete their lessons at any time. Lessons are visible only to the coach, the player and, for under-18s, their parents.</p>
+    <h2 class="cl__h" id="cl-title" data-words data-rv="words">Privacy and control</h2>
+    <p class="cl__p" data-rv="up" style="--rd:.15s">Players can download, export or delete their lessons at any time. Lessons are visible only to the coach, the player and, for under-18s, their parents.</p>
   </div>
 </section>
 
-<!-- 8. THE DOOR, the finale, on the ivory: the two printed cards laid on it under a soft light, and the way in as the
+<!-- 8. THE DOOR, the finale, on the ivory: the two printed cards laid on it under a soft light (on a phone straight
+     under the opening line, dealt onto the paper as they arrive, the deep green one turning over), and the way in as the
      launch post gives it: Nosca is in pilot in Ireland; a coach who wants to take part messages @noscasports on
      Instagram with their name, sport and club and is sent an access code. Open Nosca stays for whoever already has a
      code or a coach. How to start is three steps, and who pays is only what docs/launch/DECISIONS.md has decided
@@ -245,22 +251,22 @@ preloadPortrait: assets/film/open-p.webp
 <section class="g-paper pi" id="pilot" data-header="paper" aria-labelledby="pi-title">
   <div class="wrap pi__in">
     <div class="pi__copy">
-      <h2 class="pi__h" id="pi-title">Now in pilot in&nbsp;Ireland</h2>
-      <p class="pi__p">Coaches can join the pilot with an access code.</p>
-      <ol class="steps pi__steps">
-        <li><span>Message <span class="nw">@noscasports</span> with your name, sport and club.</span></li>
-        <li><span>Sign up using the access code we send you.</span></li>
-        <li><span>Share your coach code with your players. They request to join, and you approve them.</span></li>
+      <h2 class="pi__h" id="pi-title" data-words data-rv="words">Now in pilot in&nbsp;Ireland</h2>
+      <p class="pi__p" data-rv="up">Coaches can join the pilot with an access code.</p>
+      <ol class="steps pi__steps" data-rv="steps">
+        <li style="--si:0"><span>Message <span class="nw">@noscasports</span> with your name, sport and club.</span></li>
+        <li style="--si:1"><span>Sign up using the access code we send you.</span></li>
+        <li style="--si:2"><span>Share your coach code with your players. They request to join, and you approve them.</span></li>
       </ol>
-      <div class="keys pi__keys">
+      <div class="keys pi__keys" data-rv="up">
         <a class="key key--lg" href="{{instagramUrl}}" target="_blank" rel="noopener">Message @noscasports</a>
         <a class="key key--lg key--paper" href="{{appUrl}}" rel="noopener">Open Nosca</a>
       </div>
-      <div class="pi__pay">
+      <div class="pi__pay" data-rv="ruled">
         <h3 class="pi__kick">Who pays</h3>
         <p>Coaches pay a subscription. Nosca is free for players and parents.</p>
       </div>
-      <details class="pi__fb" data-fb>
+      <details class="pi__fb" data-fb data-rv="up">
         <summary class="pi__fbq"><span class="link" data-fb-q>Tested the pilot? Tell us how it went</span></summary>
         <form class="pi__fbf" data-fb-form>
           <textarea name="body" rows="4" maxlength="2000" placeholder="Your feedback" aria-label="Your feedback"></textarea>
@@ -269,7 +275,7 @@ preloadPortrait: assets/film/open-p.webp
       </details>
       <!-- @if contactEmail --><p class="pi__contact">To reach us: <a href="mailto:{{contactEmail}}">{{contactEmail}}</a></p><!-- @endif -->
     </div>
-    <figure class="pi__cards">
+    <figure class="pi__cards" data-rv="deal">
       <div class="pi__stack">
         <!-- @include bcard world="olive" class="bcard--shadow pi__olive" -->
         <!-- @include bcard world="green" class="bcard--shadow pi__green" attrs="data-card-turn" -->

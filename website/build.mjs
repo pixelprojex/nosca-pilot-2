@@ -327,6 +327,30 @@ function lightWords(html) {
   });
 }
 
+/* A HEADLINE WHOSE WORDS RISE (12 December): an element marked data-words has each word wrapped in a mask of its own
+   (<span class="wd"><span style="--w:i;--a;--b">word</span></span>), so the words can rise out of their own line one
+   after another: on a phone by their own clock as the headline arrives (live.js, reveals; site.css 15f), on a desk with
+   the scroll (the headline's own view timeline, word i over [--a, --b] of its entry, all of them home by the time the
+   headline is wholly on the screen). A word is whatever stands between spaces (an &nbsp; joins two into one); tags
+   inside (an <i lang="ga">, a nowrap span) are kept round their words. */
+function riseWords(html) {
+  return html.replace(/<(h1|h2|h3|p)(\s[^>]*?\bdata-words\b[^>]*)>([\s\S]*?)<\/\1>/g, (all, tag, attrs, inner) => {
+    const parts = inner.split(/(<[^>]+>)/);
+    const isWord = (t) => t && !/^\s+$/.test(t);
+    const n = parts.filter((p) => !p.startsWith('<')).reduce((k, p) => k + p.split(/(\s+)/).filter(isWord).length, 0) || 1;
+    /* on a desk, word i rises over its own slice of the headline's entry: each starts a step after the one before and
+       takes about half the entry, and the last is home at 96% */
+    const step = n > 1 ? Math.min(12, 46 / (n - 1)) : 0, len = 96 - step * (n - 1);
+    let i = 0;
+    const out = parts.map((p) => p.startsWith('<') ? p : p.split(/(\s+)/).map((t) => {
+      if (!isWord(t)) return t;
+      const a = step * i; i++;
+      return `<span class="wd"><span style="--w:${i - 1};--a:${a.toFixed(1)}%;--b:${(a + len).toFixed(1)}%">${t}</span></span>`;
+    }).join('')).join('');
+    return `<${tag}${attrs}>${out}</${tag}>`;
+  });
+}
+
 /* ---------- the template language: includes, variables, conditions ---------- */
 function attrsOf(str) {
   const out = {};
@@ -445,7 +469,7 @@ function build() {
     if (!meta.raw) html = html.replace('%%CONTENT%%', () => render(body, vars));
     html = html.replace('<!--%%HEAD_CSS%%-->', () => (HEAD_CSS.length ? `<style>${[...new Set(HEAD_CSS)].join('')}</style>` : ''));
     html = html.replace(/\n[ \t]*\n[ \t]*\n+/g, '\n\n');
-    html = lightWords(html);
+    html = riseWords(lightWords(html));
     /* guard rails: nothing absolute, nothing third-party but the app's own links */
     const bad = [...html.matchAll(/(?:src|href)="(\/[^"]*|https?:\/\/[^"]*)"/g)].map((m) => m[1])
       .filter((u) => !(config.appUrl && u.startsWith(config.appUrl.replace(/\/$/, ''))))

@@ -487,14 +487,22 @@ html.motion [data-ink].is-set,html.old-engine.glide [data-ink]:not(.is-in){color
    two-layer shadow, a tight contact shadow and a broad soft fall, and a floor shadow where it stands. The band is the
    body's border (a gradient on the border box), so the screen keeps its place: the bar, the island and the reflection
    are laid from inside the band (3em less the band). On the green the shadow is deeper (--phone-fall). */
-.phone{--pw:var(--phone-w,280px);--band:.85em;position:relative;width:var(--pw);font-size:calc(var(--pw)/100);flex:none}
+/* THE TITANIUM (12 December): the band a brushed metal, not a dark ring. Its sides are drawn as a rounded edge is lit,
+   a bright line running down each side just in from its outer edge and the face between them a mid grey; the light
+   from the window catches the corner top left as a polished highlight and, more softly, the corner bottom right; and a
+   fine dark line round the outside gives the silhouette its edge on the ivory. Still one border on one box, painted once. */
+.phone{--pw:var(--phone-w,280px);--band:1em;position:relative;width:var(--pw);font-size:calc(var(--pw)/100);flex:none}
 .phone__body{position:relative;padding:calc(3em - var(--band));border:var(--band) solid transparent;border-radius:16.4em;
-  background:linear-gradient(#050506,#050506) padding-box,linear-gradient(158deg,#B4B6BB 0%,#55575C 7%,#2A2B2F 22%,#1B1C1F 50%,#2C2D31 78%,#666870 93%,#B0B2B7 100%) border-box;
-  box-shadow:inset 0 0 0 .18em #17181B,var(--phone-fall,0 .25em .45em rgba(28,22,10,.26),0 3em 4.5em -1.6em rgba(28,22,10,.34),0 10em 15em -5em rgba(28,22,10,.30))}
+  background:linear-gradient(#050506,#050506) padding-box,
+    radial-gradient(38% 20% at 14% 1.5%,rgba(255,255,255,.78),rgba(255,255,255,0) 74%) border-box,
+    radial-gradient(34% 16% at 88% 98.8%,rgba(255,255,255,.42),rgba(255,255,255,0) 74%) border-box,
+    linear-gradient(180deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,0) 2.4%,rgba(0,0,0,0) 97%,rgba(0,0,0,.3) 100%) border-box,
+    linear-gradient(90deg,#4C4E52 0%,#C4C6CA 2.6%,#7E8084 5.4%,#55575B 12%,#46484C 50%,#55575B 88%,#7E8084 94.6%,#BCBEC2 97.4%,#47494D 100%) border-box;
+  box-shadow:inset 0 0 0 .18em #121315,0 0 0 .07em rgba(14,16,18,.55),var(--phone-fall,0 .25em .45em rgba(28,22,10,.26),0 3em 4.5em -1.6em rgba(28,22,10,.34),0 10em 15em -5em rgba(28,22,10,.30))}
 :is(.g-green,.g-olive,.g-world,.op,.sx,.cl) .phone{--phone-fall:0 .25em .45em rgba(0,0,0,.4),0 3em 4.5em -1.4em rgba(0,6,4,.6),0 10em 15em -5em rgba(0,6,4,.55)}
-.phone__body::before,.phone__body::after{content:"";position:absolute;width:.75em;border-radius:.5em;background:linear-gradient(90deg,#5A5C61,#2A2B2F)}
-.phone__body::before{left:calc(-.6em - var(--band));top:26%;height:6%;box-shadow:0 9.5em 0 #3A3B3F,0 18em 0 #3A3B3F}
-.phone__body::after{right:calc(-.6em - var(--band));top:32%;height:11%;background:linear-gradient(270deg,#5A5C61,#2A2B2F)}
+.phone__body::before,.phone__body::after{content:"";position:absolute;width:.75em;border-radius:.5em;background:linear-gradient(90deg,#9A9CA0,#55575B 60%,#3C3E42)}
+.phone__body::before{left:calc(-.6em - var(--band));top:26%;height:6%;box-shadow:0 9.5em 0 #5E6064,0 18em 0 #5E6064}
+.phone__body::after{right:calc(-.6em - var(--band));top:32%;height:11%;background:linear-gradient(270deg,#9A9CA0,#55575B 60%,#3C3E42)}
 .phone__screen{position:relative;z-index:1;aspect-ratio:780/1688;border-radius:13.5em;overflow:hidden;background:#FFFFFF;isolation:isolate;transform:translateZ(0)}
 /* a still stands on its own blurred placeholder (--lqip, from build.mjs) until it is in: a phone is never a white
    screen in a black case, however soon a visitor reaches it */
@@ -818,7 +826,96 @@ html.motion [data-parallax],html.motion [data-tilt]{will-change:transform}
      Premium Design Directive asks that content "simply be there". Every piece now stands where it is from the first
      paint; the two phone films (the app, the six sports) and the opening's film are the page's only movement;
    - no script ever scrolls the page (live.js, settle), and a film plays only while it is on the screen (live.js, films).
-   Under Reduce Motion (no html.glide) the films rest too. */
+   Under Reduce Motion (no html.glide) the films rest too.
+   (12 December: a part ARRIVES again, once, on its own clock: 15f. Nothing still moves WITH the scroll.) */
+
+/* ───────────── 15f. a part arrives once, on its own clock (12 December) ─────────────
+   The founder, 11 December: "the dynamics are just not there whatsoever on the About page … a huge visual upgrade is
+   needed". On a phone or a tablet (html.tap) a piece marked data-rv plays its entrance ONCE, by time, as its top comes
+   up over the screen's foot (live.js, reveals: .rv-in), and a piece the page went past unseen is simply there (.rv-done),
+   so going back up never sets anything moving. What it plays depends on what it is:
+   - data-rv="up" (a paragraph, a list, keys): it comes up a little and in, .75 s (with data-rv-s, from less far);
+     "phone": a phone, from further, 1.1 s;
+     "fade": it comes in where it stands;
+   - data-rv="words" (a headline marked data-words, build.mjs): each word rises out of its own line, a step after the
+     one before, the editorial way a headline is set;
+   - data-rv="num": a figure rises out of its own line; data-rv="rule": a hairline is drawn from its left end;
+   - data-rv="pic": a photograph comes up out of the dark ground and settles, 1.4 s;
+   - data-rv="steps": the steps come one after another, their gold thread drawn down between them;
+   - and the page's own (index.css): the phones fan out, the printed cards are dealt.
+   Every one is transform and opacity alone, on the compositor, never a filter, a clip or a mask that moves, nothing
+   3D but a card's turn, and each is done in well under two seconds; then it stands still for good. Its waiting state is
+   the FROM frame, held only while html.tap.glide stands and the page's script has started (not html.tap-safe: shell.html
+   lets every piece stand should live.js not run). The animations fill backwards, so a piece's own style is what remains.
+   ON A DESK the same headlines' words rise with the scroll instead (each word over its own slice of the headline's
+   entry, home by the time the headline is wholly on the screen), the figures rise and the rules draw on their own
+   part's entry, and the steps come up one by one: scroll-driven, inside @supports, like everything else there. */
+:root{--rv-ease:cubic-bezier(.16,1,.3,1)}
+@keyframes rv-word{from{transform:translate3d(0,135%,0)}to{transform:translate3d(0,0,0)}}
+/* (the distances are written into the keyframes, never a var(): a keyframe that reads a custom property can keep a
+   browser from handing the animation to its compositor) */
+@keyframes rv-up{from{opacity:0;transform:translate3d(0,22px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rv-up-s{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rv-up-l{from{opacity:0;transform:translate3d(0,56px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rv-fade{from{opacity:0}to{opacity:1}}
+@keyframes rv-draw{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes rv-drop{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes rv-light{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:scale(1)}}
+@keyframes rv-bead{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+/* a word's own line: the word rises inside it, from a third of a line below it, so not even the top of a tall letter
+   shows before it moves. The mask reaches past the glyphs (accents above, descenders below, an italic's lean) by its
+   padding, given back by its margin, so nothing in the line moves. */
+.wd{display:inline-block;vertical-align:top;overflow:hidden;overflow:clip;padding:.1em .08em .24em;margin:-.1em -.08em -.24em}
+.wd>span{display:block}
+/* a figure in its own line, the same way (the page gives it the room its glyphs need) */
+[data-rv="num"]{overflow:hidden;overflow:clip}
+[data-rv="num"]>span{display:block}
+/* a hairline: the line itself is the ::before, drawn from its left end; a ruled block is the same line over what it
+   holds, which comes up under it one after another */
+[data-rv="rule"],[data-rv="ruled"]{position:relative}
+[data-rv="rule"]::before,[data-rv="ruled"]::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--rv-rule,var(--line));transform-origin:0 50%}
+
+/* ON A PHONE OR A TABLET: the waiting state (the FROM frame), and the arrival */
+html.tap.glide:not(.tap-safe) [data-rv="up"]:not(.rv-in,.rv-done){opacity:0;transform:translate3d(0,22px,0)}
+html.tap.glide:not(.tap-safe) [data-rv="up"][data-rv-s]:not(.rv-in,.rv-done){transform:translate3d(0,16px,0)}
+html.tap.glide:not(.tap-safe) [data-rv="phone"]:not(.rv-in,.rv-done){opacity:0;transform:translate3d(0,56px,0)}
+html.tap.glide:not(.tap-safe) [data-rv="up"].rv-in{animation:rv-up .75s var(--rv-ease) var(--rd,0s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="up"][data-rv-s].rv-in{animation-name:rv-up-s}
+html.tap.glide:not(.tap-safe) [data-rv="phone"].rv-in{animation:rv-up-l 1.1s var(--rv-ease) var(--rd,0s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="fade"]:not(.rv-in,.rv-done){opacity:0}
+html.tap.glide:not(.tap-safe) [data-rv="fade"].rv-in{animation:rv-fade 1s ease var(--rd,0s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="words"]:not(.rv-in,.rv-done) .wd>span,
+html.tap.glide:not(.tap-safe) [data-rv="num"]:not(.rv-in,.rv-done)>span{transform:translate3d(0,135%,0)}
+html.tap.glide:not(.tap-safe) [data-rv="words"].rv-in .wd>span{animation:rv-word .95s var(--rv-ease) calc(var(--rd,0s) + var(--w,0) * 70ms) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="num"].rv-in>span{animation:rv-word 1.05s var(--rv-ease) calc(var(--rd,0s) + .12s) backwards}
+html.tap.glide:not(.tap-safe) :is([data-rv="rule"],[data-rv="ruled"]):not(.rv-in,.rv-done)::before{transform:scaleX(0)}
+html.tap.glide:not(.tap-safe) :is([data-rv="rule"],[data-rv="ruled"]).rv-in::before{animation:rv-draw 1.1s cubic-bezier(.65,0,.35,1) var(--rd,0s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="ruled"]:not(.rv-in,.rv-done)>*{opacity:0;transform:translate3d(0,16px,0)}
+html.tap.glide:not(.tap-safe) [data-rv="ruled"].rv-in>*{animation:rv-up-s .8s var(--rv-ease) calc(var(--rd,0s) + .14s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="ruled"].rv-in>*+*{animation-delay:calc(var(--rd,0s) + .26s)}
+html.tap.glide:not(.tap-safe) [data-rv="pic"]:not(.rv-in,.rv-done) :is(img,.vid__in){opacity:0;transform:scale(1.07)}
+html.tap.glide:not(.tap-safe) [data-rv="pic"].rv-in :is(img,.vid__in){animation:rv-light 1.4s cubic-bezier(.22,.8,.3,1) var(--rd,0s) backwards}
+/* the steps: each comes up in turn, its bead first, and the thread is drawn down to the next */
+html.tap.glide:not(.tap-safe) [data-rv="steps"]:not(.rv-in,.rv-done)>li>span,
+html.tap.glide:not(.tap-safe) [data-rv="steps"]:not(.rv-in,.rv-done)>li::before{opacity:0}
+html.tap.glide:not(.tap-safe) [data-rv="steps"]:not(.rv-in,.rv-done)>li::after{transform:scaleY(0)}
+html.tap.glide:not(.tap-safe) [data-rv="steps"].rv-in>li::before{animation:rv-bead .6s var(--rv-ease) calc(var(--rd,0s) + var(--si,0) * .26s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="steps"].rv-in>li>span{animation:rv-up .75s var(--rv-ease) calc(var(--rd,0s) + var(--si,0) * .26s + .08s) backwards}
+html.tap.glide:not(.tap-safe) [data-rv="steps"].rv-in>li::after{animation:rv-drop .5s cubic-bezier(.65,0,.35,1) calc(var(--rd,0s) + var(--si,0) * .26s + .22s) backwards}
+
+/* ON A DESK: the same, with the scroll (each piece home whenever it is wholly on the screen) */
+@supports (animation-timeline:view()){
+  html.glide:where(:not(.tap)) [data-words]{view-timeline:--words block}
+  html.glide:where(:not(.tap)) [data-words] .wd>span{animation:rv-word both var(--sd-ease);animation-timeline:--words;animation-range:entry var(--a,0%) entry var(--b,100%)}
+  html.glide:where(:not(.tap)) [data-rv="num"]{view-timeline:--num block}
+  html.glide:where(:not(.tap)) [data-rv="num"]>span{animation:rv-word both var(--sd-ease);animation-timeline:--num;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) :is([data-rv="rule"],[data-rv="ruled"]){view-timeline:--rule block}
+  html.glide:where(:not(.tap)) :is([data-rv="rule"],[data-rv="ruled"])::before{animation:rv-draw both cubic-bezier(.65,0,.35,1);animation-timeline:--rule;animation-range:entry 0% entry 60%}
+  html.glide:where(:not(.tap)) [data-rv="ruled"]>*{view-timeline:--ruled block;animation:rv-up-s both var(--sd-ease);animation-timeline:--ruled;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) [data-rv="steps"]>li{view-timeline:--step block}
+  html.glide:where(:not(.tap)) [data-rv="steps"]>li>span{animation:rv-up both var(--sd-ease);animation-timeline:--step;animation-range:entry 0% entry 100%}
+  html.glide:where(:not(.tap)) [data-rv="steps"]>li::before{animation:rv-bead both var(--sd-ease);animation-timeline:--step;animation-range:entry 0% entry 70%}
+}
 
 /* ───────────── 16. pages glide into each other ───────────── */
 @view-transition{navigation:auto}

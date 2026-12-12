@@ -35,8 +35,10 @@ GOLDS = np.array([(70, 44, 10), (112, 74, 20), (156, 108, 34), (195, 146, 54),
                   (221, 182, 90), (242, 217, 143), (255, 240, 198), (255, 250, 234)], float)
 
 
-def piece(box, ppu, weight, ss=3, fillet=0.6, crown=0.84, power=2.3, shadow=False):
-    """The piece over box = (x0, y0, x1, y1) in the mark's units, at ppu pixels a unit: an RGBA picture."""
+def piece(box, ppu, weight, ss=3, fillet=0.6, crown=0.84, power=2.3, shadow=False, glints=()):
+    """The piece over box = (x0, y0, x1, y1) in the mark's units, at ppu pixels a unit: an RGBA picture.
+    glints: further lights, each (direction, power, strength), added to the window's (the website's light passing over
+    the piece, website/tools/shine.py); none by default, so every picture this file writes is as it was."""
     x0, y0, x1, y1 = box
     W, H = round((x1 - x0) * ppu), round((y1 - y0) * ppu)
     w, h = W * ss, H * ss
@@ -66,6 +68,8 @@ def piece(box, ppu, weight, ss=3, fillet=0.6, crown=0.84, power=2.3, shadow=Fals
     room = (floor * (1 - blend) + sky * blend) * (1 - 0.40 * np.exp(-((up - 0.10) / 0.14) ** 2))   # and a dark line at the horizon: polish
     key = (-0.36, -0.47, 0.80)
     light = room + 0.56 * lobe(key, 5) + 1.05 * lobe(key, 90) + 0.45 * lobe((0.34, -0.50, 0.80), 140) + 0.16 * lobe((0.50, 0.52, 0.69), 26)   # the window top left, its bright line, a small light bottom right
+    for direction, p, strength in glints:
+        light = light + strength * lobe(direction, p)
     across = np.clip(((X - 4) / 32 + (Y - 2) / 21) / 2, 0, 1)
     light = light * (1.24 - 0.52 * across)               # pale to the top left, deeper to the bottom right
     rgb = np.stack([np.interp(light, STOPS, GOLDS[:, c]) for c in range(3)], -1)
