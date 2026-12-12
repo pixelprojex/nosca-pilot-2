@@ -10,8 +10,9 @@
    - glides a link to a part of the page and lands it under the header, and closes the menu once a link is chosen;
    - sinks a key under the finger;
    - on a phone or a tablet (html.tap, shell.html), where nothing is pinned and nothing moves with the scroll: marks
-     each piece as it arrives, so it plays its entrance once on its own clock (arrivals), plays a film only while it is
-     on the screen, and never scrolls the page (settle does nothing there).
+     each piece as it arrives, so it plays its entrance once on its own clock (reveals, 12 December), plays a film only
+     while it is on the screen, and never scrolls the page (settle does nothing there);
+   - runs a living thing (the light over the story's gold) only while it is on the screen (ambient).
    Under Reduce Motion (no html.glide) a film is its first frame. */
 (function () {
   'use strict';
@@ -351,6 +352,60 @@
     W.__tapOn = true;
   }
 
+  /* ───────── on a phone or a tablet, a part arrives once, on its own clock (12 December) ─────────
+     The founder, 11 December: "the dynamics are just not there whatsoever on the About page". On a touch screen nothing
+     moves with the scroll (15e), so a part plays its own entrance once, in time, as it comes up the screen: its headline's
+     words rise out of their line, a photograph comes up out of the dark, the phones fan out, the steps come one after
+     another down their gold thread, the printed cards are dealt (site.css 15f, index.css). Transform and opacity only,
+     each done well inside two seconds, and then it stands still for good. This only adds a class:
+     - .rv-in the moment a piece comes on at the screen's foot, the page coming down onto it (it plays: so whatever is
+       wholly on the screen has always begun, and the last line of the page is never left waiting below a line it
+       cannot be scrolled past);
+     - .rv-done for a piece the page has gone past without showing it (a link to a part, a page opened lower down, a
+       fling that skipped it): it is simply there, so a scroll back up never sets anything moving under the thumb (on 10
+       December that is what the founder saw: "jumpy and jittery and messy" going up and down the page);
+     - and nothing else, ever: a piece is told once and never watched again, and nothing is undone on the way back up.
+     The observers' root reaches far above the screen (100,000 px): a piece is reported the moment it comes on at the
+     foot OR goes above the screen by any road, so nothing is ever left waiting above the reader. Not with
+     Reduce Motion (no html.glide), with no script, or where live.js has not started (html.tap-safe): every piece stands. */
+  function reveals() {
+    if (!tap || !glide || reduced || !('IntersectionObserver' in W) || H.classList.contains('tap-safe')) return;
+    const els = $$('[data-rv]'); if (!els.length) return;
+    /* A piece that waits lowered (a line 22px, a small one 16px, a phone 56px: site.css 15f) is seen by the observer
+       where it waits, so the foot of the screen is let down by as much for it: it arrives the moment its own place
+       comes on the screen, never a moment late with its first line already showing as a gap. */
+    const by = (el) => (el.dataset.rv === 'phone' ? 56 : el.dataset.rv === 'up' ? ('rvS' in el.dataset ? 16 : 22) : 0);
+    const ios = {};
+    els.forEach((el) => {
+      const m = by(el);
+      const io = ios[m] || (ios[m] = new IntersectionObserver((ents) => ents.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const t = e.target; ios[m].unobserve(t);
+        t.classList.add(e.boundingClientRect.top - m < 0 ? 'rv-done' : 'rv-in');
+      }), { rootMargin: `100000px 0px ${m}px 0px`, threshold: 0 }));
+      io.observe(el);
+    });
+  }
+
+  /* ───────── a living thing, only while it can be seen (12 December) ─────────
+     A piece marked data-ambient (the light passing over the story's cast gold, index.css) is .is-lit while it is within
+     half a screen of the screen, and its picture is asked for then; while it is on the screen a light passes over it
+     a moment after it comes on and then every seven seconds: a class (.pa, then .pb, then .pa …) starts one pass of
+     under two seconds, so between passes nothing at all is running, and nothing runs once it has gone (or the page is
+     put away). With Reduce Motion it is the still. */
+  function ambient() {
+    const els = $$('[data-ambient]'); if (!els.length || !('IntersectionObserver' in W)) return;
+    const live = glide && !reduced;
+    els.forEach((el) => {
+      let every = 0, first = 0, b = false;
+      const pass = () => { if (D.hidden) return; b = !b; el.classList.toggle('pa', !b); el.classList.toggle('pb', b); };
+      el._seen = (on) => { clearInterval(every); clearTimeout(first); if (on && live) { first = setTimeout(pass, 900); every = setInterval(pass, 7000); } };
+    });
+    const near = new IntersectionObserver((ents) => ents.forEach((e) => e.target.classList.toggle('is-lit', e.isIntersecting)), { rootMargin: '50% 0px 50% 0px' });
+    const seen = new IntersectionObserver((ents) => ents.forEach((e) => e.target._seen(e.isIntersecting)), { rootMargin: '0px' });
+    els.forEach((el) => { near.observe(el); seen.observe(el); });
+  }
+
   /* ───────── Features' index on a phone or a tablet: the chapter the page is in ─────────
      On the desk the gold line under a chapter's name is drawn by that chapter's own timeline as it crosses the line under
      the index (features.css). On a touch screen it is the same line, set here (.is-here) as the chapter crosses that
@@ -375,8 +430,8 @@
 
   function start() {
     if (started) return;
-    try { arrivals(); } catch (e) { H.classList.add('tap-safe'); console.error(e); }
-    try { keys(); anchors(); menu(); films(); beats(); settle(); warm(); clocks(); here(); } catch (e) { console.error(e); }
+    try { arrivals(); reveals(); } catch (e) { H.classList.add('tap-safe'); console.error(e); }
+    try { keys(); anchors(); menu(); films(); beats(); settle(); warm(); clocks(); here(); ambient(); } catch (e) { console.error(e); }
     started = true;
     queue.splice(0).forEach((fn) => { try { fn(Site); } catch (e) { console.error(e); } });
     H.classList.add('site-ready');
