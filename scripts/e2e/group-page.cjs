@@ -101,7 +101,7 @@ const { check, results, summary } = M.checker("group-page");
     const box = document.querySelector('[data-tour="group-page-keys"]'); if (!box) return [];
     return [...box.querySelectorAll("button")].map((b) => {
       const face = b.querySelector("[data-face]") || b, word = [...b.querySelectorAll("span")].reverse().find((s) => !s.children.length && s.textContent.trim());
-      return { tour: b.getAttribute("data-tour"), round: b.hasAttribute("data-round"), tile: b.hasAttribute("data-tile"), fill: face.hasAttribute("data-fill"), bg: getComputedStyle(face).backgroundColor,
+      return { tour: b.getAttribute("data-tour"), round: b.hasAttribute("data-round"), tile: b.hasAttribute("data-tile"), fill: face.hasAttribute("data-fill"), bg: getComputedStyle(face).backgroundColor, ring: getComputedStyle(face).borderTopColor,
                word: word ? word.textContent.trim() : b.textContent.trim(), cut: word ? word.scrollWidth > word.clientWidth + 1 : false };
     });
   });
@@ -119,8 +119,10 @@ const { check, results, summary } = M.checker("group-page");
       check("(a1) the clinic's page leads with three round keys, Message · Log · Register, in that order",
         k.length === 3 && k.map((x) => x.tour).join(",") === "group-page-message,group-page-log,group-page-register" && k.every((x) => x.round) && k.map((x) => x.word).join(",") === "Message,Log,Register",
         JSON.stringify(k));
-      /* one deep key a screen: Log the accent, Message and Register their functions' light keys beside it, never white */
-      check("(a2) Log is the one action, the accent; Message and Register are filled with their function's colour", k.length === 3 && k[1].bg === ACCENT && k[0].fill && k[2].fill && k[0].bg !== "rgb(255, 255, 255)" && k[2].bg !== "rgb(255, 255, 255)" && k[0].bg !== ACCENT && k[2].bg !== ACCENT, JSON.stringify(k.map((x) => `${x.word}:${x.bg}:${x.fill}`)));
+      /* one deep key a screen: Log the accent, Message and Register their functions' keys beside it. The Pavilion (12
+         December): those two are porcelain — the white face in a ring of golf's cloth (#A4C9AC), the glyph in the deep ink —
+         where they were the sport's pale on its ledge */
+      check("(a2) Log is the one action, the accent; Message and Register are porcelain in the sport's cloth ring", k.length === 3 && k[1].bg === ACCENT && k[0].fill && k[2].fill && k[0].bg === "rgb(255, 255, 255)" && k[2].bg === "rgb(255, 255, 255)" && k[0].ring === "rgb(164, 201, 172)" && k[2].ring === "rgb(164, 201, 172)", JSON.stringify(k.map((x) => `${x.word}:${x.bg}:${x.ring}:${x.fill}`)));
       const order = await page.evaluate(() => { const ks = document.querySelector('[data-tour="group-page-keys"]'), ed = document.querySelector('[data-tour="group-page-edit"]'), mem = document.querySelector('[data-tour="group-members"]');
         return ks && ed && mem ? { keysAboveEdit: ks.getBoundingClientRect().bottom <= ed.getBoundingClientRect().top, editAboveMembers: ed.getBoundingClientRect().bottom <= mem.getBoundingClientRect().top } : null; });
       check("(a3) the keys stand at the top, the Edit row under them, before the members", !!order && order.keysAboveEdit && order.editAboveMembers, JSON.stringify(order));
