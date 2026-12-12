@@ -10,6 +10,7 @@ import { registerSw, syncSubscription } from "./lib/push";
 import { supabase, HELD_LINK } from "./lib/supabase";
 import { BrandLoader } from "./lib/brandmark.jsx";
 import { isStandalone } from "./lib/install";
+import { BUILD_TIME, serverBuild, typedOnPage } from "./lib/build";
 
 /* The full designed application, behind the real sign-in.
  *
@@ -236,6 +237,44 @@ function GatePage({ title, sub, onRetry, onSignOut, children }) {
   );
 }
 
+/* A TAB LEFT ON THE FRONT DOOR UPDATES ITSELF (12 December). The signed-in app reloads itself for a newer build
+   on every return to the front (Nosca.jsx); nothing did while nobody was signed in, so a tab left on Sign in or
+   Reset password ran the bundle it was opened with for as long as it stayed open. On 11 December the founder's
+   tab on nosca.ie said the raw "Error sending recovery email" four hours after the build that words it. Now the
+   front door asks the same question on every return to the front — at most once a minute, never in the harness,
+   never under the signed-in app (which asks its own) — and reloads to a newer build only when nothing typed would
+   be lost: no field holds words but an email address (`quiet`), and sign-up holds nothing from an earlier step.
+   Just before, `beforeReload` writes down what the reloaded page needs to carry on where the person was. */
+function useFrontDoorUpdate(active, quiet, beforeReload) {
+  const live = React.useRef({ quiet, beforeReload });
+  live.current = { quiet, beforeReload };
+  useEffect(() => {
+    if (!active || !BUILD_TIME || !import.meta.env.PROD || typeof document === "undefined") return undefined;
+    let last = 0, asking = false;
+    const check = async (e) => {
+      if (e && e.type === "pageshow" && !e.persisted) return;   // the first paint is not a return
+      if (document.visibilityState !== "visible" || asking) return;
+      const now = Date.now();
+      if (now - last < 60000) return;
+      last = now; asking = true;
+      const r = await serverBuild();
+      asking = false;
+      /* asked again after the answer: words typed while it was on its way are words */
+      if (r !== "newer" || !live.current.quiet()) return;
+      live.current.beforeReload();
+      window.location.reload();
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, [active]);
+}
+
 function Gate() {
   const { session, profile, loadingProfile, signOut, needsProfile, loadError, refreshProfile, recovery } = useAuth();
   const demo = isDemoUrl();
@@ -289,6 +328,26 @@ function Gate() {
     return () => clearTimeout(t);
   }, [loadingProfile]);
 
+  /* the front door's own update: signed out, or on /install or /terms and /privacy. Never while an email's link
+     waits for its tap (a reload mid-verify could spend it), nor while a reset's New password is open — that is a
+     session, and a reload would open the app over it */
+  const authHooks = React.useRef(null);
+  const frontDoor = !demo && !heldLink && (onInstall || !!onLegal || session === null);
+  useFrontDoorUpdate(frontDoor,
+    () => !typedOnPage() && (!authHooks.current || authHooks.current.quiet()),
+    () => {
+      if (authHooks.current) authHooks.current.save();
+      /* a join, family or access code was read out of the address as the page opened: it goes back in, so the
+         reloaded page reads it again and opens as invited */
+      if (invite && invite.code) {
+        try {
+          const q = new URLSearchParams(window.location.search);
+          q.set(invite.kind === "access" ? "access" : invite.kind === "family" ? "family" : "join", invite.code);
+          window.history.replaceState(window.history.state, "", `${window.location.pathname}?${q.toString()}${window.location.hash}`);
+        } catch (e) { /* the page reloads without it */ }
+      }
+    });
+
   // The design harness needs no account — it is for us, not for users.
   if (demo) return <Nosca demo />;
   if (onInstall) return <InstallPage onLeave={leaveInstall} />;
@@ -296,7 +355,7 @@ function Gate() {
   if (heldLink) return <ConfirmLink link={heldLink} onDone={(next) => { if (next && next.start) setAuthStart(next.start); setHeldLink(null); }} />;
 
   if (session === undefined) return null;
-  if (!session) return <Auth invite={invite} onInviteUsed={inviteUsed} start={authStart} />;
+  if (!session) return <Auth invite={invite} onInviteUsed={inviteUsed} start={authStart} updateHooks={authHooks} />;
 
   /* Arrived from a password-reset email. There is a session, but the
      one thing to do is set the new password — before the app. */

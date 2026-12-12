@@ -16,7 +16,7 @@ and one small line, on the home page standing on the last frame of the opening's
 whose sky the pilot's ivory runs.
 `product.html`, `story.html` and `partners.html` only send their old addresses on to the page (Partners is gone).
 
-It is launched with the app, as a folder of the same deploy: `https://nosca.netlify.app/about/` (the old address, `nosca-pilot-2.netlify.app`, builds the same and hands a visitor on to the new one). `npm run build` builds the app and then runs `node website/build.mjs --out dist/about`. Every link is relative, and the two app links (`../`, `../install`) reach the app beside it.
+It is launched with the app, as a folder of the same deploy: `https://nosca.ie/about/` since 12 December (the app's own site also answers at `nosca.netlify.app`; the old address, `nosca-pilot-2.netlify.app`, builds the same and hands a visitor on to nosca.ie). `npm run build` builds the app and then runs `node website/build.mjs --out dist/about`. Every link is relative, and the two app links (`../`, `../install`) reach the app beside it.
 
 ## To change it
 

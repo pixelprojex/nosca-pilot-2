@@ -897,11 +897,30 @@ function SetPassword() {
 const homeScreenIphone = () => !isNative() && isStandalone() && isIos();
 const signedInHereBefore = () => { try { return window.localStorage.getItem("nosca.here") === "1"; } catch (e) { return false; } };
 
+/* PICKED UP WHERE IT WAS LEFT (12 December). The front door reloads itself for a newer build on a return to the
+   front (App.jsx, useFrontDoorUpdate), only when nothing typed would be lost; just before, it writes down the step
+   the person was on, the role and the sport chosen, the email typed and the inbox being waited on, and the
+   reloaded page opens on them. Read once as this file loads, taken off the tab, and only within two minutes of
+   being written. A step that holds what an earlier one was given (the codes, after the details) is never left. */
+const RESUME = "nosca.auth.resume";
+const RESUMABLE = ["landing", "signin", "forgot", "inbox", "who", "access", "sport", "details"];
+let RESUMED = (() => {
+  try {
+    const raw = window.sessionStorage.getItem(RESUME);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(RESUME);
+    const r = JSON.parse(raw);
+    return r && RESUMABLE.includes(r.stage) && Date.now() - (Number(r.at) || 0) < 120000 ? r : null;
+  } catch (e) { return null; }
+})();
+
 let linkErrorSaid = false;   // the refused link is said once a sitting
-export default function Auth({ invite, mode, onInviteUsed, start }) {
+export default function Auth({ invite, mode, onInviteUsed, start, updateHooks }) {
   /* where the front door opens: the question itself when the card's page handed over (`start`), Sign in inside an
      iPhone's Home Screen app, else the landing */
   const [first] = useState(() => start || (homeScreenIphone() ? "signin" : "landing"));
+  /* the step a reload for a newer build left (RESUMED), once */
+  const [resume] = useState(() => { const r = mode ? null : RESUMED; RESUMED = null; return r; });
   /* a link that came back refused (expired, or opened once already) opens on Reset password with the reason said,
      once: it read as a link that did nothing */
   const [linkErr] = useState(() => {
@@ -911,9 +930,10 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
       ? tr("That link has expired or was already used. Send a new one")
       : tr("That link didn't work. Send a new one");
   });
-  const [stage, setStage] = useState(linkErr ? "forgot" : first);
-  const [role, setRole] = useState(null);         // coach | player | parent
-  const [sport, setSport] = useState(null);
+  const [stage, setStage] = useState(() => (linkErr ? "forgot"
+    : resume && (resume.stage !== "inbox" || resume.inbox) && (!["access", "sport", "details"].includes(resume.stage) || resume.role) ? resume.stage : first));
+  const [role, setRole] = useState(() => (resume && resume.role) || null);         // coach | player | parent
+  const [sport, setSport] = useState(() => (resume && resume.sport) || null);
   const [details, setDetails] = useState(null);   // held while the codes step runs
   const [codes, setCodes] = useState(() => ({
     coach: invite && invite.kind === "coach" ? invite.code : "",
@@ -921,8 +941,8 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   }));
   const [err, setErr] = useState(linkErr);
   const [busy, setBusy] = useState(false);
-  const [signinEmail, setSigninEmail] = useState("");
-  const [inbox, setInbox] = useState(null);       // { email, kind: signup | reset, note }
+  const [signinEmail, setSigninEmail] = useState(() => (resume && resume.email) || "");
+  const [inbox, setInbox] = useState(() => (resume && resume.stage === "inbox" && resume.inbox) || null);       // { email, kind: signup | reset, note }
   /* THE PILOT'S DOOR: whether a coach is asked for an access code ("code"), or not ("open" — the founder has
      opened sign-up to all coaches, or the project has no door), or not answered yet (null); and the code itself,
      from the founder's link or typed on its step */
@@ -945,6 +965,28 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
     askDoor().then((d) => { if (alive && d) setDoor(d); });
     return () => { alive = false; };
   }, [stage, door]);
+
+  /* the front door's update (App.jsx): whether a reload now would lose anything held here beyond the page's
+     fields — a request on its way, the details held while the codes are asked — and what to write down for the
+     reloaded page. The fields themselves are the gate's to read (typedOnPage) */
+  const held = useRef(null);
+  held.current = { stage, role, sport, details, busy, inbox, signinEmail };
+  useEffect(() => {
+    if (!updateHooks || mode) return undefined;
+    updateHooks.current = {
+      quiet: () => { const h = held.current; return !h.busy && !h.details && RESUMABLE.includes(h.stage) && (h.stage !== "inbox" || !!h.inbox); },
+      save: () => {
+        const h = held.current;
+        let email = h.signinEmail || "";
+        try { const f = document.querySelector('input[type="email"]'); if (f && f.value.trim()) email = f.value.trim(); } catch (e) { /* the one held */ }
+        try {
+          window.sessionStorage.setItem(RESUME, JSON.stringify({ at: Date.now(), stage: h.stage, role: h.role, sport: h.sport, email,
+            inbox: h.stage === "inbox" && h.inbox ? { email: h.inbox.email, kind: h.inbox.kind, note: h.inbox.note || null } : null }));
+        } catch (e) { /* private mode: the reload opens on the front door */ }
+      },
+    };
+    return () => { if (updateHooks.current) updateHooks.current = null; };
+  }, [updateHooks, mode]);
 
   const go = (s) => { setErr(""); setStage(s); };
 
@@ -1188,7 +1230,7 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   /* details */
   return (
     <Neutral>
-      <DetailsStep role={role} initial={details} busy={busy} err={err}
+      <DetailsStep role={role} initial={details || (stage === "details" && resume && resume.stage === "details" && resume.email ? { email: resume.email } : null)} busy={busy} err={err}
                    onBack={() => go("sport")}
                    onSignInInstead={signInInstead}
                    onDone={(d) => {

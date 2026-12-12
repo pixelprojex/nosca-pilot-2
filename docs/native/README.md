@@ -106,7 +106,8 @@ all the same. No keystore, `.p8` or `.p12` ever goes in the repository
 - **Haptics**: the phone's own engine, in place of the switch trick.
 - **Sharing**: a lesson log, a season report and the calendar file go out
   through the phone's share sheet; codes too. Links handed on carry
-  `https://nosca.netlify.app`, never the shell's own localhost.
+  `https://nosca.ie` (`PUBLIC_ORIGIN`, since 12 December), never the shell's
+  own localhost.
 - **About Nosca** opens the website in the phone's browser; email, text
   and WhatsApp links open their apps.
 - **Android's back** presses the app's own Back (or closes the camera or

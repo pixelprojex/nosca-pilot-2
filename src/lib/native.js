@@ -29,11 +29,13 @@
  * (lib/push.js, lib/install.js, index.html).
  */
 
-/* The app's public address: what an invite, a password reset and About
-   Nosca point at from inside the shell. The same name as APP_HOST in
-   scripts/public-settings.mjs, and the signpost's in index.html and
-   netlify/functions/lib/signpost.mjs — a real domain changes all of them. */
-export const PUBLIC_ORIGIN = "https://nosca.netlify.app";
+/* The app's public address: what an invite, an access link, a password
+   reset and About Nosca point at from inside the shell. nosca.ie since 12
+   December, the app's own site under the domain (nosca.netlify.app still
+   serves it). The same name as APP_HOST in scripts/public-settings.mjs and
+   netlify/functions/lib/signpost.mjs, and the signpost's hop in
+   index.html: change all of them together. */
+export const PUBLIC_ORIGIN = "https://nosca.ie";
 
 const cap = () => (typeof window !== "undefined" ? window.Capacitor : null) || null;
 

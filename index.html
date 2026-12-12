@@ -20,7 +20,12 @@
          Only this one host hops; a deploy preview, a branch deploy and
          localhost are other hosts and stay where they are. Change either
          name here and in netlify/functions/lib/signpost.mjs together;
-         scripts/e2e/signpost.cjs plays a scanned card, both ways. -->
+         scripts/e2e/signpost.cjs plays a scanned card, both ways.
+         NOSCA.IE (12 December). The app's own site answers at nosca.ie
+         now, and that is where the card goes: the same probe of
+         /ready.png, there. nosca.netlify.app still serves the app and
+         never hops: a Home Screen app added there keeps working where it
+         was added. -->
     <!-- THE MOVE IS SEAMLESS (24 November). An app on a Home Screen is
          left where it is: iOS opens another address inside it as a sheet of
          browser, so it would bounce out on every open — it keeps working at
@@ -51,7 +56,7 @@
         if (l.hostname !== "nosca-pilot-2.netlify.app") return;
         if (navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) return;
         if (/(^|[#&])signpost=stay(&|$)/.test(l.hash)) return;
-        var to = "https://nosca.netlify.app", over = false, probe = new Image();
+        var to = "https://nosca.ie", over = false, probe = new Image();
         var page = l.pathname + l.search, hash = l.hash;
         var link = /(^|[#&])(access_token|error_description|error)=/.test(hash);
         if (link) { try { history.replaceState(history.state, "", page); } catch (e) {} }
