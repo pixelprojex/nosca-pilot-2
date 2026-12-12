@@ -23,7 +23,12 @@ never floods.
    three upgrade paths. The push path stubs `net.http_post` and asserts
    that one notification enqueues exactly one request: `notify_push()`
    swallows every error by design, so a broken one passes any test that
-   only checks the trigger exists — two such breakages shipped.
+   only checks the trigger exists — two such breakages shipped. Each
+   section of `behaviour.sql` keeps its own temp table, number and last
+   line (`t_16`, `say16`): three sections written as "15" on their own
+   branches were merged onto one table, the merge dropped a block's last
+   two lines, and psql stopped at section 16 — two sections never ran,
+   behind a count of two FAILs (fixed 12 December).
 4. Render it. The Playwright scripts under `scripts/e2e/` drive the
    built app against a mocked Supabase: sign-up for every role, codes
    both ways, deletion, the walkthrough's ring alignment, a seed sweep
@@ -31,8 +36,10 @@ never floods.
    as failures), `coach-day.cjs` for the plus, the call-off and Cancel
    behind their passwords and the Download discs, `dead-ends.cjs` which
    taps every control as every role
-   and fails on any that does nothing, and `polish-shots.cjs` for a
-   screenshot of every screen the founder looks at first.
+   and fails on any that does nothing, `polish-shots.cjs` for a
+   screenshot of every screen the founder looks at first, and
+   `admin.cjs` for the admin panel at `/admin`, signed in with its own
+   account and an authenticator's code.
 
 Deploys cost credits. Get it right locally first.
 
@@ -53,7 +60,9 @@ opened with. So the build stamps its time into the bundle and into
 `/version.json` (vite.config.js), Settings › Version shows which build
 a phone is running, and the app compares itself against the server on
 every return to the front and reloads itself when it is newer and
-nothing is open. **Sync**, the row beneath Version, is the same check
+nothing is open; signed out, the front door asks the same and reloads
+only when nothing typed would be lost (the bullet "The front door
+updates itself"). **Sync**, the row beneath Version, is the same check
 by hand (`syncBuild`): the newest build loads, or the toast says "Up to
 date" with the build it has, or why the server could not be asked —
 the founder asked for one tap to be sure of being current. Before
@@ -74,6 +83,10 @@ main.jsx → App.jsx (auth gate)
                    ├── lib/useCapture.js
                    ├── lib/importJob.js      whether an import is running (eager, tiny)
                    └── lib/chatImport/       the WhatsApp import (a lazy chunk, behind its gate)
+
+admin.html → admin/main.jsx → admin/AdminApp.jsx   /admin, the admin panel (12 December)
+               ├── admin/client.js    its own Supabase client and sign-in
+               └── admin/*.jsx        the doors, Overview, People, Person, Codes, Feedback, Audit, System
 ```
 
 `src/Nosca.jsx` is both the design prototype and the production UI.
@@ -187,9 +200,10 @@ seeded data and no account.
 - **A coach's account needs an access code — the pilot's door (5
   December).** The founder: "we are now accepting coaches to test the
   pilot, and they will contact me for a code." So a COACH account is made
-  only with a code he issued: one code, one coach, once. Players, parents
-  and juniors join as they always did, and no account that exists is
-  touched. What a later session keeps:
+  only with a code he issued: one code, one coach, once (at sign-up, or
+  since 12 December from a player's own Account: the bullet "A player
+  coaches too"). Players, parents and juniors join as they always did,
+  and no account that exists is touched. What a later session keeps:
   - **The database decides, in the sign-up's own transaction** (nosca.sql
     5b). `handle_new_user()` claims the code from the metadata
     (`access_code`) with one `update … where used_at is null and
@@ -206,7 +220,9 @@ seeded data and no account.
     codes; a label in the founder's words (name · sport · club), an
     optional expiry, `revoked_at`, `used_by` · `used_at`. No browser reads
     the table. A used code stays used when its coach's account is deleted
-    (`used_by` goes null, no name is kept); a used code cannot be revoked,
+    (`used_by` goes null, no name is kept), except a claim by an account
+    nobody ever confirmed or signed in to, which comes back (the bullet
+    "The lifecycle audit's last gaps"); a used code cannot be revoked,
     and revoking never touches a coach.
   - **The check** is `find_access_code(code)`, callable signed out like
     `find_coach_by_code`: one word — ok · used · revoked · expired — or no
@@ -227,7 +243,10 @@ seeded data and no account.
     through AuthContext's `select("*")` — **never add it to a select
     list**, a project without the column would fail the whole read — and
     every function behind the screen refuses anyone else in words ("Only
-    the pilot's own account can do that.").
+    the pilot's own account can do that."). The admin panel's Codes holds
+    the same list, new code, revoke and switch, through the same helpers
+    (`access_code_new`, `access_code_revoke`, `access_codes_listed`,
+    `coach_signup_set`; 12 December, the next bullet).
   - **The switch** is one row of `app_settings` (`coach_signup` = `open`),
     thrown from the same screen (Coach sign-up: By code · Open to all,
     which asks before it opens) or by the one SQL line under 5b: sign-up
@@ -249,6 +268,34 @@ seeded data and no account.
   behaviour.sql 0 and 13, run.sh's `door` database (two real connections
   racing for one code); `access-codes.cjs`, `signup.cjs`,
   `auth-basics.cjs`.
+- **The admin panel is its own page, its own account and a second factor
+  (12 December).** The founder: "a separate admin login … completely
+  separate … still be usable when it goes onto the App Store … a
+  permanent thing".
+  - **Its own page.** `admin.html` and `src/admin/` are a second Vite
+    entry at `/admin` (netlify.toml, before the catch-all). It imports
+    nothing of Nosca.jsx and the app nothing of it; the app's offline
+    copy keeps none of it (`appReach`), and the native shell carries
+    none of it (`nativeNoAdmin`; Apple 2.3.1).
+  - **Its own sign-in.** A second Supabase client (storage key
+    `nosca.admin.auth`) signs the panel in beside the app as another
+    account, named by the line under nosca.sql 13b (`admin_accounts`,
+    never `profiles.is_admin`). Every sign-in takes an authenticator's
+    six digits too: nothing admin works below `aal2`
+    (`is_platform_admin()`).
+  - **Every `admin_*` function** asks `admin_must()` first, writes
+    `admin_audit` through `admin_log()`, is revoked from public and anon
+    and is security definer with its `search_path`, and a new one does
+    all four; the copy alone is an invoker (`admin_export_account` reads
+    `export_my_data()` as the person once `admin_export_check` passes).
+    A ban, a lift, a deletion and a copy each need a reason, and are the
+    app's own: the ban under Database below, and `delete_account_of()`,
+    which `delete_my_account()` calls too.
+  - **Never the words:** a person's page is counts and days, never a
+    message, a note, a tip or a review; admin accounts are in no list or
+    count. Before the SQL is re-run the page says so (`panel_ready()`).
+  behaviour.sql 19; `admin.cjs` (98); `db.admins`, `M.mfaCode`,
+  `M.seedAdminWorld`, `db.noAdmin`.
 - **A coach writes for their own players, and nobody else's (5
   December).** Every policy that let "the coach" write a row asked only
   that the row's `coach_id` was the caller's own id, which any signed-in
@@ -262,7 +309,9 @@ seeded data and no account.
   the registers, bookings, competitions, recurring. The row must be by a
   coach and for somebody whose `coach_id` names them **now**, or for no
   player at all (a group's). What a coach already has stays theirs to
-  read and remove; a lesson left in the diary with somebody who has gone
+  read; a file or a name on a lesson's roll comes off only while the
+  player is still theirs (12 December, the bullet "The lifecycle audit's
+  last gaps"); a lesson left in the diary with somebody who has gone
   may be called off (cancelled, or for the weather with its day;
   `booking_unchanged` holds the rest) and nothing else, `move_booking()`
   keeps the same rule in words, and the player's half of a drill is its
@@ -280,14 +329,17 @@ seeded data and no account.
   name, sport, date_of_birth, phone, club, avatar_path, bio, the ones
   Account writes — so **a column added to `profiles` is the person's to
   change only once it is added to that grant** (and to `PROFILE_OWN` in
-  mock.cjs). And nobody edits themselves across eighteen: the date of
-  birth is theirs to correct on their own side of it, never from under 18
-  to adult or back (the policy's with-check; `updateProfile` says "A
+  mock.cjs). And nobody edits themselves across eighteen: an adult's date
+  of birth is theirs to correct on their own side of it, never from under
+  18 to adult or back (the policy's with-check; `updateProfile` says "A
   date of birth can't move an account across 18 here. Contact us to
-  change it." before the database refuses). A real mistake across the
-  line, and a junior who has turned 18 (`account_type` stays `junior`
-  until it is changed), are put right in the SQL editor. behaviour.sql
-  11; `own-rows.cjs` (a)–(d).
+  change it." before the database refuses); a junior's is the adults'
+  alone since 11 December (`set_junior_birthday`;
+  `trg_profiles_dob_guard` refuses the junior's own, a correction
+  included). A real mistake across the line is put right in the SQL
+  editor, and a junior who turns 18 graduates by the morning's job (the
+  bullet "A junior is the date first"). behaviour.sql 11;
+  `own-rows.cjs` (a)–(d2).
 
 - **The mock deletes a lesson, and hands back only the names the reader
   may read (5 December).** Two more places it was kinder than the
@@ -304,6 +356,18 @@ seeded data and no account.
   which is how the app has always met a real project: "what the app
   shows a coach of a player who has left" is the founder's to decide
   (the handoff's report), and no suite could even see the question.
+- **The mock reads PostgREST's filters as PostgREST does (12 December).**
+  It split an `or=(…)` at every comma and did not read `not.` at all: a
+  filter it could not read was dropped, and rows the database would
+  leave alone came back or were changed. Marking a thread read
+  (`id=in.(…)&or=(sender_id.is.null,sender_id.neq.<me>)`, since 11
+  December) was one; `core-loop.cjs` (c) holds it now. The mock parses
+  `col=[not.]op.value` and the trees `or`, `and`, `not.or` and
+  `not.and`, nested, quoted values included, with eq, neq, gt, gte, lt,
+  lte, like, ilike, match, imatch, in, is and isdistinct, each read with
+  SQL's three values: a comparison with null is null, and a row is kept
+  only where the whole condition is true. A filter PostgREST cannot read
+  is its 400 (PGRST100), never a filter dropped.
 - **A newer build waits for an upload, and a full bucket says so
   (5 December).** The app reloads itself for a newer build on a return
   to the front "when nothing is open" (`quietRef`: a root screen, no
@@ -317,6 +381,23 @@ seeded data and no account.
   exceeded" matched the size rule's `exceeded`: no room is asked first,
   as the import already asked it, and reads "Storage is full".
   `upload-outbox.cjs` (h), (i).
+- **The front door updates itself, and never loses what was typed (12
+  December).** Only the signed-in app compared itself with
+  `/version.json`, so a tab left on Sign in ran the bundle it was opened
+  with: on 11 December the founder's tab on nosca.ie said the raw "Error
+  sending recovery email" four hours after the build that words it.
+  `useFrontDoorUpdate` (App.jsx; `serverBuild` and `typedOnPage` in
+  src/lib/build.js) asks on every return to the front while the front
+  door shows (signed out, /install, /terms, /privacy), at most once a
+  minute, and never in the harness, under the signed-in app, over an
+  email's held link or over a reset's New password. It reloads only to
+  a newer build, and only when nothing typed would be lost: no field
+  holds words but an email address, no request is on its way, and
+  sign-up holds nothing from an earlier step. Just before, Auth writes
+  down the step, the role, the sport, the email and the inbox waited on
+  (`nosca.auth.resume`, read once within two minutes), and a join,
+  family or access code goes back into the address, so the page reopens
+  where the person was. `sync.cjs` (i)–(p).
 - **A file on its way up is kept on the phone until it has landed — the
   outbox (5 December).** The files of a lesson lived only in the tab's
   memory while they uploaded behind the coach's back. A reload, a dead
@@ -687,9 +768,9 @@ seeded data and no account.
   player). A coach who also takes lessons finds **Lessons as a player**
   on their own Account (`profile-take-lessons`) and by the search ("my
   coach", "add a coach"). A player has one coach, so Add a coach is
-  offered only while there is none; a player's account does not become
-  a coach's — somebody who is both signs up as a coach and adds their
-  own coach from Account.
+  offered only while there is none; a player's own account becomes a
+  coach's through Coach on Nosca on their Account (12 December, the
+  bullet "A player coaches too").
 
 - **One colour family a sport, and the key's finish (9 December).** The
   founder chose B — every key in the sport's own colours — over a colour
@@ -831,31 +912,112 @@ seeded data and no account.
   junior while an adult is in it. Wrong codes are counted
   (`access_code_misses`, kind 'family') and then answered "Too many tries.
   Wait a few minutes." behaviour.sql 18; `family-door.cjs`.
+- **A player coaches too: Coach on Nosca (12 December).** The founder,
+  29 November: "they can also coach and vice versa". A coach could
+  already be somebody's player; a player could coach only by signing up
+  again. Now a player's Account carries **Coach on Nosca**
+  (`profile-coach-too`, and the search; never a junior's): `CoachTooBody`
+  is coach sign-up's own door — the access code in the six boxes,
+  checked as it is typed in sign-up's words (none once coach sign-up is
+  open to all), the sport they coach, **Start coaching**.
+  - **`become_coach(p_code, p_sport)`** (nosca.sql 6b) claims the code
+    in the same transaction, gives the account its own invite code and
+    makes it a coach's, keeping every coach, lesson and family link the
+    person has. It answers `{state}` (ok · code · miss · used · revoked ·
+    expired · wait) and never raises over a code, which would undo its
+    own count; it refuses a coach and a junior in words; asked with
+    nothing it answers null, the hook's probe (`canCoachToo`). The
+    profiles grant still leaves `role` out.
+  - **To their own coach they are still a player.** The coach's roster
+    (useNoscaData) and `group_members()` kept only `role = 'player'`, so
+    a coach who took lessons was off their own coach's roster and
+    groups; both go by the links now.
+  - **Afterwards** the app opens as a coach's on the set-up every new
+    coach is offered (`setupAsked` reset), and the toast says their code.
+    There is no way back to a player's account: the founder's to decide.
+  behaviour.sql 13c; `coach-too.cjs` (24); `db.noBecomeCoach`.
+- **The lifecycle audit's last gaps (12 December): a spent code comes
+  back, a former coach takes nothing, deleted is gone.**
+  - **A code a sign-up never confirmed comes back.** The trigger claims
+    a coach's code with the account, before any email is confirmed, so
+    with "Confirm email" on a mistyped address spent it on an account
+    nobody could open. Sign-up's second try now first asks
+    `release_unconfirmed_code(code, the first try's address)` (Auth.jsx;
+    only an account under a day old, never confirmed or signed in; a
+    wrong pair counts as a wrong code), and
+    `release_unconfirmed_codes()` (pg_cron `nosca-access-release`)
+    frees any such claim a week on. Either way `release_claim` closes
+    its family asks, frees the code and deletes the dead account. With
+    "Confirm email" off (the pilot's) neither finds anything.
+    behaviour.sql 13b; `access-codes.cjs` (i1)–(i3).
+  - **A former coach takes nothing away.** The coach's `using` on
+    `lesson_media` and `lesson_attendees` asks what its with-check asks
+    (`my_player`): a coach whose player had left could delete every file
+    row between them, and the sweep then took the files. The media
+    bucket deletes only a file no lesson names (`media_named`).
+  - **Deleted for both is gone a month on:** `purge_deleted_lessons()`
+    (pg_cron `nosca-purge-deleted`, daily) deletes it a day after
+    Recently deleted's thirty, never sooner, with its file rows, roll,
+    tip and shares; the sweep takes the files. behaviour.sql 13d.
+  - **Still the founder's:** one family for separated parents; a
+    parent's date of birth at sign-up; how long a notice naming somebody
+    gone is kept; clearing unconfirmed player and parent sign-ups too.
 - **An email's link waits for a tap (11 December).** Supabase's own link
   (`{{ .ConfirmationURL }}`) is spent the moment it is opened, so a mail
   scanner that opens every link to check it (Microsoft Defender's Safe
   Links, a school's, a club's) used a reset link up before the person
   could: "That link has expired or was already used" (28 November).
-  - The two templates (`supabase/email/*.html`) link to the app's own
-    `/confirm?token_hash={{ .TokenHash }}&type=email|recovery`. A reset's
-    type must be `recovery`, or the server signs the person in instead.
+  - The templates (`supabase/email/*.html`, six since 12 December: the
+    next bullet) link to the app's own
+    `/confirm?token_hash={{ .TokenHash }}&type=…`, the type `email`,
+    `invite`, `magiclink`, `email_change` or `recovery`. A reset's type
+    must be `recovery`, or the server signs the person in instead.
   - `HELD_LINK` (lib/supabase.js) reads it off the address before
     anything else, keeps it for the tab (a reload still has it) and
     cleans the address.
   - The gate shows `ConfirmLink` (Auth.jsx) before everything else: the
-    cast gold piece and one key, Confirm email or Continue. Only the tap
-    is `verifyOtp`; the library then says PASSWORD_RECOVERY (New
-    password) or SIGNED_IN (the app). A spent link says so and goes to
-    Reset password or Sign in; Back sets the link aside.
+    cast gold piece and one key worded for the link's kind
+    (`LINK_WORDS`: Confirm email, Continue, Accept invitation, Sign in,
+    Confirm change). Only the tap is `verifyOtp`; the library then says
+    PASSWORD_RECOVERY (New password) or SIGNED_IN (the app). A spent link
+    says so and goes to Reset password or Sign in; Back sets the link
+    aside.
   - Supabase's own links already in inboxes still work
     (`detectSessionInUrl`, `LINK_ERROR`).
-  - **The built-in sender sends only to the project's team** (Supabase:
-    it "will refuse to deliver messages to addresses that are not part of
-    the project's team", two an hour). The real sender — Resend on
-    nosca.ie — is the founder's to set up, and `supabase/email/README.md`
-    is every click of it.
-  `email-link.cjs` (7). The mock answers `POST /auth/v1/verify`
+  - **The sender is Resend on nosca.ie, working since 21:51 on 11
+    December** (Supabase › Authentication › Emails › SMTP Settings). The
+    built-in sender before it sent only to the project's team, two an
+    hour. `supabase/email/README.md` is every click of it, with where
+    things stand at its top; its DNS records are copied from Resend's own
+    page, never from the guide.
+  `email-link.cjs` (13). The mock answers `POST /auth/v1/verify`
   (`M.issueLink`, `db.verifies`).
+- **Nosca's emails are Nosca's own, all six (12 December).** The founder,
+  of the first reset the real sender delivered: "very, very rudimentary
+  and basic and mundane … austere … align the style … with … the class
+  that is maintained throughout the About page and the website".
+  - **One writer.** `node scripts/email-templates.mjs` writes the six
+    templates into `supabase/email/` from one layout and one list of
+    words (`EMAILS`): change a word there, run it, commit what it
+    writes, paste the file into Supabase. The website's look: ivory round
+    one card topped in the bottle green with the cast gold mark over
+    NOSCA, a Fraunces headline, one key in the green. The mark is
+    `public/email/mark.png` read off `{{ .SiteURL }}`, so the Site URL
+    must be nosca.ie and a template is pasted after a deploy that
+    carries it.
+  - **What a template may do.** Go's `html/template` fills it and strips
+    every comment: no Outlook conditional comments, so the key is a
+    padded cell and Outlook on Windows draws the card full width. What
+    matters is inline; the `<style>` blocks only add Fraunces, the narrow
+    phone and the dark appearance.
+  - **Five kinds of link wait for the tap** (the bullet above):
+    `LINK_KINDS` is the type `verifyOtp` checks each with (a magic link
+    as `email`), `LINK_WORDS` words each page, an invitation's tap opens
+    **Choose a password** (`choosePassword`), and a change of email sent
+    to both addresses signs nobody in at the first tap.
+    Reauthentication's code is asked for nowhere yet, so "Secure
+    password change" stays off.
+  The mock's lever: `M.issueEmailChange`.
 - **The premium pass: monumental type, a layered stage, studio light,
   the phone's own motion (10 December, live).** The founder, of the
   Premium Design Directive: "That entire text set… you didn't implement
@@ -1015,9 +1177,11 @@ seeded data and no account.
     `src/assets/splash-cast.webp` (the piece with its shadow, in a box 3
     units wider than the mark all round, at three times the splash's
     192), `src/assets/mark-cast.webp` (the piece alone in the mark's own
-    box, a touch heavier, for a light page) and
-    `website/assets/mark-cast.webp` (the same). Change a number, run it,
-    commit what it writes.
+    box, a touch heavier, for a light page),
+    `website/assets/mark-cast.webp` (the same) and, since 12 December,
+    `public/email/mark.png` and `mark@2x.png` (the piece cropped to the
+    rings for the emails, at two and four times the 64 by 40 they show
+    it at). Change a number, run it, commit what it writes.
   - **`Mark` draws the picture wherever the mark is gold, at any size**
     (`brandmark.jsx`: a foil paint, the foil's own hex, or `cast` asked
     for; `ground="dark"` is the picture with its shadow): the header, the
@@ -1889,7 +2053,8 @@ seeded data and no account.
   mock says the same. A group lesson keeps what it had (a member hides it
   for themselves, the coach's own delete), and a project without the
   functions (`canDeleteForAll`, probed with no lesson) keeps the old
-  behaviour on both sides. Nothing purges a deleted lesson's files yet.
+  behaviour on both sides. A month on such a lesson is gone for good,
+  files and all (12 December, `purge_deleted_lessons`).
   This supersedes "the coach's record stays" wherever Recently deleted
   says so. `bin.cjs` (g), (k3), (w), (z), (ca)–(ch); behaviour.sql 8i.
 - **An imported chat: its voice notes written down, a day the coach filmed or spoke on one lesson, every clip with its poster (29 November).** The founder:
@@ -5083,9 +5248,10 @@ seeded data and no account.
   (23 November).** The business cards are printed, and the code on them
   opens `nosca-pilot-2.netlify.app/install` for good — so that site is
   never renamed and never deleted: a rename frees the name for anybody
-  and every card in a pocket dies. The app lives at `nosca.netlify.app`,
-  a second Netlify site built from this repository and the same branch
-  with the same environment. `index.html` carries one inline script
+  and every card in a pocket dies. The app lives on a second Netlify
+  site, `nosca.netlify.app` (at nosca.ie since 12 December, the next
+  bullet), built from this repository and the same branch with the same
+  environment. `index.html` carries one inline script
   ahead of the bundle that sends any page of the old host to the same
   page of the new, the path, the query and the fragment kept — so a
   scanned card lands on `/install` at the address the app is then added
@@ -5131,9 +5297,9 @@ seeded data and no account.
   hour, the old site's deploy failed while the new one built the same
   commit. Leaving that file out of the scan is the founder's call, not a
   session's. **A build left with no database never shows a blank page at
-  the app's own address**: it forwards `nosca.netlify.app` to the same
-  page of the old site (`forwardScript`), and writes no `/ready.png`, so
-  the old site never hops back to it. So both sites build a working app
+  the app's own address**: it forwards every address of the app's own
+  site to the same page of the old site (`forwardScript`), and writes no
+  `/ready.png`, so the old site never hops back to it. So both sites build a working app
   and write `/ready.png`, and the hop is on. The secrets — the service
   role key, the VAPID private key, the webhook secret — never enter the
   repository: they live in the old site's environment, which is why the
@@ -5181,11 +5347,28 @@ seeded data and no account.
   origin across sites. The functions' `projectUrl` takes a bare host as
   https too. `scripts/business-card.py`'s `--site` default stays
   the OLD address — it is the printed code; never "correct" it.
-  `website/site.config.json` names the app and the guide by relative address (`../`, `../install`) — the site lives inside the app's own deploy, so its Open Nosca can never point at an address that is not answering (for an hour it named the new site while that stood behind a login wall). A real domain, when
-  there is one, is added to the app's own site and the two names in
-  `index.html` and `signpost.mjs` change together.
+  `website/site.config.json` names the app and the guide by relative address (`../`, `../install`) — the site lives inside the app's own deploy, so its Open Nosca can never point at an address that is not answering (for an hour it named the new site while that stood behind a login wall). The real
+  domain, nosca.ie, is the app's own site's since 12 December (the next
+  bullet).
   `scripts/e2e/signpost.cjs` plays a scanned card, a Home Screen app, a
   signed-in tab and an email link, and runs the summary on both sites.
+- **nosca.ie is the app's address (12 December).** Netlify's DNS points
+  nosca.ie and www.nosca.ie at the app's own site, and the card's host
+  now hops to `https://nosca.ie` with the same probe of `/ready.png`; a
+  Home Screen app is never moved, and `nosca.netlify.app` still serves
+  the app and never hops. Four places name it and change together:
+  index.html's hop, `PUBLIC_ORIGIN` (src/lib/native.js), and
+  `APP_HOST`/`APP_HOSTS` in scripts/public-settings.mjs and in
+  netlify/functions/lib/signpost.mjs; `signpost.cjs` (h3) fails when
+  they disagree. Netlify hands a site with a domain that domain as its
+  `URL`, so `isAppSite` knows the app's site by every host (nosca.ie,
+  www, its Netlify name), or the summary and the sweep would run from
+  both sites ((j5), (k2b), the sweep's node test). `resub` answers those
+  origins and no other (q), and a build with no database forwards from
+  every one of them to the first site (p8). Supabase's Site URL is to be
+  `https://nosca.ie`, with `/**` redirect lines for nosca.ie,
+  www.nosca.ie and both Netlify names (`supabase/email/README.md` Part
+  8, the founder's to do).
 - **The website is `website/`, shipped inside the same deploy at
   `/about/`.** Home, Product, Story and Partners, static pages built by
   `website/build.mjs` (plain Node, relative URLs; a page whose name
@@ -5224,12 +5407,13 @@ seeded data and no account.
   `html.tap` (`(hover: none), (pointer: coarse)`, set in shell.html
   before the first paint) turns every scroll-driven and pinned rule off
   (they are under `html.glide:where(:not(.tap))`, no specificity added),
-  so each scene stands in its at-rest layout, and **nothing arrives
-  either (10 December)**: from 6 December each piece played an entrance as
+  so each scene stands in its at-rest layout, and **nothing arrived
+  either (10 December; since 12 December a part arrives once on its own
+  clock, below)**: from 6 December each piece played an entrance as
   it came on screen, and the founder found the page "jumpy and jittery
   and messy" scrolling up and down, worst in the story part, where the
   cast gold turned with the scroll and the finger and redrew its shadow
-  every frame. On a phone every piece now stands where it is from the
+  every frame. On a phone every piece then stood where it was from the
   first paint (site.css 15e; `arrivals()` only tells the shell the
   script runs), and the gold is drawn once and stands still (index.js,
   `still || touch`); measured on a simulated iPhone, the gold changed 327
@@ -5386,6 +5570,31 @@ seeded data and no account.
     preview of anything I give you permission to go live straight away
     PR and merge". So this went live on passing checks, with no preview
     round.
+  - **The About page arrives, and ends at sunrise (12 December).** The
+    founder, 11 December: "the dynamics are just not there whatsoever on
+    the About page". Phones jittered when things moved with the scroll
+    (6 December) and when the gold redrew itself (10 December), so no
+    motion depends on where the page is.
+    - **On a phone a part arrives once, on its own clock** (`data-rv`,
+      live.js `reveals`, site.css 15f): a headline's words rise out of
+      their own lines (`data-words`, `riseWords` in build.mjs), a
+      photograph comes up out of the dark, the phones fan out, the steps
+      come down their gold thread, the printed cards are dealt.
+      Transform and opacity only, each inside 1.6 s, filling
+      `backwards`, the distances written into the keyframes and never a
+      `var()`. `.rv-in` as a piece comes on at the screen's foot, never
+      above it (at −12% the page's last lines never arrived); `.rv-done`
+      for one the page went past, so a scroll back up sets nothing
+      moving. No script, Reduce Motion or `tap-safe`: every piece
+      stands. A desk keeps its scroll-driven version.
+    - **The light over the story's gold** is nine pictures of a lamp's
+      light (`tools/shine.py`, from cast-mark.py's `glints`) faded one
+      after another over the still, every seven seconds while on screen
+      (`ambient`): never a film, whose green decoded darker than the
+      page.
+    - The close is the opening film's last frame (`.foot--sky`), and the
+      phones' band is brushed titanium. glide-check 79 of 79, film-check
+      19 of 19, the p95 frame 17 ms as before.
 - **Away is a span of days on the coach's hours, and no diary offers a
   time on them.** Settings › Away (`settings-away`, a coach only, found
   by "holiday", "vacation", "off", "closed"; its `sub` the next span
@@ -6340,8 +6549,10 @@ seeded data and no account.
   and a download in a WebView goes nowhere); `saveToDevice` to the app's
   Documents; `openAbout` to the phone's browser at the public address;
   `joinLink` and the reset email's `redirectTo` carry
-  `PUBLIC_ORIGIN` (`https://nosca.netlify.app` — a real domain changes it
-  with index.html's and `signpost.mjs`'s), never the shell's localhost;
+  `PUBLIC_ORIGIN` (`https://nosca.ie` since 12 December; it changes with
+  index.html's hop and the `APP_HOST` of public-settings.mjs and
+  signpost.mjs, which `signpost.cjs` (h3) holds together), never the
+  shell's localhost;
   Android's back presses the topmost reachable way back — a `Close`, an
   open sheet's `data-sheet-scrim`, a `Back` (aria-labels: a new screen's
   Back gets it for free) — else the app goes to the background.
@@ -6376,8 +6587,10 @@ that writes a new column degrades gracefully until then
  It sets up a fresh project
 and upgrades an existing one, and is safe to run again — every
 statement is idempotent, nothing in it deletes an account (the wipe at
-the top is commented out). Every policy, function, foreign key and
-storage rule lives there; change the database by changing that file
+the top is commented out; the hourly job it schedules,
+`nosca-access-release`, removes only an account nobody ever confirmed
+or signed in to that holds a coach's access code). Every policy,
+function, foreign key and storage rule lives there; change the database by changing that file
 and re-running it. Its final block runs the reads as the
 `authenticated` and `anon` roles — the only way to exercise row-level
 security from the SQL editor, which otherwise runs as the table owner
@@ -6391,7 +6604,9 @@ the auth server cannot read) and delete the account's rows in
 `auth.sessions` and `auth.refresh_tokens`, so it is signed out within
 the hour its current token has left. Sign-in then says "This account has
 been banned from Nosca" (`friendly` in Auth.jsx). Nothing is deleted;
-setting `banned_until` back to null lifts it.
+setting `banned_until` back to null lifts it. Since 12 December the
+admin panel does both in one tap with a reason, and clears the
+account's push devices too (`admin_ban`, `admin_unban`).
 
 ## How the founder works
 
