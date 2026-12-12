@@ -128,9 +128,9 @@ export const EMAILS = [
     subject: "Your Nosca sign-in link",
     preheader: "Your link to sign in. It works once.",
     title: "Sign in to Nosca",
-    says: "Use the button below to sign in. It works once.",
+    says: "Use the button below to sign in.",
     key: { label: "Sign in", type: "magiclink" },
-    note: "Didn&rsquo;t ask to sign in? You can ignore this email.",
+    note: "It works once. Didn&rsquo;t ask to sign in? You can ignore this email.",
   },
   {
     file: "change-email.html", name: "Change email address", purpose: "When an account’s email changes",
