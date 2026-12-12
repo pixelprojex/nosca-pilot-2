@@ -1211,30 +1211,116 @@ function lessonsView(db) {
   });
 }
 
-/* PostgREST filters the app uses: eq, neq, is, in, gt/gte/lt/lte, or=(…), order, limit. neq is SQL's <>, which a
-   null never passes — "sender_id.neq.<me>" leaves out a line with no sender, as Postgres does */
-const passes = (x, op, raw) => {
-  if (op === "eq") return x != null && String(x) === raw;
-  if (op === "neq") return x != null && String(x) !== raw;
-  if (op === "is") return raw === "null" ? x == null : raw === "true" ? x === true : raw === "false" ? x === false : false;
-  if (op === "in") return raw.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(x));
-  if (op === "gt") return x > raw; if (op === "gte") return x >= raw; if (op === "lt") return x < raw; if (op === "lte") return x <= raw;
-  return true;
-};
-function applyQuery(rows, url) {
-  let out = rows;
-  for (const [k, v] of url.searchParams.entries()) {
-    if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) continue;
-    /* or=(a.op.v,b.op.v): any of them */
-    if (k === "or") {
-      const terms = String(v).replace(/^\(|\)$/g, "").split(",").map((t) => /^([a-z_]+)\.(eq|neq|is|in|gt|gte|lt|lte)\.(.*)$/s.exec(t)).filter(Boolean);
-      if (terms.length) out = out.filter((r) => terms.some(([, col, op, raw]) => passes(r[col], op, raw)));
-      continue;
-    }
-    const m = /^(eq|neq|is|in|gt|gte|lt|lte)\.(.*)$/s.exec(v); if (!m) continue;
-    const [, op, raw] = m;
-    out = out.filter((r) => passes(r[k], op, raw));
+/* POSTGREST'S FILTERS, read as PostgREST reads them (its horizontal filtering and logical operators):
+     col=op.value and col=not.op.value, each a condition the row must meet;
+     or=(…), and=(…), not.or=(…), not.and=(…), whose items are col.op.value, col.not.op.value or a tree again —
+       or(…), and(…), not.or(…), not.and(…) — nested to any depth;
+     a value inside a tree, or in an in.(…) list, double-quoted where it holds a comma, a dot or a parenthesis
+       ("a,b", with \" and \\ inside it), and the quotes are not part of it;
+     the operators eq neq gt gte lt lte like ilike match imatch in is isdistinct, like's * standing for %.
+   Every comparison is SQL's: one against null is null, never true or false — neq on a null is not true, and NOT
+   null is null — and or/and combine the three values as SQL does, so a row is kept only where the whole condition
+   is true. "or=(sender_id.is.null,sender_id.neq.<me>)" therefore marks a line with no sender and never the
+   reader's own, as Postgres does. A filter PostgREST cannot read is its 400 (PGRST100), never a filter dropped:
+   one quietly left out would hand back, or change, rows the database would not. order, limit and offset as
+   before. (Until 12 December this split an or=(…) at every comma, so an in.(a,b) inside one fell apart, and a
+   not. was not read at all.) */
+const NON_FILTERS = ["select", "order", "limit", "offset", "on_conflict", "columns"];
+const FILTER_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "match", "imatch", "in", "is", "isdistinct"];
+class FilterError extends Error {}
+/* split at the commas that stand outside every parenthesis and every quoted value */
+const splitTop = (s) => {
+  const out = []; let depth = 0, quoted = false, cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) { cur += c; if (c === "\\" && i + 1 < s.length) { cur += s[++i]; continue; } if (c === '"') quoted = false; continue; }
+    if (c === '"') { quoted = true; cur += c; continue; }
+    if (c === "(") depth++;
+    if (c === ")") { depth--; if (depth < 0) throw new FilterError(`unexpected ")" in ${s}`); }
+    if (c === "," && depth === 0) { out.push(cur); cur = ""; continue; }
+    cur += c;
   }
+  if (depth !== 0 || quoted) throw new FilterError(`unbalanced ${quoted ? "quote" : "parenthesis"} in ${s}`);
+  out.push(cur); return out;
+};
+const unquote = (v) => (/^"[\s\S]*"$/.test(v) ? v.slice(1, -1).replace(/\\([\s\S])/g, "$1") : v);
+const not3 = (v) => (v == null ? null : !v);
+const or3 = (vs) => (vs.some((v) => v === true) ? true : vs.some((v) => v == null) ? null : false);
+const and3 = (vs) => (vs.some((v) => v === false) ? false : vs.some((v) => v == null) ? null : true);
+const likeRe = (pat, flags) => new RegExp(`^${pat.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*").replace(/_/g, ".")}$`, `s${flags}`);
+/* one comparison, SQL's three values: true, false, or null where the row's value is null */
+const compare = (x, op, raw, inTree) => {
+  if (op === "is") {
+    const r = raw.toLowerCase();
+    if (r === "null" || r === "unknown") return x == null;
+    if (r === "true") return x === true; if (r === "false") return x === false;
+    throw new FilterError(`is.${raw} is not one of null, true, false, unknown`);
+  }
+  const v = inTree ? unquote(raw) : raw;
+  if (op === "isdistinct") return x == null ? true : String(x) !== v;
+  if (x == null) return null;
+  if (op === "eq") return String(x) === v;
+  if (op === "neq") return String(x) !== v;
+  if (op === "in") {
+    if (!/^\([\s\S]*\)$/.test(raw)) throw new FilterError(`in.${raw} is not a list in parentheses`);
+    const inner = raw.slice(1, -1);
+    return inner === "" ? false : splitTop(inner).map((y) => unquote(y.trim())).includes(String(x));
+  }
+  if (op === "gt") return x > v; if (op === "gte") return x >= v; if (op === "lt") return x < v; if (op === "lte") return x <= v;
+  if (op === "like") return likeRe(v, "").test(String(x));
+  if (op === "ilike") return likeRe(v, "i").test(String(x));
+  if (op === "match") return new RegExp(v, "s").test(String(x));
+  if (op === "imatch") return new RegExp(v, "si").test(String(x));
+  throw new FilterError(`unknown operator ${op}`);
+};
+/* "[not.]op.value" — the condition a column's value must meet */
+function parseCond(text, inTree) {
+  let rest = text, negate = false;
+  if (rest.startsWith("not.")) { negate = true; rest = rest.slice(4); }
+  const dot = rest.indexOf(".");
+  const op = dot < 0 ? rest : rest.slice(0, dot);
+  if (!FILTER_OPS.includes(op) || dot < 0) throw new FilterError(`"${text}" is not op.value`);
+  const raw = rest.slice(dot + 1);
+  return { op, raw, negate, inTree };
+}
+/* or(…) / and(…) / not.or(…) / not.and(…), or one item "col.[not.]op.value" */
+function parseItem(text) {
+  const t = text.trim();
+  const tree = /^(not\.)?(or|and)\(([\s\S]*)\)$/.exec(t);
+  if (tree) return { kind: tree[2], negate: !!tree[1], items: splitTop(tree[3]).map(parseItem) };
+  const dot = t.indexOf(".");
+  if (dot <= 0) throw new FilterError(`"${t}" names no column`);
+  return { kind: "leaf", col: t.slice(0, dot), cond: parseCond(t.slice(dot + 1), true) };
+}
+function evalNode(node, row) {
+  if (node.kind === "leaf") { const c = node.cond; const v = compare(row[node.col], c.op, c.raw, c.inTree); return c.negate ? not3(v) : v; }
+  const vs = node.items.map((n) => evalNode(n, row));
+  const v = node.kind === "or" ? or3(vs) : and3(vs);
+  return node.negate ? not3(v) : v;
+}
+/* every condition of a request's query string, ANDed as PostgREST ANDs them; a FilterError where one cannot be read */
+function parseFilters(url) {
+  const nodes = [];
+  for (const [k, v] of url.searchParams.entries()) {
+    if (NON_FILTERS.includes(k)) continue;
+    const tree = /^(not\.)?(or|and)$/.exec(k);
+    if (tree) {
+      if (!/^\([\s\S]*\)$/.test(v)) throw new FilterError(`${k}=${v} is not a list in parentheses`);
+      nodes.push({ kind: tree[2], negate: !!tree[1], items: splitTop(v.slice(1, -1)).map(parseItem) });
+    } else nodes.push({ kind: "leaf", col: k, cond: parseCond(v, false) });
+  }
+  return nodes;
+}
+/* the columns a request's filters name, inside its trees too (a project without one of them answers 42703) */
+function filterColumns(url) {
+  const cols = new Set();
+  const walk = (n) => { if (n.kind === "leaf") cols.add(n.col); else n.items.forEach(walk); };
+  try { parseFilters(url).forEach(walk); } catch (e) { /* the request is refused for its filter first */ }
+  return [...cols];
+}
+function applyQuery(rows, url) {
+  const nodes = parseFilters(url);
+  let out = rows.filter((r) => nodes.every((n) => evalNode(n, r) === true));
   /* one column or several — "lesson_date.desc,created_at.desc,id.desc" — each breaking the last's ties */
   const order = url.searchParams.get("order");
   if (order) {
@@ -1942,6 +2028,13 @@ async function attach(page, db, opts = {}) {
     /* an ended link and a share are written only through section 8's functions */
     if ((table === "former_links" || table === "lesson_shares") && method !== "GET") return json(403, { code: "42501", message: `permission denied for table ${table}` });
     if (!mine) return json(401, { message: "JWT expired" });
+    /* a filter PostgREST cannot read is its 400, and nothing is read, changed or removed */
+    try { parseFilters(url); } catch (e) {
+      if (!(e instanceof FilterError)) throw e;
+      if (method === "PATCH") db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true });
+      if (method === "DELETE") db.deletes.push({ table, query: url.search, rows: [], by: meId, refused: true });
+      return json(400, { code: "PGRST100", message: `failed to parse filter (${e.message})`, details: null, hint: null });
+    }
     const visible = () => applyQuery(st.rows().filter(st.see), url);
     /* a project whose SQL has not been re-run answers a select naming a
        column the table does not have with 42703, the way PostgREST does */
@@ -1953,7 +2046,7 @@ async function attach(page, db, opts = {}) {
       /* …and so does a filter or an order on one: asking for
          recurring_id=eq.<id> of a project without the column is an
          error, never an empty list that reads as "nothing booked" */
-      const filt = [...url.searchParams.keys()].filter((k) => !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k));
+      const filt = filterColumns(url);
       const ord = (url.searchParams.get("order") || "").split(",").map((x) => x.split(".")[0].trim());
       const badFilt = gone0.find((k) => filt.includes(k) || ord.includes(k));
       if (badFilt) { if (method === "PATCH") db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); if (method === "DELETE") db.deletes.push({ table, query: url.search, rows: [], by: meId, refused: true });
