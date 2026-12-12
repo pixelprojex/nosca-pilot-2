@@ -671,7 +671,8 @@ export const CARD_SHADOW = FLOAT;  // the floating card (12 Dec): a soft long sh
    shadow inside its top edge, as a field pressed into the page is; it stood on
    a ledge like a key, a beige slab that read as something to press */
 export const FIELD_FACE = { background: "#F7F7FA", boxShadow: `inset 0 0 0 1.5px ${"#E2E2E7"}, inset 0 1px 2px rgba(24,24,32,0.05)` };
-export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1.5px ${"#E2E2E7"}, 0 2px 0 1.5px ${"#E2E2E7"}` };
+/* the floating card's face for a card drawn by hand (the Pavilion, 12 December; it stood on a 2px ledge of its line) */
+export const CARD_FACE = { background: "#FFFFFF", boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}` };
 /* THE CLUB COLOURS (22 November, the colour study). The founder, three
    times in a day: of ten bright hues, "way too colourful. Not cohesive
    or classy"; of everything in the sport's one green, "I do want
@@ -9805,7 +9806,7 @@ function ScheduleBlock({ item, duration, hoursUntil, onOpenLast, onLog, onNoShow
             : <span className="rounded-full flex items-center justify-center shrink-0" style={{ width: 42, height: 42, background: t.wash }}>
                 <Users size={18} color={GROUP} strokeWidth={1.6} /></span>}
           <span className="flex-1 min-w-0">
-            <span data-name="" style={{ ...TYPE.heading, ...PERSON_SERIF, color: t.ink, ...upTo(3) }}>{item.who}</span>
+            <span data-name="" style={{ ...TYPE.heading, ...PERSON_SERIF, fontSize: 17, color: t.ink, ...upTo(3) }}>{item.who}</span>
             {/* two facts, each kept whole: where the line must wrap at 320 it breaks
                 before the dot, which rides with the kind — a line never ends on it —
                 and the dot hangs off the left of the second line, clipped, as a person
@@ -9911,7 +9912,7 @@ function AskBlock({ item, duration, delay = 0, onAccept, onDecline }) {
         <div className="flex items-center gap-3.5">
           <Avatar name={item.who} size={42} />
           <span className="flex-1 min-w-0">
-            <span data-name="" className="block" style={{ ...TYPE.heading, ...PERSON_SERIF, color: t.ink, overflowWrap: "break-word" }}>{item.who}</span>
+            <span data-name="" className="block" style={{ ...TYPE.heading, ...PERSON_SERIF, fontSize: 17, color: t.ink, overflowWrap: "break-word" }}>{item.who}</span>
             {/* two facts, each kept whole: the dot rides with the second */}
             <span className="block mt-1" style={{ ...TYPE.small, color: t.faint }}>
               <span data-block-time className="whitespace-nowrap">{span(item.time, len)}</span> <span data-ask-state className="whitespace-nowrap">· {tr("Requested")}</span>
@@ -11497,7 +11498,9 @@ const PERSON_FACE = 44, PERSON_TEXT_MIN = 84;
 /* a row of words at 17, the phone's own settings size (12 December: a step up from the body's 16) */
 const ROW_TYPE = { fontFamily: ui, fontSize: 17, lineHeight: 1.3, letterSpacing: "-0.012em", fontWeight: 400 };
 /* the study (c): a person's name in the serif, as a members' club writes it */
-const PERSON_SERIF = { fontFamily: serif, ...SOFT, fontSize: 17.5, fontWeight: 600, letterSpacing: "-0.005em" };
+/* at the body's 16 with a touch of tracking: the serif's longest word measures what the phone's face did at 16, so a
+   name like Ó Súilleabháin is whole at 320 (person-row.cjs) */
+const PERSON_SERIF = { fontFamily: serif, ...SOFT, fontSize: 16, fontWeight: 600, letterSpacing: "-0.025em" };
 /* the width of "· " in the grey line, held so a dot that would lead a wrapped line is clipped whole */
 const SEP_HANG = "0.6em";
 /* A LINE OF FACTS WHOSE PARTS MAY BE LONGER THAN THE LINE (24 November).
@@ -11619,10 +11622,10 @@ function PersonRow({ face, faceName, name, src, group, sub, subTone = "faint", s
         {/* `meta` sits on the name's line, on the right (Chat's time and dot) */}
         {meta
           ? <span className="flex items-baseline justify-between gap-2">
-              <span data-name="" className="min-w-0" style={{ ...TYPE.body, fontWeight: bold ? 700 : 600, color: t.ink, ...PERSON_SERIF, ...nameClamp }}>{name}</span>
+              <span data-name="" className="min-w-0" style={{ ...TYPE.body, ...PERSON_SERIF, fontWeight: bold ? 700 : 600, color: t.ink, ...nameClamp }}>{name}</span>
               <span className="shrink-0">{meta}</span>
             </span>
-          : <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: bold ? 700 : 600, color: t.ink, ...PERSON_SERIF, ...nameClamp }}>{name}</span>}
+          : <span data-name="" className="block" style={{ ...TYPE.body, ...PERSON_SERIF, fontWeight: bold ? 700 : 600, color: t.ink, ...nameClamp }}>{name}</span>}
         {sub && <span data-sub="" className="block mt-0.5" {...subAttrs} style={{ ...TYPE.small, color: subTone === "caution" ? CAUTION : subTone === "ink" ? t.sub : t.faint, ...subClamp, ...hangStyle }}>{subNode}</span>}
       </span>
       {value && <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{value}</span>}
@@ -16305,7 +16308,7 @@ function ClipsToReview({ lessons, pop, onOpen, liveMedia, onNeedMedia, sport }) 
 function WeekStrip({ days, onOpen }) {
   const t = useT();
   return (
-    <div data-tour="home-week" className="grid" style={{ ...CARD_FACE, borderRadius: 20, gridTemplateColumns: "repeat(7, minmax(0, 1fr))", padding: "6px 4px" }}>
+    <div data-tour="home-week" className="grid" style={{ ...CARD_FACE, borderRadius: 22, gridTemplateColumns: "repeat(7, minmax(0, 1fr))", padding: "6px 4px" }}>
       {days.map((d, i) => (
         <button key={d.k} data-week-day={d.k} data-count={d.n} data-today={i === 0 ? "1" : undefined} onClick={() => { haptic(6); soft(); onOpen(i); }}
                 /* the day and how many, as a phone reads a calendar's day ("Sun 29 Nov, 1 lesson") — never the call-off's
@@ -16422,7 +16425,7 @@ function CoachToday({ right, banner, dateLine, nouns, today, requests, asks = []
                times are; the next day's own row under it says what is next */
             <button data-tour="today-nothing" onClick={() => { haptic(6); soft(); onOpenDay && onOpenDay(0); }}
                     className="w-full flex items-center gap-3 text-left active:opacity-60"
-                    style={{ ...CARD_FACE, borderRadius: 20, minHeight: 72, padding: "14px 16px 14px 18px", marginBottom: SPACE.block }}>
+                    style={{ ...CARD_FACE, borderRadius: 22, minHeight: 72, padding: "14px 16px 14px 18px", marginBottom: SPACE.block }}>
               <span className="flex-1 min-w-0" style={{ ...TYPE.heading, color: t.ink }}>{tr("Nothing booked today")}</span>
               {/* where the tap goes, as a Settings row's value says it; the next day's row under it says what is next */}
               <span className="shrink-0" style={{ ...TYPE.body, color: t.sub }}>{tr("Diary")}</span>
