@@ -5615,8 +5615,11 @@ seeded data and no account.
   - **The header** is the one frosted glass.
   - **No ornament:** no tracked capitals but "Open to all coaches", no
     counters, arrows or gold lines over headlines. Features matches.
-  - **The app's pictures** are retaken from the app as it was on 10
-    December: 56 stills and the four films.
+  - **The app's pictures** were retaken from the app as it was on 10
+    December (56 stills and the four films), and again from the Pavilion
+    build on 12 December, every file name and size kept (`shoot.cjs`
+    now measures the Diary's scroll rather than a fixed 150; `DWELL`
+    follows the new films' lengths).
   - **Checks:** glide-check passes 73 of 75; main's build passed 70.
     film-check passes 17 of 17; its Skip and refused-film checks were
     brought to the 6 December behaviour.
