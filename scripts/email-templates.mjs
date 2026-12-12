@@ -180,7 +180,8 @@ function keyBlock(e) {
                 </tr>
               </table>`;
   }
-  const href = link(e.key.type);
+  if (!e.key) return "";
+  const href = e.key.href || link(e.key.type);
   return `              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:32px 0 0 0; border-collapse:separate;">
                 <tr>
                   <td class="n-key" align="center" bgcolor="${C.green}" style="background-color:${C.green}; border-radius:14px; border-bottom:4px solid ${C.greenDeep}; mso-padding-alt:15px 30px;">
@@ -190,8 +191,11 @@ function keyBlock(e) {
               </table>`;
 }
 
+/* the link written out under the key: for a one-time link only (an email whose key goes somewhere fixed, or with no
+   key, has nothing to copy) */
+const hasTail = (e) => !e.code && !!e.key && !e.key.href;
 function tail(e) {
-  if (e.code) return "";
+  if (!hasTail(e)) return "";
   const href = link(e.key.type);
   return `
           <tr>
@@ -204,6 +208,11 @@ function tail(e) {
             </td>
           </tr>`;
 }
+
+/* the line under the key: who may ignore it, or what to do if it was not you; the card's last line when no link follows */
+const note = (e) => e.note
+  ? `              <p class="n-sans n-small" style="margin:28px 0 ${hasTail(e) ? 0 : 36}px 0; font-family:${SANS}; font-size:14px; line-height:22px; color:${C.faint}; mso-line-height-rule:exactly;">${e.note}</p>`
+  : `              <div style="height:${hasTail(e) ? 0 : 36}px; line-height:${hasTail(e) ? 0 : 36}px; font-size:1px;">&nbsp;</div>`;
 
 /* the preview line a mail app shows beside the subject, and room after it so nothing of the email follows it in */
 const preheader = (text) =>
@@ -255,7 +264,7 @@ ${preheader(e.preheader)}
               </table>
 ${e.body.map((h, i) => para(h, i === 0)).join("\n")}
 ${keyBlock(e)}
-              <p class="n-sans n-small" style="margin:28px 0 ${e.code ? 36 : 0}px 0; font-family:${SANS}; font-size:14px; line-height:22px; color:${C.faint}; mso-line-height-rule:exactly;">${e.note}</p>
+${note(e)}
             </td>
           </tr>${tail(e)}
         </table>
