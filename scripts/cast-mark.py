@@ -15,6 +15,8 @@ It writes, from the mark's own numbers (MARK in src/lib/brandmark.jsx: two rings
   src/assets/mark-cast.webp     the piece alone in the mark's own box (0 0 40 25), a touch heavier so it reads
                                 small, for a light page: the header, the sign-up bar, an empty list, /install
   website/assets/mark-cast.webp the same picture, for the website's header and seals
+  public/email/mark.png         the same piece cropped to the rings, for the sign-in emails (supabase/email/), at
+  public/email/mark@2x.png      two and four times the 64 by 40 they show it at
 Usage: python3 scripts/cast-mark.py            (writes the three pictures)
        python3 scripts/cast-mark.py --preview DIR   (writes a look sheet into DIR and nothing else)
 Needs numpy and Pillow. Change a number here, run it, commit what it writes.
@@ -94,6 +96,13 @@ def piece(box, ppu, weight, ss=3, fillet=0.6, crown=0.84, power=2.3, shadow=Fals
 
 SPLASH = dict(box=(-3, -3, 43, 30), ppu=192 / 40 * 3, weight=2.6, shadow=True)    # 662 x 475
 SMALL = dict(box=(0, 0, 40, 25), ppu=6, weight=2.9)                               # 240 x 150
+# THE EMAILS' MARK (12 December): the small piece, cropped close round the rings (a box of 8:5, so it is shown at 64
+# by 40), on no ground: it stands on the emails' green band, and on a light ground where a mail app turns that band
+# pale. public/email/mark.png is twice the size it is shown, so it is sharp on any phone; mark@2x.png, twice that
+# again, is for the mail apps that read srcset (Apple Mail on the sharpest screens). Rendered here, never scaled up.
+EMAIL_BOX = (20 - 16.72, 12.5 - 10.45, 20 + 16.72, 12.5 + 10.45)                  # 33.44 x 20.9 units
+EMAIL = dict(box=EMAIL_BOX, ppu=128 / 33.44, weight=2.9, ss=6)                    # 128 x 80
+EMAIL2 = dict(box=EMAIL_BOX, ppu=256 / 33.44, weight=2.9, ss=4)                   # 256 x 160
 
 
 def on(ground, pic, pad=0):
@@ -126,7 +135,10 @@ def main():
     small = piece(**SMALL)
     small.save(os.path.join(ROOT, "src", "assets", "mark-cast.webp"), "WEBP", quality=95, method=6)
     small.save(os.path.join(ROOT, "website", "assets", "mark-cast.webp"), "WEBP", quality=95, method=6)
-    for f in ("src/assets/splash-cast.webp", "src/assets/mark-cast.webp", "website/assets/mark-cast.webp"):
+    piece(**EMAIL).save(os.path.join(ROOT, "public", "email", "mark.png"), "PNG", optimize=True)
+    piece(**EMAIL2).save(os.path.join(ROOT, "public", "email", "mark@2x.png"), "PNG", optimize=True)
+    for f in ("src/assets/splash-cast.webp", "src/assets/mark-cast.webp", "website/assets/mark-cast.webp",
+              "public/email/mark.png", "public/email/mark@2x.png"):
         print("wrote", f, os.path.getsize(os.path.join(ROOT, f)), "bytes")
 
 
