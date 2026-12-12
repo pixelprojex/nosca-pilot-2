@@ -183,8 +183,7 @@ function freshDb({ hours = true, away = null, family = false, requestFor = "adul
       check("(d2) decline offers no time another player holds (Saoirse's 4:00 pm)", !dt.includes("4:00 pm"), dt.join(", "));
       check("(d3) decline does not offer the requested time back (10:00 am)", !dt.includes("10:00 am"), dt.join(", "));
       const radii = await page.locator('[data-tour="decline-offer"] button').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).borderRadius)));
-      /* the Pavilion (12 December): every key is a capsule, so the tiles are capsules in an even grid — never a wrapping rail */
-      check("(d5) the decline's times are the app's tiles — capsules in an even grid, never a wrapping rail", radii.length === 3 && radii.every((r) => r >= 20), JSON.stringify(radii));
+      check("(d5) the decline's times are the app's tiles — the control's corner, never a pill", radii.length === 3 && radii.every((r) => r > 0 && r < 20), JSON.stringify(radii));
       await ctx.close();
     }
     {

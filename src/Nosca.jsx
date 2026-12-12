@@ -1151,6 +1151,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined" && !window.
 /* THE PAVILION'S SHAPES (12 December): a key is a capsule (a tile taller than 64 keeps a soft 24), the switch a
    capsule on a pale track with a white thumb on a soft shadow */
 export const keyRadius = (h) => (h <= 64 ? 999 : 24);
+/* …but a set you choose FROM is a grid of tiles, never pills (CLAUDE.md, "One tile"): a time, an area, a filter keep a
+   tile's corner — the keys that act are the capsules */
+export const TILE_R = 14;
 export const SEG_TRACK = "#F1F1F4";
 export const SEG_THUMB = "0 1px 1.5px rgba(16,20,24,0.10), 0 4px 10px -4px rgba(16,20,24,0.20)";
 export const R = {
@@ -4999,8 +5002,9 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
       <div className="grid gap-2" data-tour="editday-times" data-cols={cols} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {tiles.map((h) => {
           const bk = bookedAt(h);
-          const face = { minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t),
-                         boxShadow: bk ? "none" : lipOf(TINT_LIP(t), 3),
+          /* a time is a tile, never a pill: the tile's corner, the porcelain key's short base and soft shadow (12 December) */
+          const face = { minHeight: 52, borderRadius: TILE_R, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t),
+                         boxShadow: bk ? "none" : `${lipOf(TINT_LIP(t), 2)}, ${AMBIENT}`,
                          ...TYPE.small, fontWeight: 600, color: bk ? t.faint : t.ink };
           const inner = (<>
             {/* the start time alone: the length is one value for the day and
@@ -5033,8 +5037,8 @@ function EditDay({ day, duration, avail, blocked = [], extra = [], writeDay, onE
         {!editing && addable.length > 0 && (
           <button data-tour="editday-add" onClick={() => { haptic(6); setAdding(!adding); }} aria-label={tr("Add a time")} aria-pressed={adding}
                   className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
-                  style={{ minHeight: 52, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: adding ? SEL(t).face : TINT(t),
-                           boxShadow: lipOf(adding ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: adding ? SEL(t).fg : t.ink }}>
+                  style={{ minHeight: 52, borderRadius: TILE_R, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: adding ? SEL(t).face : TINT(t),
+                           boxShadow: `${lipOf(adding ? SEL(t).lip : TINT_LIP(t), 2)}, ${AMBIENT}`, ...TYPE.small, fontWeight: 600, color: adding ? SEL(t).fg : t.ink }}>
             <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
           </button>
         )}
@@ -11136,7 +11140,8 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
     <button data-tour={tour} data-lip="" aria-label={aria || label} onClick={() => { haptic(9); soft(); onTap(); }}
             {...p.handlers}
             className={`relative w-full flex items-center justify-center ${block && Icon ? "gap-2.5" : "flex-col gap-1.5"}`}
-            style={{ minHeight: h, borderRadius: keyRadius(h), background: bg, boxShadow: p.rest,
+            /* a word key chosen from (an area, Drills · Tip, a filter) is a tile; the one action across the top a capsule */
+            style={{ minHeight: h, borderRadius: block || tone === "accent" || tone === "danger" ? keyRadius(h) : TILE_R, background: bg, boxShadow: p.rest,
                      border: `${EDGE_W}px solid ${quietTile ? quietRing : on && tone !== "accent" && tone !== "danger" ? sel.ring : "transparent"}`, animation: enter,
                      transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
       {/* A tile does not need a glyph to be a tile. Where the word is
@@ -11287,7 +11292,9 @@ const TimeGrid = ({ times, picked, onToggle, cols = 4, tour, cellTour, disabled 
         return (
           <button key={x} data-tour={i === 0 ? cellTour : undefined} data-lip="" aria-pressed={on} disabled={off} onClick={() => { if (off) return; haptic(7); soft(); onToggle(x); }}
                   {...p.handlers}
-                  style={{ minHeight: 46, borderRadius: R.control, background: on ? sel.face : TINT(t),
+                  /* a set chosen from is a grid of tiles, never pills (the Pavilion keeps it: a tile's 14 corner, where
+                     the keys that act are capsules) */
+                  style={{ minHeight: 46, borderRadius: TILE_R, background: on ? sel.face : TINT(t),
                            boxShadow: off ? "none" : p.rest, border: `${EDGE_W}px solid ${on ? sel.ring : KEY_RING(t)}`, opacity: off ? 0.35 : 1,
                            fontFamily: ui, fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em", ...FIG,
                            color: on ? sel.fg : t.ink,
@@ -20022,7 +20029,7 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
                 {slots.map((sl) => (
                   <button key={sl} onClick={() => { if (removing) dropTime(sl); }} aria-label={removing ? `${tr("Remove")} ${sl}` : sl}
                           className="relative flex items-center justify-center n-key"
-                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t), ...TYPE.small, fontWeight: 600, color: t.ink,
+                          style={{ minHeight: 44, borderRadius: TILE_R, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: TINT(t), ...TYPE.small, fontWeight: 600, color: t.ink,
                                    animation: removing ? "wiggle 420ms ease-in-out infinite" : "none" }}>
                     {sl}
                     {removing && (
@@ -20035,8 +20042,8 @@ function Availability({ avail, setAvail, slots, setSlots, duration, setDuration,
                 {!removing && (
                   <button onClick={() => { haptic(6); setAddingTime(!addingTime); }} aria-label={tr("Add a time")} aria-pressed={addingTime}
                           className="flex flex-col items-center justify-center gap-0.5 active:opacity-70"
-                          style={{ minHeight: 44, borderRadius: R.control, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: addingTime ? SEL(t).face : TINT(t),
-                                   boxShadow: lipOf(addingTime ? SEL(t).lip : TINT_LIP(t), 3), ...TYPE.small, fontWeight: 600, color: addingTime ? SEL(t).fg : t.ink }}>
+                          style={{ minHeight: 44, borderRadius: TILE_R, border: `${EDGE_W}px solid ${KEY_RING(t)}`, background: addingTime ? SEL(t).face : TINT(t),
+                                   boxShadow: `${lipOf(addingTime ? SEL(t).lip : TINT_LIP(t), 2)}, ${AMBIENT}`, ...TYPE.small, fontWeight: 600, color: addingTime ? SEL(t).fg : t.ink }}>
                     <Plus size={14} strokeWidth={2.2} /><span style={{ whiteSpace: "nowrap" }}>{tr("Add a time")}</span>
                   </button>
                 )}
