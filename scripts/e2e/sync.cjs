@@ -165,14 +165,18 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
         return { ctx, page };
       };
       /* a return to the front, as a phone says it — the window focused, or the page shown again — with the server
-         on `mode`; true when the page reloaded */
+         on `mode`; true when the page reloaded. `comeBack.asked` is how many times that return asked the server, so
+         a page that stays is seen to have asked and been answered "newer", never to have stayed by not asking */
       const comeBack = async (page, { how = "focus", mode = "newer" } = {}) => {
         serve.mode = mode;
+        const n0 = asked.n;
         await page.evaluate(() => { window.__nosca_alive = 1; });
         const reload = page.waitForEvent("load", { timeout: 3500 }).then(() => true).catch(() => false);
         await page.evaluate((h) => { if (h === "focus") window.dispatchEvent(new Event("focus")); else document.dispatchEvent(new Event("visibilitychange")); }, how);
         const did = await reload;
+        if (!did) await page.waitForTimeout(400);
         serve.mode = "same";
+        comeBack.asked = asked.n - n0;
         if (did) await page.waitForTimeout(1000);
         const alive = await page.evaluate(() => window.__nosca_alive === 1).catch(() => false);
         return did && !alive;
@@ -207,8 +211,8 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
         await page.screenshot({ path: path.join(outDir, "05-sign-in-kept.png") });
         await page.locator('input[type="password"]').fill("secret123");
         const kept = await comeBack(page);
-        check("(k2) …and with a password typed beside it nothing reloads: the password is still in its field",
-          !kept && (await page.locator('input[type="password"]').inputValue()) === "secret123", JSON.stringify({ kept }));
+        check("(k2) …and with a password typed beside it nothing reloads, though the server was asked and said newer: the password is still in its field",
+          !kept && comeBack.asked === 1 && (await page.locator('input[type="password"]').inputValue()) === "secret123", JSON.stringify({ kept, asked: comeBack.asked }));
         await ctx.close();
       }
       {
@@ -228,7 +232,7 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
         await btn(page, "Golf").click(); await page.waitForTimeout(700);
         await page.getByLabel("Name", { exact: true }).fill("Cian Murphy");
         const kept = await comeBack(page);
-        check("(m) Your details with a name typed: nothing reloads, the name still in its field", !kept && (await valueOf(page, "Name")) === "Cian Murphy" && (await title(page)) === "Your details", JSON.stringify({ kept }));
+        check("(m) Your details with a name typed: nothing reloads, though the server said newer, the name still in its field", !kept && comeBack.asked === 1 && (await valueOf(page, "Name")) === "Cian Murphy" && (await title(page)) === "Your details", JSON.stringify({ kept, asked: comeBack.asked }));
         await ctx.close();
       }
       {
@@ -256,7 +260,7 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
         const at = await title(page);
         const kept = await comeBack(page);
         check("(n) Your codes, the details typed on the step before held for the sign-up: nothing reloads, though no field on this step holds a word",
-          at === "Your codes" && !kept && (await title(page)) === "Your codes", JSON.stringify({ at, kept }));
+          at === "Your codes" && !kept && comeBack.asked === 1 && (await title(page)) === "Your codes", JSON.stringify({ at, kept, asked: comeBack.asked }));
         await ctx.close();
       }
       {
