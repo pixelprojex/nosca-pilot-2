@@ -66,6 +66,8 @@ If nosca.ie ever moves, the same check names the new host:
 Two checks that should never change because of email:
 
 - `https://dns.google/resolve?name=nosca.ie&type=MX`: the servers that receive mail for info@nosca.ie. **Leave these alone.**
+
+**Where nosca.ie's mailbox lives (12 December).** fionn@nosca.ie is a **Titan** mailbox, on Titan's European servers (bought through the domain's registrar), and info@nosca.ie is an extra address that delivers into it. The Google code for info@'s Google Account arrived there. To read it in iPhone Mail: Settings › Apps › Mail › Mail Accounts › Add Account › Mail Account, IMAP, incoming `imap0101.titan.email` (993, SSL), outgoing `smtp0101.titan.email` (465, SSL), username fionn@nosca.ie and the Titan password, in both password boxes. The plain `imap.titan.email` answers "wrong password" for a European account. Titan blocks other apps while two-step login is on unless an application password is used. Before DMARC is ever moved past `p=none`, Titan must sign nosca.ie mail with DKIM too, or mail sent from Titan goes to spam.
 - `https://dns.google/resolve?name=nosca.ie&type=TXT`: a line starting `v=spf1` is nosca.ie's own SPF record. **Leave it alone.**
 
 On these pages, `"Status": 0` means the name exists and `"Status": 3` means it does not. Both are normal.
