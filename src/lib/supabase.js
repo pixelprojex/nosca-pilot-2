@@ -52,9 +52,16 @@ export const LINK_ERROR = (() => {
    (Supabase's own docs: "Email prefetching"). Opening this page spends nothing; only the person's tap does
    (ConfirmLink in pages/Auth.jsx, verifyOtp). So the link is read here, before anything else, kept in memory and
    for the tab (a reload before the tap still has it) and taken out of the address. The links already in people's
-   inboxes still come back the old way and are read as they always were (the library, LINK_ERROR above). */
+   inboxes still come back the old way and are read as they always were (the library, LINK_ERROR above).
+   EVERY EMAIL'S LINK (12 December): all six of Supabase's emails are Nosca's own now (supabase/email/, written by
+   scripts/email-templates.mjs), and the five with a link carry its kind as `type`. LINK_KINDS is each kind the app
+   reads and the type verifyOtp checks it with. Supabase documents email, recovery, invite and email_change for a
+   token_hash and calls signup and magiclink deprecated, so a magic link (its own kind here, for its own words on the
+   page) is checked as email, which the server takes for a sign-in, and so is a sign-up link of before that said
+   signup. A reset is never checked as email: the server would sign the person in instead of opening New password. */
 const HELD_KEY = "nosca.link";
-const LINK_TYPES = ["email", "signup", "recovery"];
+export const LINK_KINDS = { email: "email", signup: "email", recovery: "recovery", invite: "invite", magiclink: "email", email_change: "email_change" };
+const isKind = (type) => typeof type === "string" && Object.prototype.hasOwnProperty.call(LINK_KINDS, type);
 export const HELD_LINK = (() => {
   try {
     if (typeof window === "undefined") return null;
@@ -62,7 +69,7 @@ export const HELD_LINK = (() => {
       const q = new URLSearchParams(window.location.search);
       const tokenHash = q.get("token_hash"), type = q.get("type");
       try { window.history.replaceState(window.history.state, "", "/"); } catch (e) { /* the address stays as it is */ }
-      if (tokenHash && LINK_TYPES.includes(type)) {
+      if (tokenHash && isKind(type)) {
         const held = { tokenHash, type };
         try { window.sessionStorage.setItem(HELD_KEY, JSON.stringify(held)); } catch (e) { /* kept in memory only */ }
         return held;
@@ -70,7 +77,7 @@ export const HELD_LINK = (() => {
       return null;
     }
     const kept = JSON.parse(window.sessionStorage.getItem(HELD_KEY) || "null");
-    return kept && kept.tokenHash && LINK_TYPES.includes(kept.type) ? kept : null;
+    return kept && kept.tokenHash && isKind(kept.type) ? kept : null;
   } catch (e) { return null; }
 })();
 /* the link is spent, refused or set aside: a reload is the front door again */
