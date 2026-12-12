@@ -9304,7 +9304,7 @@ function Tile({ children, onPress, accent, className = "", style = {}, delay = 0
              hairline do the grouping; a border is reserved for emphasis. */
           /* the Lares card (28 November): the card's tokens where nothing is accented */
           /* the white card of 28 November: the warm line as a ring of its shadow, the long soft shadow under it */
-          style={{ background: accent ? `${accent}0E` : "#FFFFFF", borderRadius: 20,
+          style={{ background: accent ? `${accent}0E` : "#FFFFFF", borderRadius: 22,
                    position: "relative", overflow: "hidden", zIndex: 1,
                    border: accent ? `${EDGE_W}px solid ${accent}2E` : "none", boxShadow: accent ? p.rest : `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`,
                    transition: "transform 140ms ease-out, box-shadow 140ms ease-out",
@@ -14114,7 +14114,7 @@ function LessonDetail({ lesson, role, live, coachName, playerName, items, loadin
             <div className="py-5" data-tour="lesson-tip">
               <Label>{tr("Tip")}</Label>
               {/* the tip is a card of the gold's family (28 November), as Lares's Verse is */}
-              <div data-card="" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
+              <div data-card="" style={{ background: "#FFFFFF", borderRadius: 22, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" }}>
                 {/* the tip in a name's weight (17/600): at the title's 21 it outweighed the note it follows */}
                 <p style={{ ...TYPE.heading, color: t.ink }}>{tipHere.title}</p>
                 {tipHere.body && <p className="mt-1.5" style={{ ...TYPE.small, lineHeight: 1.55, color: t.sub }}>{tipHere.body}</p>}
@@ -17841,7 +17841,7 @@ function ProgressScreen({ title, name, cfg, lessons, drills, pop, coach, tips, s
      its subject's family — the level the sport's own, what was worked on
      sky, the months pale gold, attendance the people's teal, practice sand,
      drills heather — where every block was the white card on the grey line */
-  const boxOf = () => ({ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" });
+  const boxOf = () => ({ background: "#FFFFFF", borderRadius: 22, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}`, padding: "16px 18px" });
   const box = boxOf(HUE.green);
   const firstPoint = p.points[0], lastPoint = p.points[p.points.length - 1];
   return (
@@ -20480,7 +20480,7 @@ function CalendarScreen({ role, conn, avail, blocked, setBlocked, bookings, seed
           deep ledge, today the sport's pale, a day with lessons dotted in
           the sport's colour. It was Apple Calendar's bare grid of figures. */}
       <div className="px-6 mb-8">
-        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 20, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}` }}>
+        <div data-tour="cal-month" className="px-3 pt-3 pb-2" style={{ background: "#FFFFFF", borderRadius: 22, boxShadow: `0 0 0 1px ${CARD_LINE}, ${CARD_SHADOW}` }}>
         <div className="flex items-center justify-between mb-3 pl-2">
           {/* the month labels its grid, a step under the day's head below it: at the
               section's size "November 2026" stands whole beside the arrows at 320, with air */}
