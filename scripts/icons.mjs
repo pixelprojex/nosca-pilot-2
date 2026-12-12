@@ -114,18 +114,27 @@ const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
    own box nothing is sampled — nothing there could be ink — so a launch
    screen of 2732 is quick and the web's icons come out byte for byte as
    they always have. */
-function render({ size, width = size, height = size, bg, ring, scale = 0.74, weight = 3.6, markW = null, rgb = false, clip = null }) {
+/* `lift` raises the mark by so many of its own units, and `rule` draws a bar under it in the same colour — { y, w, h }
+   in the mark's units, centred across — the admin panel's icon (below): the business card's mark over its gold rule. */
+function render({ size, width = size, height = size, bg, ring, scale = 0.74, weight = 3.6, markW = null, rgb = false, clip = null, lift = 0, rule = null }) {
   const ch = rgb ? 3 : 4;
   const px = Buffer.alloc(width * height * ch);
   const [br, bgc, bb] = bg ? hex(bg) : [0, 0, 0];
   const [mr, mg, mb] = hex(ring);
   /* the mark's own box is 40 wide; place it centred at `scale` of the icon */
   const unit = markW ? markW / 40 : (size * scale) / 40;
-  const ox = width / 2 - 20 * unit, oy = height / 2 - 12.5 * unit;
+  const ox = width / 2 - 20 * unit, oy = height / 2 - 12.5 * unit - lift * unit;
   const SS = 4, step = 1 / SS;
   const m = weight / 2 + 2;
   const x0 = Math.floor(ox + (LX - R - m) * unit) - 1, x1 = Math.ceil(ox + (RX + R + m) * unit) + 1;
-  const y0 = Math.floor(oy + (CY - R - m) * unit) - 1, y1 = Math.ceil(oy + (CY + R + m) * unit) + 1;
+  const y0 = Math.floor(oy + (CY - R - m) * unit) - 1, y1 = Math.ceil(oy + (rule ? Math.max(CY + R + m, rule.y + rule.h) : CY + R + m) * unit) + 1;
+  /* the rule: a bar with round ends, centred on the mark's middle */
+  const onRule = (mx, my) => {
+    if (!rule) return false;
+    const hh = rule.h / 2, cy = rule.y + hh, a = 20 - rule.w / 2 + hh, b = 20 + rule.w / 2 - hh;
+    const nx = Math.min(Math.max(mx, a), b);
+    return Math.hypot(mx - nx, my - cy) <= hh;
+  };
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -135,7 +144,7 @@ function render({ size, width = size, height = size, bg, ring, scale = 0.74, wei
           for (let sx = 0; sx < SS; sx++) {
             const mx = (x + (sx + 0.5) * step - ox) / unit;
             const my = (y + (sy + 0.5) * step - oy) / unit;
-            if (RINGS.some((r) => onRing(r, mx, my, weight))) ink++;
+            if (RINGS.some((r) => onRing(r, mx, my, weight)) || onRule(mx, my)) ink++;
           }
         }
       }
@@ -195,6 +204,19 @@ for (const [name, opts] of files) {
   console.log("wrote", name, opts.size + "px");
 }
 
+/* THE ADMIN PANEL'S ICON (12 December; public/admin/, its own manifest). The founder keeps the panel on his Home
+   Screen beside the app, so the two must never be mistaken: the same mark from the same numbers, but cast in the
+   card's gold (GOLD) on the brand's green taken nearly to black, over the short gold rule of the business card's back
+   — the app's own icon is the paper rings on the brand's green. Within a maskable icon's safe circle at every size. */
+const ADMIN_GROUND = "#0B2219";
+const ADMIN_OUT = join(ROOT, "public", "admin");
+mkdirSync(ADMIN_OUT, { recursive: true });
+const ADMIN_ICON = { bg: ADMIN_GROUND, ring: GOLD, scale: 0.66, weight: 3.4, lift: 2.6, rule: { y: 28.2, w: 9, h: 1.7 } };
+for (const [name, size] of [["icon-192.png", 192], ["icon-512.png", 512], ["apple-touch-icon.png", 180]]) {
+  writeFileSync(join(ADMIN_OUT, name), render({ size, ...ADMIN_ICON }));
+  console.log("wrote admin/" + name, size + "px");
+}
+
 /* The browser tab, as vector: crisp at 16px on a hi-dpi screen, which a
    PNG at that size never is. Same two arcs, written out from the same
    angles. */
@@ -210,6 +232,17 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
 `;
 writeFileSync(join(OUT, "favicon.svg"), svg);
 console.log("wrote favicon.svg");
+/* …and the panel's tab: the gold rings and rule on the deep ground */
+writeFileSync(join(ADMIN_OUT, "favicon.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <rect width="40" height="40" rx="9" fill="${ADMIN_GROUND}"/>
+  <g fill="none" stroke="${GOLD}" stroke-width="3.4" stroke-linecap="round" transform="translate(0 5)">
+    <path d="${arc(LX, HALF)}"/>
+    <path d="${arc(RX, -(Math.PI - HALF))}"/>
+  </g>
+  <path d="M16 31.6 H24" stroke="${GOLD}" stroke-width="1.9" stroke-linecap="round"/>
+</svg>
+`);
+console.log("wrote admin/favicon.svg");
 
 /* ---------- the App Store and Google Play shell ---------- */
 /* Written only where `npx cap add` has made the native projects. The

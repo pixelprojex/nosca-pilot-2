@@ -302,7 +302,10 @@ const has = (uid, re) => notes(uid).some((n) => re.test(n.body ? `${n.title} · 
   } catch (e) {
     check("the suite ran to the end", false, String(e && e.stack || e).slice(0, 400));
   } finally {
-    await browser.close(); server.close();
+    /* the summary first: a teardown that throws must not take the count with it. The server is the preview's
+       child process (M.startServer), stopped as every suite stops it; .close() was not a function, so the
+       suite threw here, printed no summary, exited 1 and left the preview running on its port */
     summary();
+    await browser.close(); M.stopServer(server); process.exit(0);
   }
 })();

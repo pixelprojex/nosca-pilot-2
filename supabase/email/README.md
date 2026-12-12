@@ -1,586 +1,385 @@
-# A real email sender for Nosca's sign-up and reset emails
+# Nosca's emails: the sender and the six templates
 
-Written 11 December 2026, for the domain nosca.ie. The two files beside this one, `confirm-signup.html` and `reset-password.html`, are Nosca's own versions of the only two emails the app sends.
+Written 11 December 2026 for the domain nosca.ie, and brought up to date on 12 December, once the sender was working.
 
-**What this fixes.** Nosca sends two emails: "Confirm your email" after sign-up, and "Reset your password". Today Supabase sends both through its own built-in test service. That service sends only to the people on your Supabase team, at most two emails an hour, with no promise of delivery. After this guide, both emails come from `info@nosca.ie`, signed for nosca.ie, through a service called Resend, to anyone.
+**Where things stand (12 December).**
 
-**Time.** About an hour of clicking, plus waiting for the DNS records to show up. That is usually minutes, and sometimes a few hours.
+| | What | State |
+|---|---|---|
+| 1 | Resend sends for nosca.ie (Parts 1 to 5) | **Done**, 11 December |
+| 2 | Supabase sends through Resend (Part 6) | **Done**. Working since 21:51 on 11 December |
+| 3 | Rate Limits (Part 7) | Check it says 60 |
+| 4 | URL Configuration: the Site URL becomes `https://nosca.ie` (Part 8) | **To do**, on the setup page |
+| 5 | The six templates, Nosca's own design (Part 9) | **To do**, on the setup page |
+| 6 | Test (Part 10) | **To do**, after 4 and 5 |
 
-**What you need:**
+**The setup page does 4, 5 and 6 for you.** It is the **Email setup** page published with this work: every template with a Copy button for its subject and another for its body, a preview of how it arrives, and the exact clicks; then the URL Configuration with Copy buttons, and the test. You do not need to open these files to follow it.
 
-- your Supabase login (the Nosca project);
-- the login for wherever nosca.ie's DNS is managed (Part 1 tells you where that is);
-- your own mailbox, the one that receives info@nosca.ie;
-- a Gmail address and an Outlook or Hotmail address for testing (yours or a friend's);
-- the two template files in the repository: `supabase/email/confirm-signup.html` and `supabase/email/reset-password.html`.
+**The Supabase project is named nosca.test.** Wherever this guide says "Supabase", it means that project.
 
-**Cost.** Nothing for the pilot (Part 13).
+**What is in this folder:**
+
+- the six emails Supabase sends, in Nosca's own design: `confirm-signup.html`, `invite-user.html`, `magic-link.html`, `change-email.html`, `reset-password.html` and `reauthentication.html`;
+- this guide.
+
+The six files are written by `node scripts/email-templates.mjs` from one design and one list of words. To change a word, change it there, run it, and paste the new file into Supabase. The mark they show is `public/email/mark.png` (Part 16).
 
 ---
 
 ## The short version
 
-1. Find out who runs nosca.ie's DNS, and note the records it has now (Part 1).
-2. Make a Resend account and add nosca.ie in the Ireland region (Part 3).
-3. Add four records to nosca.ie's DNS (Part 4). They sit beside your current email settings and do not change them.
-4. When Resend says Verified, make a key that can only send (Part 5).
-5. In Supabase, in this order: SMTP Settings (Part 6), Rate Limits (Part 7), URL Configuration (Part 8), the two templates (Part 9).
-6. Test with Gmail, Outlook and mail-tester.com (Part 10).
-7. Nothing more to build: the app already opens the new links on a page that waits for a tap, so a company's mail scanner cannot use them up (Part 12).
+1. ~~Find where nosca.ie's DNS lives (Part 1).~~ Done: it is Netlify DNS.
+2. ~~Make a Resend account and add nosca.ie in the Ireland region (Part 3).~~ Done.
+3. ~~Add Resend's records to nosca.ie's DNS, copied from Resend's own page (Part 4).~~ Done, and verified.
+4. ~~Make a key that can only send (Part 5).~~ Done.
+5. ~~In Supabase, SMTP Settings (Part 6).~~ Done. Then check Rate Limits (Part 7).
+6. **Now:** on the setup page, URL Configuration (Part 8) and the six templates (Part 9).
+7. **Then:** test (Part 10).
 
 ---
 
-## Part 0. Why this comes first: what the built-in service does today
+## Before 11 December: why the sender came first
 
-Checked against Supabase's own docs, the code of Supabase's dashboard and the code of its Auth server, on 11 December 2026.
+Until 11 December Supabase sent Nosca's emails through its own built-in test service. Supabase's guide says that service "will refuse to deliver messages to addresses that are not part of the project's team", sends two emails an hour for the whole project, and offers "No SLA guarantee". So anyone outside the Supabase team who signed up while **Confirm email** was on (**Authentication › Sign In / Providers › User Signups**) was refused at Create account ("Email can't be sent to this address yet"), and no account was made. They can sign up now.
 
-- **It sends only to your own team.** Supabase's guide says: "Unless you configure a custom SMTP server for your project, Supabase Auth will refuse to deliver messages to addresses that are not part of the project's team." Every other address fails with "Email address not authorized" ([Send emails with custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)).
-- **It sends 2 emails an hour, for the whole project.** That one allowance covers every sign-up, every "Resend email" and every reset. Supabase may change the number without notice.
-- **It is not meant for real users.** The same guide says there is "No SLA guarantee on message delivery or uptime", and calls the service fit for demos and testing only.
-
-**What this meant for Nosca's pilot** depends on one switch. In Supabase, open **Authentication › Sign In / Providers**, and look under **User Signups** at **Confirm email**.
-
-- **If Confirm email is on:**
-  - Anyone outside your Supabase team who tried to create an account was refused at Create account. The app showed "Email can't be sent to this address yet".
-  - No account was made. The Auth server sends the confirmation email in the same step that creates the account, so a refused email undoes the whole sign-up.
-  - Those people need to sign up again once this guide is done.
-- **If Confirm email is off:** accounts were made without any email. But every password reset for someone outside your team was refused, with the same line.
-- **Either way**, the people on your team (you) got a couple of emails an hour, often late or in spam. That matches the reset links of 28 November.
-- **There is no lasting record of who was refused.** Their accounts were never created, and on the Free plan Supabase keeps logs for one day (**Logs › Auth**; search for `not authorized`). Asking the pilot's coaches is the only sure way to know.
-
-**Do SMTP before the templates.** On the Free plan, projects created on or after 3 June 2026 cannot edit their email templates while they use the built-in service. The dashboard then says "Set up custom SMTP to edit templates". So Nosca's own templates may not even paste in until Part 6 is done. The old README had these steps the other way round.
+On the Free plan, a project created on or after 3 June 2026 cannot edit its email templates while it uses the built-in service ("Set up custom SMTP to edit templates"). That is why the sender came before the templates.
 
 ---
 
-## Part 1. Find where nosca.ie's DNS lives (5 minutes)
+## Part 1. Where nosca.ie's DNS lives (done)
 
-DNS is nosca.ie's public list of settings: where its email goes, who may send email for it, and so on. You will add four lines to it. First, find out which company keeps that list.
+DNS is nosca.ie's public list of settings: where its email goes, who may send email for it, where the website is.
 
-This could not be looked up from where this guide was written, so this step is yours. It takes a minute.
+`https://dns.google/resolve?name=nosca.ie&type=NS` names the company that keeps that list. For nosca.ie it answers `dns1.p07.nsone.net` to `dns4.p07.nsone.net`: names ending `nsone.net` like these are **Netlify DNS**, so nosca.ie's records are kept in Netlify, beside the site.
 
-1. On a computer, open this address in a browser:
-   `https://dns.google/resolve?name=nosca.ie&type=NS`
-   You will see a page of text. Under `"Answer"`, each `"data"` is one of nosca.ie's nameservers. For example: `"data": "ns1.blacknight.com."`.
-2. Find those names in this table:
+If nosca.ie ever moves, the same check names the new host:
 
-   | The nameservers end in | DNS is managed at | Instructions |
-   |---|---|---|
-   | `blacknight.com` (ns1 to ns4) | Blacknight | Part 4, Blacknight |
-   | `reg365.net` (ns0, ns1, ns2) | Register365 | Part 4, Register365 |
-   | `dnsireland.com` (ns9 and ns10; or ns5 to ns7) | LetsHost | Part 4, LetsHost |
-   | `ns.cloudflare.com` | Cloudflare | Part 4, Cloudflare |
-   | anything else | the company those names belong to | Part 4, any other DNS host |
+| The nameservers end in | DNS is managed at |
+|---|---|
+| `nsone.net` (dns1 to dns4) | Netlify DNS: Netlify › **Domains** › nosca.ie |
+| `blacknight.com` | Blacknight |
+| `reg365.net` | Register365 |
+| `dnsireland.com` | LetsHost |
+| `ns.cloudflare.com` | Cloudflare |
 
-3. While you are there, save what nosca.ie has now. Take a screenshot of each page, or copy it into a note. You need this to undo anything, and to answer two questions in Part 4.
-   - `https://dns.google/resolve?name=nosca.ie&type=MX`. These are the servers that receive mail for info@nosca.ie, and their names tell you who runs your mailbox (google.com is Google Workspace, outlook.com is Microsoft 365). **Leave these alone.**
-   - `https://dns.google/resolve?name=nosca.ie&type=TXT`. Look for a line that starts `v=spf1`: that is nosca.ie's own SPF record. **Leave it alone.** If you see two lines that start `v=spf1`, that is an existing fault; mention it to whoever set up your mailbox.
-   - `https://dns.google/resolve?name=_dmarc.nosca.ie&type=TXT`. If the Answer holds a line that starts `v=DMARC1`, you already have DMARC, and you will skip record 4 in Part 4.
-   - `https://dns.google/resolve?name=send.nosca.ie&type=TXT`. This should have no Answer. If something is there, stop and ask before going on.
+Two checks that should never change because of email:
 
-   On these pages, `"Status": 0` means the name exists and `"Status": 3` means it does not. Both are normal.
+- `https://dns.google/resolve?name=nosca.ie&type=MX`: the servers that receive mail for info@nosca.ie. **Leave these alone.**
+- `https://dns.google/resolve?name=nosca.ie&type=TXT`: a line starting `v=spf1` is nosca.ie's own SPF record. **Leave it alone.**
+
+On these pages, `"Status": 0` means the name exists and `"Status": 3` means it does not. Both are normal.
 
 ---
 
-## Part 2. Which service sends the emails: Resend
+## Part 2. Why Resend (done)
 
-**Resend is the recommendation**, for these reasons:
-
-- Supabase lists it first among the services that work with it. Resend publishes a Supabase guide, and also offers a one-click connection.
+- Supabase lists it first among the services that work with it, and Resend publishes a Supabase guide.
 - Its free plan covers the pilot: 3,000 emails a month, 100 a day.
-- It sends from Ireland (Amazon's eu-west-1 region) if you choose that when you add the domain.
-- Setting it up means four DNS records, on names nosca.ie uses for nothing else. Your existing email is untouched.
-- Open and click tracking are off by default. Click tracking rewrites links, which breaks Supabase's links.
+- It sends from Ireland (Amazon's eu-west-1 region), chosen when nosca.ie was added.
+- Open and click tracking are off by default. Click tracking rewrites links, which would break the emails' links.
 - Its data processing agreement covers every account automatically.
 
-**What to know about it:**
-
-- Resend is a US company.
-- Whichever region you pick, Resend keeps account data, email metadata and logs in the United States. Its regions page says so.
-- Its data processing agreement includes the EU's standard contractual clauses.
-- If keeping all data inside the EU matters more to you than ease, choose Brevo instead (table below).
-
-| Service | Free allowance | Where it sends and stores | Ease for Nosca | Notes |
-|---|---|---|---|---|
-| **Resend** (recommended) | 3,000 a month, 100 a day | Sends from Ireland if chosen; stores data in the US; DPA with SCCs | The easiest: Supabase guide, one-click connection, 4 DNS records | Pro is $20 a month when needed |
-| **Brevo** | 300 a day | French company; says all its data centres are in the EU | Medium: separate SMTP login and SMTP key; Brevo approves the account before it can send; free-plan emails are reported to carry a "Sent with Brevo" footer | Best if EU-only hosting is a must |
-| **Postmark** | 100 a month | US | Easy; known for very good delivery | Basic is $15 a month for 10,000; the free allowance is too small |
-| **Amazon SES** | No lasting free tier for new accounts (AWS credits instead) | Ireland region available | The hardest: an AWS account, a "sandbox" that sends only to addresses you verify until AWS approves a request, separate SMTP credentials | Cheapest at volume; AWS changed SES pricing for new accounts in July 2026 |
-| **ZeptoMail (Zoho)** | The first 10,000 emails, once | Zoho has EU data centres | Medium: the account is reviewed; transactional email only | Pay as you go: about $2.50 per 10,000 at last check, and bought credits expire after 6 months |
+Resend is a US company, and keeps account data, email metadata and logs in the United States whatever the region (Part 14). Brevo, a French company that keeps its data in the EU, is the alternative if that ever matters more than ease.
 
 ---
 
-## Part 3. Make the Resend account and add nosca.ie (10 minutes)
+## Part 3. The Resend account and nosca.ie (done)
 
-1. Go to **resend.com** and sign up with your own mailbox. Confirm the email Resend sends you.
-2. In Resend, open **Domains** (left side) and choose **Add Domain**.
-3. **Name:** `nosca.ie`. Type exactly that, with no `www` and no `https://`.
-4. **Region:** **Ireland (eu-west-1)**.
-   - You cannot change this later without removing the domain and adding all its records again.
-5. Leave any advanced options (a "custom return path") as they are. Resend uses `send` by default, and Part 4 assumes `send`.
-6. Add the domain. Resend now shows a list of DNS records for nosca.ie, and a button to verify them.
-   - Keep this page open: you will copy from it in Part 4.
+In Resend, **Domains** lists nosca.ie, in the region **Ireland (eu-west-1)**, with the records it asked for and their state. The region cannot be changed without removing the domain and adding all its records again.
 
-Until nosca.ie is verified, Resend lets you send test emails only to your own address.
+Until a domain is verified, Resend sends test emails only to your own address.
 
 ---
 
-## Part 4. Add the DNS records (15 minutes, then a wait)
+## Part 4. The DNS records (done; for reference and for any fix)
 
-### The four records
+### Copy every record from Resend's page, never from this guide
 
-| # | What it is for | Type | Name / Host | Value | TTL | Priority |
-|---|---|---|---|---|---|---|
-| 1 | **DKIM.** Resend signs every email as nosca.ie's own | TXT | `resend._domainkey` | The long value Resend shows. It starts `p=` and is unique to your account. Copy it whole | Auto, or 3600 | — |
-| 2 | **SPF** for the hidden bounce address | TXT | `send` | `v=spf1 include:amazonses.com ~all` | Auto, or 3600 | — |
-| 3 | **Bounces**: where undeliverable mail reports go | MX | `send` | `feedback-smtp.eu-west-1.amazonses.com` | Auto, or 3600 | 10 |
-| 4 | **DMARC**: what an inbox should do with mail that fails the checks | TXT | `_dmarc` | `v=DMARC1; p=none;` | Auto, or 3600 | — |
+Resend's page for nosca.ie (**Domains › nosca.ie**) lists the records it needs, with a copy button beside each value. **Those are the records.** Resend has changed which records it asks for before: on 11 December this guide listed an older set, and following it cost an evening. So copy each one from Resend's own page, every time.
 
-- **Records 1 to 3:** copy the values from Resend's page, not from here. If Resend shows anything different, such as another priority, Resend is right.
-- **Record 4:** Resend recommends DMARC but does not make the record for you. Skip it if Part 1 found a line that starts `v=DMARC1`.
-- **Optional, for record 4:** to receive daily DMARC reports, use `v=DMARC1; p=none; rua=mailto:dmarc@nosca.ie` instead, after making `dmarc@` an alias of your mailbox. The reports are machine-readable attachments, a few a day. Leaving `rua` out is fine.
+What Resend's page asked for on 11 December, as an example only:
 
-### Why none of this touches info@nosca.ie
+| Where on Resend's page | Type | Name | Value (nosca.ie's, as an example) |
+|---|---|---|---|
+| Domain Verification (DKIM) | TXT | `resend._domainkey` | a long value starting `p=`, unique to the account: copy it whole |
+| Enable Sending | CNAME | `send` | `send.forge.rmta.net` |
+| Enable Sending | CNAME | `rsend` | `rsend-euw1.forge.rmta.net` |
 
-- **Your incoming mail is untouched.** Mail *to* info@nosca.ie goes wherever nosca.ie's own MX records say (Part 1). Record 3 is an MX record on `send.nosca.ie`, which is a different name. Mail for info@ never looks at it.
-- **The SPF record is on a different name too.** Record 2 is on `send.nosca.ie`, not on nosca.ie. Resend uses `send.nosca.ie` as each email's hidden bounce address, and SPF is checked against that name.
-- **Only one SPF record per name.** A name may have only one TXT record that starts `v=spf1`; two on the same name break SPF for both. So:
-  - never add a second `v=spf1` record on nosca.ie itself;
-  - never add Resend to nosca.ie's existing SPF record. It is not needed.
-  The only SPF record you add is on `send`, which has none.
-- **DKIM has its own name.** Record 1 is on `resend._domainkey`. If your mailbox provider signs mail, it uses a different name (Google Workspace uses `google._domainkey`, for example).
-- **DMARC covers the whole domain, so it starts gently.** Record 4 also applies to mail you send from info@ through your own mailbox. That is why it says `p=none`: report only, block nothing.
-  - Stay on `p=none` until you know your mailbox provider also signs nosca.ie mail with DKIM. Only then is a stricter policy (`p=quarantine`) safe.
-  - A domain has one `_dmarc` record, never two.
+And one record Resend recommends but does not make for you:
 
-### How to type the Name
+| What it is for | Type | Name | Value |
+|---|---|---|---|
+| DMARC: what an inbox does with mail that fails the checks | TXT | `_dmarc` | `v=DMARC1; p=none;` |
 
-DNS hosts want the name written in different ways.
+What they do, in a line each:
 
-- **Most add `nosca.ie` themselves.** Type `send`, `resend._domainkey` and `_dmarc`.
-- **Some want the full name:** `send.nosca.ie`, `resend._domainkey.nosca.ie` and `_dmarc.nosca.ie`. LetsHost's own example writes it in full.
-- **Check the list after saving.** It should read `send.nosca.ie`. If it reads `send.nosca.ie.nosca.ie`, delete that record and add it again with the short name.
-- **Type TXT values without quotes.** Many hosts show quotes around TXT values; that is normal.
-- **The MX value** has no `@` and no `http`. It must read exactly `feedback-smtp.eu-west-1.amazonses.com`. Some hosts show a dot at the end, which is fine. Some add your domain to the end, which is not: remove it.
+- **DKIM** (`resend._domainkey`): Resend signs every email as nosca.ie's own, and inboxes check the signature against this record.
+- **The two CNAMEs** (`send`, `rsend`): they point two names under nosca.ie at Resend's sending service, which then answers for them itself (where bounces go, and the check that Resend may send for nosca.ie).
+- **DMARC** (`_dmarc`): `p=none` reports only and blocks nothing. A domain has one `_dmarc` record, never two. Stay on `p=none` until you know your own mailbox also signs nosca.ie mail.
 
-### Blacknight
+### A CNAME stands alone on its name
 
-**The newer control panel (cp.blacknighthosting.com):**
+**A CNAME cannot share its name with any other record.** If `send` already has another record (the older guide asked for an MX and a TXT on `send`), the CNAME cannot be added, or does not work, until those are gone. So:
 
-1. Sign in. Choose **Domains › Manage DNS** (sometimes called "Manage DNS Records"), then the **pencil** beside nosca.ie.
-2. **Add Record.** Type **TXT**, Name `resend._domainkey`, value from Resend (record 1), TTL 3600. Save.
-3. **Add Record.** Type **TXT**, Name `send`, value `v=spf1 include:amazonses.com ~all`. Save.
-4. **Add Record.** Type **MX**, Mail Domain `send`, mail server `feedback-smtp.eu-west-1.amazonses.com`, priority `10`. Save.
-5. **Add Record.** Type **TXT**, Name `_dmarc`, value `v=DMARC1; p=none;`. Save.
+1. In your DNS (Netlify › **Domains** › nosca.ie › the DNS records), find every record whose name is `send` (shown as `send.nosca.ie`) or `rsend`.
+2. **Delete every one that is not the CNAME Resend asked for.**
+3. Then add the CNAME, copied from Resend's page.
 
-**The older control panel (cp.blacknight.com):** go to **Hosted Domains › nosca.ie › DNS › DNS Records** and add the same four. Blacknight's help says to leave the MX's "Mail Domain" blank for the main domain. Here it is not the main domain, so type `send`.
+None of this touches info@nosca.ie: mail *to* nosca.ie follows nosca.ie's own MX records, and `send` and `rsend` are different names.
 
-Blacknight's help says it can take an hour or two before the rest of the internet sees a new record.
+### How to type a record
 
-### Register365
+- **Name:** most DNS hosts add `nosca.ie` themselves, so type `send`, `rsend`, `resend._domainkey` or `_dmarc`. If the saved record then reads `send.nosca.ie.nosca.ie`, delete it and add it again with the short name.
+- **Value:** copy it with the button on Resend's page and paste it. A CNAME's value has no `http` and no `@`. Some hosts show a dot at its end, which is fine.
+- **TXT values** go in without quotes. Many hosts show quotes around them afterwards; that is normal.
+- **TTL:** leave the host's default (or 3600).
 
-- If the nameservers are `reg365.net`, Register365 holds the DNS (Register365's own support centre says records go wherever the nameservers are).
-- Sign in to Register365 and open nosca.ie's DNS settings.
-  - Older guides call the page "DNS Zones" and "Add/Modify DNS Zone". Today's menu names were not confirmed, so look for "DNS".
-- Add the four records from the table. Where it asks for "Host", use the short names.
+### Check, then verify
 
-### LetsHost
+1. **Wait ten minutes, then open these.** Each should show the value Resend's page shows:
+   - `https://dns.google/resolve?name=resend._domainkey.nosca.ie&type=TXT`: a value starting `p=`.
+   - `https://dns.google/resolve?name=send.nosca.ie&type=CNAME`: `send.forge.rmta.net.` on 11 December.
+   - `https://dns.google/resolve?name=rsend.nosca.ie&type=CNAME`: `rsend-euw1.forge.rmta.net.` on 11 December.
+   - `https://dns.google/resolve?name=_dmarc.nosca.ie&type=TXT`: `v=DMARC1; p=none;`, if you added it.
+   - `https://dns.google/resolve?name=nosca.ie&type=MX`: exactly what it showed before. Your mail still goes where it went.
 
-1. In the client area (billing.letshost.ie), go to **Domains › Managed DNS**.
-2. Choose **Edit** beside nosca.ie, then **Add Record** for each record.
-3. LetsHost's own guide writes the full name (for example `_dmarc.nosca.ie`) and uses a TTL of 14400.
-4. For the MX record, the guide puts the priority and the server together in one field (**Rdata**): `10 feedback-smtp.eu-west-1.amazonses.com`.
-
-If the nameservers are ns5 to ns7 at dnsireland, or your site is a cPanel hosting account, the records go in cPanel's **Zone Editor** instead.
-
-### Cloudflare
-
-Go to **DNS › Records › Add record**, and add the four rows of the table: Type, Name, Content, and Priority for the MX record; TTL Auto. TXT and MX records have no proxy switch to worry about.
-
-### Any other DNS host
-
-Look for "DNS", "DNS records", "Zone editor" or "Manage DNS" for nosca.ie, and add the four rows of the table.
-
-### Check the records, then verify
-
-1. **Wait ten minutes, then open these:**
-   - `https://dns.google/resolve?name=resend._domainkey.nosca.ie&type=TXT` should show a value starting `p=`.
-   - `https://dns.google/resolve?name=send.nosca.ie&type=TXT` should show `v=spf1 include:amazonses.com ~all`.
-   - `https://dns.google/resolve?name=send.nosca.ie&type=MX` should show `10 feedback-smtp.eu-west-1.amazonses.com.`.
-   - `https://dns.google/resolve?name=_dmarc.nosca.ie&type=TXT` should show `v=DMARC1; p=none;`.
-   - `https://dns.google/resolve?name=nosca.ie&type=MX` must show exactly what Part 1 showed: your mail still goes where it went.
-2. **In Resend, open Domains › nosca.ie and press the verify button.** The status should change to **Verified**.
-   - This is often within 15 minutes of the records appearing, and sometimes takes a few hours.
-   - If it fails, compare each record with Resend's page, character by character. The usual mistakes are the doubled name (`send.nosca.ie.nosca.ie`) and a DKIM value cut short at the end.
-3. **Check tracking is off.** On the domain's page, open the **Configuration** tab. Leave **click tracking** and **open tracking** off. They are off unless someone turned them on, and Supabase says to keep link tracking off because it rewrites the links.
+   Use `type=CNAME` for the two CNAMEs: asked with another type, the page answers through the CNAME and the result is confusing.
+2. **In Resend, Domains › nosca.ie shows each record's state.** Verification usually completes within minutes of the records appearing, and sometimes takes a few hours.
+3. **If a record failed, fix it, then press Restart** on Resend's domain page: it starts the verification again.
+4. **Tracking stays off:** on the domain's **Configuration** tab, leave click tracking and open tracking off.
 
 ---
 
-## Part 5. Make the key Supabase will use (2 minutes)
+## Part 5. The key Supabase uses (done)
 
-1. In Resend, open **API Keys** and choose **Create API Key**.
-2. **Name:** `Supabase Auth (Nosca)`.
-3. **Permission:** **Sending access**. **Domain:** **nosca.ie**. A key that can only send cannot change your account if it ever leaks.
-4. Create it. Resend shows the key **once**, and it starts `re_`. Copy it straight into Part 6.
-   - Do not email it, keep it in a note, or put it in the repository.
-   - If you lose it, delete it and make another.
+In Resend, **API Keys** holds the key Supabase uses: permission **Sending access**, domain **nosca.ie**. A key that can only send cannot change the account if it ever leaks.
+
+Resend shows a key once, and it starts `re_`. It lives only in Supabase's SMTP Settings: never in an email, a note or the repository. If it is lost, delete it in Resend, make another, and paste the new one into Part 6.
 
 ---
 
-## Part 6. Supabase: SMTP Settings (5 minutes)
+## Part 6. Supabase: SMTP Settings (done)
 
-**Where:** the Supabase dashboard › the Nosca project › **Authentication** › **Emails** (under Notifications) › the **SMTP Settings** tab. Direct link: https://supabase.com/dashboard/project/_/auth/smtp
+**Where:** Supabase › **nosca.test** › **Authentication** › **Emails** › the **SMTP Settings** tab.
 
-1. Switch on **Enable custom SMTP**.
-2. Fill in the fields exactly as written:
+| Field | What it holds |
+|---|---|
+| Enable custom SMTP | on |
+| Sender email address | `info@nosca.ie` |
+| Sender name | `Nosca` |
+| Host | `smtp.resend.com` |
+| Port number | `465` |
+| Username | `resend` |
+| Password | the key from Part 5 (it starts `re_`; the field reads "Stored password is hidden") |
 
-   | Field | Type exactly |
-   |---|---|
-   | Sender email address | `info@nosca.ie` |
-   | Sender name | `Nosca` |
-   | Host | `smtp.resend.com` |
-   | Port number | `465` |
-   | Username | `resend` |
-   | Password | the key from Part 5 (it starts `re_`) |
-
-3. Supabase then says: "The email rate limit will be increased to 30 emails per hour after enabling custom SMTP." That is expected (Part 7).
-4. Choose **Save changes**. Afterwards the Password field reads "Stored password is hidden. Enter a new password to replace it." That is normal.
-
-**Why info@ as the sender.** If somebody replies, the reply reaches you, and info@ is already Nosca's public address.
-
-- Any address ending `@nosca.ie` works; Resend does not check that the mailbox exists.
-- `no-reply@nosca.ie` would send replies nowhere, unless you make it an alias of your mailbox.
-- `hello@nosca.ie` works too, once it is an alias of your mailbox.
-
-**Why port 465, and never 2465.**
-
-- Supabase's mail sender encrypts the connection from the first moment only on port 465. On any other port it starts unencrypted and then upgrades.
-- Resend accepts both 465 and 587, and recommends 465.
-- If sending fails with a timeout, try 587.
-- Never use 25 (often blocked), and never Resend's 2465: Supabase would not encrypt it from the start, so it fails.
-
-**A shortcut, if you prefer.** Resend can fill these fields in for you:
-
-1. In Resend, open **Settings › Integrations** and choose **Connect to Supabase**. Sign in to Supabase if asked.
-2. **Select Project** (Nosca), choose nosca.ie, then **Add API Key** (Resend makes the key).
-3. Sender name `Nosca`, then **Configure SMTP Integration**.
-4. Then open Supabase's SMTP Settings and check every field against the table above, especially the Sender email address.
+- **info@ as the sender** means a reply reaches you: it is Nosca's public address.
+- **Port 465, never 2465.** Supabase encrypts the connection from the first moment only on 465. If sending ever times out, try 587. Never 25, never 2465.
 
 ---
 
-## Part 7. Supabase: Rate Limits (2 minutes)
+## Part 7. Supabase: Rate Limits (check)
 
-**Where:** **Authentication › Rate Limits** (under Configuration).
+**Where:** Supabase › **nosca.test** › **Authentication** › **Rate Limits**.
 
-- **Rate limit for sending emails** (emails/h): Supabase sets 30 when custom SMTP goes on. **For the pilot, set 60.**
-  - Every sign-up, every "Resend email" and every reset counts.
-  - 60 is enough for a coach's whole squad signing up in one evening.
-- **Minimum interval per user** (seconds): **leave it at 60**, the default.
-  - It stops anyone being sent two emails within a minute ("For security purposes, you can only request this after 42 seconds.").
-  - It applies only once custom SMTP is on.
+- **Rate limit for sending emails:** Supabase sets 30 an hour when custom SMTP goes on. **For the pilot, 60.** Every sign-up, every "Resend email" and every reset counts. 60 is enough for a squad signing up in one evening.
+- **Minimum interval per user:** leave it at 60 seconds. It stops anyone being sent two emails within a minute.
 - **Save changes.**
 
-**Resend's free plan stops at 100 emails a day** (the day resets at midnight UTC).
-
-- Past that, Supabase's sends fail. A sign-up whose email fails is not created.
-- Before a launch day (for example February's open sign-up for coaches), move Resend to its Pro plan, then raise this limit.
-- If bots ever sign up in bulk, **Authentication › Attack Protection** can add a CAPTCHA. That needs an app change too.
+**Resend's free plan stops at 100 emails a day** (the day resets at midnight UTC), and a sign-up whose email fails is not created. Before a launch day, move Resend to Pro, then raise this limit.
 
 ---
 
-## Part 8. Supabase: URL Configuration (3 minutes)
+## Part 8. Supabase: URL Configuration (to do: on the setup page)
 
-**Where:** **Authentication › URL Configuration**. First, write down what is there now, so you can undo it.
+**Where:** Supabase › **nosca.test** › **Authentication** › **URL Configuration**. Write down what is there now, so you can undo it.
 
-1. **Site URL:** `https://nosca.netlify.app`, with no slash at the end. Choose **Save changes**.
-   - This is where a link goes when the app does not say where.
-   - It is also the `{{ .SiteURL }}` a template can use.
-   - The app lives at nosca.netlify.app; the first address, the one on the cards, forwards there.
-2. **Redirect URLs:** choose **Add URL**. In the "Add new redirect URLs" box, add these four, choosing **Add URL** for each new line, then **Save URLs**:
-   - `https://nosca.netlify.app`
+1. **Site URL:** `https://nosca.ie`, with no slash at the end. **Save changes.**
+   - Every email's link is built on it: `{{ .SiteURL }}/confirm?…` is `https://nosca.ie/confirm?…`.
+   - The mark in every email is `{{ .SiteURL }}/email/mark.png`, `https://nosca.ie/email/mark.png`.
+2. **Redirect URLs:** **Add URL**. In the box, add these four, choosing **Add URL** for each new line, then **Save URLs**:
+   - `https://nosca.ie/**`
+   - `https://www.nosca.ie/**`
    - `https://nosca.netlify.app/**`
-   - `https://nosca-pilot-2.netlify.app`
    - `https://nosca-pilot-2.netlify.app/**`
 
-**Why each address appears twice.**
+**Why these.**
 
-- When someone asks for a reset, the app tells Supabase to send them back to the address they are on, written bare, with no slash: `https://nosca-pilot-2.netlify.app`.
-- Supabase compares it as a pattern, and `…app/**` needs a slash after the address. So the `/**` line alone does not match the bare address; the bare line does.
-- The `/**` line covers any page under the address.
-- Any address on the Site URL's own host is always allowed. The first two lines are only there in case the Site URL ever changes.
-
-**What else to know:**
-
-- **The App Store and Google Play app needs nothing here.** Inside it, the app asks for `https://nosca.netlify.app`. Only if it later opens email links itself, with its own scheme (`ie.nosca.app://…`), would that scheme go here.
-- **Deploy previews are optional:** `https://**--nosca.netlify.app/**` is Supabase's own pattern for Netlify previews. It is not needed.
-- **Leave any `localhost` lines; remove anything that is not yours.** Never add `**` alone: it would allow sending people anywhere.
-- **If an address is missing from the list, nothing breaks.** Supabase uses the address of the page the request came from, if that is allowed, else the Site URL. The person simply lands on nosca.netlify.app.
+- nosca.ie is the app's address now; nosca.netlify.app serves the same app, and nosca-pilot-2.netlify.app is the address on the printed cards, which forwards.
+- The Site URL's own host is always allowed. The list matters only for links Supabase builds itself (`{{ .ConfirmationURL }}`), which Nosca's six emails no longer use, so a bare address (with no `/**`) is not needed here.
+- Never add `**` alone: it would allow sending people anywhere. Leave any `localhost` lines; remove anything that is not yours.
+- **The App Store and Google Play app needs nothing here.** Only if it later opens email links itself, with its own scheme (`ie.nosca.app://…`), would that scheme go here.
 
 ---
 
-## Part 9. Supabase: the two templates (10 minutes)
+## Part 9. Supabase: the six templates (to do: on the setup page)
 
-**Where:** **Authentication › Emails ›** the **Templates** tab. If the page says "Set up custom SMTP to edit templates", Part 6 has not been saved yet.
+**Where:** Supabase › **nosca.test** › **Authentication** › **Emails** › the **Templates** tab. Under **Authentication** the six are listed by these names. For each: open it, paste the subject into **Subject**, paste the body into **Body** (it opens on **source**: click into the box, select everything, paste), then **Save changes**.
 
-1. Open **Confirm sign up**.
-   - **Subject:** `Confirm your email for Nosca`
-   - **Body:** choose **Source**, select everything in the box, delete it, and paste the whole of `supabase/email/confirm-signup.html`.
-   - Choose **Save changes**.
-2. Open **Reset password**.
-   - **Subject:** `Reset your Nosca password`
-   - **Body:** choose **Source** and replace everything with the whole of `supabase/email/reset-password.html`.
-   - Choose **Save changes**.
-3. **Keep the links exactly as written.**
-   - Each file's key, and the link printed under it, go to `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`: the app's own page at nosca.netlify.app/confirm, where the person taps once (Part 12).
-   - That page is in the app from the build of 11 December. On your phone, Settings › Version should show that build or a later one before you paste the templates.
-   - Links sent before the change still work: the app reads both kinds.
-4. **Supabase checks each template for spam signs (SpamAssassin).** If it lists "Issues to resolve", read them. With custom SMTP on, the template still saves.
-5. **Preview** shows roughly how the email looks. Supabase notes that "Email rendering may differ".
-6. **Leave the other templates as they are** (Invite user, Magic link or OTP, Change email address, Reauthentication). The app never sends them.
+| The template, as Supabase names it | Subject | Body | When Supabase sends it |
+|---|---|---|---|
+| Confirm sign up | `Confirm your email for Nosca` | `confirm-signup.html` | after sign-up |
+| Invite user | `You’re invited to Nosca` | `invite-user.html` | when you invite someone from **Authentication › Users** |
+| Magic link or OTP | `Your link to sign in to Nosca` | `magic-link.html` | when a one-tap sign-in link is asked for |
+| Change email address | `Confirm your new email for Nosca` | `change-email.html` | when an account's email is changed |
+| Reset password | `Reset your Nosca password` | `reset-password.html` | when someone taps Forgot password? |
+| Reauthentication | `Your code for Nosca` | `reauthentication.html` | when the app asks for a code to confirm it's you |
 
-**The variables a template can use:**
+The setup page has a Copy button for each subject and each body, so nothing is typed.
+
+**The design.** The website's warm ivory around one card; the card's top is the bottle green with the cast gold mark over NOSCA, as the website opens; then a headline in Fraunces, a short gold rule, plain sentences, and one key in the green. In a phone's dark mode the page turns deep green and the key ivory. Every word is text, so an email still reads with pictures off.
+
+**Keep the links exactly as written.** Each key, and the link printed under it, goes to the app's own page, `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`, where the person taps once (Part 12). Supabase's own `{{ .ConfirmationURL }}` is not used: a mail scanner spends it by opening it.
+
+**What Supabase checks.** It runs each template through SpamAssassin and lists any "Issues to resolve". With custom SMTP on, a template still saves. **Preview** shows roughly how it looks ("Email rendering may differ").
+
+**Tested before it reached you:** each file filled the way Supabase fills it (Go's `html/template`): it parses, and the email sent is the file with the values put in, nothing changed. Previews of each at 390 and 640 wide, light and dark, pictures on and off.
+
+**The variables a template can use** (each template lists its own under the box):
 
 | Variable | What it holds |
 |---|---|
-| `{{ .ConfirmationURL }}` | The whole one-time link, on Supabase's own address (`…supabase.co/auth/v1/verify?token=…&type=…&redirect_to=…`). Opening it spends it, so Nosca's templates no longer use it (Part 12) |
-| `{{ .Token }}` | A 6-digit code that can be used instead of the link |
-| `{{ .TokenHash }}` | The same token in hashed form. Nosca's templates build their link from it (Part 12) |
-| `{{ .SiteURL }}` | The Site URL from Part 8 |
-| `{{ .RedirectTo }}` | The address the app asked for, or the fallback |
-| `{{ .Email }}` | The person's email address |
-| `{{ .Data }}` | The account's sign-up details. Avoid it: Supabase advises keeping personal data out of these emails |
+| `{{ .SiteURL }}` | the Site URL from Part 8 |
+| `{{ .TokenHash }}` | the one-time token, hashed: Nosca's links are built from it |
+| `{{ .Token }}` | a six-digit code: the Reauthentication email shows it |
+| `{{ .Email }}` | the account's email address |
+| `{{ .NewEmail }}` | the new address (Change email address only) |
+| `{{ .ConfirmationURL }}` | Supabase's own link. Opening it spends it, so Nosca's emails do not use it |
+| `{{ .RedirectTo }}` | the address the app asked for |
+| `{{ .Data }}` | the account's sign-up details. Not used: Supabase advises keeping personal data out of emails |
 
 ---
 
-## Part 10. Test it (20 minutes)
+## Part 10. Test it (to do)
 
-**Before you start, know these rules:**
+**First, the quick test.** On nosca.ie, choose **Sign in › Forgot password?**, and enter the email your own Nosca account uses. "Reset your Nosca password" arrives in Nosca's design; **Choose a new password** opens the app on **New password**.
 
-- Each address gets one email a minute at most.
-- The hourly limit from Part 7 applies.
-- Only the newest link works: a new email of the same kind replaces the earlier link.
-- A link lasts an hour (Email OTP expiration, 3600 seconds).
-- Supabase refuses test addresses such as anything at example.com, or test@gmail.com.
+- **Supabase sends nothing to an address with no account,** but the app still says it was sent: that is on purpose, so nobody can find out who has an account. If nothing arrives, check the address is your account's.
+- Each address gets one email a minute at most, only the newest link works, and a link lasts an hour.
 
-### A. Gmail and Outlook
+**Then, if you have time,** with a Gmail address and an Outlook or Hotmail address:
 
-1. **Make a test account with the Gmail address.** At nosca.netlify.app, choose **Create account › Join as › Player** (a player needs no access code). Use the Gmail address, a date of birth over 18, and go through to the end. You get "Confirm your email for Nosca".
-2. **In Gmail, check that:**
-   - the email is in the **Inbox**, not in Spam or Promotions;
-   - it is from **Nosca <info@nosca.ie>**;
-   - the Nosca mark shows (if not, choose "Show images");
-   - **Confirm email**, tapped on your phone, opens the app signed in.
-3. **Read the checks.** Open the email, choose **⋮** (More, at the top right of the message), then **Show original**. The table at the top should read:
-   - **SPF: PASS** (Gmail adds an IP address; the "Mailed-by" line names `send.nosca.ie`)
-   - **DKIM: 'PASS' with domain nosca.ie**
-   - **DMARC: 'PASS'**
-4. **Test the reset.** Sign out, then **Sign in › Forgot password?**. Enter the Gmail address and choose **Send reset link**.
-   - "Reset your Nosca password" arrives. Check it the same way.
-   - Tap **Choose a new password**: the app opens on **New password**.
-5. **Repeat steps 1 to 4 with the Outlook or Hotmail address.** To read the checks in Outlook.com:
-   - Use a computer; the phone apps cannot show this.
-   - Open the message and choose **…** (More actions) › **View** › **View message source**. Microsoft renames this menu from time to time; it is sometimes **View message details**.
-   - Find the line that starts `Authentication-Results:`. It should contain `spf=pass`, `dkim=pass` with `header.d=nosca.ie`, and `dmarc=pass` with `header.from=nosca.ie`.
-
-### B. mail-tester.com
-
-1. Open **mail-tester.com** and copy the address it shows. It looks like `test-xxxx@srv1.mail-tester.com`.
-2. In the app, choose **Create account › Join as › Player** and use that address.
-3. Back on mail-tester, choose **Then check your score**. **Aim for 9 out of 10 or better.**
-   - Expect a small deduction for "HTML only" (no plain-text version). Supabase sends HTML only, and nothing in its SMTP settings changes that.
-   - The free version gives 3 tests a day.
-4. Read any red items. The usual ones are a DNS record not yet visible (wait, then test again) and a DKIM value cut short.
-
-### C. Tidy up
-
-- Go to **Authentication › Users**, open each test account (the mail-tester one, and the Gmail and Outlook ones if you do not want to keep them) and choose **Delete user**.
-- Also in **Users**: anyone still waiting to confirm can be sent a fresh link with **Send confirmation email**, now that sending works.
-- The same panel's **Send password recovery** sends a reset to any account. It is a quick way to test again later.
-
-### D. Tell the pilot
-
-Anyone who was refused earlier ("Email can't be sent to this address yet") can now sign up.
+1. Make a test account at nosca.ie: **Create account › Join as › Player** (a player needs no access code). "Confirm your email for Nosca" arrives.
+2. Check it is in the Inbox, from **Nosca <info@nosca.ie>**, with the mark showing (if not, "Show images"), and that **Confirm email** opens the app signed in.
+3. **Gmail:** open the email, **⋮** (More) › **Show original**. It should read **SPF: PASS**, **DKIM: 'PASS' with domain nosca.ie** and **DMARC: 'PASS'**.
+4. **Outlook.com,** on a computer: **…** › **View** › **View message source**. The `Authentication-Results:` line should hold `spf=pass`, `dkim=pass` with `header.d=nosca.ie` and `dmarc=pass`.
+5. **mail-tester.com** gives a score out of 10 for one email sent to the address it shows. Aim for 9 or better. A small deduction for "HTML only" is expected: Supabase sends no plain-text version.
+6. Tidy up in **Authentication › Users**: open each test account and **Delete user**. **Send password recovery** there sends a reset to any account, a quick way to test again later.
 
 ---
 
 ## Part 11. When something goes wrong
 
-### Where to look
-
-1. **The app's own message**, at the moment it failed.
-2. **Supabase › Logs › Auth.** This lists each request the Auth server handled. Open the line for `/signup`, `/recover` or `/resend` at the time of your test; the error is written in it. The Free plan keeps one day of logs.
-3. **Resend's dashboard.** Its email list shows each message Resend accepted, and what happened to it (delivered, bounced and so on). If nothing is there, Supabase never reached Resend, and the problem is in Part 6.
-
-### Common problems
+**Where to look:** the app's own message at that moment; then Supabase › **nosca.test** › **Logs › Auth** (one day of logs on the Free plan); then Resend's list of emails (if nothing is there, Supabase never reached Resend).
 
 | What you see | What it means | What to do |
 |---|---|---|
-| The app says "Email can't be sent to this address yet"; the log says `Email address "…" cannot be used as it is not authorized` | Supabase is still using the built-in service | Part 6: check that Enable custom SMTP is on and saved |
-| "Error sending confirmation email" or "Error sending recovery email", with `535 … Authentication credentials invalid` in the log | The username or the key is wrong | The Username must be `resend`. The Password must be the whole key that starts `re_`, not your Resend login password. A deleted key fails too: make a new one and paste it in |
-| The same 500 error, with a timeout, "EOF", "connection reset" or a TLS or handshake error | The port or the host is wrong | Host `smtp.resend.com`, Port `465` (or 587). Not 25, not 2465 |
-| The same 500 error, with a 550 or 450 code and "not verified" or "domain" | nosca.ie is not verified in Resend yet, or the Sender email is not on nosca.ie | Part 4 (check, then verify); Part 6 (sender address) |
-| A message about sending only to your own email address | Resend's test mode: the domain is not verified yet | Part 4 |
-| The app says "Too many emails just now. Try again in an hour" (the log says `email rate limit exceeded`) | Supabase's hourly limit was reached | Part 7: raise it |
+| The app says "Email can't be sent to this address yet" | Supabase is not using Resend | Part 6: check Enable custom SMTP is on and saved |
+| "Error sending … email", with `535 … Authentication credentials invalid` in the log | The username or the key is wrong | Username `resend`; Password the whole key starting `re_`. A deleted key fails too: make a new one |
+| The same error with a timeout, "EOF", "connection reset" or a TLS error | The port or the host is wrong | Host `smtp.resend.com`, Port `465` (or 587) |
+| The same error with "not verified" or "domain" | nosca.ie is not verified in Resend, or the sender is not on nosca.ie | Part 4, then Restart; Part 6 |
+| Resend shows a record failed, or a CNAME will not save | Another record is on the same name | Part 4, "A CNAME stands alone on its name", then Restart |
+| "Too many emails just now. Try again in an hour" | Supabase's hourly limit | Part 7 |
 | "For security purposes, you can only request this after 42 seconds." | The one-minute rule for each person | Wait a minute |
-| A 500 error, with Resend talking about a daily or monthly quota | Resend's free plan: 100 a day, 3,000 a month | Wait for the next UTC day, or move Resend to Pro |
-| A refusal, with `email_address_invalid` in the log | A test address such as example.com, or test@gmail.com | Use a real address |
-| The email lands in Spam, or DMARC fails | Record 1 (DKIM) is missing or mistyped, or the sender is on another domain | Check Part 4 and Part 6 |
-| The page's key says "That link has expired or was already used. Send a new one" | The link is over an hour old, a newer email was asked for since, or it was already tapped once. A mail scanner can no longer cause this (Part 12) | Tap **Send a new one** |
-| No email arrives, and nothing shows in Resend or in the logs | That address has no account (Supabase deliberately sends no reset to an unknown address), or it was mistyped | Check the address |
+| An error about a daily or monthly quota | Resend's free plan: 100 a day, 3,000 a month | Wait for the next UTC day, or move Resend to Pro |
+| The email lands in Spam, or DMARC fails | DKIM is missing or mistyped | Part 4 |
+| The email arrives in the old plain design | The template was not saved, or Saved on another template | Part 9 |
+| The mark is missing but the words are there | The mail app blocks pictures, or the Site URL is not `https://nosca.ie` | "Show images"; Part 8 |
+| "That link has expired or was already used" | The link is over an hour old, a newer email was asked for since, or it was already tapped | Tap the key under the message: it goes where a new one is asked for |
+| No email arrives, and nothing shows in Resend or in the logs | That address has no account, or it was mistyped | Check the address |
 
 ---
 
-## Part 12. Links a mail scanner can't use up (built 11 December)
+## Part 12. Links a mail scanner can't use up
 
-### What used to happen
+### Why
 
-- **Some mail systems open every link in a new email before the person sees it,** to check it for danger. Supabase's docs name Microsoft Defender's Safe Links, used in many work and school Microsoft 365 accounts; some clubs, schools and companies use tools like it.
-- **Opening Supabase's own link used it up.** The link is single-use, and simply opening it confirms the address or signs the person in.
-- **So the scanner spent it first,** and when the person tapped it they met "That link has expired or was already used".
-- **Supabase's docs describe exactly this** ([Email Templates › Email prefetching](https://supabase.com/docs/guides/auth/auth-email-templates)) and give two fixes: a code the person types in, or a link to your own page with a button, so that only a person's tap spends the token. Nosca does the second.
+Some mail systems open every link in a new email before the person sees it, to check it for danger (Microsoft Defender's Safe Links, many schools', clubs' and companies'). Supabase's own link is single-use and opening it spends it, so the scanner used it first and the person met "That link has expired or was already used". Supabase's docs describe this ("Email prefetching") and give the fix Nosca uses: a link to the app's own page, where only a person's tap spends the token.
 
-### How it works now
+### How every link works
 
-- **The emails link to the app's own page:** `https://nosca.netlify.app/confirm?token_hash=…&type=email` for a sign-up, `…&type=recovery` for a reset (the two templates beside this file).
-- **Opening the page spends nothing.** The app reads the link off the address before anything else, keeps it for the tab (a reload still has it) and clears the address (`HELD_LINK` in `src/lib/supabase.js`).
-- **The page has one key:** "Confirm email" for a sign-up, "Continue" for a reset (`ConfirmLink` in `src/pages/Auth.jsx`). Only that tap asks Supabase to check the link (`verifyOtp`).
-  - A sign-up then opens the app, signed in.
-  - A reset then opens **New password**, exactly as before.
-  - A link that has expired or was already tapped says so, and its key goes where a new one is asked for: Reset password, or Sign in (whose sign-in offers Resend email).
-  - With no connection, it says so and keeps the key.
-  - Back sets the link aside, and the front door opens.
-- **The reset link must say `type=recovery`.** The Auth server treats a reset token checked as `type=email` as a sign-in link, and the app would open signed in instead of on New password.
-- **Links sent before the change still work,** because the app goes on reading Supabase's own links too (`detectSessionInUrl`, `LINK_ERROR`).
-- **Proof:** `scripts/e2e/email-link.cjs` (7 checks): opening the page and reloading it send nothing; one tap is one request and opens New password; a spent link says so; a sign-up's link opens the app; a link of another kind is the front door; Back; no network; 320 wide.
-- **A side benefit:** the links point at nosca.netlify.app instead of supabase.co, which spam filters also prefer.
+- **Each email links to** `{{ .SiteURL }}/confirm?token_hash=…&type=…`, and the type says which email it was: `email` (Confirm sign up), `invite`, `magiclink`, `email_change` or `recovery` (Reset password).
+- **Opening the page spends nothing.** The app reads the link off the address before anything else, keeps it for the tab and clears the address (`HELD_LINK` in `src/lib/supabase.js`).
+- **The page says what the email was for, and has one key** (`ConfirmLink` in `src/pages/Auth.jsx`). Only that tap asks Supabase to check the link (`verifyOtp`), with the type Supabase documents for it (`LINK_KINDS`): `email`, `invite`, `email_change` or `recovery`. A magic link is checked as `email`: Supabase calls `magiclink` and `signup` deprecated.
 
-### Not built: a 6-digit code
+| The email | The page | The key | After the tap |
+|---|---|---|---|
+| Confirm sign up | Confirm your email | Confirm email | the app, signed in |
+| Invite user | You're invited | Accept invitation | **Choose a password**, then the app |
+| Magic link or OTP | Sign in | Sign in | the app, signed in |
+| Change email address | Confirm your new email | Confirm change | the app on the new address; where the email went to both addresses, the first tap says to confirm at the other |
+| Reset password | Reset password | Continue | **New password**, then the app |
 
-Supabase's other fix is a code typed into the app (`{{ .Token }}` in the template, six boxes on the **Check your inbox** screen, `verifyOtp({ email, token, type })`). It would keep a person inside the iPhone Home Screen app or the store's app, where an email link opens Safari instead. Worth building once the store apps are live.
+- **A reset is never checked as `email`:** the server would sign the person in instead of opening New password.
+- **An invitation asks for a password** because the invited person has none of their own yet (the auth server leaves that to the app).
+- **A spent or expired link says so,** and its key goes where a new one is asked for: Reset password for a reset or an invitation, Sign in for a sign-up or a magic link, Done for a change of email. With no connection, it says so and keeps the key. Back sets the link aside.
+- **Links sent before 11 December still work** (`detectSessionInUrl`, `LINK_ERROR`).
+- **Reauthentication has no link.** It shows a six-digit code to type into the app. The app does not ask for one yet: Supabase sends it only if the app calls for a code (`reauthenticate`). Keep **Secure password change** off (Authentication › Sign In / Providers › Email) until it does, or a password change in an older session would need a code the app cannot take.
+- **Proof:** `scripts/e2e/email-link.cjs` (13 checks): opening and reloading send nothing; one tap is one request of the right type; a reset opens New password; a sign-up, a magic link and a change of email open the app; an invitation asks for a password first; a change of email at both addresses; spent links; Back; no network; 320 wide.
 
 ---
 
 ## Part 13. Costs
 
-- **Resend Free: nothing.**
-  - 3,000 emails a month and 100 a day (the day resets at midnight UTC), with 3 domains.
-  - It was 1 domain until late August 2026.
-  - There is no pay-as-you-go on Free: email number 101 of the day fails.
-- **Resend Pro: $20 a month,** with no daily cap.
-  - Third-party pages of 2026 put its monthly allowance at 50,000 emails; check resend.com/pricing.
-  - Move to Pro when a day might pass 100 emails (a launch, a big club joining) or a month 3,000.
-- **Supabase:** no charge for custom SMTP, and the Free plan is fine. You do not need Supabase's paid custom domain for this.
-- **DNS:** no charge.
+- **Resend Free: nothing.** 3,000 emails a month and 100 a day, with no pay-as-you-go: email 101 of the day fails.
+- **Resend Pro: $20 a month,** with no daily cap. Move to it when a day might pass 100 emails (a launch, a big club joining) or a month 3,000. Check resend.com/pricing for the current numbers.
+- **Supabase:** nothing for custom SMTP on the Free plan.
+- **DNS:** nothing.
 
 ---
 
 ## Part 14. GDPR
 
-- **Resend becomes one of your processors.** It receives each recipient's email address and the email itself, which holds a one-time link, and it keeps records of what it sent.
-- **The agreement is already in place.**
-  - Resend's data processing agreement is at resend.com/legal/dpa. Its GDPR page says the agreement is in force for every account, so nothing needs signing.
-  - It includes the EU standard contractual clauses (Module Two: you are the controller, Resend your processor).
-  - Download a copy for your records.
-- **Where the data is.**
-  - It sends from Ireland, but Resend keeps account data, email metadata and logs in the United States whatever the region. That is a transfer, and the standard contractual clauses cover it.
-  - Its sub-processors are listed at resend.com/legal/subprocessors. The sending itself runs on Amazon SES, which is why the DNS records mention amazonses.com.
-  - Not confirmed here: whether Resend is certified under the EU–US Data Privacy Framework.
-- **The Privacy Policy should say so.**
-  - Today it names no processor at all. It says only "Our hosting providers keep short technical logs".
-  - GDPR (Article 13) asks you to name who receives the data, or what kind of company receives it.
-  - Suggested wording, added to the app's Privacy Policy (`LEGAL.privacy` in `src/Nosca.jsx`) in the same update that switches the sender on:
+- **Resend is one of your processors.** It receives each recipient's email address and the email itself, and keeps records of what it sent.
+- **The agreement is already in place:** Resend's data processing agreement (resend.com/legal/dpa) covers every account and includes the EU standard contractual clauses. Download a copy for your records.
+- **Where the data is:** it sends from Ireland, and keeps account data, email metadata and logs in the United States, under those clauses. Its sub-processors are listed at resend.com/legal/subprocessors; the sending runs on Amazon SES.
+- **The Privacy Policy should say so.** Suggested wording for `LEGAL.privacy` in `src/Nosca.jsx`:
 
-    > **Who helps us run Nosca.** Supabase stores your account and what you add to Nosca, and Netlify serves the app. Resend sends the emails that confirm your address and reset your password. Each is our processor under a data processing agreement. Resend sends from Ireland and keeps its records in the United States, under the European Commission's standard contractual clauses.
-- **Your own records.** Add Resend to your record of processing (Article 30), with the agreement's date and the basis for the transfer.
-- **Keep personal details out of the emails.** The two templates carry no name, as Supabase advises.
+  > **Who helps us run Nosca.** Supabase stores your account and what you add to Nosca, and Netlify serves the app. Resend sends the emails that confirm your address and reset your password. Each is our processor under a data processing agreement. Resend sends from Ireland and keeps its records in the United States, under the European Commission's standard contractual clauses.
+- **Your own records:** add Resend to your record of processing (Article 30), with the agreement's date and the basis for the transfer.
+- **Personal details stay out of the emails.** Only Change email address names an address, and only the account's own two.
 
 ---
 
 ## Part 15. Undo
 
-- **Turn off the sender in Supabase.**
-  1. Open **SMTP Settings** and switch off **Enable custom SMTP**.
-  2. The "Disable custom SMTP" box warns that this "will reset any custom email templates and reduce the email rate limit to 2 emails per hour". You also cannot edit templates again until custom SMTP is back, or the plan is upgraded.
-  3. Choose **Disable custom SMTP**.
-  4. To bring the templates back later, paste them again from the repository files.
-- **Undo one template only:** open it under Templates and choose **Reset template**, then **Reset**. It goes back to Supabase's default.
+- **One template:** open it under **Templates** and choose **Reset template**. It goes back to Supabase's own.
 - **URL Configuration:** put back the Site URL you wrote down, and delete the lines you added under Redirect URLs.
-- **Rate Limits:** put back 30 emails an hour and 60 seconds.
-- **Resend:** under **API Keys**, delete the key. Turn off Supabase's custom SMTP first, or emails will start failing. Then, under **Domains**, remove nosca.ie.
-- **DNS:** delete the four records you added. Nothing else was changed, so mail to info@ is exactly as before.
-- **If you undo everything,** go in this order: Supabase's SMTP off, then Resend's key, then DNS.
+- **The sender,** in this order:
+  1. Supabase's **SMTP Settings**: switch off **Enable custom SMTP**. Supabase warns this "will reset any custom email templates and reduce the email rate limit to 2 emails per hour".
+  2. Resend's **API Keys**: delete the key. Then, under **Domains**, remove nosca.ie.
+  3. DNS: delete the records you added (`resend._domainkey`, `send`, `rsend`, and `_dmarc` if you added it). Nothing else was changed, so mail to info@ is exactly as before.
+- **Rate Limits:** put back 30 emails an hour.
 
 ---
 
-## Part 16. Good to know (kept from the old README)
+## Part 16. Good to know
 
-- **The mark** loads from `https://nosca.netlify.app/email/mark.png` (`public/email/mark.png` in the repository).
-  - It is live on both addresses (checked 11 December).
-  - Where a mail app blocks pictures, "Nosca" shows in its place. The heading and the key still say everything.
-- **How long a link lasts** is set under **Authentication › Sign In / Providers › Email › Email OTP expiration**.
-  - The default is 3600 seconds, one hour. The dashboard warns if it is set above an hour.
-  - The emails do not say how long a link lasts. Add a line such as "The link works for an hour." only once you have checked the setting.
-- **Only these two emails.** The app never sends a magic link, an invitation or an email change.
-  - The app's own **Resend email** link, on the screen after sign-up, sends Confirm sign up again. It has nothing to do with Resend the company.
-  - Supabase's security notices (Password changed and so on) are separate templates, and are sent only if they are switched on for the project.
-- **Outlook.** Supabase fills a template with Go's `html/template`, which removes HTML comments. So nothing here relies on Outlook's conditional comments.
-  - The key is a padded table cell, so it shows everywhere.
-  - In Outlook on Windows its corners are square.
-- **The picture** is `src/assets/mark-cast.webp` with its side margins cut away (195 × 150, shown at 52 × 40), so the rings stand on the text's left edge. To remake it:
-  `ffmpeg -i src/assets/mark-cast.webp -vf format=rgba,crop=195:150:22:0 -pred mixed -compression_level 9 public/email/mark.png`
+- **The mark** in every email is `public/email/mark.png`, at `{{ .SiteURL }}/email/mark.png`, shown at 64 by 40: the cast gold piece, rendered by `python3 scripts/cast-mark.py` at twice that size, with `mark@2x.png` at four times for the mail apps that read `srcset`. Where pictures are blocked, "Nosca" shows in its place on the green, and every word is still there.
+- **Outlook.** Supabase fills a template with Go's `html/template`, which removes HTML and CSS comments, so nothing relies on Outlook's conditional comments. The key is a padded cell: in Outlook on Windows its corners are square. That program also draws the card the width of its reading pane (it reads no `max-width`); every other mail app keeps it at 560.
+- **Dark mode.** Apple Mail and the iPhone's Mail use the emails' own dark colours; Outlook.com's dark mode is answered too. The Gmail apps recolour emails by themselves, and the design holds there.
+- **Fonts.** Fraunces, from Google Fonts, where a mail app loads it (Apple Mail does); Georgia elsewhere. The body is the phone's own face.
+- **How long a link lasts** is **Authentication › Sign In / Providers › Email › Email OTP expiration**: 3600 seconds by default, an hour. The emails say a link works once, and not how long, until that setting has been checked.
+- **Security notices** (Password changed, Email address changed and the others under **Security** on the Templates tab) are separate templates, sent only when switched on there. They are not designed yet.
+- **The app's own Resend email link,** on the screen after sign-up, sends Confirm sign up again. It has nothing to do with Resend the company.
 
 ---
 
-## Sources (checked 11 December 2026)
+## Sources (checked 11 and 12 December 2026)
 
 **Supabase documentation**
 
-- [Send emails with custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp): team-only sending, "Email address not authorized", not for production, 30 an hour after custom SMTP.
-- [Rate limits](https://supabase.com/docs/guides/auth/rate-limits) and the [Production Checklist](https://supabase.com/docs/guides/deployment/going-into-prod): the limits, the 60-second rule, "Email link validity" (scanners), and "disable link tracking".
-- [Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates): the variables, "Email prefetching", "Email tracking", and `token_hash` with `verifyOtp`.
-- [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls): Site URL, wildcards, and Netlify previews.
-- [Password-based Auth](https://supabase.com/docs/guides/auth/passwords): the reset flow and the `token_hash` link shapes.
-- [Error codes](https://supabase.com/docs/guides/auth/debugging/error-codes): `email_address_not_authorized`, `over_email_send_rate_limit`, `otp_expired` and `email_address_invalid`.
+- [Send emails with custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp): team-only sending, not for production, 30 an hour after custom SMTP.
+- [Rate limits](https://supabase.com/docs/guides/auth/rate-limits) and the [Production Checklist](https://supabase.com/docs/guides/deployment/going-into-prod).
+- [Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates): the variables, "Email prefetching", and `token_hash` with `verifyOtp`.
+- [verifyOtp](https://supabase.com/docs/reference/javascript/auth-verifyotp): for an email, the types email, recovery, invite and email_change, with signup and magiclink deprecated (read through a search summary on 12 December).
+- [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls).
 
-**The code of Supabase's dashboard** (github.com/supabase/supabase, apps/studio, as of 11 December 2026)
+**The code of Supabase's dashboard** (github.com/supabase/supabase, `apps/studio/components/interfaces/Auth/EmailTemplates/`, as of 12 December 2026): the six templates' names and purposes, the Subject and Body fields, the editor opening on source, Save changes, the Security notices, and the Free-plan template lock.
 
-- The SMTP form, the Rate Limits page, the Email Templates page (including the Free-plan template lock from 3 June 2026), URL Configuration, the Authentication menu, Users and Logs. Every label in this guide is copied from there.
-- `packages/shared-data/config.ts`: the built-in service's 2 emails an hour.
-- `pricing.ts`: logs are kept 1 day on the Free plan.
+**The code of Supabase's Auth server** (github.com/supabase/auth): how a `token_hash` is checked for each type, the two-address email change, that an invited account is left for the app to give a password, that templates are filled with `html/template`, and that the mail sender encrypts from the start only on port 465.
 
-**The code of Supabase's Auth server** (github.com/supabase/auth)
+**This repository:** `node_modules/@supabase/auth-js` 2.120.0 (`verifyOtp` raises `PASSWORD_RECOVERY` for `recovery`, and signs in with no event when the server answers with no session); `scripts/e2e/email-link.cjs`.
 
-- How redirect addresses are matched, and the fallback to the Referer and then the Site URL.
-- That the confirmation email is sent inside the sign-up's own transaction.
-- The team-only check, and the error messages.
-- How `token_hash` links are verified.
-- That the mail sender (gomail) encrypts from the start only on port 465.
-- That templates are filled with `html/template`.
-- That test addresses are refused.
+**Resend:** nosca.ie's own domain page, as the founder saw it on 11 December (the DKIM record and the two Enable Sending CNAMEs); [Send with Supabase SMTP](https://resend.com/docs/send-with-supabase-smtp); [Regions](https://resend.com/docs/dashboard/domains/regions); [DMARC](https://resend.com/docs/dashboard/domains/dmarc); [Open and click tracking](https://resend.com/docs/dashboard/domains/tracking); [Pricing](https://resend.com/docs/knowledge-base/what-is-resend-pricing); [DPA](https://resend.com/legal/dpa).
 
-**This repository**
-
-- `node_modules/@supabase/auth-js` 2.120.0: `verifyOtp` with `type: 'recovery'` raises `PASSWORD_RECOVERY`.
-
-**Resend**
-
-- [Send with Supabase SMTP](https://resend.com/docs/send-with-supabase-smtp) and [Getting started with Resend and Supabase](https://resend.com/docs/knowledge-base/getting-started-with-resend-and-supabase): host, port, username, and the one-click integration.
-- [Regions](https://resend.com/docs/dashboard/domains/regions): Ireland is eu-west-1; data is stored in the US.
-- [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [Open and click tracking](https://resend.com/docs/dashboard/domains/tracking) and [API keys](https://resend.com/docs/create-an-api-key).
-- [Pricing](https://resend.com/docs/knowledge-base/what-is-resend-pricing).
-- [DPA](https://resend.com/legal/dpa) and [GDPR](https://resend.com/security/gdpr).
-
-**DNS hosts**
-
-- Blacknight help: [Adding MX Records](https://help.blacknight.com/hc/en-us/articles/212512109-Adding-MX-Records) and [Google Verification DNS Record](https://help.blacknight.com/hc/en-us/articles/212512369-Google-Verification-DNS-Record).
-- Register365's support centre.
-- LetsHost's knowledgebase: Managed DNS, and SPF, DKIM and DMARC.
-
-**Other services**
-
-- Brevo: its [Supabase SMTP guide](https://developers.brevo.com/docs/supabase-smtp-integration) and its [data storage location](https://help.brevo.com/hc/en-us/articles/360001005510-Data-storage-location).
-- AWS: [SES production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html).
-- Postmark, ZeptoMail and Amazon SES pricing: third-party summaries of 2026 only.
-- [mail-tester FAQ](https://mail-tester.com/faq).
-- Gmail's "Show original" and Outlook's "View message source": university IT pages and Microsoft's own.
-
-**Read only through web-search summaries, because this session could not open those sites directly:** the Resend, Brevo, AWS, Blacknight, Register365, LetsHost and mail-tester pages. Before relying on a price, check the provider's page.
+**DNS:** Netlify DNS answers on `nsone.net` nameservers; [dns.google](https://dns.google) for every check.

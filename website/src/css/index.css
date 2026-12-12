@@ -12,6 +12,8 @@
 :root{
   --t-lede:var(--fs-lede);
   --g:clamp(16px,2vw,28px);
+  /* the deep old gold of the cast piece, for a figure on the ivory (4.7:1): the research's figures and the steps' */
+  --gold-num:#8E6420;
 }
 .op,.app,.sx,.st,.rl,.wa,.nm,.cl,.pi{scroll-margin-top:var(--hdr-h)}
 /* a column is never wider than its screen, whatever a long word asks (a computer's twelve columns are set below) */
@@ -145,7 +147,9 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
 .app>.pin{position:relative}
 .app__band{position:absolute;left:0;right:0;bottom:0;height:clamp(200px,30vw,380px);overflow:hidden;overflow:clip}
 .app__band>.photo{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;--focus:50% 62%}
-.app__band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--ground-rest) 0%,rgba(244,241,232,0) 26%),linear-gradient(0deg,rgba(10,35,28,.18),rgba(10,35,28,0) 40%)}
+/* its top comes out of the ivory, and its foot runs into the deep green of the six sports under it (12 December: the
+   two parts flow one into the other through the mist, where they met on a straight edge) */
+.app__band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--ground-rest) 0%,rgba(244,241,232,0) 26%),linear-gradient(0deg,#0C261E 0%,rgba(12,38,30,.62) 16%,rgba(10,35,28,.12) 46%,rgba(10,35,28,0) 62%)}
 .app__in{position:relative;z-index:1;padding-block:var(--sec) calc(var(--sec) * .6)}
 .app__beats{display:grid;row-gap:var(--sp12)}
 .beat{display:grid;row-gap:var(--sp5);align-items:center}
@@ -210,8 +214,9 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
 .sx__bgs,.sx__bg{position:absolute;inset:0}
 .sx__bg~.sx__bg{display:none}
 .sx__bg>.vid,.sx__bg>.photo{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto}
-/* one veil over whichever ground shows: deepest where the words stand */
-.sx__bgs::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,35,28,.86) 0%,rgba(10,35,28,.72) 46%,rgba(10,35,28,.64) 100%)}
+/* one veil over whichever ground shows: deepest where the words stand; its top runs out of the mist band of the app's
+   part above it (12 December: they met on a straight edge) */
+.sx__bgs::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0C261E 0%,rgba(12,38,30,0) 10%),linear-gradient(180deg,rgba(10,35,28,.86) 0%,rgba(10,35,28,.72) 46%,rgba(10,35,28,.64) 100%)}
 .sx__in{position:relative;display:grid;row-gap:var(--sp8);padding-block:var(--sec)}
 .sx__h{font-size:clamp(30px,8.4vw,40px);line-height:1;color:var(--on-green-2)}
 .sx__names{margin:var(--sp3) 0 0;display:grid;font:400 clamp(52px,16vw,120px)/.96 var(--title);letter-spacing:-.03em;font-synthesis:none;color:var(--on-green)}
@@ -228,7 +233,7 @@ html.film-hold.film-gutter{scrollbar-gutter:stable}
 .sx__phone--back{margin:8% -9% 0 0;transform:rotate(-6deg)}
 .sx__phone--front{position:relative;z-index:1}
 @media (min-width:900px){
-  .sx__bgs::after{background:linear-gradient(90deg,rgba(10,35,28,.9) 0%,rgba(10,35,28,.74) 46%,rgba(10,35,28,.52) 100%)}
+  .sx__bgs::after{background:linear-gradient(180deg,#0C261E 0%,rgba(12,38,30,0) 10%),linear-gradient(90deg,rgba(10,35,28,.9) 0%,rgba(10,35,28,.74) 46%,rgba(10,35,28,.52) 100%)}
   .sx__in{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);align-items:center}
   .sx__copy{grid-column:1 / span 6}
   .sx__devs{grid-column:7 / -1}
@@ -321,9 +326,10 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
 .st__in{padding-block:var(--sec)}
 .st__h{color:var(--ink);max-width:14em}
 .st__list{display:grid;row-gap:var(--sp8);margin:var(--sp10) 0 0}
-.st__item{display:grid;align-content:start;max-width:26em;padding-top:var(--sp3);border-top:1px solid var(--line)}
+.st__item{display:grid;align-content:start;max-width:26em;padding-top:var(--sp3)}
 .st__k{margin:0;font:600 15px/1.4 var(--display);color:var(--ink)}
-.st__n{margin:var(--sp2) 0 0;font:300 clamp(96px,28vw,132px)/.9 var(--title);font-optical-sizing:auto;letter-spacing:-.035em;font-variant-numeric:lining-nums tabular-nums;font-synthesis:none;color:var(--ink)}
+/* the figure in the cast piece's deep gold, in its own line (the room its glyphs need, given back, so nothing moves) */
+.st__n{margin:calc(var(--sp2) - .06em) -.05em -.22em;padding:.06em .05em .22em;font:300 clamp(96px,28vw,132px)/.9 var(--title);font-optical-sizing:auto;letter-spacing:-.035em;font-variant-numeric:lining-nums tabular-nums;font-synthesis:none;color:var(--gold-num)}
 .st__t{margin:var(--sp3) 0 0;color:var(--fg-2)}
 .st__s{margin:var(--sp2) 0 0;font:400 13px/1.5 var(--display);color:var(--fg-3)}
 .st__end{margin:var(--sp10) 0 0;max-width:22em;font:400 var(--fs-h4)/1.35 var(--title);letter-spacing:-.01em;color:var(--ink);text-wrap:balance}
@@ -352,8 +358,8 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
 .rl__ph--r{transform:translate3d(95%,4%,0)}
 .rl__ph--c{position:relative;z-index:1}
 .rl__roles{display:grid;margin:0;max-width:34em}
-.rl__role{display:grid;row-gap:8px;padding-block:var(--sp3);border-top:1px solid rgba(217,190,124,.24)}
-.rl__role:last-child{border-bottom:1px solid rgba(217,190,124,.24)}
+.rl__role{display:grid;row-gap:8px;padding-block:var(--sp3);--rv-rule:rgba(217,190,124,.3)}
+.rl__role:last-child{border-bottom:1px solid rgba(217,190,124,.3)}
 .rl__role dt{font:400 clamp(30px,8vw,36px)/1.05 var(--title);letter-spacing:-.015em;color:var(--on-green)}
 .rl__role dd{margin:0;font:400 var(--t-lede)/1.5 var(--display);color:var(--on-green-2);text-wrap:pretty}
 @media (min-width:900px){
@@ -373,9 +379,13 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
 .wa__copy{display:contents}
 .wa__h{color:var(--ink);max-width:13em}
 .wa__p{margin:0;max-width:27em;color:var(--fg-2)}
-.steps{display:grid;gap:var(--sp2);margin:0;padding:0;list-style:none;max-width:28em;counter-reset:st}
-.steps>li{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;align-items:baseline;counter-increment:st;font:400 var(--t-lede)/1.45 var(--display);color:var(--ink);text-wrap:pretty}
-.steps>li::before{content:counter(st);font:400 26px/1 var(--title);font-variant-numeric:lining-nums tabular-nums;color:var(--gold-text-on-white)}
+/* THE STEPS (12 December): each numeral in a fine ring of the gold, the rings strung on one gold thread, as the app's
+   Home Screen guide strings its steps; on a phone they come one after another down the thread (site.css 15f) */
+.steps{--bead:36px;--sgap:var(--sp3);display:grid;gap:var(--sgap);margin:0;padding:0;list-style:none;max-width:28em;counter-reset:st}
+.steps>li{position:relative;display:grid;grid-template-columns:var(--bead) minmax(0,1fr);column-gap:16px;align-items:start;counter-increment:st;font:400 var(--t-lede)/1.45 var(--display);color:var(--ink);text-wrap:pretty}
+.steps>li::before{content:counter(st);display:grid;place-items:center;width:var(--bead);height:var(--bead);border-radius:50%;box-shadow:inset 0 0 0 1px rgba(142,100,32,.55);font:400 18px/1 var(--title);font-variant-numeric:lining-nums tabular-nums;color:var(--gold-num);padding-bottom:1px}
+.steps>li:not(:last-child)::after{content:"";position:absolute;left:calc(var(--bead) / 2 - .5px);top:calc(var(--bead) + 6px);bottom:calc(var(--sgap) * -1 + 6px);width:1px;background:rgba(142,100,32,.4);transform-origin:50% 0}
+.steps>li>span{display:block;padding-top:calc((var(--bead) - 1.45em) / 2)}
 .wa__safe{margin:0;max-width:30em;font:400 16px/1.55 var(--display);color:var(--fg-2);text-wrap:pretty}
 .wa__dev{display:grid;justify-items:center;padding-top:var(--sp2)}
 .wa__phone{--phone-w:min(62vw,270px)}
@@ -395,8 +405,25 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
    in one modest clause; and where it is made. */
 .nm{color:var(--on-green)}
 .nm__in{display:grid;justify-items:center;text-align:center;padding-block:var(--sec)}
-.nm__seal{width:clamp(110px,12vw,150px)}
-.nm__seal>img{width:100%;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35)) drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+/* THE CAST GOLD, A LIGHT PASSING OVER IT (12 December; website/tools/shine.py). The seal is the mark's own box (40 by
+   25); the still stands in a box 46 by 32 round it, the piece's shadow in the margin, as the seal has always been drawn.
+   Over it, nine pictures of a lamp's light at nine places on its way across the piece, each nothing but the light, are
+   brought up and down one after another by their opacity alone: every seven seconds a light passes over the gold from
+   left to right, catching each ring's face in turn, and between passes the piece is the still exactly and nothing runs.
+   Nothing is redrawn and nothing is decoded while it plays (the nine are one small picture, asked for only as the part
+   nears the screen, live.js ambient); it passes only while the gold is on the screen, and with Reduce Motion or no
+   script the still is the seal. */
+.nm__seal{position:relative;width:clamp(128px,12vw,156px);aspect-ratio:40/25}
+.nm__shine{position:absolute;left:-7.5%;top:-12%;width:115%;aspect-ratio:46/32}
+.nm__shine>img{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}
+.nm__glint{position:absolute;inset:0;opacity:0;pointer-events:none;background:0 0/900% 100% no-repeat;background-position-x:calc(var(--k) * 12.5%)}
+/* one pass: the nine come up and go down one after another, each over .38 s and a step of .19 s after the one before
+   (1.9 s in all); a pass is started by its class, .pa or .pb taking turns so that each start is a new animation */
+@keyframes nm-glint-a{0%{opacity:0}50%{opacity:1}100%{opacity:0}}
+@keyframes nm-glint-b{0%{opacity:0}50%{opacity:1}100%{opacity:0}}
+html.glide .nm__shine.is-lit .nm__glint{background-image:url(../assets/shine/glint.webp)}
+html.glide .nm__shine.is-lit.pa .nm__glint{animation:nm-glint-a .38s cubic-bezier(.45,0,.55,1) calc(var(--k) * .19s) 1 backwards}
+html.glide .nm__shine.is-lit.pb .nm__glint{animation:nm-glint-b .38s cubic-bezier(.45,0,.55,1) calc(var(--k) * .19s) 1 backwards}
 .nm__word{margin-top:var(--sp2);font:500 13px/1 var(--display);letter-spacing:.6em;margin-right:-.6em;color:var(--on-green)}
 .nm__h{margin-top:var(--sp6);max-width:11em;color:var(--on-green)}
 .nm__long{margin-top:var(--sp5);max-width:20em;font-size:clamp(24px,6.4vw,34px);line-height:1.25;letter-spacing:-.012em;color:var(--on-green)}
@@ -408,13 +435,14 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
    river's left, the sculler on its right */
 .cl{position:relative;overflow:hidden;overflow:clip;color:var(--on-green);background:#0B231C}
 .cl__pic{aspect-ratio:auto;height:clamp(380px,104vw,480px);--focus:66% 50%}
-.cl__pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0B231C 0%,rgba(11,35,28,.7) 20%,rgba(11,35,28,0) 52%),linear-gradient(180deg,rgba(6,20,15,.4),rgba(6,20,15,0) 26%)}
+/* its top comes out of the story's green (12 December: the two met on a straight edge) */
+.cl__pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0B231C 0%,rgba(11,35,28,.7) 20%,rgba(11,35,28,0) 52%),linear-gradient(180deg,#123C30 0%,rgba(18,60,48,.62) 8%,rgba(18,60,48,0) 30%)}
 .cl__in{position:relative;z-index:2;margin-top:calc(var(--sp10) * -1);padding-bottom:var(--sec)}
 .cl__h{color:var(--on-green);max-width:9em}
 .cl__p{margin-top:var(--sp3);max-width:26em;color:#E3E2D9}
 @media (min-width:900px){
   .cl__pic{height:clamp(600px,52vw,820px);--focus:50% 50%}
-  .cl__pic::after{background:linear-gradient(90deg,rgba(6,20,15,.88) 0%,rgba(6,20,15,.78) 30%,rgba(6,20,15,.5) 48%,rgba(6,20,15,0) 66%),linear-gradient(0deg,rgba(6,20,15,.5) 0%,rgba(6,20,15,0) 34%)}
+  .cl__pic::after{background:linear-gradient(180deg,#123C30 0%,rgba(18,60,48,.5) 7%,rgba(18,60,48,0) 20%),linear-gradient(90deg,rgba(6,20,15,.88) 0%,rgba(6,20,15,.78) 30%,rgba(6,20,15,.5) 48%,rgba(6,20,15,0) 66%),linear-gradient(0deg,rgba(6,20,15,.5) 0%,rgba(6,20,15,0) 34%)}
   .cl__in{position:absolute;left:0;right:0;top:50%;margin-block:0;padding-block:0;transform:translateY(-50%)}
   .cl__h{max-width:6.5em}
   .cl__p{max-width:min(40vw,560px)}
@@ -430,10 +458,13 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
 /* at 320 "Message @noscasports" fills the column: the key gives a little of its sides */
 @media (max-width:359px){.pi__keys .key--lg{padding-inline:22px;font-size:16.5px}}
 .pi__contact{margin:0;font-size:17px;color:var(--fg-2)}
-.pi__pay{max-width:28em;padding-top:var(--sp3);border-top:1px solid var(--line)}
+.pi__pay{max-width:28em;padding-top:var(--sp3)}
 .pi__kick{margin:0;font:400 var(--fs-h4)/1.2 var(--title);letter-spacing:-.01em;color:var(--ink)}
 .pi__pay p{margin:8px 0 0;font:400 17px/1.55 var(--display);color:var(--fg-2);text-wrap:pretty}
 .pi__cards{display:grid;justify-items:center;margin:var(--sp4) 0 0}
+/* on a phone the two printed cards come straight after the line that opens the part, where they are the part's picture,
+   and the steps and the keys follow them (on a computer they stand beside the words, as before) */
+@media (max-width:899px){.pi__h{order:-3}.pi__p{order:-2}.pi__cards{order:-1;margin:var(--sp1) 0 var(--sp2)}}
 .pi__stack{--cw:min(68vw,380px);position:relative;width:calc(var(--cw)*1.3);height:calc(var(--cw)*1.02)}
 .pi__stack .bcard{position:absolute;--card-w:var(--cw)}
 .pi__olive{left:0;top:0;transform:rotate(-5deg)}
@@ -532,3 +563,49 @@ html.tap.glide .sx.is-film.is-run :is(.sx__bg,.phone__roll>.screen):not(:first-c
   html.tap.glide .app.is-film .beat:first-child:not(.is-on) .phone__screen{opacity:0;transition:opacity 0s linear .6s}
   html.tap.glide .app.is-film .beat:first-child.is-on .phone__screen{opacity:1;transition:none}
 }
+
+/* ───────── ARRIVALS OF THE PAGE'S OWN (12 December; the vocabulary is site.css 15f) ─────────
+   THE PHONES FAN OUT: the player's phone comes up, and the coach's and the parent's slide out from behind it to its
+   shoulders. On a phone by their own clock as the three arrive; on a desk with the scroll, home by the time the three
+   are wholly on the screen. */
+@keyframes rl-rise{from{opacity:0;transform:translate3d(0,10%,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rl-fan-l{from{opacity:0;transform:translate3d(-12%,8%,0)}to{opacity:1;transform:translate3d(-95%,4%,0)}}
+@keyframes rl-fan-r{from{opacity:0;transform:translate3d(12%,8%,0)}to{opacity:1;transform:translate3d(95%,4%,0)}}
+html.tap.glide:not(.tap-safe) .rl__fan[data-rv]:not(.rv-in,.rv-done) .rl__ph{opacity:0}
+html.tap.glide:not(.tap-safe) .rl__fan[data-rv]:not(.rv-in,.rv-done) .rl__ph--c{transform:translate3d(0,10%,0)}
+html.tap.glide:not(.tap-safe) .rl__fan[data-rv]:not(.rv-in,.rv-done) .rl__ph--l{transform:translate3d(-12%,8%,0)}
+html.tap.glide:not(.tap-safe) .rl__fan[data-rv]:not(.rv-in,.rv-done) .rl__ph--r{transform:translate3d(12%,8%,0)}
+html.tap.glide:not(.tap-safe) .rl__fan.rv-in .rl__ph--c{animation:rl-rise 1s var(--rv-ease) backwards}
+html.tap.glide:not(.tap-safe) .rl__fan.rv-in .rl__ph--l{animation:rl-fan-l 1.15s var(--rv-ease) .3s backwards}
+html.tap.glide:not(.tap-safe) .rl__fan.rv-in .rl__ph--r{animation:rl-fan-r 1.15s var(--rv-ease) .38s backwards}
+@supports (animation-timeline:view()){
+  html.glide:where(:not(.tap)) .rl__fan{view-timeline:--fan block}
+  html.glide:where(:not(.tap)) .rl__ph--c{animation:rl-rise both var(--sd-ease);animation-timeline:--fan;animation-range:entry 0% entry 70%}
+  html.glide:where(:not(.tap)) .rl__ph--l{animation:rl-fan-l both var(--sd-ease);animation-timeline:--fan;animation-range:entry 20% entry 100%}
+  html.glide:where(:not(.tap)) .rl__ph--r{animation:rl-fan-r both var(--sd-ease);animation-timeline:--fan;animation-range:entry 26% entry 100%}
+}
+/* THE PRINTED CARDS ARE DEALT (a phone or a tablet): the olive from the left, then the deep green from the right, which
+   lands face down and turns over to its front as it settles (on a desk it turns with the scroll, site.css 15b) */
+@keyframes pi-deal-l{from{opacity:0;transform:translate3d(-34%,12%,0) rotate(-17deg)}to{opacity:1;transform:translate3d(0,0,0) rotate(-5deg)}}
+@keyframes pi-deal-r{from{opacity:0;transform:translate3d(32%,18%,0) rotate(13deg)}to{opacity:1;transform:translate3d(0,0,0) rotate(2.5deg)}}
+@keyframes pi-turn{from{transform:rotateY(180deg)}to{transform:rotateY(0deg)}}
+html.tap.glide:not(.tap-safe) .pi__cards[data-rv]:not(.rv-in,.rv-done) .bcard{opacity:0}
+html.tap.glide:not(.tap-safe) .pi__cards.rv-in .pi__olive{animation:pi-deal-l 1.05s var(--rv-ease) backwards}
+html.tap.glide:not(.tap-safe) .pi__cards.rv-in .pi__green{animation:pi-deal-r 1.05s var(--rv-ease) .2s backwards}
+html.tap.glide:not(.tap-safe) .pi__cards.rv-in .pi__green .bcard__flip{animation:pi-turn 1.15s cubic-bezier(.45,.05,.2,1) .35s backwards}
+
+/* ───────── THE CLOSE: THE PAGE ENDS WHERE ITS FILM ENDED (12 December) ─────────
+   On the home page the foot stands on the last frame of the opening's film, the sun clearing the mist over the trees
+   (assets/film/open-*-end.webp, the frame the opening rests on once played): the ivory of the pilot runs into its sky,
+   and the mark, the links and the small print stand in the dark of the trees under it. The picture comes up out of a
+   gradient of its own colours as the foot arrives (data-rv="pic"), never a blank box. The words hold 4.5:1 and more on
+   the deep veil at the foot. */
+.foot--sky{position:relative;overflow:hidden;overflow:clip;box-shadow:none;padding-top:89vw;
+  background:#0A1612 linear-gradient(180deg,#A89F82 0%,#DCD4B4 20%,#EFE6C4 30%,#C5AE7D 40%,#525741 45%,#314334 50%,#192F26 60%,#11221B 72%,#0B1813 90%)}
+@media (orientation:landscape){.foot--sky{padding-top:28vw;background:#0B1914 linear-gradient(180deg,#A89B77 0%,#B6A780 10%,#C0B18B 20%,#BDAE87 30%,#8F815C 40%,#424B39 45%,#26392D 50%,#162A21 60%,#0E1E18 80%)}}
+.foot__sky{position:absolute;inset:0;z-index:0;overflow:hidden;overflow:clip}
+.foot__sky>picture,.foot__sky img{position:absolute;inset:0;width:100%;height:100%;max-width:none;display:block;object-fit:cover;object-position:50% 0%}
+.foot__sky::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,var(--ground-rest) 0%,rgba(244,241,232,.6) 6%,rgba(244,241,232,0) 21%),linear-gradient(0deg,rgba(8,24,18,.94) 0%,rgba(8,24,18,.8) 34%,rgba(8,24,18,.34) 52%,rgba(8,24,18,0) 64%)}
+.foot--sky .foot__in{position:relative;z-index:1}
+.foot--sky .foot__lock .mark--cast{width:84px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}

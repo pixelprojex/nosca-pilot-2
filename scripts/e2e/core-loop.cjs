@@ -160,8 +160,16 @@ const leaks = [];
       await byText(page, "Cian Murphy").click(); await page.waitForTimeout(1000);
       const t2 = await leak("coach thread"); await shot("coach-thread");
       check("(c) opening the thread shows the mocked messages", t2.includes("See you Tuesday at nine.") && t2.includes("Grand, thanks Niamh."), t2.slice(0, 200));
+      /* the thread's own unread lines by id (since 11 December a thread is one coach's, so "every line to this
+         player" would read another coach's too), and never the reader's own: or=(sender_id.is.null,sender_id.neq.<me>),
+         a line with no sender now being a parent's whose account has gone — the mock reads the or as PostgREST does */
       const patch = db.patches.find((x) => x.table === "messages" && x.body && x.body.read_at);
-      check("(c) read_at patched for the other side's unread message", !!patch && patch.n === 1 && patch.query.includes(`player_id=eq.${IDS.adult}`) && patch.query.includes(`sender_id=neq.${IDS.coach}`), patch ? patch.query : "no PATCH");
+      const theirs = db.messages.find((m) => m.sender_id === IDS.adult && m.body === "Grand, thanks Niamh.");
+      const q = patch ? decodeURIComponent(patch.query) : "";
+      check("(c) read_at patched for the other side's unread message: that line by its id, never the coach's own, and it reads read",
+        !!patch && patch.n === 1 && !!theirs && q.includes(`id=in.(${theirs.id})`) && q.includes(`or=(sender_id.is.null,sender_id.neq.${IDS.coach})`) && !!theirs.read_at
+          && (db.messages.find((m) => m.body === "See you Tuesday at nine.") || {}).read_at === "2026-09-01T09:00:00Z",
+        patch ? `${q} · n=${patch.n} · read_at=${theirs && theirs.read_at}` : "no PATCH");
       await page.fill('input[placeholder="Message"]', "Bring a wedge on Saturday.");
       await tap(page, '[aria-label="Send"]'); await page.waitForTimeout(1200);
       const post = db.posts.find((x) => x.table === "messages");

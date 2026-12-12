@@ -1,13 +1,14 @@
-<footer class="foot g-green" data-header="green">
+<footer class="foot g-green<!-- @if footPhoto --> foot--sky<!-- @endif -->" data-header="green">
+  <!-- @if footPhoto --><div class="foot__sky" aria-hidden="true" data-rv="pic"><picture><source media="(orientation: portrait)" srcset="assets/film/open-p-end.webp" width="1080" height="1920"><img src="assets/film/open-l-end.webp" width="1920" height="1080" alt="" decoding="async" loading="lazy"></picture></div><!-- @endif -->
   <div class="foot__in wrap">
-    <a class="foot__lock" href="{{home}}#top" aria-label="Nosca, to the top"><!-- @include mark cast="1" --><span class="foot__word" aria-hidden="true">NOSCA</span></a>
-    <nav class="foot__nav" aria-label="Footer">
+    <a class="foot__lock" href="{{home}}#top" aria-label="Nosca, to the top" data-rv="up"><!-- @include mark cast="1" --><span class="foot__word" aria-hidden="true">NOSCA</span></a>
+    <nav class="foot__nav" aria-label="Footer" data-rv="up" style="--rd:.12s">
       <a href="features.html">Features</a>
       <a href="{{home}}#story">Story</a>
       <a href="{{home}}#pilot">Pilot</a>
       <a href="{{appUrl}}" rel="noopener">Open Nosca</a>
     </nav>
-    <p class="foot__small">© {{year}} Nosca · Made in Ireland<span class="foot__note">The app’s screens show demo data</span></p>
-    <nav class="foot__legal" aria-label="Legal"><a href="{{appUrl}}privacy">Privacy Policy</a><a href="{{appUrl}}terms">Terms of Service</a></nav>
+    <p class="foot__small" data-rv="up" style="--rd:.2s">© {{year}} Nosca · Made in Ireland<span class="foot__note">The app’s screens show demo data</span></p>
+    <nav class="foot__legal" aria-label="Legal" data-rv="up" style="--rd:.26s"><a href="{{appUrl}}privacy">Privacy Policy</a><a href="{{appUrl}}terms">Terms of Service</a></nav>
   </div>
 </footer>

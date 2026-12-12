@@ -137,12 +137,22 @@ function emptyDb() {
        that is two days old (db.now() says when "now" is) */
     sweep() { const a = importSweep(this); const b = orphanSweep(this); return { ...a, ...b }; },
     noExport: false,      // a project whose SQL has not been re-run: export_my_data is PGRST202
+    /* THE ADMIN PANEL (section 13b): the accounts named in admin_accounts, the audit log, and db.noAdmin — a project
+       whose SQL has not been re-run, where every admin_* function is PGRST202 */
+    admins: [], adminAudit: [], noAdmin: false,
   };
 }
 const nowIso = (db) => new Date(db.now()).toISOString();
 
 /* ---------------------------------------------------------------- fixtures */
-function addUser(db, { id, email, password = "secret12", meta = {} }) { const u = { id, email: email.toLowerCase(), password, meta }; db.users[u.email] = u; return u; }
+function addUser(db, { id, email, password = "secret12", meta = {}, createdAt = null, confirmedAt, lastSignInAt = null, seenAt = null, bannedUntil = null }) {
+  /* auth.users as the admin panel reads it (13b): when the account was made and confirmed, its last sign-in, the last
+     time a session of it was renewed (auth.sessions, `seenAt`), a ban, and its second factors (the MFA endpoints) */
+  const at = createdAt || nowIso(db);
+  const u = { id, email: email.toLowerCase(), password, meta, created_at: at, email_confirmed_at: confirmedAt === undefined ? at : confirmedAt,
+    last_sign_in_at: lastSignInAt, seen_at: seenAt, banned_until: bannedUntil, factors: [] };
+  db.users[u.email] = u; return u;
+}
 /* a player's coaches, as player_coaches and profiles.coach_id hold them (nosca.sql 11 December): the first is the
    profile's own coach_id, the rest rows of db.links. db.oneCoach: the one coach_id, as before */
 function isCoachOf(db, pid, cid) {
@@ -255,18 +265,26 @@ const groupMembers = (db, coachId, groupName) => {
   const want = String(groupName || "").trim().toLowerCase(); if (!want) return [];
   const g = (((db.prefs[coachId] || {}).groups) || []).find((x) => x && String(x.name || "").trim().toLowerCase() === want);
   if (!g) return [];
-  const roster = Object.values(db.profiles).filter((p) => p.role === "player" && isCoachOf(db, p.id, coachId));
+  /* whoever the coach coaches, by the links (a coach who is somebody's player too stays in their groups, 12 December) */
+  const roster = Object.values(db.profiles).filter((p) => p.id !== coachId && isCoachOf(db, p.id, coachId));
   const ids = Array.isArray(g.memberIds) && g.memberIds.length ? g.memberIds.map(String) : null;
   if (ids) return roster.filter((p) => ids.includes(p.id)).map((p) => p.id);
   return [...new Set((Array.isArray(g.members) ? g.members : []).map((n) => roster.filter((p) => p.name === n)).filter((xs) => xs.length === 1).map((xs) => xs[0].id))];
 };
-function session(u, db) {
+/* a factor as the auth server shows it on the user (never its secret) */
+const factorOut = (f) => ({ id: f.id, friendly_name: f.friendly_name, factor_type: f.factor_type, status: f.status, created_at: f.created_at, updated_at: f.updated_at });
+/* `aal`: what the token says the sign-in proved — aal1 a password, aal2 a password and a second factor (Supabase's
+   MFA). A refresh token carries it, so a renewed session keeps it, as the auth server's does. */
+function session(u, db, { aal = "aal1", sid = null } = {}) {
   const at = db ? db.now() : Date.now();
   const exp = Math.floor(at / 1000) + 86400;
-  const token = `${b64u({ alg: "HS256", typ: "JWT" })}.${b64u({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", exp })}.sig`;
+  const sessionId = sid || `5e550000-0000-4000-8000-${String(u.id).replace(/[^0-9a-f]/gi, "").slice(-12).padStart(12, "0")}`;
+  const amr = [{ method: "password", timestamp: Math.floor(at / 1000) }].concat(aal === "aal2" ? [{ method: "totp", timestamp: Math.floor(at / 1000) }] : []);
+  const token = `${b64u({ alg: "HS256", typ: "JWT" })}.${b64u({ sub: u.id, email: u.email, role: "authenticated", aud: "authenticated", exp, aal, amr, session_id: sessionId })}.sig`;
   const user = { id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: "2026-01-01T00:00:00Z", app_metadata: { provider: "email" }, user_metadata: u.meta || {},
     identities: [{ id: u.id, user_id: u.id, provider: "email", identity_data: { email: u.email } }], created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
-  return { access_token: token, token_type: "bearer", expires_in: 86400, expires_at: exp, refresh_token: "rt_" + u.id, user };
+  if (u.factors && u.factors.length) user.factors = u.factors.map(factorOut);
+  return { access_token: token, token_type: "bearer", expires_in: 86400, expires_at: exp, refresh_token: "rt_" + u.id + (aal === "aal2" ? "~aal2" : ""), user };
 }
 
 /* ---------------------------------------------------------------- section 10: telling people */
@@ -1211,30 +1229,116 @@ function lessonsView(db) {
   });
 }
 
-/* PostgREST filters the app uses: eq, neq, is, in, gt/gte/lt/lte, or=(…), order, limit. neq is SQL's <>, which a
-   null never passes — "sender_id.neq.<me>" leaves out a line with no sender, as Postgres does */
-const passes = (x, op, raw) => {
-  if (op === "eq") return x != null && String(x) === raw;
-  if (op === "neq") return x != null && String(x) !== raw;
-  if (op === "is") return raw === "null" ? x == null : raw === "true" ? x === true : raw === "false" ? x === false : false;
-  if (op === "in") return raw.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(x));
-  if (op === "gt") return x > raw; if (op === "gte") return x >= raw; if (op === "lt") return x < raw; if (op === "lte") return x <= raw;
-  return true;
-};
-function applyQuery(rows, url) {
-  let out = rows;
-  for (const [k, v] of url.searchParams.entries()) {
-    if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) continue;
-    /* or=(a.op.v,b.op.v): any of them */
-    if (k === "or") {
-      const terms = String(v).replace(/^\(|\)$/g, "").split(",").map((t) => /^([a-z_]+)\.(eq|neq|is|in|gt|gte|lt|lte)\.(.*)$/s.exec(t)).filter(Boolean);
-      if (terms.length) out = out.filter((r) => terms.some(([, col, op, raw]) => passes(r[col], op, raw)));
-      continue;
-    }
-    const m = /^(eq|neq|is|in|gt|gte|lt|lte)\.(.*)$/s.exec(v); if (!m) continue;
-    const [, op, raw] = m;
-    out = out.filter((r) => passes(r[k], op, raw));
+/* POSTGREST'S FILTERS, read as PostgREST reads them (its horizontal filtering and logical operators):
+     col=op.value and col=not.op.value, each a condition the row must meet;
+     or=(…), and=(…), not.or=(…), not.and=(…), whose items are col.op.value, col.not.op.value or a tree again —
+       or(…), and(…), not.or(…), not.and(…) — nested to any depth;
+     a value inside a tree, or in an in.(…) list, double-quoted where it holds a comma, a dot or a parenthesis
+       ("a,b", with \" and \\ inside it), and the quotes are not part of it;
+     the operators eq neq gt gte lt lte like ilike match imatch in is isdistinct, like's * standing for %.
+   Every comparison is SQL's: one against null is null, never true or false — neq on a null is not true, and NOT
+   null is null — and or/and combine the three values as SQL does, so a row is kept only where the whole condition
+   is true. "or=(sender_id.is.null,sender_id.neq.<me>)" therefore marks a line with no sender and never the
+   reader's own, as Postgres does. A filter PostgREST cannot read is its 400 (PGRST100), never a filter dropped:
+   one quietly left out would hand back, or change, rows the database would not. order, limit and offset as
+   before. (Until 12 December this split an or=(…) at every comma, so an in.(a,b) inside one fell apart, and a
+   not. was not read at all.) */
+const NON_FILTERS = ["select", "order", "limit", "offset", "on_conflict", "columns"];
+const FILTER_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike", "match", "imatch", "in", "is", "isdistinct"];
+class FilterError extends Error {}
+/* split at the commas that stand outside every parenthesis and every quoted value */
+const splitTop = (s) => {
+  const out = []; let depth = 0, quoted = false, cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) { cur += c; if (c === "\\" && i + 1 < s.length) { cur += s[++i]; continue; } if (c === '"') quoted = false; continue; }
+    if (c === '"') { quoted = true; cur += c; continue; }
+    if (c === "(") depth++;
+    if (c === ")") { depth--; if (depth < 0) throw new FilterError(`unexpected ")" in ${s}`); }
+    if (c === "," && depth === 0) { out.push(cur); cur = ""; continue; }
+    cur += c;
   }
+  if (depth !== 0 || quoted) throw new FilterError(`unbalanced ${quoted ? "quote" : "parenthesis"} in ${s}`);
+  out.push(cur); return out;
+};
+const unquote = (v) => (/^"[\s\S]*"$/.test(v) ? v.slice(1, -1).replace(/\\([\s\S])/g, "$1") : v);
+const not3 = (v) => (v == null ? null : !v);
+const or3 = (vs) => (vs.some((v) => v === true) ? true : vs.some((v) => v == null) ? null : false);
+const and3 = (vs) => (vs.some((v) => v === false) ? false : vs.some((v) => v == null) ? null : true);
+const likeRe = (pat, flags) => new RegExp(`^${pat.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/[*%]/g, ".*").replace(/_/g, ".")}$`, `s${flags}`);
+/* one comparison, SQL's three values: true, false, or null where the row's value is null */
+const compare = (x, op, raw, inTree) => {
+  if (op === "is") {
+    const r = raw.toLowerCase();
+    if (r === "null" || r === "unknown") return x == null;
+    if (r === "true") return x === true; if (r === "false") return x === false;
+    throw new FilterError(`is.${raw} is not one of null, true, false, unknown`);
+  }
+  const v = inTree ? unquote(raw) : raw;
+  if (op === "isdistinct") return x == null ? true : String(x) !== v;
+  if (x == null) return null;
+  if (op === "eq") return String(x) === v;
+  if (op === "neq") return String(x) !== v;
+  if (op === "in") {
+    if (!/^\([\s\S]*\)$/.test(raw)) throw new FilterError(`in.${raw} is not a list in parentheses`);
+    const inner = raw.slice(1, -1);
+    return inner === "" ? false : splitTop(inner).map((y) => unquote(y.trim())).includes(String(x));
+  }
+  if (op === "gt") return x > v; if (op === "gte") return x >= v; if (op === "lt") return x < v; if (op === "lte") return x <= v;
+  if (op === "like") return likeRe(v, "").test(String(x));
+  if (op === "ilike") return likeRe(v, "i").test(String(x));
+  if (op === "match") return new RegExp(v, "s").test(String(x));
+  if (op === "imatch") return new RegExp(v, "si").test(String(x));
+  throw new FilterError(`unknown operator ${op}`);
+};
+/* "[not.]op.value" — the condition a column's value must meet */
+function parseCond(text, inTree) {
+  let rest = text, negate = false;
+  if (rest.startsWith("not.")) { negate = true; rest = rest.slice(4); }
+  const dot = rest.indexOf(".");
+  const op = dot < 0 ? rest : rest.slice(0, dot);
+  if (!FILTER_OPS.includes(op) || dot < 0) throw new FilterError(`"${text}" is not op.value`);
+  const raw = rest.slice(dot + 1);
+  return { op, raw, negate, inTree };
+}
+/* or(…) / and(…) / not.or(…) / not.and(…), or one item "col.[not.]op.value" */
+function parseItem(text) {
+  const t = text.trim();
+  const tree = /^(not\.)?(or|and)\(([\s\S]*)\)$/.exec(t);
+  if (tree) return { kind: tree[2], negate: !!tree[1], items: splitTop(tree[3]).map(parseItem) };
+  const dot = t.indexOf(".");
+  if (dot <= 0) throw new FilterError(`"${t}" names no column`);
+  return { kind: "leaf", col: t.slice(0, dot), cond: parseCond(t.slice(dot + 1), true) };
+}
+function evalNode(node, row) {
+  if (node.kind === "leaf") { const c = node.cond; const v = compare(row[node.col], c.op, c.raw, c.inTree); return c.negate ? not3(v) : v; }
+  const vs = node.items.map((n) => evalNode(n, row));
+  const v = node.kind === "or" ? or3(vs) : and3(vs);
+  return node.negate ? not3(v) : v;
+}
+/* every condition of a request's query string, ANDed as PostgREST ANDs them; a FilterError where one cannot be read */
+function parseFilters(url) {
+  const nodes = [];
+  for (const [k, v] of url.searchParams.entries()) {
+    if (NON_FILTERS.includes(k)) continue;
+    const tree = /^(not\.)?(or|and)$/.exec(k);
+    if (tree) {
+      if (!/^\([\s\S]*\)$/.test(v)) throw new FilterError(`${k}=${v} is not a list in parentheses`);
+      nodes.push({ kind: tree[2], negate: !!tree[1], items: splitTop(v.slice(1, -1)).map(parseItem) });
+    } else nodes.push({ kind: "leaf", col: k, cond: parseCond(v, false) });
+  }
+  return nodes;
+}
+/* the columns a request's filters name, inside its trees too (a project without one of them answers 42703) */
+function filterColumns(url) {
+  const cols = new Set();
+  const walk = (n) => { if (n.kind === "leaf") cols.add(n.col); else n.items.forEach(walk); };
+  try { parseFilters(url).forEach(walk); } catch (e) { /* the request is refused for its filter first */ }
+  return [...cols];
+}
+function applyQuery(rows, url) {
+  const nodes = parseFilters(url);
+  let out = rows.filter((r) => nodes.every((n) => evalNode(n, r) === true));
   /* one column or several — "lesson_date.desc,created_at.desc,id.desc" — each breaking the last's ties */
   const order = url.searchParams.get("order");
   if (order) {
@@ -1264,6 +1368,10 @@ function multipartFile(buf, ct) {
    from the clips (db.posterFiles, db.posterUploads), so a suite counting a
    lesson's uploads counts its files, never their pictures */
 const posterOf = (db, pth) => { const s = String(pth); return s.endsWith(".jpg") && !db.media.some((m) => m.storage_path === s) && db.media.some((m) => m.storage_path === s.slice(0, -4)) ? s.slice(0, -4) : null; };
+/* media_named() (12 December): a file a lesson_media row still names, or the poster of one — nobody's to delete from
+   the bucket, the uploader included, until its row has gone (db.namedDeletes plays a project whose storage rule is the
+   old "your own folder" alone) */
+const mediaNamed = (db, pth) => { const s = String(pth); return db.media.some((m) => m.storage_path === s) || (s.endsWith(".jpg") && db.media.some((m) => m.storage_path === s.slice(0, -4))); };
 function multipartFileSize(buf, ct) {
   if (!buf) return 0;
   const m = /boundary=([^;]+)/i.exec(String(ct || "")); if (!m) return buf.length;
@@ -1336,27 +1444,48 @@ async function attach(page, db, opts = {}) {
       const grant = url.searchParams.get("grant_type");
       if (grant === "password") { const u = db.users[String(body.email || "").toLowerCase()]; db.auth.push({ grant, email: body.email, password: body.password });
         if (!u || u.password !== body.password) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
+        if (u.banned_until && Date.parse(u.banned_until) > db.now()) return json(400, { code: 400, error_code: "user_banned", msg: "User is banned" });
+        u.last_sign_in_at = nowIso(db);
         return json(200, session(u, db)); }
-      if (grant === "refresh_token") { const u = Object.values(db.users).find((x) => "rt_" + x.id === body.refresh_token); db.auth.push({ grant, ok: !!u }); return u ? json(200, session(u, db)) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
+      if (grant === "refresh_token") { const [rt, aal] = String(body.refresh_token || "").split("~"); const u = Object.values(db.users).find((x) => "rt_" + x.id === rt); db.auth.push({ grant, ok: !!u });
+        if (u && u.banned_until && Date.parse(u.banned_until) > db.now()) return json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+        if (u) u.seen_at = nowIso(db);
+        return u ? json(200, session(u, db, { aal: aal === "aal2" ? "aal2" : "aal1" })) : json(400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }); }
     }
     if (p === "/auth/v1/recover" && method === "POST") { db.emails.push({ kind: "recovery", to: String(body.email || "").toLowerCase(), redirectTo: url.searchParams.get("redirect_to") }); return json(200, {}); }
     /* AN EMAIL'S LINK, TAPPED (11 December): ConfirmLink's verifyOtp({ token_hash, type }). db.linkTokens holds what
        M.issueLink sent — token_hash → { email, type, used } — and a hash that is unknown, spent or of the other kind is
        refused as the auth server refuses it (403, otp_expired); a good one is spent and answers a sign-in. A sign-up's
-       link is checked as "email" (the template's type), which the server takes for "signup" too. */
+       link is checked as "email" (the template's type), which the server takes for "signup" too.
+       EVERY EMAIL'S LINK (12 December), as the auth server checks a token_hash (supabase/auth, verify.go): a token lives
+       in one of three places — a confirmation (a sign-up's, an invitation's), a recovery (a reset's, a magic link's)
+       or an email change's — and each type looks in its own: signup and invite the confirmation, recovery and
+       magiclink the recovery, email_change the change, and email either of the first two (the documented type for a
+       sign-up and a magic link). An email change sent to both addresses (M.issueEmailChange) answers its first tap
+       with a message and no sign-in, and its second with a sign-in on the new address. */
     if (p === "/auth/v1/verify" && method === "POST") {
       db.verifies = db.verifies || []; db.verifies.push(body || {});
       const t = (db.linkTokens || {})[body && body.token_hash];
       const u = t && db.users[t.email];
-      const kind = (x) => (x === "signup" ? "email" : x);
-      if (!t || t.used || !u || kind(t.type) !== kind(body.type) || !db.alive) return json(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
+      const PLACE = { email: "confirm", signup: "confirm", invite: "confirm", recovery: "recover", magiclink: "recover", email_change: "change" };
+      const LOOKS = { email: ["confirm", "recover"], signup: ["confirm"], invite: ["confirm"], recovery: ["recover"], magiclink: ["recover"], email_change: ["change"] };
+      if (!t || t.used || !u || !(LOOKS[body && body.type] || []).includes(PLACE[t.type]) || !db.alive) return json(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
       t.used = true;
+      if (t.type === "email_change") {
+        const other = t.pair && db.linkTokens[t.pair];
+        if (other && !other.used) return json(200, { msg: "Confirmation link accepted. Please proceed to confirm link sent to the other email", code: 200 });
+        if (t.newEmail && t.newEmail !== u.email) { delete db.users[u.email]; u.email = t.newEmail; db.users[u.email] = u; }
+      }
       return json(200, session(u, db));
     }
     if (p === "/auth/v1/resend" && method === "POST") { db.emails.push({ kind: body.type || "signup", to: String(body.email || "").toLowerCase() }); return json(200, {}); }
     if (p === "/auth/v1/user" && method === "PUT") { const u = Object.values(db.users).find((x) => x.id === me()); if (!u) return json(401, { msg: "invalid JWT" }); db.userPuts.push(body); db.auth.push({ method: "PUT", body, by: u.id });
       if (body.password) u.password = body.password; if (body.data) u.meta = { ...u.meta, ...body.data }; return json(200, session(u, db).user); }
     if (p === "/auth/v1/user" && method === "GET") { const u = Object.values(db.users).find((x) => x.id === me()); return u ? json(200, session(u, db).user) : json(401, { msg: "invalid JWT" }); }
+    /* SUPABASE'S SECOND FACTOR (the admin panel, 12 December): a TOTP factor enrolled, challenged and verified as the
+       auth server does it. A verified code turns the session into aal2. The secret is a real one and the code a real
+       TOTP of it (mfaCode), so a suite reads the secret off the screen and types the code an authenticator would show. */
+    if (p.startsWith("/auth/v1/factors")) return mfaRoute(route, db, { p, method, body, claims: claimsOf(hdr), json });
     if (p === "/auth/v1/logout") return json(204, undefined);
 
     /* ---- storage ---- */
@@ -1414,7 +1543,8 @@ async function attach(page, db, opts = {}) {
         /* nothing under import/ is a client's to delete: the sweep owns it */
         /* …and only what is under the caller's own folder goes ("media: delete from your own folder", and the avatars'
            the same): a path in somebody else's is left where it is and said nothing of, as Storage does */
-        const gone = asked.filter((g) => !String(g).startsWith("import/") && String(g).split("/")[0] === me());
+        const gone = asked.filter((g) => !String(g).startsWith("import/") && String(g).split("/")[0] === me()
+          && !(bucket === "media" && !db.namedDeletes && mediaNamed(db, g)));
         if (asked.length && !gone.length) { db.deletes.push({ table: "storage:" + bucket, rows: [], by: me(), refused: asked }); return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }); }
         gone.forEach((g) => { if (db.files[bucket]) delete db.files[bucket][g]; if (bucket === "media") delete db.posterFiles[g]; }); db.deletes.push({ table: "storage:" + bucket, rows: gone, by: me() });
         return json(200, gone.map((n) => ({ name: n }))); }
@@ -1508,6 +1638,29 @@ async function attach(page, db, opts = {}) {
       if (DOOR.includes(fn) && db.noAccess) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
       /* the switch, read before anybody is signed in */
       if (fn === "coach_signup_open") return json(200, db.coachSignup === "open");
+      /* SECTION 6b — A CODE A SIGN-UP NEVER CONFIRMED (12 December): "Use a different email" on the sign-up screen gives
+         back what the first try spent, asked with the code and the address that was typed. Only an account made here
+         with "Confirm email" on, never confirmed through its link and never signed in with its password, lets its code
+         go — and goes with it; a pair that does not match is counted as a wrong code. db.noRelease plays a project whose
+         SQL predates it (PGRST202), where the second try is refused as before */
+      if (fn === "release_unconfirmed_code") {
+        if (db.noAccess || db.noRelease) return json(404, { code: "PGRST202", message: "Could not find the function public.release_unconfirmed_code(p_code, p_email) in the schema cache" });
+        const want = codeOf(args.p_code), email = String(args.p_email || "").trim().toLowerCase();
+        if (!want || !email) return json(200, false);
+        if (codeWait(db, "access", caller)) return json(200, false);
+        const c = db.accessCodes.find((x) => x.code === want);
+        const u = c && c.used_by ? Object.values(db.users).find((x) => x.id === c.used_by) : null;
+        const unconfirmed = !!u && confirmOn && db.signups.some((b) => String((b && b.email) || "").toLowerCase() === u.email)
+          && !Object.values(db.linkTokens || {}).some((t) => t && t.used && t.email === u.email)
+          && !db.auth.some((x) => x.grant === "password" && String(x.email || "").toLowerCase() === u.email && x.password === u.password);
+        if (!u || u.email !== email || !unconfirmed) { codeMissed(db, "access", caller); return json(200, false); }
+        db.familyRequests.filter((r) => r.person_id === u.id).forEach((r) => closeFamilyRequest(db, r, "cancelled"));
+        db.familyRequests = db.familyRequests.filter((r) => r.person_id !== u.id);
+        delete db.users[u.email]; delete db.profiles[u.id];
+        c.used_by = null; c.used_at = null;
+        db.released = (db.released || []).concat([{ code: c.code, id: u.id, email: u.email }]);
+        return json(200, true);
+      }
       /* the check: one row saying where the code stands, no row for a code that is not one, and 'wait' once
          wrong codes have been counted — eight from one address in ten minutes, two hundred from everywhere in
          an hour (the address is the one the API passes on; a browser sets none, so here only the hour's count) */
@@ -1519,6 +1672,10 @@ async function attach(page, db, opts = {}) {
         if (!c) { codeMissed(db, "access", who); return json(200, []); }
         return json(200, [{ state: accessState(db, c, "ok") }]);
       }
+      /* SECTION 13b — THE ADMIN PANEL: whether it is there, asked by anybody; then every admin_* function, for the
+         account named in db.admins at aal2 */
+      if (fn === "panel_ready") return db.noAdmin ? json(404, { code: "PGRST202", message: "Could not find the function public.panel_ready without parameters in the schema cache" }) : json(200, true);
+      if (fn.startsWith("admin_")) return adminRpc(db, fn, args, claimsOf(hdr), { json, human });
       if (!mine) return json(401, { message: "You need to be signed in to do that." });
       /* the founder's four: for the account with profiles.is_admin, refused in words to everybody else */
       if (DOOR.includes(fn)) {
@@ -1539,6 +1696,31 @@ async function attach(page, db, opts = {}) {
           return { code: c.code, label: c.label, state: accessState(db, c, "unused"), created_at: c.created_at, expires_at: c.expires_at, revoked_at: c.revoked_at, used_at: c.used_at, used_by: c.used_by,
                    used_name: p ? p.name : null, used_sport: p ? p.sport : null, used_club: p ? p.club : null }; }));
         if (fn === "set_coach_signup") { db.coachSignup = args.p_open ? "open" : "code"; return json(200, !!args.p_open); }
+      }
+      /* SECTION 6b — A PLAYER WHO COACHES TOO (12 December): become_coach(p_code, p_sport) behind the same door as
+         sign-up — a code claimed, a wrong one counted, none asked for once coach sign-up is open — and every link the
+         person has as a player kept. Asked with nothing it answers null (the app's probe). db.noBecomeCoach, or a
+         project with no door at all, plays one whose SQL predates it (PGRST202) */
+      if (fn === "become_coach") {
+        if (db.noAccess || db.noBecomeCoach) return json(404, { code: "PGRST202", message: "Could not find the function public.become_coach(p_code, p_sport) in the schema cache" });
+        if (args.p_code == null && args.p_sport == null) return json(200, null);
+        if (mine.role === "coach") return human("You coach on Nosca already.");
+        if (juniorRow(mine, db.now()) || mine.account_type === "junior") return human("A junior can't coach on Nosca.");
+        const sport = String(args.p_sport || "").trim().toLowerCase() || String(mine.sport || "golf").toLowerCase();
+        if (!["golf", "tennis", "rowing", "squash", "padel", "equestrian"].includes(sport)) return human("Choose the sport you coach.");
+        if (db.coachSignup !== "open") {
+          const want = codeOf(args.p_code);
+          if (!want) return json(200, { state: "code" });
+          if (codeWait(db, "access", caller)) return json(200, { state: "wait" });
+          if (!claimAccessCode(db, want, meId)) {
+            const c = db.accessCodes.find((x) => x.code === want);
+            if (!c) { codeMissed(db, "access", caller); return json(200, { state: "miss" }); }
+            return json(200, { state: c.used_at ? "used" : c.revoked_at ? "revoked" : "expired" });
+          }
+        }
+        let invite = mine.invite_code; while (!invite || Object.values(db.profiles).some((x) => x.id !== meId && x.invite_code === invite)) invite = code6();
+        Object.assign(mine, { role: "coach", account_type: "coach", sport, invite_code: invite });
+        return json(200, { state: "ok", role: "coach", sport, invite_code: invite });
       }
       if (fn === "join_coach") {
         if (!code) return human("Enter your coach's code.");
@@ -1942,6 +2124,13 @@ async function attach(page, db, opts = {}) {
     /* an ended link and a share are written only through section 8's functions */
     if ((table === "former_links" || table === "lesson_shares") && method !== "GET") return json(403, { code: "42501", message: `permission denied for table ${table}` });
     if (!mine) return json(401, { message: "JWT expired" });
+    /* a filter PostgREST cannot read is its 400, and nothing is read, changed or removed */
+    try { parseFilters(url); } catch (e) {
+      if (!(e instanceof FilterError)) throw e;
+      if (method === "PATCH") db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true });
+      if (method === "DELETE") db.deletes.push({ table, query: url.search, rows: [], by: meId, refused: true });
+      return json(400, { code: "PGRST100", message: `failed to parse filter (${e.message})`, details: null, hint: null });
+    }
     const visible = () => applyQuery(st.rows().filter(st.see), url);
     /* a project whose SQL has not been re-run answers a select naming a
        column the table does not have with 42703, the way PostgREST does */
@@ -1953,7 +2142,7 @@ async function attach(page, db, opts = {}) {
       /* …and so does a filter or an order on one: asking for
          recurring_id=eq.<id> of a project without the column is an
          error, never an empty list that reads as "nothing booked" */
-      const filt = [...url.searchParams.keys()].filter((k) => !["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k));
+      const filt = filterColumns(url);
       const ord = (url.searchParams.get("order") || "").split(",").map((x) => x.split(".")[0].trim());
       const badFilt = gone0.find((k) => filt.includes(k) || ord.includes(k));
       if (badFilt) { if (method === "PATCH") db.patches.push({ table, query: url.search, body, n: 0, by: meId, refused: true }); if (method === "DELETE") db.deletes.push({ table, query: url.search, rows: [], by: meId, refused: true });
@@ -2124,10 +2313,14 @@ async function attach(page, db, opts = {}) {
       if (table === "lessons") gone = gone.filter((r) => r.coach_id === meId && (db.noLessonDelete || !r.player_id));
       /* no policy deletes a booking row: a lesson is cancelled, called off, moved or declined, and the row stays */
       if (table === "bookings") gone = [];
-      if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
+      /* "lesson_media: the lesson's coach writes them": a file comes off a lesson only while its player is the coach's
+         (12 December) — a former coach takes nothing off a former player's lessons; a group's is its coach's — and a
+         name comes off a group lesson's roll only while that person is (lesson_attendees, the same day) */
+      if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId && forPlayer(l.player_id)));
+      if (table === "lesson_attendees") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId) && myPlayer(r.player_id));
       /* "attendance_sessions: the coach takes them": a coach's own registers only */
       if (table === "attendance_sessions") gone = gone.filter((r) => r.coach_id === meId);
-      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, reviews: db.reviews, attendance_sessions: db.sessions, lessons: db.lessons }[table];
+      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, lesson_attendees: db.attendees, reviews: db.reviews, attendance_sessions: db.sessions, lessons: db.lessons }[table];
       if (target) gone.forEach((r) => { const i = target.indexOf(r); if (i >= 0) target.splice(i, 1); });
       /* trg_import_media_gone: a file row of an import gone wakes the sweep for its batch */
       if (table === "lesson_media") gone.forEach((m) => { const hit = IMPORT_FOLDER.exec(String(m.storage_path)); const b = hit && db.imports.find((x) => x.id === hit[1]); if (b) b.touched_at = nowIso(db); });
@@ -2241,6 +2434,357 @@ async function startServer(distDir, port) {
 }
 const stopServer = (child) => { try { process.kill(-child.pid, "SIGTERM"); } catch { /* gone */ } try { child.stdout.destroy(); child.stderr.destroy(); } catch { /* fine */ } };
 
+/* ---------------------------------------------------------------- section 13b: the admin panel */
+/* THE ADMIN PANEL (12 December; supabase/nosca.sql section 13b, src/admin/). Its own account, named in db.admins,
+   signed in with a password and an authenticator's six digits: the token's aal is aal2 only once a TOTP factor has
+   been verified (mfaRoute). Every admin_* function asks that first and refuses anybody else in the database's words;
+   every look and action is written to db.adminAudit as admin_audit holds it. db.noAdmin plays a project whose SQL has
+   not been re-run: every admin_* function answers PGRST202. */
+const claimsOf = (hdr) => { try { return JSON.parse(Buffer.from((hdr["authorization"] || "").replace(/^Bearer\s+/i, "").split(".")[1], "base64url")); } catch { return {}; } };
+const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const b32encode = (buf) => { let bits = 0, value = 0, out = ""; for (const byte of buf) { value = ((value << 8) | byte) & 0xffff; bits += 8; while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; } } if (bits > 0) out += B32[(value << (5 - bits)) & 31]; return out; };
+const b32decode = (s) => { const clean = String(s || "").toUpperCase().replace(/[^A-Z2-7]/g, ""); let bits = 0, value = 0; const out = []; for (const ch of clean) { value = ((value << 5) | B32.indexOf(ch)) & 0xffff; bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } } return Buffer.from(out); };
+/* the six digits an authenticator shows for a secret at a moment (RFC 6238: SHA-1, 30 seconds) */
+function mfaCode(secret, at = Date.now()) {
+  const counter = Math.floor(at / 1000 / 30);
+  const buf = Buffer.alloc(8); buf.writeUInt32BE(Math.floor(counter / 2 ** 32), 0); buf.writeUInt32BE(counter >>> 0, 4);
+  const h = require("crypto").createHmac("sha1", b32decode(secret)).update(buf).digest();
+  const o = h[h.length - 1] & 15;
+  const n = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
+  return String(n % 1e6).padStart(6, "0");
+}
+/* POST /factors (enroll), POST /factors/:id/challenge, POST /factors/:id/verify, DELETE /factors/:id */
+async function mfaRoute(route, db, { p, method, body, claims, json }) {
+  const u = Object.values(db.users).find((x) => x.id === claims.sub);
+  if (!u) return json(401, { code: 401, error_code: "bad_jwt", msg: "invalid JWT" });
+  const at = Date.now();
+  const verified = u.factors.filter((f) => f.status === "verified");
+  db.mfa = db.mfa || []; db.mfa.push({ method, p, body, aal: claims.aal });
+  if (p === "/auth/v1/factors" && method === "POST") {
+    if ((body || {}).factor_type !== "totp") return json(422, { code: 422, error_code: "validation_failed", msg: "Factor type not supported" });
+    if (verified.length && claims.aal !== "aal2") return json(422, { code: 422, error_code: "insufficient_aal", msg: "AAL2 required to enroll a new factor" });
+    const name = String((body || {}).friendly_name || "");
+    if (u.factors.some((f) => f.friendly_name === name)) return json(422, { code: 422, error_code: "mfa_factor_name_conflict", msg: `A factor with the friendly name "${name}" for this user already exists` });
+    const secret = b32encode(require("crypto").randomBytes(20));
+    const issuer = String((body || {}).issuer || "mock.supabase.co");
+    const f = { id: uuid("fa500000"), friendly_name: name, factor_type: "totp", status: "unverified", created_at: new Date(at).toISOString(), updated_at: new Date(at).toISOString(), secret };
+    u.factors.push(f);
+    const uri = `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(u.email)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}`;
+    let qr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/></svg>`;
+    try { qr = await require(path.join(ROOT, "node_modules", "qrcode")).toString(uri, { type: "svg", margin: 1 }); } catch (e) { /* the plain square */ }
+    return json(200, { id: f.id, type: "totp", friendly_name: name, totp: { qr_code: qr, secret, uri } });
+  }
+  const m = /^\/auth\/v1\/factors\/([^/]+)(?:\/(challenge|verify))?$/.exec(p);
+  const f = m && u.factors.find((x) => x.id === m[1]);
+  if (!f) return json(404, { code: 404, error_code: "mfa_factor_not_found", msg: "Factor not found" });
+  if (m[2] === "challenge" && method === "POST") {
+    const c = { id: uuid("c4a10000"), factor_id: f.id, expires_at: Math.floor(at / 1000) + 300, used: false };
+    db.mfaChallenges = db.mfaChallenges || []; db.mfaChallenges.push(c);
+    return json(200, { id: c.id, type: "totp", expires_at: c.expires_at });
+  }
+  if (m[2] === "verify" && method === "POST") {
+    const c = (db.mfaChallenges || []).find((x) => x.id === (body || {}).challenge_id && x.factor_id === f.id);
+    if (!c || c.used || c.expires_at < Math.floor(at / 1000)) return json(422, { code: 422, error_code: "mfa_challenge_expired", msg: "MFA challenge has expired, verify against another challenge or create a new challenge." });
+    const code = String((body || {}).code || "");
+    const good = [-1, 0, 1].some((k) => mfaCode(f.secret, at + k * 30000) === code);
+    if (!good) return json(422, { code: 422, error_code: "mfa_verification_failed", msg: "Invalid TOTP code entered" });
+    c.used = true; f.status = "verified"; f.updated_at = new Date(at).toISOString();
+    return json(200, session(u, db, { aal: "aal2" }));
+  }
+  if (!m[2] && method === "DELETE") {
+    if (f.status === "verified" && claims.aal !== "aal2") return json(422, { code: 422, error_code: "insufficient_aal", msg: "AAL2 required to unenroll verified factor" });
+    u.factors = u.factors.filter((x) => x !== f);
+    return json(200, { id: f.id });
+  }
+  return json(405, { code: 405, msg: "Method not allowed" });
+}
+/* the panel's four words for a person, as admin_kind() */
+const adminKind = (db, p) => (p.role === "coach" ? "coach" : juniorRow(p, db.now()) ? "junior" : p.account_type === "parent" ? "parent" : "player");
+const userOf = (db, id) => Object.values(db.users).find((x) => x.id === id) || null;
+const seenOf = (u) => { const xs = [u && u.last_sign_in_at, u && u.seen_at].filter(Boolean).map((x) => Date.parse(x)); return xs.length ? new Date(Math.max(...xs)).toISOString() : null; };
+const isAdminAccount = (db, id) => (db.admins || []).includes(id);
+const labelOf = (db, id) => { const u = userOf(db, id), p = db.profiles[id]; return [p && p.name, u && u.email].filter(Boolean).join(" · ") || null; };
+/* Ireland's Monday on or before a moment, as a day */
+const irishMonday = (at) => { const d = irishDay(at); const t = new Date(`${d}T12:00:00Z`); const back = (t.getUTCDay() + 6) % 7; return shiftDay(d, -back); };
+const LOOKS = ["admin.open", "dashboard.view", "people.search", "person.view", "codes.view", "feedback.view", "health.view"];
+function adminLog(db, actor, action, { target = null, reason = null, details = {}, label = null, once = null, within = 10 } = {}) {
+  db.adminAudit = db.adminAudit || [];
+  const t = Date.now();
+  if (once && db.adminAudit.some((a) => a.actor === actor && a.action === action && a.details.once === once && t - Date.parse(a.at) < within * 60000)) return null;
+  const row = { id: uuid("ad100000"), at: new Date(t).toISOString(), actor, actor_email: (userOf(db, actor) || {}).email || null, action, target,
+    target_label: label || (target ? labelOf(db, target) : null), reason: reason ? String(reason).trim().slice(0, 500) : null, details: { ...details, ...(once ? { once } : {}) } };
+  db.adminAudit.push(row); return row;
+}
+function adminRpc(db, fn, args, claims, { json, human }) {
+  if (db.noAdmin) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
+  const meId = claims.sub || null;
+  if (!meId) return json(401, { code: "42501", message: "permission denied for function " + fn });
+  db.adminCalls = db.adminCalls || []; db.adminCalls.push({ fn, args, by: meId, aal: claims.aal || null });
+  const listed = isAdminAccount(db, meId), aal = claims.aal || "aal1";
+  if (fn === "admin_whoami") {
+    if (listed && aal === "aal2") adminLog(db, meId, "admin.open", { once: `session:${claims.session_id || ""}`, within: 30 * 24 * 60 });
+    return json(200, { listed, admin: listed && aal === "aal2", aal, email: (userOf(db, meId) || {}).email || null });
+  }
+  if (!(listed && aal === "aal2")) return human("Only the admin account can do that.");
+  const reasonOf = (r) => { const v = String(r || "").trim().slice(0, 500); return v || null; };
+  const target = (id) => { if (!id || !userOf(db, id)) return "That account isn't there any more."; if (isAdminAccount(db, id)) return "That is an admin account. Admin accounts are looked after in the SQL editor."; return null; };
+  const WHY = "Say why, in a few words. It is kept in the audit log.";
+  const people = () => Object.values(db.profiles).filter((p) => !isAdminAccount(db, p.id));
+  const now = db.now();
+  if (fn === "admin_dashboard") {
+    adminLog(db, meId, "dashboard.view", { once: "dashboard" });
+    const ps = people(), week0 = irishMonday(now), weeks = Array.from({ length: 12 }, (_, i) => shiftDay(week0, (i - 11) * 7));
+    const inWeek = (iso, wk) => { if (!iso) return false; const d = irishDay(Date.parse(iso)); return d >= wk && d < shiftDay(wk, 7); };
+    const count = (xs, kind) => xs.filter((p) => adminKind(db, p) === kind).length;
+    const seen = ps.map((p) => seenOf(userOf(db, p.id))).filter(Boolean).map((x) => Date.parse(x));
+    const sports = {}; ps.forEach((p) => { const s = sports[p.sport] = sports[p.sport] || { sport: p.sport, total: 0, coach: 0, player: 0, parent: 0, junior: 0 }; s.total += 1; s[adminKind(db, p)] += 1; });
+    const storage = Object.entries(db.files).map(([bucket, files]) => ({ bucket, files: Object.keys(files).length, bytes: Object.values(files).reduce((n, f) => n + (Number((f || {}).size) || 0), 0) }))
+      .filter((b) => b.files > 0).sort((a, b) => b.bytes - a.bytes || a.bucket.localeCompare(b.bucket));
+    const ids = new Set(ps.map((p) => p.id));
+    const subs = db.pushSubs.filter((x) => ids.has(x.user_id));
+    const live = (c) => !c.used_at && !c.revoked_at && !(c.expires_at && Date.parse(c.expires_at) <= now);
+    return json(200, {
+      generated_at: nowIso(db), weeks,
+      people: { total: ps.length, coach: count(ps, "coach"), player: count(ps, "player"), parent: count(ps, "parent"), junior: count(ps, "junior"),
+        new_7: ps.filter((p) => now - Date.parse(p.created_at) < 7 * 864e5).length, new_30: ps.filter((p) => now - Date.parse(p.created_at) < 30 * 864e5).length },
+      active: { d1: seen.filter((t) => now - t < 864e5).length, d7: seen.filter((t) => now - t < 7 * 864e5).length, d30: seen.filter((t) => now - t < 30 * 864e5).length },
+      signups: weeks.map((wk) => { const xs = ps.filter((p) => inWeek(p.created_at, wk)); return { week: wk, coach: count(xs, "coach"), player: count(xs, "player"), parent: count(xs, "parent"), junior: count(xs, "junior") }; }),
+      activity: weeks.map((wk) => ({ week: wk, lessons: db.lessons.filter((l) => !l.sent_by && inWeek(l.created_at, wk)).length,
+        bookings: db.bookings.filter((b) => inWeek(b.created_at, wk)).length, messages: db.messages.filter((m) => inWeek(m.created_at, wk)).length })),
+      sports: Object.values(sports).sort((a, b) => b.total - a.total || a.sport.localeCompare(b.sport)),
+      totals: { lessons: db.lessons.filter((l) => !l.sent_by).length, clips: db.lessons.filter((l) => l.sent_by && l.kind !== "practice").length,
+        practices: db.lessons.filter((l) => l.kind === "practice").length, bookings: db.bookings.length, messages: db.messages.length, files: db.media.length, families: Object.keys(db.families).length },
+      storage: db.noStorageSizes ? null : storage,
+      push: { devices: subs.length, people: new Set(subs.map((x) => x.user_id)).size, app: subs.filter((x) => /^(apns|fcm):/.test(x.endpoint)).length },
+      codes: { unused: db.accessCodes.filter(live).length, used: db.accessCodes.filter((c) => c.used_at).length, open: db.coachSignup === "open" },
+      feedback: { total: db.feedback.length, new_7: db.feedback.filter((f) => now - Date.parse(f.created_at) < 7 * 864e5).length },
+      banned: ps.filter((p) => { const u = userOf(db, p.id); return u && u.banned_until && Date.parse(u.banned_until) > now; }).length,
+      unconfirmed: ps.filter((p) => { const u = userOf(db, p.id); return u && !u.email_confirmed_at; }).length,
+    });
+  }
+  if (fn === "admin_people") {
+    const q = String(args.p_query || "").trim().toLowerCase() || null;
+    let k = String(args.p_kind || "").trim().toLowerCase() || null; if (k && !["coach", "player", "parent", "junior"].includes(k)) k = null;
+    let st = String(args.p_state || "").trim().toLowerCase() || null; if (st && !["banned", "unconfirmed"].includes(st)) st = null;
+    const lim = Math.min(Math.max(Number(args.p_limit) || 50, 1), 200), off = Math.max(Number(args.p_offset) || 0, 0);
+    const hit = people().map((p) => ({ p, u: userOf(db, p.id) })).filter(({ p, u }) => (!k || adminKind(db, p) === k)
+      && (!st || (st === "banned" ? !!(u && u.banned_until && Date.parse(u.banned_until) > now) : !(u && u.email_confirmed_at)))
+      && (!q || String(p.name).toLowerCase().includes(q) || String((u || {}).email || "").toLowerCase().includes(q)));
+    hit.sort((a, b) => (q ? 0 : String(b.p.created_at).localeCompare(String(a.p.created_at))) || String(a.p.name).toLowerCase().localeCompare(String(b.p.name).toLowerCase()) || String(a.p.id).localeCompare(String(b.p.id)));
+    if (off === 0) adminLog(db, meId, "people.search", { details: { query: q, kind: k, state: st, found: hit.length }, once: `people:${q || ""}|${k || ""}|${st || ""}` });
+    return json(200, { total: hit.length, rows: hit.slice(off, off + lim).map(({ p, u }) => ({ id: p.id, name: p.name, email: (u || {}).email || null, kind: adminKind(db, p), sport: p.sport,
+      created_at: p.created_at, seen_at: seenOf(u), confirmed: !!(u && u.email_confirmed_at), banned: !!(u && u.banned_until && Date.parse(u.banned_until) > now), avatar_path: p.avatar_path || null })) });
+  }
+  if (fn === "admin_person") {
+    const id = args.p_user;
+    if (!id) return human("Choose somebody first.");
+    if (isAdminAccount(db, id)) return human("That is an admin account. Admin accounts are looked after in the SQL editor.");
+    const p = db.profiles[id]; if (!p) return human("That account isn't there any more.");
+    const u = userOf(db, id) || {};
+    adminLog(db, meId, "person.view", { target: id, once: `person:${id}`, within: 5 });
+    const nm = (x) => ({ id: x.id, name: x.name, kind: adminKind(db, x) });
+    const today = irishDay(now);
+    const mine = (l) => l.coach_id === id || l.player_id === id;
+    const taken = (l) => !l.sent_by && (l.player_id === id || db.attendees.some((a) => a.lesson_id === l.id && a.player_id === id));
+    const fam = p.family_id ? db.families[p.family_id] : null;
+    const reviews = db.reviews.filter((r) => r.coach_id === id);
+    const maxOf = (xs) => (xs.length ? xs.slice().sort().pop() : null);
+    return json(200, {
+      id, name: p.name, email: u.email || null, kind: adminKind(db, p), account_type: p.account_type, sport: p.sport, club: p.club || null, phone: p.phone || null, bio: p.bio || null,
+      avatar_path: p.avatar_path || null, age: p.date_of_birth ? yearsOld(p.date_of_birth, now) : null, created_at: p.created_at,
+      confirmed_at: u.email_confirmed_at || null, signed_in_at: u.last_sign_in_at || null, seen_at: seenOf(u),
+      banned_until: u.banned_until && Date.parse(u.banned_until) > now ? u.banned_until : null, pilot_owner: !!p.is_admin,
+      extra_sports: ((db.prefs[id] || {}).extra_sports) || [],
+      access_code: (() => { const c = db.accessCodes.find((x) => x.used_by === id); return c ? { code: c.code, label: c.label, used_at: c.used_at } : null; })(),
+      coaches: coachIdsOf(db, id).map((c) => db.profiles[c]).filter(Boolean).map((c) => ({ id: c.id, name: c.name, sport: c.sport, first: c.id === p.coach_id }))
+        .sort((a, b) => (b.first - a.first) || a.name.localeCompare(b.name)),
+      players: Object.values(db.profiles).filter((x) => x.id !== id && isCoachOf(db, x.id, id)).map(nm).sort((a, b) => a.name.localeCompare(b.name)),
+      former_players: db.formerLinks.filter((f) => f.coach_id === id).length,
+      family: fam ? { name: familyNameOf(db, fam.id), members: Object.values(db.profiles).filter((x) => x.family_id === fam.id && x.id !== id).map(nm).sort((a, b) => a.name.localeCompare(b.name)) } : null,
+      counts: {
+        lessons_taught: db.lessons.filter((l) => l.coach_id === id && !l.sent_by).length, lessons_taken: db.lessons.filter(taken).length,
+        clips_sent: db.lessons.filter((l) => l.sent_by === id && l.kind !== "practice").length, practices: db.lessons.filter((l) => l.sent_by === id && l.kind === "practice").length,
+        files: db.media.filter((m) => db.lessons.some((l) => l.id === m.lesson_id && (l.coach_id === id || l.sent_by === id))).length,
+        bookings: db.bookings.filter((b) => b.coach_id === id || b.player_id === id).length,
+        bookings_ahead: db.bookings.filter((b) => (b.coach_id === id || b.player_id === id) && ["requested", "confirmed"].includes(b.status) && b.booking_date >= today).length,
+        messages_sent: db.messages.filter((m) => m.sender_id === id).length,
+        threads: new Set(db.messages.filter((m) => m.coach_id === id || m.player_id === id).map((m) => `${m.coach_id}|${m.player_id}`)).size,
+        drills_set: db.drills.filter((d) => d.coach_id === id).length, drills: db.drills.filter((d) => d.player_id === id).length, drills_done: db.drills.filter((d) => d.player_id === id && d.done).length,
+        tips_given: db.tips.filter((t) => t.coach_id === id).length, tips: db.tips.filter((t) => t.player_id === id).length,
+        reviews_written: db.reviews.filter((r) => r.player_id === id).length, reviews: reviews.length,
+        rating: reviews.length ? Math.round((reviews.reduce((n, r) => n + r.rating, 0) / reviews.length) * 10) / 10 : null,
+        imports: (db.imports || []).filter((b) => b.imported_by === id && b.status !== "removed").length, devices: db.pushSubs.filter((x) => x.user_id === id).length },
+      last: { lesson: maxOf(db.lessons.filter(mine).map((l) => l.lesson_date)), message: maxOf(db.messages.filter((m) => m.sender_id === id).map((m) => m.created_at)),
+        booking: maxOf(db.bookings.filter((b) => b.coach_id === id || b.player_id === id).map((b) => b.created_at)) },
+      history: (db.adminAudit || []).filter((a) => a.target === id && /^account\./.test(a.action)).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10).map((a) => ({ at: a.at, action: a.action, reason: a.reason })),
+    });
+  }
+  if (["admin_ban", "admin_unban", "admin_delete_account", "admin_export_account", "admin_export_check"].includes(fn)) {
+    const why = reasonOf(args.p_reason); if (!why) return human(WHY);
+    const bad = target(args.p_user); if (bad) return human(bad);
+    const id = args.p_user, u = userOf(db, id);
+    if (fn === "admin_ban") {
+      const until = new Date(now + 100 * 365.25 * 864e5).toISOString(), sessions = u.sessions || 1, devices = db.pushSubs.filter((x) => x.user_id === id).length;
+      u.banned_until = until; u.sessions = 0; db.pushSubs = db.pushSubs.filter((x) => x.user_id !== id);
+      adminLog(db, meId, "account.ban", { target: id, reason: why, details: { sessions, tokens: sessions, devices, signed_out: "removed" } });
+      return json(200, { banned_until: until, sessions, devices });
+    }
+    if (fn === "admin_unban") { u.banned_until = null; adminLog(db, meId, "account.unban", { target: id, reason: why }); return json(200, { banned_until: null }); }
+    if (fn === "admin_delete_account") {
+      const p = db.profiles[id] || {};
+      const kind = p.id ? adminKind(db, p) : null;
+      deleteAccountIn(db, id);
+      (db.adminAudit || []).forEach((a) => { if (a.target === id) a.target_label = null; });
+      adminLog(db, meId, "account.delete", { target: id, reason: why, details: { kind, sport: p.sport || null, joined: p.created_at || null }, label: (p.name || "").trim() || "An account" });
+      return json(200, { deleted: true, name: p.name || null });
+    }
+    adminLog(db, meId, "account.export", { target: id, reason: why });
+    if (fn === "admin_export_check") return json(200, { email: u.email, name: (db.profiles[id] || {}).name || null });
+    return json(200, { ...exportOf(db, id), email: u.email });
+  }
+  const listCodes = () => db.accessCodes.slice().sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.code < b.code ? -1 : 1)).map((c) => { const p = c.used_by ? db.profiles[c.used_by] : null;
+    return { code: c.code, label: c.label, state: accessState(db, c, "unused"), created_at: c.created_at, expires_at: c.expires_at, revoked_at: c.revoked_at, used_at: c.used_at, used_by: c.used_by,
+             used_name: p ? p.name : null, used_sport: p ? p.sport : null, used_club: p ? p.club : null }; });
+  if (fn === "admin_access_codes") { adminLog(db, meId, "codes.view", { once: "codes" }); return json(200, { open: db.coachSignup === "open", codes: listCodes() }); }
+  if (fn === "admin_issue_access_code") {
+    if (args.p_days != null && (args.p_days < 1 || args.p_days > 365)) return human("A code lasts between a day and a year.");
+    let fresh = code6(); while (db.accessCodes.some((x) => x.code === fresh)) fresh = code6();
+    const c = addAccessCode(db, { code: fresh, label: String(args.p_label || "").trim().slice(0, 120) || null, createdBy: db.profiles[meId] ? meId : null, days: args.p_days || null });
+    adminLog(db, meId, "code.create", { details: { code: c.code, label: c.label, days: args.p_days || null } });
+    return json(200, { code: c.code, label: c.label, expires_at: c.expires_at });
+  }
+  if (fn === "admin_revoke_access_code") {
+    const c = db.accessCodes.find((x) => x.code === codeOf(args.p_code));
+    if (!c) return human("There is no code like that.");
+    if (c.used_at) return human("That code has already been used.");
+    c.revoked_at = c.revoked_at || nowIso(db);
+    adminLog(db, meId, "code.revoke", { details: { code: c.code } });
+    return json(204, undefined);
+  }
+  if (fn === "admin_set_coach_signup") { db.coachSignup = args.p_open ? "open" : "code"; adminLog(db, meId, args.p_open ? "signup.open" : "signup.code"); return json(200, !!args.p_open); }
+  if (fn === "admin_feedback") {
+    adminLog(db, meId, "feedback.view", { once: "feedback" });
+    const lim = Math.min(Math.max(Number(args.p_limit) || 50, 1), 200), off = Math.max(Number(args.p_offset) || 0, 0);
+    const rows = db.feedback.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)) || String(a.id).localeCompare(String(b.id)));
+    return json(200, { total: rows.length, rows: rows.slice(off, off + lim).map((f) => ({ id: f.id, body: f.body, created_at: f.created_at })) });
+  }
+  if (fn === "admin_audit_log") {
+    const lim = Math.min(Math.max(Number(args.p_limit) || 50, 1), 200), off = Math.max(Number(args.p_offset) || 0, 0);
+    const shown = (db.adminAudit || []).filter((a) => args.p_looks || !LOOKS.includes(a.action)).slice().sort((a, b) => b.at.localeCompare(a.at) || String(a.id).localeCompare(String(b.id)));
+    return json(200, { total: shown.length, rows: shown.slice(off, off + lim).map((a) => { const { once, ...details } = a.details || {}; void once; return { id: a.id, at: a.at, action: a.action, actor_email: a.actor_email, target: a.target, target_label: a.target_label, reason: a.reason, details }; }) });
+  }
+  if (fn === "admin_health") {
+    adminLog(db, meId, "health.view", { once: "health" });
+    const d = ymd(new Date(now));
+    return json(200, {
+      now: nowIso(db), postgres: "17.6", cron: db.cronJobs || null, cron_state: db.cronJobs ? "on" : "off",
+      extensions: { pg_cron: !!db.cronJobs, pg_net: !!db.pushSends },
+      push: { configured: !!db.pushConfigured, trigger: !!db.pushConfigured, devices: db.pushSubs.length, sends_day: db.pushSends || null,
+              notices_day: db.notifications.filter((n) => now - Date.parse(n.created_at) < 864e5).length },
+      imports: { used_today: db.importTotal[d] || 0, cap_today: 10000, people_today: Object.keys(db.importUsage).filter((k) => k.endsWith(`|${d}`)).length,
+                 filling: (db.imports || []).filter((b) => b.status === "adding").length, done: (db.imports || []).filter((b) => b.status === "done").length },
+      signup: { open: db.coachSignup === "open" },
+    });
+  }
+  return json(404, { code: "PGRST202", message: `Could not find the function public.${fn}` });
+}
+/* THE PANEL'S WORLD: invented people for the admin suite and its screenshots — nobody real, no real club (CLAUDE.md).
+   The admin account (its own address, a stub profile the sign-up trigger would have made, named in db.admins), the
+   founder's own coach account (profiles.is_admin: the app's Pilot codes), coaches in five sports with their players,
+   two families with juniors, lessons with notes and threads with words the panel must never show, bookings, devices,
+   the website's feedback, codes, files, and sign-ins spread over twelve weeks. Returns the ids and the words. */
+function seedAdminWorld(db, { password = "panel-pass-2026" } = {}) {
+  const now = db.now(), day = 864e5;
+  const ago = (d, h = 0) => new Date(now - d * day - h * 3600e3).toISOString();
+  const dayAgo = (d) => ymd(new Date(now - d * day));
+  db.admins = db.admins || [];
+  const ids = {};
+  const person = (key, { email, name, role = "player", type = null, sport = "golf", joined, seen = null, signedIn = null, confirmed = true, coach = null, family = null, dob = null, club = null, phone = null, admin = false, inviteCode = null }) => {
+    const id = `a5000000-0000-4000-8000-${String(Object.keys(ids).length + 1).padStart(12, "0")}`; ids[key] = id;
+    addUser(db, { id, email, password, createdAt: ago(joined), confirmedAt: confirmed ? ago(joined) : null, lastSignInAt: signedIn == null ? ago(joined) : ago(signedIn, 1), seenAt: seen == null ? null : ago(seen, 2) });
+    addProfile(db, { id, role, name, sport, type, coachId: coach ? ids[coach] : null, familyId: family, dob, club, phone, createdAt: ago(joined), admin, inviteCode });
+    return id;
+  };
+  /* the admin account: a stub profile like any sign-up's; never in a list or a count */
+  person("admin", { email: "panel.admin@nosca.example", name: "panel.admin", joined: 3, signedIn: 0 });
+  db.admins.push(ids.admin);
+  /* the coaches, in five sports */
+  person("owner", { email: "pilot.owner@nosca.example", name: "Ciarán Ashdown", role: "coach", sport: "tennis", joined: 76, seen: 0, club: "Heronsford LTC", admin: true, inviteCode: "QWN7X2" });
+  person("bree", { email: "bree.calder@nosca.example", name: "Bree Calder", role: "coach", sport: "golf", joined: 61, seen: 1, club: "Heronsford GC", phone: "+353 20 910 2214" });
+  person("tom", { email: "tomas.vale@nosca.example", name: "Tomás Vale", role: "coach", sport: "rowing", joined: 44, seen: 2, club: "Corrabeg RC" });
+  person("isla", { email: "isla.marr@nosca.example", name: "Isla Marr", role: "coach", sport: "equestrian", joined: 30, seen: 12, club: "Brannagh Riding School" });
+  person("dev", { email: "devin.okoro@nosca.example", name: "Devin Okoro", role: "coach", sport: "squash", joined: 9, seen: 3 });
+  person("pia", { email: "pia.lund@nosca.example", name: "Pia Lund", role: "coach", sport: "padel", joined: 2, signedIn: 2, confirmed: false });
+  /* the players: adults with a coach, a coach who is new, one who never confirmed */
+  person("wren", { email: "wren.holloway@nosca.example", name: "Wren Holloway", type: "adult", sport: "golf", joined: 58, seen: 0, coach: "bree", dob: "1993-03-03", phone: "+353 20 914 4410" });
+  person("ash", { email: "ash.penrose@nosca.example", name: "Ashling Penrose", type: "adult", sport: "golf", joined: 40, seen: 4, coach: "bree", dob: "1988-07-21" });
+  person("rory", { email: "rory.dunmore@nosca.example", name: "Rory Dunmore", type: "adult", sport: "tennis", joined: 35, seen: 1, coach: "owner", dob: "1990-11-02" });
+  person("mags", { email: "mags.tierney@nosca.example", name: "Mags Tierney", type: "adult", sport: "rowing", joined: 20, seen: 6, coach: "tom", dob: "1996-01-15" });
+  person("finn", { email: "finn.arden@nosca.example", name: "Finn Arden", type: "adult", sport: "squash", joined: 6, seen: 20, coach: "dev", dob: "1999-05-05" });
+  person("lee", { email: "lee.harte@nosca.example", name: "Lee Harte", type: "adult", sport: "padel", joined: 1, signedIn: 1, confirmed: false });
+  /* the Fernsides: a parent, her two juniors with Bree and with Isla */
+  const fern = addFamily(db, { name: "The Fernsides" });
+  person("orla", { email: "orla.fernside@nosca.example", name: "Orla Fernside", type: "parent", sport: "golf", joined: 52, seen: 0, family: fern.id, dob: "1982-04-12" });
+  fern.created_by = ids.orla;
+  person("saoirse", { email: "saoirse.fernside@nosca.example", name: "Saoirse Fernside", type: "junior", sport: "golf", joined: 51, seen: 5, coach: "bree", family: fern.id, dob: "2012-09-09" });
+  person("eabha", { email: "eabha.fernside@nosca.example", name: "Éabha Fernside", type: "junior", sport: "equestrian", joined: 27, seen: 8, coach: "isla", family: fern.id, dob: "2014-02-02" });
+  /* the Quaynes: a parent and a junior rower */
+  const quay = addFamily(db, { name: null });
+  person("dara", { email: "dara.quayne@nosca.example", name: "Dara Quayne", type: "parent", sport: "rowing", joined: 18, seen: 2, family: quay.id, dob: "1979-08-30" });
+  quay.created_by = ids.dara;
+  person("kit", { email: "kit.quayne@nosca.example", name: "Kit Quayne", type: "junior", sport: "rowing", joined: 17, seen: 3, coach: "tom", family: quay.id, dob: "2011-06-18" });
+  /* what they have done: lessons with notes, threads with words, bookings, drills, a tip, a review, a clip sent */
+  const L = (coach, player, d, focus, notes) => addLesson(db, { coachId: ids[coach], playerId: ids[player], date: dayAgo(d), focus, notes, createdAt: ago(d, 1) });
+  [[50, "Short game"], [43, "Putting"], [36, "Full swing"], [22, "Bunker play"], [15, "Chipping"], [8, "Full swing"], [1, "Putting"]].forEach(([d, f]) => L("bree", "wren", d, f, "Weight forward through the strike"));
+  [[33, "Driving"], [19, "Full swing"], [5, "Pitching"]].forEach(([d, f]) => L("bree", "ash", d, f, "Grip pressure lighter"));
+  [[29, "Serve"], [14, "Volleys"], [2, "Return of serve"]].forEach(([d, f]) => L("owner", "rory", d, f, "Toss higher and further in"));
+  [[47, "Full swing"], [26, "Short game"], [12, "Putting"]].forEach(([d, f]) => L("bree", "saoirse", d, f, "Lovely tempo today"));
+  [[24, "Flatwork"], [10, "Jumping"]].forEach(([d, f]) => L("isla", "eabha", d, f, "Heels down over the fences"));
+  [[16, "Technique"], [9, "Ergo"], [3, "Starts"]].forEach(([d, f]) => L("tom", "kit", d, f, "Catch timing sharper"));
+  [[18, "Technique"], [4, "Steady state"]].forEach(([d, f]) => L("tom", "mags", d, f, "Long and relaxed"));
+  L("dev", "finn", 5, "Length", "Straighter drives down the wall");
+  addLesson(db, { coachId: ids.bree, playerId: ids.wren, sentBy: ids.wren, date: dayAgo(3), focus: "Putting", notes: "Is my stroke too long?", createdAt: ago(3, 2) });
+  const T = (coach, player, sender, d, body) => addMessage(db, { coachId: ids[coach], playerId: ids[player], senderId: ids[sender], body, createdAt: ago(d, 3) });
+  T("bree", "wren", "bree", 9, "Bring the long irons on Thursday"); T("bree", "wren", "wren", 9, "Will do, see you then");
+  T("bree", "wren", "bree", 2, "Lovely work this week"); T("owner", "rory", "rory", 6, "Can we move Friday to the morning?");
+  T("owner", "rory", "owner", 6, "Yes, nine works"); T("tom", "kit", "dara", 4, "Kit has a cold, can we skip Saturday?");
+  T("isla", "eabha", "isla", 11, "Bring the grey pony's boots"); T("bree", "saoirse", "orla", 21, "Saoirse loved it");
+  const B = (coach, player, d, time, ahead = false) => { const b = addBooking(db, { coachId: ids[coach], playerId: ids[player], date: ahead ? ymd(new Date(now + d * day)) : dayAgo(d), time }); b.created_at = ago(ahead ? 1 : d + 3, 2); return b; };
+  B("bree", "wren", 4, "10:00 am", true); B("bree", "ash", 6, "2:00 pm", true); B("owner", "rory", 2, "9:00 am", true); B("tom", "kit", 3, "4:00 pm", true);
+  [40, 33, 26, 19, 12, 5].forEach((d) => B("bree", "wren", d, "10:00 am")); [30, 16, 9].forEach((d) => B("owner", "rory", d, "6:00 pm"));
+  addDrill(db, { coachId: ids.bree, playerId: ids.wren, title: "Gate drill", done: true }); addDrill(db, { coachId: ids.bree, playerId: ids.wren, title: "Clock putting" });
+  db.tips.push({ id: uuid("71900000"), coach_id: ids.bree, player_id: ids.wren, title: "Tempo over speed", body: "Count three back, one through", created_at: ago(8) });
+  db.reviews.push({ id: uuid("7e400000"), coach_id: ids.bree, player_id: ids.wren, rating: 5, comment: "Patient and clear", created_at: ago(20) });
+  db.reviews.push({ id: uuid("7e400000"), coach_id: ids.bree, player_id: ids.ash, rating: 4, comment: "Great drills", created_at: ago(10) });
+  /* devices that take a push */
+  [["wren", "https://push.example/wren"], ["bree", "https://push.example/bree"], ["owner", "apns:ab12cd34"], ["orla", "https://push.example/orla"], ["tom", "fcm:ef56gh78"]]
+    .forEach(([k, endpoint]) => db.pushSubs.push({ id: uuid("9b000000"), user_id: ids[k], endpoint, p256dh: "k", auth: "a", ua: "Safari", created_at: ago(5) }));
+  Object.values(db.users).forEach((u) => { u.sessions = u.sessions || 1; });
+  /* the website's feedback box */
+  [["The diary is so easy to read", 12], ["Could the feed play a little slower on a phone?", 4], ["Lovely app. When does it open to every coach?", 1]]
+    .forEach(([body, d]) => db.feedback.push({ id: uuid("fb000000"), body, created_at: ago(d, 5), who: null }));
+  /* the codes: each coach's own spent, and two out */
+  ["bree", "tom", "isla", "dev", "pia"].forEach((k, i) => addAccessCode(db, { code: ["BRCA22", "TVRW33", "IMEQ44", "DOSQ55", "PLPD66"][i], label: `${db.profiles[ids[k]].name} · ${db.profiles[ids[k]].sport[0].toUpperCase()}${db.profiles[ids[k]].sport.slice(1)}`, createdBy: ids.owner,
+    createdAt: ago(db.profiles[ids[k]] ? Math.ceil((now - Date.parse(db.profiles[ids[k]].created_at)) / day) + 1 : 10), usedBy: ids[k], usedAt: db.profiles[ids[k]].created_at }));
+  addAccessCode(db, { code: "HX4M7Q", label: "Rowan Teague · Golf · Heronsford", createdBy: ids.owner, createdAt: ago(2), days: 30 });
+  addAccessCode(db, { code: "KP2VNW", label: "Nell Corrigan · Tennis", createdBy: ids.owner, createdAt: ago(8), revokedAt: ago(5) });
+  /* files: lessons' clips and photos, and a few pictures */
+  db.lessons.filter((l) => l.coach_id === ids.bree).slice(0, 6).forEach((l, i) => { const m = addMedia(db, { lessonId: l.id, kind: "video", path: `${ids.bree}/${l.id}/${i}-clip.mp4` }); db.files.media[m.storage_path].size = 18e6 + i * 3.1e6; });
+  db.lessons.filter((l) => l.coach_id === ids.tom).slice(0, 3).forEach((l, i) => { const m = addMedia(db, { lessonId: l.id, kind: "photo", path: `${ids.tom}/${l.id}/${i}-photo.jpg` }); db.files.media[m.storage_path].size = 2.4e6; });
+  ["bree", "owner", "wren"].forEach((k) => { db.files.avatars[`${ids[k]}/avatar-1.jpg`] = { size: 180e3, type: "image/jpeg", created_at: ago(20) }; });
+  /* the import's use today, and the reminders' jobs as pg_cron keeps them */
+  db.importTotal[ymd(new Date(now))] = 124; db.importUsage[`${ids.bree}|${ymd(new Date(now))}`] = 124;
+  const run = (h, status = "succeeded", message = "1 row") => ({ status, started: new Date(now - h * 3600e3).toISOString(), ended: new Date(now - h * 3600e3 + 900).toISOString(), message });
+  db.cronJobs = [
+    { name: "nosca-age-steps", schedule: "0 * * * *", active: true, last: run(0.4), failed_day: 0 },
+    { name: "nosca-drill-reminders", schedule: "0 * * * *", active: true, last: run(0.4), failed_day: 0 },
+    { name: "nosca-lesson-reminders", schedule: "0 * * * *", active: true, last: run(0.4), failed_day: 0 },
+  ];
+  db.pushConfigured = true;
+  db.pushSends = { total: 42, ok: 41, failed: 1 };
+  return { ids, password, words: ["Bring the long irons", "Weight forward through the strike", "Will do, see you then", "Is my stroke too long", "Tempo over speed", "Patient and clear", "Grip pressure lighter"] };
+}
+
 /* ---------------------------------------------------------------- page helpers */
 const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
 const rootText = async (page) => norm(await page.evaluate(() => (document.getElementById("root") || {}).innerText || ""));
@@ -2260,8 +2804,9 @@ async function settle(page, { carryOn = true, wait = SPLASH_MS } = {}) {
   }
 }
 /* a stored session, so a script starts inside the app without the sign-in screens */
-async function injectSession(page, sess, { seen = true } = {}) {
-  await page.addInitScript(([key, s, mark]) => { try { localStorage.setItem(key, JSON.stringify(s)); if (mark) localStorage.setItem("nosca.seen." + s.user.id, "1"); } catch { /* private mode */ } }, ["nosca.auth", sess, seen]);
+/* `key`: where the client keeps it — the app's "nosca.auth", the admin panel's "nosca.admin.auth" */
+async function injectSession(page, sess, { seen = true, key = "nosca.auth" } = {}) {
+  await page.addInitScript(([key, s, mark]) => { try { localStorage.setItem(key, JSON.stringify(s)); if (mark) localStorage.setItem("nosca.seen." + s.user.id, "1"); } catch { /* private mode */ } }, [key, sess, seen]);
 }
 /* the tab bar swallows a click that lands within 150 ms of its own
    pointerup, which is exactly what a synthetic tap does — so tabs are
@@ -2398,14 +2943,27 @@ function issueLink(db, email, type) {
   db.linkTokens[hash] = { email: String(email).toLowerCase(), type, used: false };
   return hash;
 }
+/* a change of email, as the auth server sends it with secure email change on: the same email to the address the
+   account has and to the new one, each with its own link; [to the old address, to the new]. `both: false` is the
+   project that asks only the new address: one link, which signs in on it */
+function issueEmailChange(db, email, newEmail, { both = true } = {}) {
+  const fresh = issueLink(db, email, "email_change");
+  db.linkTokens[fresh].newEmail = String(newEmail).toLowerCase();
+  if (!both) return [fresh];
+  const old = issueLink(db, email, "email_change");
+  db.linkTokens[old].newEmail = String(newEmail).toLowerCase();
+  db.linkTokens[old].pair = fresh; db.linkTokens[fresh].pair = old;
+  return [old, fresh];
+}
 
 module.exports = {
   SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow, adultRow, irishDay, ageSteps, graduate,
   emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   addFormerLink, addShare, partWays, cancelAhead,
-  session, issueLink, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
+  session, issueLink, issueEmailChange, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   deleteAccountIn, orphanSweep, exportOf, groupWithout, SWEEP_HOLD_MS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
   factsFit, factsWhole, fingerFit,
+  claimsOf, mfaCode, seedAdminWorld, adminKind,
 };

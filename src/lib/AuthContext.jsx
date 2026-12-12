@@ -75,6 +75,11 @@ const unrenewed = async () => {
  * PASSWORD_RECOVERY instead of SIGNED_IN. `recovery` stays true until
  * the new password is saved, and the gate shows "Set a new password"
  * for as long as it is — even though, technically, they are signed in.
+ *
+ * An invitation (12 December): the Invite user email's link signs the
+ * person in with no password of their own (the auth server asks the app
+ * to show "a password set form"), so its page asks for the same screen
+ * (`choosePassword`). `recovery` says which: "reset" or "invite".
  */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined);   // undefined = still checking
@@ -178,7 +183,7 @@ export function AuthProvider({ children }) {
       const next = answered || (event === "SIGNED_OUT" ? null : heldSession());
       setSession(next);
       if (!next) { loadedFor.current = null; setProfile(null); setNeedsProfile(false); setLoadError(null); setRecovery(false); return; }
-      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      if (event === "PASSWORD_RECOVERY") setRecovery("reset");
       /* Tokens refresh quietly in the background, and the library
          re-announces the same session when a tab regains focus. Neither
          changes who is signed in, so neither refetches the profile — a
@@ -218,7 +223,7 @@ export function AuthProvider({ children }) {
   return (
     <Ctx.Provider value={{
       session, profile, setProfile, loadingProfile, needsProfile, loadError, signOut,
-      recovery, clearRecovery: () => setRecovery(false),
+      recovery, clearRecovery: () => setRecovery(false), choosePassword: () => setRecovery("invite"),
       refreshProfile: () => session && loadProfile(session.user.id),
     }}>
       {children}

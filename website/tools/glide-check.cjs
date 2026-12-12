@@ -30,7 +30,9 @@
      ever holds the screen; #coach and #feed land their beats under the header;
    - THE PHONES' CLOCKS: every phone's status bar reads the visitor's own time, the same in each, in the iPhone's form
      for the locale (2:07 in en-US, 14:07 in en-GB at 14:07), and 9:41 with no script; each phone is brought to where
-     the page shows it (a beat's phone to its beat) and its clock must be seen there.
+     the page shows it (a beat's phone to its beat) and its clock must be seen there;
+   - EVERY WORD SHOWS (12 December, the arrivals): with no script, with Reduce Motion, with Save-Data, and on a phone
+     read slowly to the foot, every piece of text is at full strength and home.
    Usage: node website/tools/glide-check.cjs <base> <outDir>   (WIDTHS=320,390,1440; the default is 390 and 1440)
    Playwright as the e2e suites take it: PLAYWRIGHT_MODULE, else the global one. */
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
@@ -173,8 +175,13 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     const tap = await page.evaluate(() => document.documentElement.classList.contains('tap'));
     if (tap) check(`${tag}: a touch screen (html.tap): no scene is pinned, each is its part at rest (${scenes.map((sc) => sc.id).join(', ')})`, scenes.length > 0 && scenes.every((sc) => !sc.pinned && sc.stage === sc.tall), JSON.stringify(scenes.filter((sc) => sc.pinned)));
     else {
-    const badScene = scenes.filter((sc) => !sc.pinned || Math.abs(sc.stage - sc.vh) > 1 || !(sc.len > 0 && sc.len <= 3.5) || Math.abs(sc.tall - (sc.len + 2) * sc.vh) > 2 || (sc.beats && sc.len / sc.beats < 0.4));
-    check(`${tag}: ${scenes.length} scenes, each one screen of stage, at most 3.5 screens long (${scenes.map((sc) => sc.id + ' ' + sc.len).join(', ')}), a beat no shorter than 0.4 of a screen`, scenes.length === 3 && !badScene.length, JSON.stringify(badScene));
+    /* (12 December) the two scenes of the page as it stands: the app's four beats and the six sports. The check read an
+       older page: three scenes (the opening was one until it became the film of 6 December, back on 11 December) and
+       none longer than three and a half screens, where since 5 December the six sports take a screen each at the
+       founder's word (a flick skipped them all). A length a thumb can cross is now held a beat at a time: no beat of
+       a scene longer than one screen of scroll, nor shorter than 0.4 of one. */
+    const badScene = scenes.filter((sc) => !sc.pinned || Math.abs(sc.stage - sc.vh) > 1 || !(sc.len > 0 && sc.beats > 0 && sc.len / sc.beats <= 1) || Math.abs(sc.tall - (sc.len + 2) * sc.vh) > 2 || (sc.beats && sc.len / sc.beats < 0.4));
+    check(`${tag}: ${scenes.length} scenes, each one screen of stage, a beat no longer than a screen of scroll nor shorter than 0.4 of one (${scenes.map((sc) => sc.id + ' ' + sc.len + ' for ' + sc.beats).join(', ')})`, scenes.length === 2 && !badScene.length, JSON.stringify(badScene));
     }
     let slowBad = [], stillLoops = [], seenLoops = 0;
     for (let y = 0; y < H; y += Math.round(h * 0.83)) {
@@ -299,6 +306,12 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
          read once those entrances have played (1.9 s after the stop): every piece wholly on the screen whole and in its
          place, and then nothing at all changes for a second more. */
       if (tapM) { await page.waitForTimeout(1000); s1 = s2; s2 = await page.evaluate(SAMPLE); mid = null; }
+      /* (12 December) A STOP ON A SEAM GLIDES ON TO THE WHOLE BEAT (live.js settle, 5 December: seen by the founder as a
+         recording and said yes to): the one thing that may move the page after a stop is the page itself, gliding on by
+         the browser's smooth scroll to the beat it was heading for, inside a pinned scene. The check read the page from
+         before it. So where the page has moved since the stop, it is read again where the glide landed, and from there
+         nothing may change at all. */
+      else if (Math.abs(s2.y - s1.y) > 1) { await page.waitForTimeout(1200); s1 = await page.evaluate(SAMPLE); await page.waitForTimeout(1500); s2 = await page.evaluate(SAMPLE); }
       for (const k of Object.keys(s1.s)) {
         const a = s1.s[k], c = s2.s[k]; if (!c || a.forever) continue;
         /* a film may start when the callbacks are let go (its still stands in its place until then); it may not move */
@@ -488,6 +501,36 @@ const SCENES = `(() => [...document.querySelectorAll('[data-pin]')].map((sec) =>
     await page.goto(`${base}/index.html`, { waitUntil: 'load' });
     const t = await page.evaluate(() => [...document.querySelectorAll('[data-clock]')].map((e) => e.textContent));
     check(`index.html with no script: every phone reads 9:41`, t.length > 1 && t.every((x) => x === '9:41'), JSON.stringify([...new Set(t)]));
+    await ctx.close();
+  }
+
+  /* ── EVERY WORD SHOWS (12 December: on a phone a part arrives once, on its own clock, and waits for it as its FROM
+     frame, site.css 15f). With no script, with Reduce Motion, with Save-Data, and on a phone read slowly to the foot:
+     every piece of text in the page and its foot is at full strength and home (a headline's word risen, nothing left
+     on its way), the parts that play as films on a phone (the app, the six sports) apart. */
+  const WORDS = () => {
+    const bad = []; let n = 0;
+    for (const el of document.querySelectorAll('main h1, main h2, main h3, main p, main li, main dt, main dd, main a, main .wd > span, footer a, footer p')) {
+      const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+      if (el.closest('[aria-hidden="true"]') && !el.closest('.wd')) continue;
+      if (el.closest('#product.is-film, html.tap #sports')) continue;
+      n++;
+      let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); o *= +cs.opacity; if (cs.visibility === 'hidden' || cs.display === 'none') o = 0; }
+      const tf = getComputedStyle(el).transform;
+      if (o < 0.99 || (tf !== 'none' && tf !== 'matrix(1, 0, 0, 1, 0, 0)')) bad.push(`${el.tagName}.${String(el.className).split(' ')[0]} "${(el.textContent || '').trim().slice(0, 24)}" o=${o.toFixed(2)} ${tf}`);
+    }
+    return { n, bad };
+  };
+  for (const [label, opts, saveData] of [['no script', { javaScriptEnabled: false }], ['Reduce Motion', { reducedMotion: 'reduce' }], ['Save-Data', {}, true], ['a phone read slowly to the foot', {}]]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, ...opts });
+    const page = await ctx.newPage();
+    if (saveData) await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true }); });
+    await page.goto(`${base}/index.html`, { waitUntil: 'load' }); await page.waitForTimeout(800);
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < tall; y += 400) { await page.evaluate((yy) => scrollTo(0, yy), y); await page.waitForTimeout(opts.javaScriptEnabled === false || opts.reducedMotion ? 40 : 260); }
+    await page.waitForTimeout(2200);
+    const r = await page.evaluate(WORDS);
+    check(`index.html, ${label}: every word whole and home (${r.n} pieces of text)`, r.n > 40 && !r.bad.length, r.bad.slice(0, 4).join(' | '));
     await ctx.close();
   }
 

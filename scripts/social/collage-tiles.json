@@ -1,0 +1,15 @@
+[
+ {"id": "r01-six-sports", "kind": "ivory", "sentence": "One app for<br>coaching across<br>six sports."},
+ {"id": "r02-message-us", "kind": "pic", "sentence": "Message us<br>for a code.", "photo": "rowing-crew-2", "pos": "0% 50%"},
+ {"id": "r03-three-findings", "kind": "ivory", "sentence": "Three findings<br>every coach<br>should know."},
+ {"id": "r04-christmas", "kind": "field", "sentence": "What every<br>coach wants<br>for Christmas.", "colour": "claret"},
+ {"id": "r05-ceacht", "kind": "ivory", "word": "Ceacht", "meaning": "a lesson"},
+ {"id": "r06-head-still", "kind": "pic", "sentence": "Head still.", "photo": "golf-mist-2", "pos": "62% 50%", "size": 172},
+ {"id": "r07-foighne", "kind": "ivory", "word": "Foighne", "meaning": "patience"},
+ {"id": "r08-cleachtadh", "kind": "field", "word": "Cleachtadh", "meaning": "practice", "colour": "river"},
+ {"id": "r09-misneach", "kind": "ivory", "word": "Misneach", "meaning": "courage"},
+ {"id": "r10-nascadh", "kind": "pic", "word": "Nascadh", "meaning": "linking", "photo": "equestrian-hand-4", "pos": "42% 50%"},
+ {"id": "r11-watch-again", "kind": "phone", "line": "Lessons your players<br>can watch again.", "shot": "player-feed"},
+ {"id": "r12-gold", "kind": "gold"},
+ {"id": "r13-log-a-lesson", "kind": "phone", "line": "Log a lesson<br>in under a minute.", "shot": "coach-log-golf"}
+]

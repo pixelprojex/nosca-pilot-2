@@ -86,6 +86,12 @@ const batchLists = (w, id) => w.calls.filter((c) => c.path.endsWith("/list/media
   const byCtx = world({ due: [{ id: B1, status: "done" }], files: { [B1]: 3 } });
   const r3 = await byCtx.run({ site: { name: "nosca", url: "https://nosca.netlify.app" } });
   check("on the app's own site it does nothing at all, by its name, its address or the handler's context", [r, r2, r3].every((x) => x.status === 200 && x.body.skipped) && !app.calls.length && !byUrl.calls.length && !byCtx.calls.length, [r, r2, r3]);
+  /* 12 December: the app's site answers at nosca.ie, the URL Netlify hands a site with a domain of its own */
+  const byDomain = world({ due: [{ id: B1, status: "done" }], files: { [B1]: 3 }, env: { ...ENV, URL: "https://nosca.ie" } });
+  const rd = await byDomain.run();
+  const byDomainCtx = world({ due: [{ id: B1, status: "done" }], files: { [B1]: 3 } });
+  const rdc = await byDomainCtx.run({ site: { url: "https://www.nosca.ie" } });
+  check("…and at nosca.ie, by the domain as URL or in the handler's context: exactly one site sweeps", [rd, rdc].every((x) => x.status === 200 && x.body.skipped) && !byDomain.calls.length && !byDomainCtx.calls.length, [rd, rdc]);
   const first = world({ due: [{ id: B1, status: "done" }], files: { [B1]: 3 }, env: { ...ENV, SITE_NAME: "nosca-pilot-2", URL: "https://nosca-pilot-2.netlify.app" } });
   const rf = await first.run();
   const single = world({ due: [{ id: B1, status: "done" }], files: { [B1]: 3 }, env: { ...ENV, SITE_NAME: "nosca-coach" } });

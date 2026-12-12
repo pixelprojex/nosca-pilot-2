@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, Eye } from "lucide-react";
-import { supabase, LINK_ERROR, dropHeldLink } from "../lib/supabase";
+import { supabase, LINK_ERROR, LINK_KINDS, dropHeldLink } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
 import { isNative, publicOrigin, openExternal } from "../lib/native";
@@ -769,45 +769,68 @@ function ForgotStep({ initialEmail, busy, err, onBack, onSend }) {
    App.jsx shows this before anything else while a link is held (HELD_LINK, lib/supabase.js). The tap is
    verifyOtp; the library then says PASSWORD_RECOVERY for a reset (the gate's New password) or SIGNED_IN for a
    confirmed address (the app). A spent or expired link says so, and its key goes where a new one is asked for:
-   Reset password for a reset, Sign in for a sign-up (whose sign-in offers Resend email). Back sets the link aside. */
+   Reset password for a reset, Sign in for a sign-up (whose sign-in offers Resend email). Back sets the link aside.
+   EVERY EMAIL'S LINK (12 December): the invitation, the magic link and the change of email are Nosca's own emails
+   too (supabase/email/), and each kind says what it does (LINK_WORDS), checked with the type Supabase documents for
+   it (LINK_KINDS). An invitation signs the person in with no password of their own, so its tap opens Choose a
+   password (the reset's screen, `choosePassword`). A change of email is confirmed from both addresses where the
+   project asks for that: the first tap signs nobody in, and the page says to confirm at the other address. */
+const LINK_WORDS = {
+  email: { title: "Confirm your email", sub: "Nosca opens as soon as it's confirmed.", key: "Confirm email",
+    spent: "That link has expired or was already used. Send a new one", again: "Sign in", to: "signin" },
+  recovery: { title: "Reset password", sub: "Next, choose a new password.", key: "Continue",
+    spent: "That link has expired or was already used. Send a new one", again: "Send a new one", to: "forgot" },
+  invite: { title: "You're invited", sub: "Accept the invitation, then choose a password.", key: "Accept invitation",
+    spent: "That invitation has expired or was already used. Send yourself a link to choose a password", again: "Send a new link", to: "forgot" },
+  magiclink: { title: "Sign in", sub: "One tap and Nosca opens.", key: "Sign in",
+    spent: "That link has expired or was already used. Sign in with your password", again: "Sign in", to: "signin" },
+  email_change: { title: "Confirm your new email", sub: "Your account's email changes once it's confirmed.", key: "Confirm change",
+    spent: "That link has expired or was already used. Ask for the change again", again: "Done", to: null,
+    half: "Confirmed here. Now tap Confirm change in the same email at your other address." },
+};
+LINK_WORDS.signup = LINK_WORDS.email;
 export function ConfirmLink({ link, onDone }) {
-  const recovery = link.type === "recovery";
+  const words = LINK_WORDS[link.type] || LINK_WORDS.email;
+  const { choosePassword } = useAuth();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [spent, setSpent] = useState(false);
+  const [half, setHalf] = useState(false);   // a change of email confirmed here, still to be confirmed at the other address
   const leave = (start) => { dropHeldLink(); onDone(start ? { start } : null); };
   const go = async () => {
     if (busy) return;
-    if (spent) { haptic(6); leave(recovery ? "forgot" : "signin"); return; }
+    if (spent) { haptic(6); leave(words.to); return; }
+    if (half) { haptic(6); leave(null); return; }
     setBusy(true); setErr("");
     try {
-      const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: LINK_KINDS[link.type] || link.type });
       if (error) {
         hapticWarn();
         const said = `${error.code || ""} ${error.message || ""}`;
         if (error.status === 403 || /expired|invalid|otp|not found/i.test(said)) {
           setSpent(true);
-          setErr(tr("That link has expired or was already used. Send a new one"));
+          setErr(tr(words.spent));
         } else setErr(friendly(error.message));
         setBusy(false);
         return;
       }
       hapticSuccess();
+      if (link.type === "email_change" && !(data && data.session)) { dropHeldLink(); setHalf(true); setBusy(false); return; }
+      if (link.type === "invite" && choosePassword) choosePassword();
       leave(null);
     } catch (e) {
       hapticWarn(); setErr(friendly(e && e.message)); setBusy(false);
     }
   };
-  const key = spent ? (recovery ? tr("Send a new one") : tr("Sign in"))
-            : recovery ? tr("Continue") : tr("Confirm email");
+  const key = spent ? tr(words.again) : half ? tr("Done") : tr(words.key);
   return (
     <Neutral>
       <AuthShell onBack={() => leave(null)}
-                 title={recovery ? tr("Reset password") : tr("Confirm your email")}
-                 sub={spent ? null : recovery ? tr("Next, choose a new password.") : tr("Nosca opens as soon as it's confirmed.")}
+                 title={tr(words.title)}
+                 sub={spent ? null : half ? tr(words.half) : tr(words.sub)}
                  footer={<>
                    <ErrLine>{err}</ErrLine>
-                   <span data-confirm-link={spent ? "spent" : link.type} style={{ display: "contents" }}>
+                   <span data-confirm-link={spent ? "spent" : half ? "half" : link.type} style={{ display: "contents" }}>
                      <Button tone="ink" disabled={busy} onClick={go}>{busy ? "…" : key}</Button>
                    </span>
                  </>}>
@@ -822,7 +845,9 @@ export function ConfirmLink({ link, onDone }) {
 
 /* ---------- set a new password (after the reset link) ---------- */
 function SetPassword() {
-  const { session, clearRecovery } = useAuth();
+  const { session, clearRecovery, recovery } = useAuth();
+  /* an invitation's first password is chosen, not reset (ConfirmLink) */
+  const invited = recovery === "invite";
   const [p1, setP1] = useState("");
   const [p2, setP2] = useState("");
   const [touched, setTouched] = useState({});
@@ -850,13 +875,13 @@ function SetPassword() {
   const email = session?.user?.email;
   return (
     <Neutral>
-      <AuthShell title={tr("New password")} sub={email || null}
+      <AuthShell title={invited ? tr("Choose a password") : tr("New password")} sub={email || null}
                  footer={<>
                    <ErrLine>{err}</ErrLine>
                    <Button tone="ink" disabled={busy} onClick={save}>{busy ? "…" : tr("Save")}</Button>
                    <QuietLink onClick={clearRecovery} disabled={busy}>{tr("Not now")}</QuietLink>
                  </>}>
-        <div ref={w1}><AuthField label={tr("New password")} value={p1} onChange={setP1} onBlur={() => mark("p1")}
+        <div ref={w1}><AuthField label={invited ? tr("Password") : tr("New password")} value={p1} onChange={setP1} onBlur={() => mark("p1")}
                type="password" reveal error={e1} autoFocus autoComplete="new-password" /></div>
         <div ref={w2}><AuthField label={tr("Confirm password")} value={p2} onChange={setP2} onBlur={() => mark("p2")}
                type="password" reveal error={e2} autoComplete="new-password" /></div>
@@ -872,11 +897,30 @@ function SetPassword() {
 const homeScreenIphone = () => !isNative() && isStandalone() && isIos();
 const signedInHereBefore = () => { try { return window.localStorage.getItem("nosca.here") === "1"; } catch (e) { return false; } };
 
+/* PICKED UP WHERE IT WAS LEFT (12 December). The front door reloads itself for a newer build on a return to the
+   front (App.jsx, useFrontDoorUpdate), only when nothing typed would be lost; just before, it writes down the step
+   the person was on, the role and the sport chosen, the email typed and the inbox being waited on, and the
+   reloaded page opens on them. Read once as this file loads, taken off the tab, and only within two minutes of
+   being written. A step that holds what an earlier one was given (the codes, after the details) is never left. */
+const RESUME = "nosca.auth.resume";
+const RESUMABLE = ["landing", "signin", "forgot", "inbox", "who", "access", "sport", "details"];
+let RESUMED = (() => {
+  try {
+    const raw = window.sessionStorage.getItem(RESUME);
+    if (!raw) return null;
+    window.sessionStorage.removeItem(RESUME);
+    const r = JSON.parse(raw);
+    return r && RESUMABLE.includes(r.stage) && Date.now() - (Number(r.at) || 0) < 120000 ? r : null;
+  } catch (e) { return null; }
+})();
+
 let linkErrorSaid = false;   // the refused link is said once a sitting
-export default function Auth({ invite, mode, onInviteUsed, start }) {
+export default function Auth({ invite, mode, onInviteUsed, start, updateHooks }) {
   /* where the front door opens: the question itself when the card's page handed over (`start`), Sign in inside an
      iPhone's Home Screen app, else the landing */
   const [first] = useState(() => start || (homeScreenIphone() ? "signin" : "landing"));
+  /* the step a reload for a newer build left (RESUMED), once */
+  const [resume] = useState(() => { const r = mode ? null : RESUMED; RESUMED = null; return r; });
   /* a link that came back refused (expired, or opened once already) opens on Reset password with the reason said,
      once: it read as a link that did nothing */
   const [linkErr] = useState(() => {
@@ -886,9 +930,10 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
       ? tr("That link has expired or was already used. Send a new one")
       : tr("That link didn't work. Send a new one");
   });
-  const [stage, setStage] = useState(linkErr ? "forgot" : first);
-  const [role, setRole] = useState(null);         // coach | player | parent
-  const [sport, setSport] = useState(null);
+  const [stage, setStage] = useState(() => (linkErr ? "forgot"
+    : resume && (resume.stage !== "inbox" || resume.inbox) && (!["access", "sport", "details"].includes(resume.stage) || resume.role) ? resume.stage : first));
+  const [role, setRole] = useState(() => (resume && resume.role) || null);         // coach | player | parent
+  const [sport, setSport] = useState(() => (resume && resume.sport) || null);
   const [details, setDetails] = useState(null);   // held while the codes step runs
   const [codes, setCodes] = useState(() => ({
     coach: invite && invite.kind === "coach" ? invite.code : "",
@@ -896,8 +941,8 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   }));
   const [err, setErr] = useState(linkErr);
   const [busy, setBusy] = useState(false);
-  const [signinEmail, setSigninEmail] = useState("");
-  const [inbox, setInbox] = useState(null);       // { email, kind: signup | reset, note }
+  const [signinEmail, setSigninEmail] = useState(() => (resume && resume.email) || "");
+  const [inbox, setInbox] = useState(() => (resume && resume.stage === "inbox" && resume.inbox) || null);       // { email, kind: signup | reset, note }
   /* THE PILOT'S DOOR: whether a coach is asked for an access code ("code"), or not ("open" — the founder has
      opened sign-up to all coaches, or the project has no door), or not answered yet (null); and the code itself,
      from the founder's link or typed on its step */
@@ -920,6 +965,28 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
     askDoor().then((d) => { if (alive && d) setDoor(d); });
     return () => { alive = false; };
   }, [stage, door]);
+
+  /* the front door's update (App.jsx): whether a reload now would lose anything held here beyond the page's
+     fields — a request on its way, the details held while the codes are asked — and what to write down for the
+     reloaded page. The fields themselves are the gate's to read (typedOnPage) */
+  const held = useRef(null);
+  held.current = { stage, role, sport, details, busy, inbox, signinEmail };
+  useEffect(() => {
+    if (!updateHooks || mode) return undefined;
+    updateHooks.current = {
+      quiet: () => { const h = held.current; return !h.busy && !h.details && RESUMABLE.includes(h.stage) && (h.stage !== "inbox" || !!h.inbox); },
+      save: () => {
+        const h = held.current;
+        let email = h.signinEmail || "";
+        try { const f = document.querySelector('input[type="email"]'); if (f && f.value.trim()) email = f.value.trim(); } catch (e) { /* the one held */ }
+        try {
+          window.sessionStorage.setItem(RESUME, JSON.stringify({ at: Date.now(), stage: h.stage, role: h.role, sport: h.sport, email,
+            inbox: h.stage === "inbox" && h.inbox ? { email: h.inbox.email, kind: h.inbox.kind, note: h.inbox.note || null } : null }));
+        } catch (e) { /* private mode: the reload opens on the front door */ }
+      },
+    };
+    return () => { if (updateHooks.current) updateHooks.current = null; };
+  }, [updateHooks, mode]);
 
   const go = (s) => { setErr(""); setStage(s); };
 
@@ -988,6 +1055,16 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
       const accountType = role === "coach" ? "coach"
                         : role === "parent" ? "parent"
                         : (typeof d.age === "number" && d.age < ADULT ? "junior" : "adult");
+
+      /* A CODE THE LAST TRY SPENT COMES BACK FIRST (12 December; nosca.sql section 6b). A coach's code is claimed with
+         the account, before its email is confirmed, so "Use a different email" after a mistyped address sent the coach
+         back to a code the database now called used. The try still waiting on its email, made a moment ago with this
+         code, gives it back — asked with the address it was made with — and goes. A project without the function
+         (PGRST202), or an answer that never comes, leaves it all as it was: the sign-up below says what it says. */
+      if (role === "coach" && gated && access && inbox && inbox.kind === "signup" && inbox.email
+          && String(inbox.email).trim().toLowerCase() !== String(d.email || "").trim().toLowerCase()) {
+        try { await supabase.rpc("release_unconfirmed_code", { p_code: access, p_email: inbox.email }); } catch (e) { /* the sign-up decides */ }
+      }
 
       const { data, error } = await supabase.auth.signUp({
         email: d.email,
@@ -1153,7 +1230,7 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
   /* details */
   return (
     <Neutral>
-      <DetailsStep role={role} initial={details} busy={busy} err={err}
+      <DetailsStep role={role} initial={details || (stage === "details" && resume && resume.stage === "details" && resume.email ? { email: resume.email } : null)} busy={busy} err={err}
                    onBack={() => go("sport")}
                    onSignInInstead={signInInstead}
                    onDone={(d) => {

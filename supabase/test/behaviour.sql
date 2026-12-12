@@ -2713,6 +2713,311 @@ select ((select count(*) from codes) = 300 and (select count(distinct c) from co
 select (not public.coach_signup_open() and (select count(*) from public.profiles where is_admin) = 1
     and (select count(*) from public.access_codes where used_at is null and revoked_at is null and (expires_at is null or expires_at > now())) = 1) as ok \gset
 \if :ok \echo PASS the door ends shut, with one account that issues codes and one code still out (13) \else \echo FAIL the door s final state (13) \endif
+\echo === 13b. a code a sign-up never confirmed comes back: from the sign-up screen, or a week on (12 December)
+-- auth.users as Supabase keeps it: when the address was confirmed, when it last signed in (an older fixture has neither)
+alter table auth.users add column if not exists email_confirmed_at timestamptz;
+alter table auth.users add column if not exists last_sign_in_at timestamptz;
+\set ra '5ab00001-0000-4000-8000-000000000001'
+\set rb '5ab00002-0000-4000-8000-000000000002'
+\set rc '5ab00003-0000-4000-8000-000000000003'
+\set rd '5ab00004-0000-4000-8000-000000000004'
+\set re '5ab00005-0000-4000-8000-000000000005'
+\set rf '5ab00006-0000-4000-8000-000000000006'
+\set rp '5ab00007-0000-4000-8000-000000000007'
+\set rj '5ab00008-0000-4000-8000-000000000008'
+delete from public.access_code_misses;
+insert into public.access_codes (code, label) values
+ ('BHVR11', 'Typed wrong'), ('BHVR12', 'Never opened'), ('BHVR13', 'Confirmed'), ('BHVR14', 'Still in time'), ('BHVR15', 'Signed in once');
+-- a family with a junior in it, whose door a coach's sign-up knocks on
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'rp', 'rhona.parent@example.ie', '{"role":"player","name":"Rhona Parent","sport":"golf","account_type":"parent","date_of_birth":"1978-02-02"}');
+select f.code as rfam, f.id as rfid from public.profiles p join public.families f on f.id = p.family_id where p.id = :'rp' \gset
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'rj', 'rory.junior@example.ie', jsonb_build_object('role','player','name','Rory Junior','sport','golf','account_type','junior','date_of_birth','2013-06-06','family_code', :'rfam'));
+
+-- (a) a coach signs up with a mistyped address: the code is spent on an account nobody can open, which asked to join a family
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'ra', 'ruth@exmaple.example', jsonb_build_object('role','coach','name','Ruth Typo','sport','golf','account_type','coach','access_code','BHVR11','family_code', :'rfam'));
+select (select used_by = :'ra' from public.access_codes where code = 'BHVR11')
+   and exists (select 1 from public.family_requests where person_id = :'ra' and status = 'pending')
+   and exists (select 1 from public.notifications where user_id = :'rp' and kind = 'family' and title = 'Ruth Typo asked to join the family') as ok \gset
+\if :ok \echo PASS a coach s sign-up spends its code at once, confirmed or not, and its ask to join a family is in front of the family (13b) \else \echo FAIL the spent claim s setup (13b) \endif
+
+-- (b) "Use a different email": asked with the code and the address that was typed, the claim comes back on the spot
+begin; set local role anon;
+select public.release_unconfirmed_code('BHVR11', 'somebody.else@example.ie') as r_wrong \gset
+select public.release_unconfirmed_code(' bhvr-11 ', ' Ruth@Exmaple.example ') as r_right \gset
+commit;
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'rb', 'ruth@example.ie', '{"role":"coach","name":"Ruth Right","sport":"golf","account_type":"coach","access_code":"BHVR11"}');
+select (not :'r_wrong'::boolean and :'r_right'::boolean
+    and not exists (select 1 from auth.users where id = :'ra') and not exists (select 1 from public.profiles where id = :'ra')
+    and not exists (select 1 from public.family_requests where person_id = :'ra')
+    and not exists (select 1 from public.notifications where kind = 'family' and title like 'Ruth Typo%')
+    and (select count(*) from public.access_code_misses where kind = 'access') = 1
+    and (select role from public.profiles where id = :'rb') = 'coach'
+    and (select used_by from public.access_codes where code = 'BHVR11') = :'rb') as ok \gset
+\if :ok \echo PASS "Use a different email" gives the code back on the spot — only with the address that was typed, a wrong one counted as a wrong code — the dead account and its ask to the family go with it, and the coach signs up again with the same code (13b) \else \echo FAIL the release from the sign-up screen: wrong=:r_wrong right=:r_right (13b) \endif
+
+-- (c) nothing comes back from an account somebody can use: confirmed, signed in once, or more than a day old
+update auth.users set email_confirmed_at = now() where id = :'rb';
+insert into auth.users (id, email, raw_user_meta_data, created_at) values
+ (:'rc', 'old.try@example.ie', '{"role":"coach","name":"Old Try","sport":"golf","account_type":"coach","access_code":"BHVR14"}', now() - interval '2 days');
+insert into auth.users (id, email, raw_user_meta_data, last_sign_in_at) values
+ (:'rd', 'signed.in@example.ie', '{"role":"coach","name":"Signed In","sport":"golf","account_type":"coach","access_code":"BHVR15"}', now());
+delete from public.access_code_misses;
+begin; set local role anon;
+select public.release_unconfirmed_code('BHVR11', 'ruth@example.ie') as c_conf,
+       public.release_unconfirmed_code('BHVR14', 'old.try@example.ie') as c_old,
+       public.release_unconfirmed_code('BHVR15', 'signed.in@example.ie') as c_in \gset
+commit;
+select (not :'c_conf'::boolean and not :'c_old'::boolean and not :'c_in'::boolean
+    and (select count(*) from public.profiles where id in (:'rb', :'rc', :'rd') and role = 'coach') = 3
+    and (select count(*) from public.access_codes where code in ('BHVR11', 'BHVR14', 'BHVR15') and used_at is not null) = 3) as ok \gset
+\if :ok \echo PASS a confirmed account, one that has signed in, and a sign-up more than a day old keep their codes: nothing comes back from the sign-up screen but a try just made (13b) \else \echo FAIL the release took a claim it should not: confirmed=:c_conf old=:c_old signed_in=:c_in (13b) \endif
+
+-- (d) a week on, the hourly job gives back every claim still held by an account nobody confirmed or signed in to — and only those
+insert into auth.users (id, email, raw_user_meta_data, created_at) values
+ (:'re', 'never.opened@example.ie', '{"role":"coach","name":"Never Opened","sport":"tennis","account_type":"coach","access_code":"BHVR12"}', now() - interval '8 days'),
+ (:'rf', 'confirmed@example.ie', '{"role":"coach","name":"Confirmed Coach","sport":"tennis","account_type":"coach","access_code":"BHVR13"}', now() - interval '8 days');
+update auth.users set email_confirmed_at = now() - interval '8 days' where id = :'rf';
+select public.release_unconfirmed_codes() as d_n \gset
+select public.release_unconfirmed_codes() as d_again \gset
+select (:d_n = 1 and :d_again = 0
+    and not exists (select 1 from auth.users where id = :'re')
+    and (select used_at is null and used_by is null from public.access_codes where code = 'BHVR12')
+    and (select used_by from public.access_codes where code = 'BHVR13') = :'rf'
+    and (select used_by from public.access_codes where code = 'BHVR14') = :'rc'
+    and (select used_by from public.access_codes where code = 'BHVR15') = :'rd'
+    and exists (select 1 from auth.users where id = :'rf')) as ok \gset
+\if :ok \echo PASS a week on, the job gives back the one claim an account nobody confirmed still held, and the account goes; a confirmed coach, a signed-in one and a try two days old keep theirs, and a second run finds nothing (13b) \else \echo FAIL the week s release: released=:d_n again=:d_again (13b) \endif
+
+-- (e) none of it is anybody else's to call: the job and the release itself are the database's own
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'rb'), true) \gset _
+do $t$
+declare shut int := 0;
+begin
+  begin perform public.release_unconfirmed_codes(); exception when insufficient_privilege then shut := shut + 1; end;
+  begin perform public.release_claim('BHVR13', null); exception when insufficient_privilege then shut := shut + 1; end;
+  perform set_config('test.shut', shut::text, false);
+end $t$;
+commit;
+select current_setting('test.shut') as e_shut \gset
+select (:'e_shut' = '2') as ok \gset
+\if :ok \echo PASS nobody signed in can run the week s job or the release behind it (13b) \else \echo FAIL the release s doors: shut=:e_shut (13b) \endif
+
+\echo === 13c. a player who coaches too: Coach on Nosca, behind the same door as sign-up (12 December)
+\set bc '5ac00001-0000-4000-8000-000000000001'
+\set bp '5ac00002-0000-4000-8000-000000000002'
+\set bj '5ac00003-0000-4000-8000-000000000003'
+\set bq '5ac00004-0000-4000-8000-000000000004'
+\set bo '5ac00005-0000-4000-8000-000000000005'
+\set bx '5ac00006-0000-4000-8000-000000000006'
+delete from public.access_code_misses;
+insert into public.access_codes (code, label) values ('BHVE01', 'Bríd Coach'), ('BHVE02', 'Becca Player'), ('BHVE03', 'For the junior'), ('BHVE04', null);
+insert into public.access_codes (code, label, revoked_at) values ('BHVE05', 'Taken back', now());
+insert into public.access_codes (code, label, expires_at) values ('BHVE06', 'Out of time', now() - interval '1 day');
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'bc', 'brid.coach@example.ie', '{"role":"coach","name":"Bríd Coach","sport":"golf","account_type":"coach","access_code":"BHVE01"}');
+select invite_code as bcode from public.profiles where id = :'bc' \gset
+-- Becca: a parent with a family (Bea, a junior, in it), a golf coach of her own, and a lesson
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'bp', 'becca@example.ie', jsonb_build_object('role','player','name','Becca Player','sport','golf','account_type','parent','date_of_birth','1984-04-04','coach_code', :'bcode'));
+select f.code as bfam, f.id as bfid from public.profiles p join public.families f on f.id = p.family_id where p.id = :'bp' \gset
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'bj', 'bea@example.ie', jsonb_build_object('role','player','name','Bea Player','sport','golf','account_type','junior','date_of_birth','2012-08-08','family_code', :'bfam'));
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bc'), true) \gset _
+select public.respond_to_request((select id from public.coach_requests where player_id = :'bp' and coach_id = :'bc'), true);
+commit;
+insert into public.lessons (coach_id, player_id, focus, lesson_date) values (:'bc', :'bp', 'Putting', current_date - 3);
+insert into public.preferences (id, groups) values (:'bc', jsonb_build_array(jsonb_build_object('name', 'Morning group', 'memberIds', jsonb_build_array(:'bp'))))
+  on conflict (id) do update set groups = excluded.groups;
+
+-- (a) asked with nothing it answers nothing and changes nothing: the app's probe
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bp'), true) \gset _
+select public.become_coach(null, null) is null as a_probe \gset
+-- (b) the door is shut: no code, a wrong one (counted), a used, a taken back and an out of time one — each its own word, nothing changed
+select public.become_coach(null, 'tennis') ->> 'state' as s_none \gset
+select public.become_coach('ZZZZZQ', 'tennis') ->> 'state' as s_miss \gset
+select public.become_coach('BHVE01', 'tennis') ->> 'state' as s_used \gset
+select public.become_coach('BHVE05', 'tennis') ->> 'state' as s_revoked \gset
+select public.become_coach('BHVE06', 'tennis') ->> 'state' as s_expired \gset
+commit;
+select (:'a_probe'::boolean and :'s_none' = 'code' and :'s_miss' = 'miss' and :'s_used' = 'used' and :'s_revoked' = 'revoked' and :'s_expired' = 'expired'
+    and (select role from public.profiles where id = :'bp') = 'player'
+    and (select count(*) from public.access_code_misses where kind = 'access') = 1
+    and (select used_by from public.access_codes where code = 'BHVE01') = :'bc'
+    and (select used_at is null from public.access_codes where code = 'BHVE05')) as ok \gset
+\if :ok \echo PASS Coach on Nosca asks for a code while the door is shut: none, a wrong one (counted as a wrong code is), a used, a taken-back and an out-of-time one each say so, and the account stays a player s (13c) \else \echo FAIL the door for a player: probe=:a_probe none=:s_none miss=:s_miss used=:s_used revoked=:s_revoked expired=:s_expired (13c) \endif
+
+-- (c) a good code: the account is a coach s, in the sport they coach, with a code of their own to hand out — and nothing they had as a player goes
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bp'), true) \gset _
+select public.become_coach(' bhve-02 ', 'Tennis') as c_res \gset
+select count(*) as c_lessons from public.lessons where player_id = :'bp' \gset
+commit;
+select (:'c_res'::jsonb ->> 'state' = 'ok'
+    and (select role = 'coach' and account_type = 'coach' and sport = 'tennis' and invite_code ~ '^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$'
+                and invite_code = :'c_res'::jsonb ->> 'invite_code' and coach_id = :'bc' and family_id = :'bfid'
+           from public.profiles where id = :'bp')
+    and (select used_by from public.access_codes where code = 'BHVE02') = :'bp'
+    and public.is_coach_of(:'bp', :'bc')
+    and :c_lessons = 1
+    and :'bp' in (select public.adults_for(:'bj'))
+    and public.is_family_adult(:'bp')
+    and :'bp' in (select public.group_members(:'bc', 'Morning group'))) as ok \gset
+\if :ok \echo PASS a good code makes the player s own account a coach s — the sport they coach, their own code to hand out, the code spent on them — and their coach, their lessons, their place in their coach s group and their family stay theirs, the junior they look after still looked after (13c) \else \echo FAIL become_coach: :c_res (13c) \endif
+
+-- (d) a coach now, and somebody s player still: a player joins with their code, they log that player a lesson, and they ask their own coach for one
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'bq', 'quinn@example.ie', jsonb_build_object('role','player','name','Quinn Player','sport','tennis','account_type','adult','date_of_birth','1995-05-05',
+   'coach_code', (select invite_code from public.profiles where id = :'bp')));
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bp'), true) \gset _
+select public.respond_to_request((select id from public.coach_requests where player_id = :'bq' and coach_id = :'bp'), true);
+insert into public.lessons (coach_id, player_id, focus, lesson_date) values (:'bp', :'bq', 'Serve', current_date) returning id as d_lesson \gset
+insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (:'bc', :'bp', current_date + 7, '10:00 am', 'requested') returning id as d_ask \gset
+commit;
+select (public.is_coach_of(:'bq', :'bp')
+    and exists (select 1 from public.lessons where id = :'d_lesson' and coach_id = :'bp' and player_id = :'bq')
+    and exists (select 1 from public.bookings where id = :'d_ask' and player_id = :'bp' and coach_id = :'bc' and status = 'requested')) as ok \gset
+\if :ok \echo PASS the new coach coaches — a player joins with their code, and they log that player a lesson — and is still a player who asks their own coach for a lesson (13c) \else \echo FAIL a coach who is a player too (13c) \endif
+
+-- (e) a coach already, a junior, and a direct write of role: refused in words, or outright, and nothing spent
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bp'), true) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.become_coach('BHVE03', 'golf');
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as e_coach \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bj'), true) \gset _
+do $t$ begin perform set_config('test.err', '', false); perform public.become_coach('BHVE03', 'golf');
+exception when others then perform set_config('test.err', sqlerrm, false); end $t$;
+commit;
+select current_setting('test.err') as e_junior \gset
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'bo', 'oisin@example.ie', '{"role":"player","name":"Oisín Player","sport":"padel","account_type":"adult","date_of_birth":"1990-01-01"}');
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bo'), true) \gset _
+do $t$
+declare n int := 0;
+begin
+  begin update public.profiles set role = 'coach' where id = auth.uid(); exception when insufficient_privilege then n := n + 1; end;
+  begin update public.profiles set invite_code = 'MINE22' where id = auth.uid(); exception when insufficient_privilege then n := n + 1; end;
+  begin perform public.become_coach('BHVE04', 'cricket'); exception when others then if sqlerrm = 'Choose the sport you coach.' then n := n + 1; end if; end;
+  perform set_config('test.n', n::text, false);
+end $t$;
+commit;
+begin; set local role anon;
+do $t$ begin perform set_config('test.anon', 'open', false); perform public.become_coach('BHVE04', 'golf');
+exception when insufficient_privilege then perform set_config('test.anon', 'shut', false); end $t$;
+commit;
+select current_setting('test.n') as e_n, current_setting('test.anon') as e_anon \gset
+select (:'e_coach' = 'You coach on Nosca already.' and :'e_junior' = 'A junior can''t coach on Nosca.'
+    and :'e_n' = '3' and :'e_anon' = 'shut'
+    and (select role from public.profiles where id = :'bj') = 'player'
+    and (select role from public.profiles where id = :'bo') = 'player'
+    and (select used_at is null from public.access_codes where code = 'BHVE03')
+    and (select used_at is null from public.access_codes where code = 'BHVE04')) as ok \gset
+\if :ok \echo PASS a coach already and a junior are told no in words, a sport that is not one of the six is refused, role and the invite code are still nobody s to write on their own row, nobody signed out can ask, and no code was spent (13c) \else \echo FAIL the refusals: coach=:e_coach junior=:e_junior n=:e_n anon=:e_anon (13c) \endif
+
+-- (f) while wrong codes are being counted nothing is looked at; with coach sign-up open to all no code is asked for or spent
+insert into public.access_code_misses (who) select 'far-' || g from generate_series(1, 200) g;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bo'), true) \gset _
+select public.become_coach('BHVE04', 'padel') ->> 'state' as f_wait \gset
+commit;
+delete from public.access_code_misses;
+insert into public.app_settings (key, value) values ('coach_signup', 'open') on conflict (key) do update set value = excluded.value;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'bo'), true) \gset _
+select public.become_coach('', 'padel') ->> 'state' as f_open \gset
+commit;
+insert into public.app_settings (key, value) values ('coach_signup', 'code') on conflict (key) do update set value = excluded.value;
+select (:'f_wait' = 'wait' and :'f_open' = 'ok'
+    and (select role = 'coach' and sport = 'padel' and invite_code is not null from public.profiles where id = :'bo')
+    and (select used_at is null from public.access_codes where code = 'BHVE04')
+    and not public.coach_signup_open()) as ok \gset
+\if :ok \echo PASS while wrong codes are counted past the limit nothing is looked at, and with coach sign-up open to all a player coaches with no code asked for and none spent (13c) \else \echo FAIL the waiting and the open door: wait=:f_wait open=:f_open (13c) \endif
+
+\echo === 13d. what a former coach can no longer take, and a lesson deleted for both, a month on (12 December)
+\set dc '5ad00001-0000-4000-8000-000000000001'
+\set dp '5ad00002-0000-4000-8000-000000000002'
+\set dq '5ad00003-0000-4000-8000-000000000003'
+insert into public.access_codes (code, label) values ('BHVF01', 'Former coach');
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'dc', 'dara.coach@example.ie', '{"role":"coach","name":"Dara Coach","sport":"golf","account_type":"coach","access_code":"BHVF01"}');
+select invite_code as dcode from public.profiles where id = :'dc' \gset
+insert into auth.users (id, email, raw_user_meta_data) values
+ (:'dp', 'deirdre@example.ie', jsonb_build_object('role','player','name','Deirdre Player','sport','golf','account_type','adult','date_of_birth','1988-08-08','coach_code', :'dcode')),
+ (:'dq', 'declan@example.ie', jsonb_build_object('role','player','name','Declan Player','sport','golf','account_type','adult','date_of_birth','1987-07-07','coach_code', :'dcode'));
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dc'), true) \gset _
+select public.respond_to_request(r.id, true) from public.coach_requests r where r.coach_id = :'dc' and r.status = 'pending';
+insert into public.lessons (coach_id, player_id, focus, lesson_date) values (:'dc', :'dp', 'Driving', current_date - 9) returning id as l1 \gset
+insert into public.lessons (coach_id, player_id, group_name, kind, focus, lesson_date) values (:'dc', null, 'Tuesday clinic', 'group', 'Chipping', current_date - 8) returning id as g1 \gset
+insert into public.lesson_attendees (lesson_id, player_id) values (:'g1', :'dp'), (:'g1', :'dq');
+insert into public.lesson_media (lesson_id, kind, storage_path) values
+ (:'l1', 'video', :'dc' || '/' || :'l1' || '/swing.mp4'), (:'l1', 'photo', :'dc' || '/' || :'l1' || '/grip.jpg'),
+ (:'g1', 'video', :'dc' || '/' || :'g1' || '/clinic.mp4');
+-- (a) while Deirdre is Dara s, Dara takes a file off her lesson (a photo) as ever
+delete from public.lesson_media where lesson_id = :'l1' and kind = 'photo';
+select count(*) as a_left from public.lesson_media where lesson_id = :'l1' \gset
+commit;
+-- she leaves
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dp'), true) \gset _
+select public.leave_coach(:'dc');
+commit;
+-- (b) Dara, her former coach: her lesson s clip and her place on the clinic s roll are no longer Dara s to take; the clinic s own file is
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dc'), true) \gset _
+with gone as (delete from public.lesson_media where lesson_id = :'l1' returning 1) select count(*) as b_media from gone \gset
+with gone as (delete from public.lesson_attendees where lesson_id = :'g1' and player_id = :'dp' returning 1) select count(*) as b_roll from gone \gset
+with gone as (delete from public.lesson_attendees where lesson_id = :'g1' and player_id = :'dq' returning 1) select count(*) as b_roll_q from gone \gset
+select public.media_named(:'dc' || '/' || :'l1' || '/swing.mp4') as b_named, public.media_named(:'dc' || '/' || :'l1' || '/swing.mp4.jpg') as b_poster,
+       public.media_named(:'dc' || '/' || :'l1' || '/grip.jpg') as b_gone \gset
+rollback;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dp'), true) \gset _
+select count(*) as b_sees from public.lessons where id in (:'l1', :'g1') \gset
+commit;
+select (:a_left = 1 and :b_media = 0 and :b_roll = 0 and :b_roll_q = 1
+    and :'b_named'::boolean and :'b_poster'::boolean and not :'b_gone'::boolean
+    and :b_sees = 2
+    and exists (select 1 from public.lesson_media where lesson_id = :'l1' and storage_path like '%/swing.mp4')) as ok \gset
+\if :ok \echo PASS a coach takes a file off a lesson while its player is theirs; once she has left, her former coach can take neither her lesson s clip nor her place on an old clinic s roll — a player still theirs can be — and the file stays named, poster and all, so the bucket keeps it (13d) \else \echo FAIL what a former coach may take: left=:a_left media=:b_media roll=:b_roll roll_still_theirs=:b_roll_q named=:b_named poster=:b_poster sees=:b_sees (13d) \endif
+
+-- (c) a lesson deleted for both: still there to Restore for its thirty days, gone a day after — its files with it, what pointed at it kept, unlinked
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dc'), true) \gset _
+insert into public.lessons (coach_id, player_id, focus, lesson_date) values (:'dc', :'dq', 'Bunkers', current_date - 40) returning id as l2 \gset
+insert into public.lessons (coach_id, player_id, focus, lesson_date) values (:'dc', :'dq', 'Lag putts', current_date - 12) returning id as l3 \gset
+insert into public.lesson_media (lesson_id, kind, storage_path) values (:'l2', 'video', :'dc' || '/' || :'l2' || '/sand.mp4');
+insert into public.bookings (coach_id, player_id, booking_date, start_time, status, logged_id) values (:'dc', :'dq', current_date - 40, '9:00 am', 'confirmed', :'l2') returning id as c_bk \gset
+insert into public.messages (coach_id, player_id, sender_id, body, lesson_id) values (:'dc', :'dq', :'dc', 'Good bunker work', :'l2') returning id as c_msg \gset
+commit;
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dq'), true) \gset _
+select public.lesson_delete(:'l2', true), public.lesson_delete(:'l3', true);
+commit;
+update public.lessons set deleted_at = now() - interval '32 days' where id = :'l2';
+update public.lessons set deleted_at = now() - interval '30 days' where id = :'l3';
+select public.purge_deleted_lessons() as c_n \gset
+select public.purge_deleted_lessons(0) as c_floor \gset
+begin; set local role authenticated; select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', :'dq'), true) \gset _
+select public.lesson_delete(:'l3', false) is not null as c_restored \gset
+commit;
+select (:c_n = 1 and :c_floor = 0 and :'c_restored'::boolean
+    and not exists (select 1 from public.lessons where id = :'l2')
+    and not exists (select 1 from public.lesson_media where lesson_id = :'l2')
+    and not public.media_named(:'dc' || '/' || :'l2' || '/sand.mp4')
+    and (select logged_id is null from public.bookings where id = :'c_bk')
+    and (select lesson_id is null from public.messages where id = :'c_msg')
+    and (select deleted_at is null from public.lessons where id = :'l3')) as ok \gset
+\if :ok \echo PASS a lesson deleted for both goes for good a day after its thirty in Recently deleted — its file rows with it, so the sweep takes the files — while one still inside them is restored as ever, the job never reaches inside the month, and a booking or a thread line that pointed at it keeps its row (13d) \else \echo FAIL the month s purge: purged=:c_n floor=:c_floor restored=:c_restored (13d) \endif
+select (not has_function_privilege('authenticated', 'public.purge_deleted_lessons(int)', 'execute')
+    and not has_function_privilege('anon', 'public.purge_deleted_lessons(int)', 'execute')
+    and has_function_privilege('authenticated', 'public.media_named(text)', 'execute')
+    and not has_function_privilege('anon', 'public.media_named(text)', 'execute')) as ok \gset
+\if :ok \echo PASS the month s purge is the database s own, and whether a file is still a lesson s is asked only by somebody signed in (13d) \else \echo FAIL who may call the purge or the file check (13d) \endif
+
+-- the three sections leave nothing behind for the ones after them (a group's lesson would outlive its coach, unnamed)
+delete from public.lessons where id = :'g1';
+delete from auth.users where id in (:'ra', :'rb', :'rc', :'rd', :'re', :'rf', :'rp', :'rj',
+                                    :'bc', :'bp', :'bj', :'bq', :'bo', :'bx', :'dc', :'dp', :'dq');
+delete from public.families f where not exists (select 1 from public.profiles p where p.family_id = f.id)
+  and f.id in (:'bfid', :'rfid');
+delete from public.access_codes where code like 'BHVR1_' or code like 'BHVE0_' or code = 'BHVF01';
+delete from public.access_code_misses;
 \echo === 14. the pilot s feedback box takes a few words, not a flood
 -- The public website posts here with no sign-in. A day takes five posts from
 -- one sender and a hundred from everybody; nobody reads the table. (The
@@ -3586,10 +3891,12 @@ begin
   perform pg_temp.say15(m = array[clip, clip || '.jpg'] and av = array[q || '/avatar-1.jpg'] and bs = array[bd],
     'the sweep keeps what a row still names — a lesson s file, its poster, the picture a profile shows — and knows which import folders still have their batch',
     format('named media=%s avatars=%s batches=%s', m, av, bs));
+end $t$;
+select line from t_15 order by at;
 \echo === 16. parting ways: either side ends it, nothing is lost, earlier lessons are shared (11 December)
 -- Petra and Quinn coach golf, Rory tennis. Ciara is an adult player of Petra (her first) and Quinn. Sorcha is
 -- thirteen, in Orla's family with Dara; Rory coaches her. Xan is a stranger to all of them. Every part runs as
--- the person who would do it (pg_temp.as_user, section 8i) and writes its lines to t_15, printed at the end.
+-- the person who would do it (pg_temp.as_user, section 8i) and writes its lines to t_16, printed at the end.
 insert into public.access_codes (code, label) values ('PRTA22', 'Parting · Petra'), ('PRTB33', 'Parting · Quinn'), ('PRTC44', 'Parting · Rory');
 insert into auth.users (id, email, raw_user_meta_data) values
  ('15a15a15-0000-4000-8000-0000000000a1', 'petra@example.ie', '{"role":"coach","name":"Petra Coach","sport":"golf","account_type":"coach","access_code":"PRTA22"}'),
@@ -3604,12 +3911,12 @@ insert into auth.users (id, email, raw_user_meta_data) values
    'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = '15b15b15-0000-4000-8000-0000000000b2'))),
  ('15b15b15-0000-4000-8000-0000000000b3', 'dara@example.ie', jsonb_build_object('role','player','name','Dara Pike','sport','golf','account_type','adult','date_of_birth','1980-02-02',
    'family_code', (select f.code from public.families f join public.profiles p on p.family_id = f.id where p.id = '15b15b15-0000-4000-8000-0000000000b2')));
-create temp table t_15 (at timestamptz not null default clock_timestamp(), line text);
-grant all on t_15 to authenticated;
+create temp table t_16 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_16 to authenticated;
 create or replace function pg_temp.say16(ok boolean, pass text, fail text) returns void language plpgsql as $f$
-begin insert into pg_temp.t_15 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (15)' else 'FAIL ' || fail || ' (15)' end); end $f$;
+begin insert into pg_temp.t_16 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (16)' else 'FAIL ' || fail || ' (16)' end); end $f$;
 -- the notices one person has of one kind, or of every kind
-create or replace function pg_temp.n15(u uuid, k text default null) returns int language sql as $f$
+create or replace function pg_temp.n16(u uuid, k text default null) returns int language sql as $f$
   select count(*)::int from public.notifications where user_id = u and (k is null or kind = k) $f$;
 
 do $t$
@@ -3624,6 +3931,17 @@ declare
   qcode text := (select invite_code from public.profiles where id = '15a15a15-0000-4000-8000-0000000000a2');
 begin
   -- ---- the setting: Petra is Ciara's first coach and Quinn her second; Rory coaches Sorcha ----
+  -- Dara signed up with the code of a family that already had Sorcha in it, so he asked (the family's door,
+  -- section 18), and Orla lets him in: both adults look after Sorcha, as every check below expects
+  rq := (select id from public.family_requests where person_id = d and status = 'pending');
+  perform pg_temp.as_user(o::text);
+  perform public.answer_family_request(rq, true);
+  perform pg_temp.as_owner();
+  perform pg_temp.say16((select family_id from public.profiles where id = d) = (select family_id from public.profiles where id = o)
+      and (select family_id from public.profiles where id = s) = (select family_id from public.profiles where id = o),
+    'the setting: Dara asked to join Orla s family and she said yes, so the two adults and Sorcha are one family',
+    format('Dara family %s, Orla family %s, request %s', (select family_id from public.profiles where id = d), (select family_id from public.profiles where id = o), coalesce(rq::text, 'none')));
+  rq := null;
   update public.profiles set coach_id = p where id = c;
   insert into public.player_coaches (player_id, coach_id) values (c, q) on conflict do nothing;
   update public.profiles set coach_id = r where id = s;
@@ -3660,7 +3978,7 @@ begin
 
   -- ---- (a) the player leaves: one transaction, one notice to the coach, nothing per lesson ----
   -- the coach's notices but the ask the ending closes (its "asked to join" goes with it, as a withdrawal's does)
-  nb_p := (select count(*) from public.notifications where user_id = p and kind <> 'request'); nb_c := pg_temp.n15(c); nb_q := pg_temp.n15(q);
+  nb_p := (select count(*) from public.notifications where user_id = p and kind <> 'request'); nb_c := pg_temp.n16(c); nb_q := pg_temp.n16(q);
   perform pg_temp.as_user(c::text);
   n := public.leave_coach(p);
   perform pg_temp.as_owner();
@@ -3680,11 +3998,11 @@ begin
     'the link goes, the next coach becomes the first, and the ended link is kept with who ended it', format('first now %s', (select coach_id from public.profiles where id = c)));
   perform pg_temp.say16((select count(*) from public.notifications where user_id = p and kind <> 'request') = nb_p + 1
       and not exists (select 1 from public.notifications where user_id = p and kind = 'request' and title = 'Ciara Moss asked to join')
-      and pg_temp.n15(c) = nb_c and pg_temp.n15(q) = nb_q
+      and pg_temp.n16(c) = nb_c and pg_temp.n16(q) = nb_q
       and exists (select 1 from public.notifications where user_id = p and kind = 'ended' and title = 'Ciara Moss left' and body = '3 lessons ahead cancelled'
                   and data->>'screen' = 'ended' and data->>'id' = c::text and data->>'coach' = p::text),
     'the coach is told once ("Ciara Moss left" · "3 lessons ahead cancelled") and the ask it closed leaves the bell; the player, who did it, and the other coach are told nothing, and nobody once a lesson',
-    format('coach +%s, player +%s, other coach +%s', (select count(*) from public.notifications where user_id = p and kind <> 'request') - nb_p, pg_temp.n15(c) - nb_c, pg_temp.n15(q) - nb_q));
+    format('coach +%s, player +%s, other coach +%s', (select count(*) from public.notifications where user_id = p and kind <> 'request') - nb_p, pg_temp.n16(c) - nb_c, pg_temp.n16(q) - nb_q));
   perform pg_temp.say16(coalesce(current_setting('nosca.quiet', true), '') = '', 'the quiet switch is off again once the lessons are cancelled', 'nosca.quiet was left on');
 
   -- ---- (b) what each side keeps reading: the lessons, with names; the thread, read-only ----
@@ -3741,7 +4059,7 @@ begin
     'the player s past people: the coach she left, by name and sport, ended by her', format('%s', row1));
 
   -- ---- (e) the coach removes a junior: the junior and each adult told once; the adults keep reading ----
-  nb_p := pg_temp.n15(s); nb_c := pg_temp.n15(o); nb_q := pg_temp.n15(d); k := pg_temp.n15(r);
+  nb_p := pg_temp.n16(s); nb_c := pg_temp.n16(o); nb_q := pg_temp.n16(d); k := pg_temp.n16(r);
   perform pg_temp.as_user(x::text);
   e := null; begin perform public.end_coaching(s); exception when others then e := sqlerrm; end;
   perform pg_temp.as_user(q::text);
@@ -3753,12 +4071,12 @@ begin
       and (select coach_id from public.profiles where id = s) is null
       and (select ended_by from public.former_links where player_id = s and coach_id = r) = r,
     'only the player s coach removes them — a player and another coach are refused in words — and removing cancels the lessons ahead', format('player %s · other coach %s · cancelled %s', coalesce(e, '-'), coalesce(v, '-'), n));
-  perform pg_temp.say16(pg_temp.n15(s) = nb_p + 1 and pg_temp.n15(o) = nb_c + 1 and pg_temp.n15(d) = nb_q + 1 and pg_temp.n15(r) = k
+  perform pg_temp.say16(pg_temp.n16(s) = nb_p + 1 and pg_temp.n16(o) = nb_c + 1 and pg_temp.n16(d) = nb_q + 1 and pg_temp.n16(r) = k
       and exists (select 1 from public.notifications where user_id = s and kind = 'ended' and title = 'Rory Coach ended your coaching' and body = '2 lessons ahead cancelled')
       and exists (select 1 from public.notifications where user_id = o and kind = 'ended' and title = 'Rory Coach ended Sorcha''s coaching' and body = '2 lessons ahead cancelled')
       and exists (select 1 from public.notifications where user_id = d and kind = 'ended' and title = 'Rory Coach ended Sorcha''s coaching'),
     'the junior and each adult are told once ("Rory Coach ended your coaching", "… ended Sorcha s coaching" · "2 lessons ahead cancelled"); the coach nothing',
-    format('junior +%s, Orla +%s, Dara +%s, coach +%s', pg_temp.n15(s) - nb_p, pg_temp.n15(o) - nb_c, pg_temp.n15(d) - nb_q, pg_temp.n15(r) - k));
+    format('junior +%s, Orla +%s, Dara +%s, coach +%s', pg_temp.n16(s) - nb_p, pg_temp.n16(o) - nb_c, pg_temp.n16(d) - nb_q, pg_temp.n16(r) - k));
   perform pg_temp.as_user(o::text);
   select count(*) into n from public.lessons_view where player_id = s and coach_id = r and coach_name = 'Rory Coach';
   select count(*) into m from public.messages where player_id = s and coach_id = r;
@@ -3770,15 +4088,15 @@ begin
     format('named %s, messages %s, past %s, a line %s', n, m, k, coalesce(e, 'written')));
 
   -- ---- (f) a junior s adults are told of the junior s ask and the answers; a yes relinks and the ended link goes ----
-  nb_c := pg_temp.n15(o); nb_q := pg_temp.n15(d);
+  nb_c := pg_temp.n16(o); nb_q := pg_temp.n16(d);
   perform pg_temp.as_user(s::text);
   perform public.join_coach(pcode);
   perform public.join_coach(qcode);
   perform pg_temp.as_owner();
   perform pg_temp.say16((select count(*) from public.notifications where user_id = o and kind = 'request' and data->>'screen' = 'family' and data->>'id' = s::text
                          and title in ('Sorcha asked to join Petra Coach', 'Sorcha asked to join Quinn Coach')) = 2
-      and pg_temp.n15(d) = nb_q + 2,
-    'each adult is told when the junior asks a coach ("Sorcha asked to join Petra Coach"), landing on the child', format('Orla +%s, Dara +%s', pg_temp.n15(o) - nb_c, pg_temp.n15(d) - nb_q));
+      and pg_temp.n16(d) = nb_q + 2,
+    'each adult is told when the junior asks a coach ("Sorcha asked to join Petra Coach"), landing on the child', format('Orla +%s, Dara +%s', pg_temp.n16(o) - nb_c, pg_temp.n16(d) - nb_q));
   select id into rq from public.coach_requests where player_id = s and coach_id = p and status = 'pending';
   perform pg_temp.as_user(p::text);
   perform public.respond_to_request(rq, true);
@@ -3802,7 +4120,7 @@ begin
   perform pg_temp.say16(e = 'A parent ends coaching for a junior.' and v = 'Only the player or their parent can end that.' and public.is_coach_of(s, p),
     'a junior who does not manage themselves may not leave, nor may somebody who is not their adult — each refused in words',
     format('junior %s · stranger %s', coalesce(e, '-'), coalesce(v, '-')));
-  nb_p := pg_temp.n15(p); nb_c := pg_temp.n15(s); nb_q := pg_temp.n15(d); k := pg_temp.n15(o);
+  nb_p := pg_temp.n16(p); nb_c := pg_temp.n16(s); nb_q := pg_temp.n16(d); k := pg_temp.n16(o);
   perform pg_temp.as_user(o::text);
   n := public.leave_coach(p, s);
   perform pg_temp.as_owner();
@@ -3810,19 +4128,19 @@ begin
       and exists (select 1 from public.notifications where user_id = p and kind = 'ended' and title = 'Sorcha Pike left' and body = '1 lesson ahead cancelled')
       and exists (select 1 from public.notifications where user_id = s and kind = 'ended' and title = 'Orla ended coaching with Petra Coach')
       and exists (select 1 from public.notifications where user_id = d and kind = 'ended' and title = 'Orla ended Sorcha''s coaching with Petra Coach')
-      and pg_temp.n15(p) = nb_p + 1 and pg_temp.n15(s) = nb_c + 1 and pg_temp.n15(d) = nb_q + 1 and pg_temp.n15(o) = k,
+      and pg_temp.n16(p) = nb_p + 1 and pg_temp.n16(s) = nb_c + 1 and pg_temp.n16(d) = nb_q + 1 and pg_temp.n16(o) = k,
     'an adult leaves a coach for the junior: the coach ("Sorcha Pike left"), the junior ("Orla ended coaching with Petra Coach") and the other adult told once each; the adult who did it nothing',
-    format('cancelled %s; coach +%s junior +%s Dara +%s Orla +%s', n, pg_temp.n15(p) - nb_p, pg_temp.n15(s) - nb_c, pg_temp.n15(d) - nb_q, pg_temp.n15(o) - k));
+    format('cancelled %s; coach +%s junior +%s Dara +%s Orla +%s', n, pg_temp.n16(p) - nb_p, pg_temp.n16(s) - nb_c, pg_temp.n16(d) - nb_q, pg_temp.n16(o) - k));
   -- a junior who manages themselves leaving alone (the 16 step is part 1's): each adult is told by the junior's name
   update public.profiles set coach_id = r where id = s;
-  nb_c := pg_temp.n15(o);
+  nb_c := pg_temp.n16(o);
   perform public.part_ways(s, r, s);
   perform pg_temp.say16(exists (select 1 from public.notifications where user_id = o and kind = 'ended' and title = 'Sorcha left Rory Coach')
       and exists (select 1 from public.notifications where user_id = r and kind = 'ended' and title = 'Sorcha Pike left'),
     'a junior leaving alone: the coach is told and each adult ("Sorcha left Rory Coach")', 'a junior leaving alone told the wrong people');
 
   -- ---- (h) sharing earlier lessons with a coach she has now, read-only; the old coach never told ----
-  nb_p := pg_temp.n15(p); nb_q := pg_temp.n15(q);
+  nb_p := pg_temp.n16(p); nb_q := pg_temp.n16(q);
   perform pg_temp.as_user(c::text);
   e := null; begin perform public.share_lessons(p); exception when others then e := sqlerrm; end;
   n := public.share_lessons(q);
@@ -3831,11 +4149,11 @@ begin
   perform pg_temp.say16(e = 'Lessons are shared with a coach the player has now.' and n = 4 and m = 0
       and (select count(*) from public.lesson_shares where coach_id = q) = 4
       and not exists (select 1 from public.lesson_shares where lesson_id in (ldel, lgrp, les3))
-      and pg_temp.n15(q) = nb_q + 1 and pg_temp.n15(p) = nb_p
+      and pg_temp.n16(q) = nb_q + 1 and pg_temp.n16(p) = nb_p
       and exists (select 1 from public.notifications where user_id = q and kind = 'lesson' and title = 'Ciara Moss shared 4 earlier lessons'
                   and data->>'screen' = 'player' and data->>'id' = c::text),
     'she shares her earlier lessons with a coach she has now — her private lessons, a sent clip and a practice; never a group s, a deleted one or that coach s own — and that coach is told once ("Ciara Moss shared 4 earlier lessons"); the old coach is not told, and a coach she has left is refused',
-    format('refusal %s; shared %s then %s; new coach +%s old +%s', coalesce(e, '-'), n, m, pg_temp.n15(q) - nb_q, pg_temp.n15(p) - nb_p));
+    format('refusal %s; shared %s then %s; new coach +%s old +%s', coalesce(e, '-'), n, m, pg_temp.n16(q) - nb_q, pg_temp.n16(p) - nb_p));
   perform pg_temp.as_user(q::text);
   select count(*) into n from public.lessons_view where player_id = c and coach_id = p;
   select count(*) into m from public.lessons_view where player_id = c and coach_id = p and coach_name is not null;
@@ -3901,9 +4219,9 @@ begin
 
   -- ---- (j) cancel_ahead on its own: a coach s whole diary, group lessons too, quietly ----
   insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (p, c, today + 7, '9:00 am', 'confirmed');
-  nb_c := pg_temp.n15(c);
+  nb_c := pg_temp.n16(c);
   n := public.cancel_ahead(null, p, 'Coach left Nosca');
-  perform pg_temp.say16(n >= 2 and (select status from public.bookings where id = bgrp) = 'cancelled' and pg_temp.n15(c) = nb_c
+  perform pg_temp.say16(n >= 2 and (select status from public.bookings where id = bgrp) = 'cancelled' and pg_temp.n16(c) = nb_c
       and not exists (select 1 from public.bookings where coach_id = p and status in ('requested', 'confirmed') and booking_date > today)
       and coalesce(current_setting('nosca.quiet', true), '') = '',
     'cancel_ahead with no player cancels every lesson ahead of a coach, a group s too, and tells nobody', format('cancelled %s', n));
@@ -3920,17 +4238,17 @@ begin
   perform pg_temp.as_owner();
   perform pg_temp.say16(e = '42501' and v = '42501', 'nobody writes an ended link or a share through the API', format('former %s share %s', coalesce(e, 'written'), coalesce(v, 'written')));
 end $t$;
-select line from t_15 order by at;
+select line from t_16 order by at;
 \echo === 17. growing up: sixteen and eighteen (11 December)
 -- docs/plans/2026-12-11-growing-up-and-parting.md, part 1. Its own people, made here: a coach; the Quinns —
 -- Pat (a parent, whose family it is) and Dara (an adult who joined it), and their juniors at every age that
--- matters — and a stranger. Each part runs as the person who would do it; the lines go to t_15.
-create temp table t_15 (at timestamptz not null default clock_timestamp(), line text);
-grant all on t_15 to authenticated;
+-- matters — and a stranger. Each part runs as the person who would do it; the lines go to t_17.
+create temp table t_17 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_17 to authenticated;
 create or replace function pg_temp.say17(ok boolean, pass text, fail text) returns void language plpgsql as $f$
-begin insert into pg_temp.t_15 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (15)' else 'FAIL ' || fail || ' (15)' end); end $f$;
+begin insert into pg_temp.t_17 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (17)' else 'FAIL ' || fail || ' (17)' end); end $f$;
 -- a notice's title (and body) to somebody about a junior, kind growing: "title|body", or '' when none
-create or replace function pg_temp.g15(p_user text, p_kid text, p_like text default '%') returns text language sql as $f$
+create or replace function pg_temp.g17(p_user text, p_kid text, p_like text default '%') returns text language sql as $f$
   select coalesce(string_agg(n.title || '|' || coalesce(n.body, ''), ' ;; ' order by n.created_at, n.title), '')
     from public.notifications n
    where n.user_id = p_user::uuid and n.kind = 'growing' and n.data->>'kid' = p_kid and n.title like p_like $f$;
@@ -4031,19 +4349,19 @@ begin
   e := public.answer_self_step(ks::uuid, true);
   perform pg_temp.as_owner();
   perform pg_temp.say17(r = 'allowed' and e = 'allowed' and not public.manages_self_of(ks::uuid)
-                    and pg_temp.g15(ks, ks) = 'Pat allowed booking and messages|From ' || public.nice_date(today + 20)
-                    and pg_temp.g15(kd, ks) = 'Pat allowed Sadhbh to book lessons and message the coach|From ' || public.nice_date(today + 20)
-                    and pg_temp.g15(kp, ks) = '' and pg_temp.g15(kc, ks) = '',
+                    and pg_temp.g17(ks, ks) = 'Pat allowed booking and messages|From ' || public.nice_date(today + 20)
+                    and pg_temp.g17(kd, ks) = 'Pat allowed Sadhbh to book lessons and message the coach|From ' || public.nice_date(today + 20)
+                    and pg_temp.g17(kp, ks) = '' and pg_temp.g17(kc, ks) = '',
     'a yes before the birthday waits for the day; the junior and the other adult are told who answered and from when — once, said twice — and the coach not yet',
-    format('allowed early: %s %s · junior "%s" · Dara "%s" · Pat "%s" · coach "%s"', r, e, pg_temp.g15(ks, ks), pg_temp.g15(kd, ks), pg_temp.g15(kp, ks), pg_temp.g15(kc, ks)));
+    format('allowed early: %s %s · junior "%s" · Dara "%s" · Pat "%s" · coach "%s"', r, e, pg_temp.g17(ks, ks), pg_temp.g17(kd, ks), pg_temp.g17(kp, ks), pg_temp.g17(kc, ks)));
   -- …and Dara switches it off before the day: the junior and Pat told, the coach not (it never took effect)
   perform pg_temp.as_user(kd);
   r := public.answer_self_step(ks::uuid, false);
   perform pg_temp.as_owner();
-  perform pg_temp.say17(r = 'off' and pg_temp.g15(ks, ks, 'Booking%') = 'Booking and messages are with your parents again|Dara switched it off'
-                    and pg_temp.g15(kp, ks) = 'Dara switched off Sadhbh''s booking and messages|' and pg_temp.g15(kc, ks) = '',
+  perform pg_temp.say17(r = 'off' and pg_temp.g17(ks, ks, 'Booking%') = 'Booking and messages are with your parents again|Dara switched it off'
+                    and pg_temp.g17(kp, ks) = 'Dara switched off Sadhbh''s booking and messages|' and pg_temp.g17(kc, ks) = '',
     'any adult switches it off: the junior is told who did, the other adult told, the coach told nothing of a step that never took effect',
-    format('off early: %s · junior "%s" · Pat "%s" · coach "%s"', r, pg_temp.g15(ks, ks), pg_temp.g15(kp, ks), pg_temp.g15(kc, ks)));
+    format('off early: %s · junior "%s" · Pat "%s" · coach "%s"', r, pg_temp.g17(ks, ks), pg_temp.g17(kp, ks), pg_temp.g17(kc, ks)));
   -- Tadhg (16 ten days ago): Pat says not yet — once, said twice; Tadhg may ask again from the thirtieth day
   perform pg_temp.as_user(kp);
   r := public.answer_self_step(kt::uuid, false);
@@ -4052,11 +4370,11 @@ begin
   e2 := null; begin perform public.ask_self_step(); exception when others then e2 := sqlerrm; end;
   perform pg_temp.as_owner();
   perform pg_temp.say17(r = 'not yet' and e = 'not yet' and not public.manages_self_of(kt::uuid)
-                    and pg_temp.g15(kt, kt) = 'Pat said not yet|You can ask again from ' || public.nice_date(today + 30)
-                    and pg_temp.g15(kd, kt) = 'Pat said not yet for Tadhg|' and pg_temp.g15(kp, kt) = ''
+                    and pg_temp.g17(kt, kt) = 'Pat said not yet|You can ask again from ' || public.nice_date(today + 30)
+                    and pg_temp.g17(kd, kt) = 'Pat said not yet for Tadhg|' and pg_temp.g17(kp, kt) = ''
                     and e2 = 'You can ask again from ' || public.nice_date(today + 30) || '.',
     'Not yet is said once; the junior reads who said it and when they may ask again, and asking before then is refused in those words',
-    format('not yet: %s %s · junior "%s" · Dara "%s" · early ask "%s"', r, e, pg_temp.g15(kt, kt), pg_temp.g15(kd, kt), e2));
+    format('not yet: %s %s · junior "%s" · Dara "%s" · early ask "%s"', r, e, pg_temp.g17(kt, kt), pg_temp.g17(kd, kt), e2));
   -- thirty days on, Tadhg asks again: both adults told, once; a second ask refused
   update public.profiles set self_no_at = now() - interval '31 days' where id = kt::uuid;
   perform pg_temp.as_user(kt);
@@ -4066,20 +4384,20 @@ begin
   e2 := null; begin perform public.ask_self_step(); exception when others then e2 := sqlerrm; end;
   perform pg_temp.as_owner();
   perform pg_temp.say17(ok and e = 'You''ve asked already.' and e2 like 'You can ask from %'
-                    and pg_temp.g15(kp, kt, '%asked%') = 'Tadhg asked to book lessons and message the coach|'
-                    and pg_temp.g15(kd, kt, '%asked%') = 'Tadhg asked to book lessons and message the coach|',
+                    and pg_temp.g17(kp, kt, '%asked%') = 'Tadhg asked to book lessons and message the coach|'
+                    and pg_temp.g17(kd, kt, '%asked%') = 'Tadhg asked to book lessons and message the coach|',
     'from the thirtieth day the junior asks again: each adult is told, once; a second ask, and a junior too young to ask, are refused in words',
-    format('ask again: %s · second "%s" · fifteen "%s" · Pat "%s"', ok, e, e2, pg_temp.g15(kp, kt, '%asked%')));
+    format('ask again: %s · second "%s" · fifteen "%s" · Pat "%s"', ok, e, e2, pg_temp.g17(kp, kt, '%asked%')));
   -- Dara allows it now: on at once (Tadhg is 16), the junior and Pat told who, the coach told the junior can message them
   perform pg_temp.as_user(kd);
   r := public.answer_self_step(kt::uuid, true);
   perform pg_temp.as_owner();
   perform pg_temp.say17(r = 'allowed' and public.manages_self_of(kt::uuid)
-                    and pg_temp.g15(kt, kt, '%allowed%') = 'Dara allowed booking and messages|'
-                    and pg_temp.g15(kp, kt, '%allowed%') = 'Dara allowed Tadhg to book lessons and message the coach|'
-                    and pg_temp.g15(kc, kt) = 'Tadhg Quinn can message you now|Tadhg''s parents still read the thread',
+                    and pg_temp.g17(kt, kt, '%allowed%') = 'Dara allowed booking and messages|'
+                    and pg_temp.g17(kp, kt, '%allowed%') = 'Dara allowed Tadhg to book lessons and message the coach|'
+                    and pg_temp.g17(kc, kt) = 'Tadhg Quinn can message you now|Tadhg''s parents still read the thread',
     'a yes after the birthday is on at once: the junior and the other adult told who answered, the coach told the junior can message them now',
-    format('allowed on: %s self %s · junior "%s" · Pat "%s" · coach "%s"', r, public.manages_self_of(kt::uuid), pg_temp.g15(kt, kt), pg_temp.g15(kp, kt), pg_temp.g15(kc, kt)));
+    format('allowed on: %s self %s · junior "%s" · Pat "%s" · coach "%s"', r, public.manages_self_of(kt::uuid), pg_temp.g17(kt, kt), pg_temp.g17(kp, kt), pg_temp.g17(kc, kt)));
 
   -- ---- (d) what the step allows, and what it does not ----
   insert into public.bookings (coach_id, player_id, booking_date, start_time, status) values (kc::uuid, kt::uuid, today + 6, '10:00 am', 'confirmed') returning id into bk;
@@ -4132,11 +4450,11 @@ begin
   ok := false; begin insert into public.messages (coach_id, player_id, sender_id, body) values (kc::uuid, kt::uuid, kt::uuid, 'One more?'); ok := true; exception when others then null; end;
   perform pg_temp.as_owner();
   perform pg_temp.say17(r = 'off' and not ok and not public.manages_self_of(kt::uuid)
-                    and pg_temp.g15(kc, kt, '%again%') = 'Tadhg Quinn''s messages go through the parents again|'
-                    and pg_temp.g15(kt, kt, 'Booking%') = 'Booking and messages are with your parents again|Pat switched it off'
-                    and pg_temp.g15(kd, kt, '%switched%') = 'Pat switched off Tadhg''s booking and messages|',
+                    and pg_temp.g17(kc, kt, '%again%') = 'Tadhg Quinn''s messages go through the parents again|'
+                    and pg_temp.g17(kt, kt, 'Booking%') = 'Booking and messages are with your parents again|Pat switched it off'
+                    and pg_temp.g17(kd, kt, '%switched%') = 'Pat switched off Tadhg''s booking and messages|',
     'switched off after the day: the coach told the messages go through the parents again, the junior told who did, the other adult told, and the junior writes nothing more',
-    format('off: %s wrote %s · coach "%s" · junior "%s" · Dara "%s"', r, ok, pg_temp.g15(kc, kt), pg_temp.g15(kt, kt, 'Booking%'), pg_temp.g15(kd, kt)));
+    format('off: %s wrote %s · coach "%s" · junior "%s" · Dara "%s"', r, ok, pg_temp.g17(kc, kt), pg_temp.g17(kt, kt, 'Booking%'), pg_temp.g17(kd, kt)));
 
   -- ---- (e) the date of birth is the adults' ----
   perform pg_temp.as_user(kp);
@@ -4153,14 +4471,14 @@ begin
                     and e3 = 'Only an adult in the family can change that.' and e4 = 'Only an adult in the family can change that.'
                     and (select date_of_birth from public.profiles where id = ky::uuid) = ((today + 40) - interval '16 years')::date
                     and (select date_of_birth from public.profiles where id = kz::uuid) = (today - interval '12 years')::date
-                    and pg_temp.g15(ky, ky) = 'Pat changed your date of birth|' and pg_temp.g15(kd, ky) = 'Pat changed Yvonne''s date of birth|'
-                    and pg_temp.g15(kz, kz) = 'Pat added your date of birth|' and pg_temp.g15(kp, ky) = ''
+                    and pg_temp.g17(ky, ky) = 'Pat changed your date of birth|' and pg_temp.g17(kd, ky) = 'Pat changed Yvonne''s date of birth|'
+                    and pg_temp.g17(kz, kz) = 'Pat added your date of birth|' and pg_temp.g17(kp, ky) = ''
                     and public.set_junior_birthday(null, null) is null,
     'an adult of the family sets or corrects a junior''s date of birth — never in the future, never across 18 — and the junior and the other adult are told it changed, never what it is; a stranger and the junior themselves cannot',
-    format('dob: future "%s" across "%s" stranger "%s" junior "%s" set %s · junior "%s" Dara "%s"', e, e2, e3, e4, r, pg_temp.g15(ky, ky), pg_temp.g15(kd, ky)));
+    format('dob: future "%s" across "%s" stranger "%s" junior "%s" set %s · junior "%s" Dara "%s"', e, e2, e3, e4, r, pg_temp.g17(ky, ky), pg_temp.g17(kd, ky)));
 end $t$;
-select line from t_15 order by at;
-truncate t_15;
+select line from t_17 order by at;
+truncate t_17;
 
 -- ---- (f) the job at nine: each milestone once, and eighteen ----
 -- before the job: notices the parents hold about Ger, who turns 18 today, and about Yvonne beside her — a private
@@ -4206,44 +4524,44 @@ declare
   today date := public.irish_today();
 begin
   -- sixteen
-  perform pg_temp.say17(pg_temp.g15(m30, m30) = 'You turn 16 on ' || public.nice_date(today + 30) || '|A parent can then let you book lessons and message your coach'
-                    and pg_temp.g15(kp, m30) = 'Muireann turns 16 on ' || public.nice_date(today + 30) || '|Muireann can then book lessons and message the coach, if you allow it'
-                    and pg_temp.g15(kd, m30) = pg_temp.g15(kp, m30) and pg_temp.g15(kc, m30) = '',
+  perform pg_temp.say17(pg_temp.g17(m30, m30) = 'You turn 16 on ' || public.nice_date(today + 30) || '|A parent can then let you book lessons and message your coach'
+                    and pg_temp.g17(kp, m30) = 'Muireann turns 16 on ' || public.nice_date(today + 30) || '|Muireann can then book lessons and message the coach, if you allow it'
+                    and pg_temp.g17(kd, m30) = pg_temp.g17(kp, m30) and pg_temp.g17(kc, m30) = '',
     'thirty days before 16 the junior and each adult are told the day, the junior that a parent can then let them book and message, the adults that it is theirs to allow',
-    format('16-30: junior "%s" Pat "%s" coach "%s"', pg_temp.g15(m30, m30), pg_temp.g15(kp, m30), pg_temp.g15(kc, m30)));
-  perform pg_temp.say17(pg_temp.g15(m7, m7) = '' and pg_temp.g15(kp, m7) = 'Niall turns 16 on ' || public.nice_date(today + 7) || '|Nobody has answered yet'
-                    and pg_temp.g15(kd, m7) = pg_temp.g15(kp, m7),
+    format('16-30: junior "%s" Pat "%s" coach "%s"', pg_temp.g17(m30, m30), pg_temp.g17(kp, m30), pg_temp.g17(kc, m30)));
+  perform pg_temp.say17(pg_temp.g17(m7, m7) = '' and pg_temp.g17(kp, m7) = 'Niall turns 16 on ' || public.nice_date(today + 7) || '|Nobody has answered yet'
+                    and pg_temp.g17(kd, m7) = pg_temp.g17(kp, m7),
     'seven days before 16, with nobody answered, each adult is reminded, and the junior is told nothing more',
-    format('16-7: junior "%s" Pat "%s"', pg_temp.g15(m7, m7), pg_temp.g15(kp, m7)));
-  perform pg_temp.say17(pg_temp.g15(m0a, m0a) = 'You can book lessons and message your coach now|Pat and Dara still see your lessons and messages'
-                    and pg_temp.g15(kp, m0a) = 'Orlaith books lessons and messages the coach now|You still see everything until Orlaith is 18'
-                    and pg_temp.g15(kc, m0a) = 'Orlaith Quinn can message you now|Orlaith''s parents still read the thread'
+    format('16-7: junior "%s" Pat "%s"', pg_temp.g17(m7, m7), pg_temp.g17(kp, m7)));
+  perform pg_temp.say17(pg_temp.g17(m0a, m0a) = 'You can book lessons and message your coach now|Pat and Dara still see your lessons and messages'
+                    and pg_temp.g17(kp, m0a) = 'Orlaith books lessons and messages the coach now|You still see everything until Orlaith is 18'
+                    and pg_temp.g17(kc, m0a) = 'Orlaith Quinn can message you now|Orlaith''s parents still read the thread'
                     and public.manages_self_of(m0a::uuid),
     'on the 16th birthday with a yes given before it, the step is on: the junior is told who still sees everything, each adult that they still do until 18, and the coach that the junior can message them now',
-    format('16 allowed: junior "%s" Pat "%s" coach "%s"', pg_temp.g15(m0a, m0a), pg_temp.g15(kp, m0a), pg_temp.g15(kc, m0a)));
-  perform pg_temp.say17(pg_temp.g15(m0u, m0u) = 'You''re 16 today|Waiting for a parent to answer'
-                    and pg_temp.g15(kp, m0u) = 'Piaras is 16 today|Nobody has answered yet' and pg_temp.g15(kc, m0u) = '' and not public.manages_self_of(m0u::uuid),
+    format('16 allowed: junior "%s" Pat "%s" coach "%s"', pg_temp.g17(m0a, m0a), pg_temp.g17(kp, m0a), pg_temp.g17(kc, m0a)));
+  perform pg_temp.say17(pg_temp.g17(m0u, m0u) = 'You''re 16 today|Waiting for a parent to answer'
+                    and pg_temp.g17(kp, m0u) = 'Piaras is 16 today|Nobody has answered yet' and pg_temp.g17(kc, m0u) = '' and not public.manages_self_of(m0u::uuid),
     'on the 16th birthday with nobody answered, the junior is told they wait on a parent and each adult that nobody has answered; silence is never a yes',
-    format('16 unanswered: junior "%s" Pat "%s" coach "%s"', pg_temp.g15(m0u, m0u), pg_temp.g15(kp, m0u), pg_temp.g15(kc, m0u)));
-  perform pg_temp.say17(pg_temp.g15(kp, m14) = 'Ruairí is 16|Still waiting for an answer' and pg_temp.g15(m14, m14) = '',
+    format('16 unanswered: junior "%s" Pat "%s" coach "%s"', pg_temp.g17(m0u, m0u), pg_temp.g17(kp, m0u), pg_temp.g17(kc, m0u)));
+  perform pg_temp.say17(pg_temp.g17(kp, m14) = 'Ruairí is 16|Still waiting for an answer' and pg_temp.g17(m14, m14) = '',
     'a fortnight after 16, still unanswered, each adult is reminded once more',
-    format('16+14: Pat "%s" junior "%s"', pg_temp.g15(kp, m14), pg_temp.g15(m14, m14)));
+    format('16+14: Pat "%s" junior "%s"', pg_temp.g17(kp, m14), pg_temp.g17(m14, m14)));
   -- eighteen ahead
-  perform pg_temp.say17(pg_temp.g15(n30, n30) = 'Your account becomes yours alone on ' || public.nice_date(today + 30) || '|Your parents stop seeing your lessons and messages then'
-                    and pg_temp.g15(kp, n30) = 'Saorla turns 18 on ' || public.nice_date(today + 30) || '|Saorla''s lessons and messages stop showing to you then'
-                    and pg_temp.g15(kc, n30) = ''
-                    and pg_temp.g15(n7, n7) = 'Your account becomes yours alone on ' || public.nice_date(today + 7) || '|Your parents stop seeing your lessons and messages then'
-                    and pg_temp.g15(kd, n7) = 'Tomás turns 18 on ' || public.nice_date(today + 7) || '|Tomás''s lessons and messages stop showing to you then'
-                    and pg_temp.g15(kc, n7) = 'Tomás Quinn turns 18 on ' || public.nice_date(today + 7) || '|Tomás books and messages you from then',
+  perform pg_temp.say17(pg_temp.g17(n30, n30) = 'Your account becomes yours alone on ' || public.nice_date(today + 30) || '|Your parents stop seeing your lessons and messages then'
+                    and pg_temp.g17(kp, n30) = 'Saorla turns 18 on ' || public.nice_date(today + 30) || '|Saorla''s lessons and messages stop showing to you then'
+                    and pg_temp.g17(kc, n30) = ''
+                    and pg_temp.g17(n7, n7) = 'Your account becomes yours alone on ' || public.nice_date(today + 7) || '|Your parents stop seeing your lessons and messages then'
+                    and pg_temp.g17(kd, n7) = 'Tomás turns 18 on ' || public.nice_date(today + 7) || '|Tomás''s lessons and messages stop showing to you then'
+                    and pg_temp.g17(kc, n7) = 'Tomás Quinn turns 18 on ' || public.nice_date(today + 7) || '|Tomás books and messages you from then',
     'thirty days before 18 the junior and each adult are told the day; seven days before, the coach too',
-    format('18-30 junior "%s" Pat "%s" · 18-7 junior "%s" Dara "%s" coach "%s"', pg_temp.g15(n30, n30), pg_temp.g15(kp, n30), pg_temp.g15(n7, n7), pg_temp.g15(kd, n7), pg_temp.g15(kc, n7)));
+    format('18-30 junior "%s" Pat "%s" · 18-7 junior "%s" Dara "%s" coach "%s"', pg_temp.g17(n30, n30), pg_temp.g17(kp, n30), pg_temp.g17(n7, n7), pg_temp.g17(kd, n7), pg_temp.g17(kc, n7)));
   -- Úna, a junior by the date alone, is marked one, so her eighteenth birthday will find her
   perform pg_temp.say17((select account_type from public.profiles where id = ku::uuid) = 'junior' and public.is_junior_of(ku::uuid),
     'a junior by the date alone (an account that said adult at sign-up) is marked junior by the job, so the day they turn 18 finds them',
     format('date-only junior marked %s', (select account_type from public.profiles where id = ku::uuid)));
 end $t$;
-select line from t_15 order by at;
-truncate t_15;
+select line from t_17 order by at;
+truncate t_17;
 select (:at8 = 0 and :at9 > 0 and :again = 0) as ok \gset
 \if :ok \echo PASS the job acts only at nine by Ireland s clock, and a second run of the same morning writes nothing (15) \else \echo FAIL the job ran at the wrong hour or twice: at8=:at8 at9=:at9 again=:again (15) \endif
 -- eighteen today: Ger
@@ -4259,11 +4577,11 @@ begin
                     and not exists (select public.adults_for(kg::uuid)) and kg::uuid not in (select public.adults_for(ky::uuid)),
     'on the 18th birthday the account becomes an adult''s and leaves the family, which stays for the others; nobody looks after the graduate',
     format('graduate: type %s family %s', q.account_type, q.family_id));
-  perform pg_temp.say17(pg_temp.g15(kg, kg) = 'Your account is yours alone now|You''ve left Pat''s family on Nosca'
-                    and pg_temp.g15(kp, kg) = 'Ger is 18 today|Ger has left the family on Nosca' and pg_temp.g15(kd, kg) = pg_temp.g15(kp, kg)
-                    and pg_temp.g15(kc, kg) = 'Ger Quinn is 18 today|Ger books and messages you now',
+  perform pg_temp.say17(pg_temp.g17(kg, kg) = 'Your account is yours alone now|You''ve left Pat''s family on Nosca'
+                    and pg_temp.g17(kp, kg) = 'Ger is 18 today|Ger has left the family on Nosca' and pg_temp.g17(kd, kg) = pg_temp.g17(kp, kg)
+                    and pg_temp.g17(kc, kg) = 'Ger Quinn is 18 today|Ger books and messages you now',
     'the graduate, each former adult and the coach are told on the day — and the adults'' notice of a week before is gone with the rest',
-    format('18: graduate "%s" Pat "%s" coach "%s"', pg_temp.g15(kg, kg), pg_temp.g15(kp, kg), pg_temp.g15(kc, kg)));
+    format('18: graduate "%s" Pat "%s" coach "%s"', pg_temp.g17(kg, kg), pg_temp.g17(kp, kg), pg_temp.g17(kc, kg)));
   select (select count(*) from public.notifications where user_id = kp::uuid
             and (data->>'kid' = kg or data->>'id' = kg or title like 'Ger''s %' or title like '% for Ger' or title like '%messaged Ger')
             and not (kind = 'growing' and data->>'age' = '18')) as ger,
@@ -4290,7 +4608,7 @@ begin
     'the former parents read none of the graduate''s lessons, thread or drills any more, and graduating twice does nothing',
     format('Pat reads lessons %s messages %s drills %s', q.l, q.m, q.d));
 end $t$;
-select line from t_15 order by at;
+select line from t_17 order by at;
 -- a graduate who was the family's only member takes the empty family with them
 insert into auth.users (id, email, raw_user_meta_data) values
  ('f5000000-0000-4000-8000-000000000069', 'grow.alone@example.ie', jsonb_build_object('role','player','name','Vera Alone','sport','tennis','account_type','junior','date_of_birth', (public.irish_today() - interval '19 years')::date::text));
@@ -4310,4 +4628,462 @@ select (:'grad'::boolean and not exists (select 1 from public.families where id 
 delete from public.families where id in (select family_id from public.profiles where id = 'f5000000-0000-4000-8000-0000000000a1');
 delete from auth.users where id::text like 'f5000000-0000-4000-8000-0000000000%';
 delete from public.access_codes where code = 'BHV151';
+\echo === 19. the admin panel: a separate account, its second factor, and every look and action written down (12 December)
+-- Section 13b. Its own people, made here: the admin account (a sign-up like any other, then named in
+-- admin_accounts), a second admin account, the pilot's own coach account (profiles.is_admin, the app's Pilot codes),
+-- a coach and her player, and a stranger. Every part runs as somebody — as19 sets the role and the claims, the
+-- token's aal among them — inside one DO block, and writes its PASS and FAIL lines to t_19, printed at the end.
+insert into public.access_codes (code, label) values ('ADMK22', 'Bree Calder · Golf'), ('ADMK33', 'Pilot Owner');
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, last_sign_in_at) values
+ ('a0000019-0000-4000-8000-0000000000a1', 'panel.admin@nosca.example', '{}', now() - interval '20 days', now() - interval '1 day'),
+ ('a0000019-0000-4000-8000-0000000000a2', 'second.admin@nosca.example', '{}', now() - interval '20 days', null),
+ ('a0000019-0000-4000-8000-0000000000c1', 'bree.calder@nosca.example', '{"role":"coach","name":"Bree Calder","sport":"golf","account_type":"coach","access_code":"ADMK22"}', now() - interval '9 days', now() - interval '2 days'),
+ ('a0000019-0000-4000-8000-0000000000c2', 'pilot.owner@nosca.example', '{"role":"coach","name":"Pilot Owner","sport":"tennis","account_type":"coach","access_code":"ADMK33"}', now() - interval '9 days', now() - interval '3 hours'),
+ ('a0000019-0000-4000-8000-0000000000b1', 'wren.holloway@nosca.example', '{"role":"player","name":"Wren Holloway","sport":"golf","account_type":"adult","date_of_birth":"1993-03-03"}', now() - interval '5 days', now() - interval '40 days'),
+ ('a0000019-0000-4000-8000-0000000000b2', 'stray.passerby@nosca.example', '{"role":"player","name":"Stray Passerby","sport":"rowing","account_type":"adult","date_of_birth":"1990-01-01"}', null, null);
+insert into public.admin_accounts (user_id) values ('a0000019-0000-4000-8000-0000000000a1'), ('a0000019-0000-4000-8000-0000000000a2');
+update public.profiles set is_admin = true where id = 'a0000019-0000-4000-8000-0000000000c2';
+update public.profiles set coach_id = 'a0000019-0000-4000-8000-0000000000c1' where id = 'a0000019-0000-4000-8000-0000000000b1';
+-- what Wren has done, in words the panel must never show; two sign-ins held for her, one for the stranger; a device
+insert into public.messages (coach_id, player_id, sender_id, body) values
+ ('a0000019-0000-4000-8000-0000000000c1', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-0000-4000-8000-0000000000c1', 'Bring the long irons on Thursday'),
+ ('a0000019-0000-4000-8000-0000000000c1', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-0000-4000-8000-0000000000b1', 'Will do, see you then');
+insert into public.lessons (coach_id, player_id, focus, notes, lesson_date) values
+ ('a0000019-0000-4000-8000-0000000000c1', 'a0000019-0000-4000-8000-0000000000b1', 'Full swing', 'Weight forward through the strike', current_date - 3);
+insert into auth.sessions (id, user_id, updated_at, refreshed_at) values
+ ('a0000019-5e55-4000-8000-000000000001', 'a0000019-0000-4000-8000-0000000000b1', now() - interval '2 hours', (now() - interval '2 hours') at time zone 'UTC'),
+ ('a0000019-5e55-4000-8000-000000000002', 'a0000019-0000-4000-8000-0000000000b1', now() - interval '6 days', null),
+ ('a0000019-5e55-4000-8000-000000000003', 'a0000019-0000-4000-8000-0000000000b2', now(), null);
+insert into auth.refresh_tokens (token, user_id, session_id) values
+ ('rt-wren-1', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-5e55-4000-8000-000000000001'),
+ ('rt-wren-2', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-5e55-4000-8000-000000000002'),
+ ('rt-stray', 'a0000019-0000-4000-8000-0000000000b2', 'a0000019-5e55-4000-8000-000000000003');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values
+ ('a0000019-0000-4000-8000-0000000000b1', 'https://push.example/wren-1', 'k', 'a');
+insert into public.pilot_feedback (body, created_at) values
+ ('The diary is easy to read', now() - interval '3 days'), ('Could the feed play slower', now() - interval '1 hour');
+create temp table t_19 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_19 to authenticated;
+create temp table t_19x (key text primary key, v jsonb);
+grant all on t_19x to authenticated;
+-- the role and the claims, the token's aal and its session among them; then back to the owner
+create or replace function pg_temp.as19(p uuid, p_aal text default 'aal2') returns void language plpgsql as $f$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated","aal":"%s","session_id":"%s"}', p, p_aal, 'sess-' || p_aal), true);
+  execute 'set local role authenticated';
+end $f$;
+create or replace function pg_temp.owner19() returns void language plpgsql as $f$
+begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true); end $f$;
+create or replace function pg_temp.say19(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_19 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (19)' else 'FAIL ' || fail || ' (19)' end); end $f$;
+-- every admin_* function a client may call, each with arguments that would work for the admin, run as whoever is set:
+-- how many answered with the refusal in words, how many with anything else, and the other answers
+create or replace function pg_temp.refused19(p_who uuid) returns text language plpgsql as $f$
+declare calls text[] := array[
+    'select public.admin_dashboard()', 'select public.admin_people(null, null, 50, 0)',
+    format('select public.admin_person(%L)', p_who), format('select public.admin_ban(%L, %L)', p_who, 'test'),
+    format('select public.admin_unban(%L, %L)', p_who, 'test'), format('select public.admin_delete_account(%L, %L)', p_who, 'test'),
+    format('select public.admin_export_account(%L, %L)', p_who, 'test'), format('select public.admin_export_check(%L, %L)', p_who, 'test'),
+    'select public.admin_access_codes()', 'select public.admin_issue_access_code(null, null)',
+    'select public.admin_revoke_access_code(''ADMK22'')', 'select public.admin_set_coach_signup(true)',
+    'select public.admin_feedback(50, 0)', 'select public.admin_audit_log(50, 0, true)', 'select public.admin_health()'];
+  c text; said int := 0; other text := '';
+begin
+  foreach c in array calls loop
+    begin
+      execute c;
+      other := other || c || ' ANSWERED; ';
+    exception when others then
+      if sqlerrm = 'Only the admin account can do that.' then said := said + 1; else other := other || c || ': ' || sqlerrm || '; '; end if;
+    end;
+  end loop;
+  return said || '|' || other;
+end $f$;
+
+-- (a) nobody without a sign-in calls an admin function at all, and no client calls the helpers
+select (select bool_and(not has_function_privilege('anon', p.oid, 'execute'))
+          from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+         where s.nspname = 'public' and (p.proname like 'admin\_%' or p.proname in ('is_platform_admin', 'delete_account_of')))
+   and (select bool_and(not has_function_privilege('authenticated', p.oid, 'execute'))
+          from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+         where s.nspname = 'public' and p.proname in ('is_platform_admin', 'admin_must', 'admin_kind', 'admin_label_of', 'admin_log', 'admin_seen',
+                                                      'admin_reason', 'admin_target', 'delete_account_of', 'access_code_new',
+                                                      'access_code_revoke', 'access_codes_listed', 'coach_signup_set'))
+   and (select bool_and(has_function_privilege('authenticated', p.oid, 'execute'))
+          from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+         where s.nspname = 'public' and p.proname in ('admin_whoami', 'admin_dashboard', 'admin_people', 'admin_person', 'admin_ban', 'admin_unban',
+                                                      'admin_delete_account', 'admin_export_account', 'admin_export_check', 'admin_access_codes',
+                                                      'admin_issue_access_code', 'admin_revoke_access_code', 'admin_set_coach_signup',
+                                                      'admin_feedback', 'admin_audit_log', 'admin_health'))
+   and not has_table_privilege('authenticated', 'public.admin_accounts', 'select')
+   and not has_table_privilege('authenticated', 'public.admin_audit', 'select')
+   and not has_table_privilege('authenticated', 'public.admin_audit', 'insert')
+   and not has_table_privilege('anon', 'public.admin_audit', 'select')
+   and has_function_privilege('anon', 'public.panel_ready()', 'execute') and public.panel_ready() as ok \gset
+\if :ok \echo PASS nobody signed out may call an admin function — only ask whether the panel is there — no client may call their helpers, and nobody reads or writes the two admin tables through the API (19) \else \echo FAIL the admin functions or tables are open to the wrong roles (19) \endif
+
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  c1 uuid := 'a0000019-0000-4000-8000-0000000000c1'; own uuid := 'a0000019-0000-4000-8000-0000000000c2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1'; st uuid := 'a0000019-0000-4000-8000-0000000000b2';
+  r text; v jsonb; v2 jsonb; n int; n0 int;
+begin
+  n0 := (select count(*) from public.admin_audit);
+  -- (b) the pilot's own coach account, the app's Pilot codes, even with a second factor: refused everything, in words
+  perform pg_temp.as19(own, 'aal2');
+  r := pg_temp.refused19(w);
+  v := public.admin_whoami();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(r = '15|' and (v ->> 'listed')::boolean = false and (v ->> 'admin')::boolean = false,
+    'the founder''s own coach account — the app''s Pilot codes — is refused every one of the panel''s fifteen calls in words, at aal2 too: the panel is a separate account',
+    format('own account: %s whoami %s', r, v));
+  -- (c) a stranger at aal1: the same
+  perform pg_temp.as19(st, 'aal1');
+  r := pg_temp.refused19(w);
+  perform pg_temp.owner19();
+  perform pg_temp.say19(r = '15|', 'a stranger is refused every call in the same words', format('stranger: %s', r));
+  -- (d) the admin account with a password alone (aal1): listed, not yet an admin, refused everything
+  perform pg_temp.as19(ad, 'aal1');
+  r := pg_temp.refused19(w);
+  v := public.admin_whoami();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(r = '15|' and (v ->> 'listed')::boolean and not (v ->> 'admin')::boolean and v ->> 'aal' = 'aal1'
+                        and v ->> 'email' = 'panel.admin@nosca.example',
+    'the admin account at aal1 — a password and no second factor — is listed and refused everything until the code',
+    format('admin at aal1: %s whoami %s', r, v));
+  perform pg_temp.say19((select count(*) from public.admin_audit) = n0 and not exists (select 1 from auth.users where id = w and banned_until is not null)
+                        and not exists (select 1 from public.access_codes where created_by in (ad, own, st)) and not public.coach_signup_open(),
+    'nothing the refused calls asked for happened, and none of them wrote to the log', format('audit rows %s → %s', n0, (select count(*) from public.admin_audit)));
+  -- (e) with the second factor (aal2): an admin, and the first look of the session written once
+  perform pg_temp.as19(ad, 'aal2');
+  v := public.admin_whoami();
+  v2 := public.admin_whoami();
+  perform pg_temp.owner19();
+  perform pg_temp.say19((v ->> 'admin')::boolean and (v2 ->> 'admin')::boolean
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'admin.open') = 1
+                        and (select actor_email from public.admin_audit where actor = ad and action = 'admin.open') = 'panel.admin@nosca.example',
+    'with its second factor the admin account is the admin, and the session''s first look is written once, under its address',
+    format('whoami %s; opens %s', v, (select count(*) from public.admin_audit where actor = ad and action = 'admin.open')));
+end $t$;
+
+-- (f) the dashboard: everybody but the admin accounts, by kind and sport; who was here; twelve weeks
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1';
+  v jsonb; v2 jsonb; want jsonb; seen7 int; seen30 int;
+begin
+  perform pg_temp.as19(ad);
+  v := public.admin_dashboard();
+  v2 := public.admin_dashboard();
+  perform pg_temp.owner19();
+  select jsonb_build_object('total', count(*),
+           'coach', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'coach'),
+           'player', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'player'),
+           'parent', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'parent'),
+           'junior', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'junior'))
+    into want from public.profiles p where p.id not in (select user_id from public.admin_accounts);
+  perform pg_temp.say19((v -> 'people' ->> 'total')::int = (want ->> 'total')::int and (v -> 'people' ->> 'coach')::int = (want ->> 'coach')::int
+                        and (v -> 'people' ->> 'player')::int = (want ->> 'player')::int and (v -> 'people' ->> 'junior')::int = (want ->> 'junior')::int
+                        and (v -> 'people' ->> 'parent')::int = (want ->> 'parent')::int
+                        and (want ->> 'total')::int = (select count(*) from public.profiles) - 2,
+    'the dashboard counts everybody by kind — coach, player, parent, junior — and leaves out both admin accounts',
+    format('dashboard %s, wanted %s', v -> 'people', want));
+  -- who was here: a session renewed counts as much as a sign-in (Wren signed in 40 days ago and opened the app two hours ago)
+  select count(*) filter (where s.seen > now() - interval '7 days'), count(*) filter (where s.seen > now() - interval '30 days')
+    into seen7, seen30 from public.admin_seen() s where s.person not in (select user_id from public.admin_accounts);
+  perform pg_temp.say19((v -> 'active' ->> 'd7')::int = seen7 and (v -> 'active' ->> 'd30')::int = seen30
+                        and (select s.seen > now() - interval '3 hours' from public.admin_seen() s where s.person = 'a0000019-0000-4000-8000-0000000000b1')
+                        and (select s.signed_in < now() - interval '39 days' from public.admin_seen() s where s.person = 'a0000019-0000-4000-8000-0000000000b1'),
+    'who was here in the last 7 and 30 days counts a session renewed, not only a sign-in: a player signed in 40 days ago who opened the app today is here',
+    format('active %s; want 7=%s 30=%s', v -> 'active', seen7, seen30));
+  perform pg_temp.say19(jsonb_array_length(v -> 'signups') = 12 and jsonb_array_length(v -> 'activity') = 12 and jsonb_array_length(v -> 'weeks') = 12
+                        and extract(isodow from (v -> 'weeks' ->> 11)::date) = 1
+                        and (v -> 'weeks' ->> 11)::date = date_trunc('week', now() at time zone 'Europe/Dublin')::date
+                        and (select sum((x ->> 'coach')::int + (x ->> 'player')::int + (x ->> 'parent')::int + (x ->> 'junior')::int)
+                               from jsonb_array_elements(v -> 'signups') x) >= 4
+                        and (select sum((x ->> 'messages')::int) from jsonb_array_elements(v -> 'activity') x) >= 2
+                        and jsonb_typeof(v -> 'sports') = 'array' and (v -> 'storage') is not null
+                        and (v -> 'feedback' ->> 'total')::int >= 2 and (v -> 'codes' ? 'open'),
+    'twelve of Ireland''s weeks, Monday first and this week last, of sign-ups by kind and of lessons, bookings and messages; the sports, the storage, the codes and the feedback box',
+    format('weeks %s; sports %s; storage %s', v -> 'weeks', v -> 'sports', v -> 'storage'));
+  perform pg_temp.say19((select count(*) from public.admin_audit where actor = ad and action = 'dashboard.view') = 1,
+    'a look at the dashboard is written down once in ten minutes, however often it is opened', 'the dashboard''s look was written more than once');
+end $t$;
+
+-- (g) people: a search by name or address, the kinds, and never an admin account
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1';
+  byname jsonb; bymail jsonb; coaches jsonb; admins jsonb; page2 jsonb;
+begin
+  perform pg_temp.as19(ad);
+  byname := public.admin_people('holloway', null, 50, 0);
+  bymail := public.admin_people('WREN.HOLLOWAY@NOSCA', null, 50, 0);
+  coaches := public.admin_people(null, 'coach', 200, 0);
+  admins := public.admin_people('admin@nosca.example', null, 50, 0);
+  page2 := public.admin_people(null, 'coach', 1, 1);
+  perform pg_temp.owner19();
+  perform pg_temp.say19((byname ->> 'total')::int = 1 and byname -> 'rows' -> 0 ->> 'name' = 'Wren Holloway' and byname -> 'rows' -> 0 ->> 'email' = 'wren.holloway@nosca.example'
+                        and byname -> 'rows' -> 0 ->> 'kind' = 'player' and (byname -> 'rows' -> 0 ->> 'confirmed')::boolean
+                        and (bymail ->> 'total')::int = 1 and bymail -> 'rows' -> 0 ->> 'id' = 'a0000019-0000-4000-8000-0000000000b1',
+    'a search finds a person by part of their name or of their address, in any case, with their kind and whether they confirmed',
+    format('name %s; address %s', byname, bymail));
+  perform pg_temp.say19((select bool_and(x ->> 'kind' = 'coach') from jsonb_array_elements(coaches -> 'rows') x)
+                        and (coaches ->> 'total')::int = (select count(*) from public.profiles where role = 'coach')
+                        and (admins ->> 'total')::int = 0
+                        and jsonb_array_length(page2 -> 'rows') = 1 and page2 -> 'rows' -> 0 ->> 'id' = coaches -> 'rows' -> 1 ->> 'id',
+    'Coaches lists the coaches alone, a page goes on from where the last left off, and no admin account is ever in the list, even searched for by its own address',
+    format('coaches %s; admins %s', coaches ->> 'total', admins));
+  perform pg_temp.say19((select count(*) from public.admin_audit where actor = ad and action = 'people.search' and details ->> 'query' = 'holloway' and (details ->> 'found')::int = 1) = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'people.search') = 4,
+    'each search is written down with its words and what it found; the next page of one is not',
+    format('searches written: %s', (select count(*) from public.admin_audit where actor = ad and action = 'people.search')));
+end $t$;
+
+-- (h) one person: who, how they stand, whom they are linked to, how much they have done — and never the words
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1'; c1 uuid := 'a0000019-0000-4000-8000-0000000000c1';
+  v jsonb; vc jsonb; e text;
+begin
+  perform pg_temp.as19(ad);
+  v := public.admin_person(w);
+  vc := public.admin_person(c1);
+  perform public.admin_person(w);
+  begin perform public.admin_person(ad2); exception when others then e := sqlerrm; end;
+  perform pg_temp.owner19();
+  perform pg_temp.say19(v ->> 'name' = 'Wren Holloway' and v ->> 'email' = 'wren.holloway@nosca.example' and v ->> 'kind' = 'player' and (v ->> 'age')::int >= 33
+                        and v -> 'coaches' -> 0 ->> 'name' = 'Bree Calder' and (v -> 'coaches' -> 0 ->> 'first')::boolean
+                        and (v -> 'counts' ->> 'lessons_taken')::int = 1 and (v -> 'counts' ->> 'messages_sent')::int = 1 and (v -> 'counts' ->> 'devices')::int = 1
+                        and (v -> 'counts' ->> 'threads')::int = 1 and v ->> 'confirmed_at' is not null and v ->> 'banned_until' is null
+                        and (vc -> 'counts' ->> 'lessons_taught')::int = 1 and vc -> 'players' -> 0 ->> 'name' = 'Wren Holloway'
+                        and (vc -> 'access_code' ->> 'code') = 'ADMK22',
+    'a person''s page says who they are, their coach, and how much they have done; a coach''s, their players and the code they signed up with',
+    format('person %s', v));
+  perform pg_temp.say19(position('Bring the long irons' in v::text) = 0 and position('Will do, see you' in v::text) = 0
+                        and position('Weight forward' in v::text) = 0 and position('Bring the long irons' in vc::text) = 0
+                        and position('Weight forward' in vc::text) = 0,
+    'and never the words of a message or a lesson''s note — on the player''s page or the coach''s', 'a message or a note reached the admin''s page');
+  perform pg_temp.say19(e = 'That is an admin account. Admin accounts are looked after in the SQL editor.',
+    'an admin account''s page is refused in words', format('admin page: %s', coalesce(e, 'shown')));
+  perform pg_temp.say19((select count(*) from public.admin_audit where action = 'person.view' and target = w) = 1
+                        and (select target_label from public.admin_audit where action = 'person.view' and target = w) = 'Wren Holloway · wren.holloway@nosca.example',
+    'a look at a person is written down with whose it was — once in five minutes for the same person',
+    format('looks at Wren: %s', (select count(*) from public.admin_audit where action = 'person.view' and target = w)));
+end $t$;
+
+-- (i) ban and unban: a reason first; signed out everywhere; nothing deleted; an admin account never
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1';
+  e1 text; e2 text; v jsonb; u timestamptz; e3 text;
+begin
+  perform pg_temp.as19(ad);
+  begin perform public.admin_ban(w, '   '); exception when others then e1 := sqlerrm; end;
+  begin perform public.admin_ban(ad2, 'testing'); exception when others then e2 := sqlerrm; end;
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e1 = 'Say why, in a few words. It is kept in the audit log.' and e2 = 'That is an admin account. Admin accounts are looked after in the SQL editor.'
+                        and (select banned_until from auth.users where id = w) is null and (select banned_until from auth.users where id = ad2) is null,
+    'a ban asks why first, and an admin account is never banned from the panel — both said in words, and nothing changed',
+    format('no reason: %s; an admin: %s', e1, e2));
+  perform pg_temp.as19(ad);
+  v := public.admin_ban(w, 'Abusive messages to a coach');
+  perform pg_temp.owner19();
+  select banned_until into u from auth.users where id = w;
+  perform pg_temp.say19(u > now() + interval '99 years' and u < now() + interval '101 years' and u <> 'infinity'
+                        and not exists (select 1 from auth.sessions where user_id = w) and not exists (select 1 from auth.refresh_tokens where user_id = w::text)
+                        and exists (select 1 from auth.sessions where user_id = 'a0000019-0000-4000-8000-0000000000b2')
+                        and exists (select 1 from auth.refresh_tokens where token = 'rt-stray')
+                        and not exists (select 1 from public.push_subscriptions where user_id = w)
+                        and exists (select 1 from public.profiles where id = w) and (select count(*) from public.messages where player_id = w) = 2
+                        and (v ->> 'sessions')::int = 2 and (v ->> 'devices')::int = 1,
+    'a ban is a hundred years on, never infinity; her two sessions and their tokens go, and her device; nobody else''s; nothing of hers is deleted',
+    format('banned until %s; %s', u, v));
+  perform pg_temp.as19(ad);
+  v := public.admin_people(null, null, 200, 0, 'banned');
+  perform pg_temp.owner19();
+  perform pg_temp.say19((select bool_or(x ->> 'id' = w::text) from jsonb_array_elements(v -> 'rows') x)
+                        and (select bool_and((x ->> 'banned')::boolean) from jsonb_array_elements(v -> 'rows') x),
+    'Banned lists the banned, and she is among them', format('banned: %s', v));
+  perform pg_temp.as19(ad);
+  v := public.admin_people(null, null, 200, 0, 'unconfirmed');
+  perform pg_temp.owner19();
+  perform pg_temp.say19((select bool_or(x ->> 'id' = 'a0000019-0000-4000-8000-0000000000b2') from jsonb_array_elements(v -> 'rows') x)
+                        and not (select bool_or(x ->> 'id' = w::text) from jsonb_array_elements(v -> 'rows') x)
+                        and (select bool_and(not (x ->> 'confirmed')::boolean) from jsonb_array_elements(v -> 'rows') x),
+    'Not confirmed lists those who never confirmed their address, and nobody who did', format('unconfirmed: %s', v));
+  perform pg_temp.say19((select reason from public.admin_audit where action = 'account.ban' and target = w) = 'Abusive messages to a coach'
+                        and (select (details ->> 'sessions')::int from public.admin_audit where action = 'account.ban' and target = w) = 2,
+    'the ban is written down with its reason and what it did', 'the ban was not written down with its reason');
+  perform pg_temp.as19(ad);
+  begin perform public.admin_unban(w, ''); exception when others then e3 := sqlerrm; end;
+  v := public.admin_unban(w, 'Apologised; spoke with the coach');
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e3 = 'Say why, in a few words. It is kept in the audit log.' and (select banned_until from auth.users where id = w) is null
+                        and (select reason from public.admin_audit where action = 'account.unban' and target = w) = 'Apologised; spoke with the coach',
+    'unban asks why too, lifts the ban, and is written down', format('unban: %s / %s', e3, (select banned_until from auth.users where id = w)));
+end $t$;
+
+-- (j) a copy of an account's data: exactly the file the person downloads themselves, read as them
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; w uuid := 'a0000019-0000-4000-8000-0000000000b1';
+  mine jsonb; theirs jsonb; e text; after_uid uuid; after_admin boolean;
+begin
+  perform pg_temp.as19(w, 'aal1');
+  mine := public.export_my_data();
+  perform pg_temp.owner19();
+  perform pg_temp.as19(ad);
+  begin perform public.admin_export_account(w, ''); exception when others then e := sqlerrm; end;
+  theirs := public.admin_export_account(w, 'Asked by email for a copy');
+  after_uid := auth.uid();
+  after_admin := (select public.admin_whoami() ->> 'admin')::boolean;
+  perform pg_temp.owner19();
+  perform pg_temp.say19((theirs - 'exported_at' - 'email') = (mine - 'exported_at') and theirs ->> 'email' = 'wren.holloway@nosca.example'
+                        and jsonb_array_length(theirs -> 'messages') = 2 and jsonb_array_length(theirs -> 'lessons') = 1,
+    'the admin''s copy of an account is exactly what the person downloads themselves — the same rows, read as them — with their address',
+    format('admin copy keys %s', (select array_agg(k order by k) from jsonb_object_keys(theirs) k)));
+  perform pg_temp.say19(after_uid = ad and after_admin and e = 'Say why, in a few words. It is kept in the audit log.'
+                        and (select reason from public.admin_audit where action = 'account.export' and target = w) = 'Asked by email for a copy',
+    'it asks why, is written down, and the admin is signed in as themselves again the moment it is read',
+    format('after: uid %s admin %s; no reason: %s', after_uid, after_admin, e));
+end $t$;
+
+-- (k) the pilot's codes and the switch, from the panel: the same helpers the app's Pilot codes calls
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; own uuid := 'a0000019-0000-4000-8000-0000000000c2';
+  made jsonb; listed jsonb; after jsonb; opened boolean; shut boolean; was boolean := public.coach_signup_open(); e text;
+  app jsonb;
+begin
+  perform pg_temp.as19(ad);
+  made := public.admin_issue_access_code('Fenn Ardagh · Tennis · Lakeview', 7);
+  listed := public.admin_access_codes();
+  perform public.admin_revoke_access_code(lower(made ->> 'code'));
+  after := public.admin_access_codes();
+  begin perform public.admin_revoke_access_code('ADMK22'); exception when others then e := sqlerrm; end;
+  opened := public.admin_set_coach_signup(true);
+  perform pg_temp.owner19();
+  perform pg_temp.say19(public.coach_signup_open() and opened, 'the panel opens coach sign-up to all', 'the switch did not open');
+  perform pg_temp.as19(ad);
+  shut := public.admin_set_coach_signup(false);
+  perform pg_temp.owner19();
+  perform pg_temp.say19(length(made ->> 'code') = 6 and made ->> 'label' = 'Fenn Ardagh · Tennis · Lakeview'
+                        and (made ->> 'expires_at')::timestamptz between now() + interval '6 days' and now() + interval '8 days'
+                        and (select x ->> 'state' from jsonb_array_elements(listed -> 'codes') x where x ->> 'code' = made ->> 'code') = 'unused'
+                        and (select x ->> 'state' from jsonb_array_elements(after -> 'codes') x where x ->> 'code' = made ->> 'code') = 'revoked'
+                        and (select created_by from public.access_codes where code = made ->> 'code') = ad
+                        and e = 'That code has already been used.' and not shut and not public.coach_signup_open(),
+    'the panel makes a code for seven days, lists it unused, revokes it whatever its case, refuses to revoke a used one in the app''s words, and shuts sign-up again',
+    format('made %s; revoke a used one: %s', made, e));
+  perform pg_temp.say19((select count(*) from public.admin_audit where actor = ad and action = 'code.create' and details ->> 'code' = made ->> 'code') = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'code.revoke' and details ->> 'code' = made ->> 'code') = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'signup.open') = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'signup.code') = 1,
+    'each code made and revoked, and each throw of the switch, is written down', 'the codes or the switch were not written down');
+  -- and the app's own door, from the founder's coach account, works as it did — on the same helpers
+  perform pg_temp.as19(own, 'aal1');
+  app := public.issue_access_code('Gale Fitzmaurice · Golf', null);
+  perform public.revoke_access_code(app ->> 'code');
+  perform pg_temp.owner19();
+  perform pg_temp.say19((select state from public.access_codes_listed() where code = app ->> 'code') = 'revoked'
+                        and (select created_by from public.access_codes where code = app ->> 'code') = own,
+    'the app''s Pilot codes, from the founder''s own account, still makes and revokes a code as it did', format('app code %s', app));
+  if was then perform public.coach_signup_set(true); end if;
+end $t$;
+
+-- (l) the feedback box, the log itself, and the system's health
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1';
+  fb jsonb; acts jsonb; everything jsonb; h jsonb;
+begin
+  perform pg_temp.as19(ad);
+  fb := public.admin_feedback(50, 0);
+  acts := public.admin_audit_log(200, 0, false);
+  everything := public.admin_audit_log(200, 0, true);
+  h := public.admin_health();
+  perform pg_temp.owner19();
+  perform pg_temp.say19((fb ->> 'total')::int = (select count(*) from public.pilot_feedback)
+                        and (select bool_and(x.at >= coalesce(x.next_at, x.at)) from (
+                               select (r ->> 'created_at')::timestamptz as at, lead((r ->> 'created_at')::timestamptz) over (order by o) as next_at
+                                 from jsonb_array_elements(fb -> 'rows') with ordinality as e(r, o)) x)
+                        and (select min(o) from jsonb_array_elements(fb -> 'rows') with ordinality as e(r, o) where r ->> 'body' = 'Could the feed play slower')
+                          < (select min(o) from jsonb_array_elements(fb -> 'rows') with ordinality as e(r, o) where r ->> 'body' = 'The diary is easy to read'),
+    'the website''s feedback box reads newest first', format('feedback %s', fb -> 'rows'));
+  perform pg_temp.say19((select bool_and(not (x ->> 'action' like '%.view' or x ->> 'action' in ('people.search', 'admin.open'))) from jsonb_array_elements(acts -> 'rows') x)
+                        and (select bool_or(x ->> 'action' = 'person.view') from jsonb_array_elements(everything -> 'rows') x)
+                        and acts -> 'rows' -> 0 ->> 'action' = 'signup.code'
+                        and (select bool_and((x -> 'details') ? 'once' = false) from jsonb_array_elements(everything -> 'rows') x)
+                        and (everything ->> 'total')::int > (acts ->> 'total')::int,
+    'the log reads newest first: the actions alone, or every look too', format('actions %s', acts -> 'rows' -> 0));
+  perform pg_temp.say19(h ? 'cron' and h ->> 'cron_state' = 'off' and (h -> 'imports' ->> 'cap_today')::int = 10000
+                        and (h -> 'push' ? 'configured') and (h -> 'signup' ? 'open') and h ->> 'postgres' is not null,
+    'the system''s health says pg_cron is off here, the import''s use today against its cap, and whether a notification can leave', format('health %s', h));
+end $t$;
+
+-- (m) deleting an account on request: what the person's own Delete account does, and the log forgets the address
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1'; c1 uuid := 'a0000019-0000-4000-8000-0000000000c1';
+  v jsonb; e1 text; e2 text; after_uid uuid;
+begin
+  perform pg_temp.as19(ad);
+  begin perform public.admin_delete_account(w, ''); exception when others then e1 := sqlerrm; end;
+  begin perform public.admin_delete_account(ad2, 'testing'); exception when others then e2 := sqlerrm; end;
+  v := public.admin_delete_account(w, 'Asked to be removed, by email');
+  after_uid := auth.uid();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e1 = 'Say why, in a few words. It is kept in the audit log.' and e2 = 'That is an admin account. Admin accounts are looked after in the SQL editor.'
+                        and exists (select 1 from auth.users where id = ad2),
+    'a deletion asks why first, and never takes an admin account', format('%s / %s', e1, e2));
+  perform pg_temp.say19(not exists (select 1 from auth.users where id = w) and not exists (select 1 from public.profiles where id = w)
+                        and (v ->> 'deleted')::boolean and v ->> 'name' = 'Wren Holloway' and after_uid = ad
+                        and exists (select 1 from public.notifications where user_id = c1 and kind = 'gone' and title = 'Wren Holloway left Nosca'),
+    'the account goes, and her coach is told she left Nosca — as when a person deletes their own — and the admin is themselves again after',
+    format('deleted %s; coach told %s', v, (select string_agg(title, ', ') from public.notifications where user_id = c1 and kind = 'gone')));
+  perform pg_temp.say19((select count(*) from public.admin_audit where target = w and action <> 'account.delete' and target_label is not null) = 0
+                        and (select count(*) from public.admin_audit where target = w and action in ('person.view', 'account.ban', 'account.unban', 'account.export')) >= 4
+                        and (select target_label from public.admin_audit where target = w and action = 'account.delete') = 'Wren Holloway'
+                        and (select reason from public.admin_audit where target = w and action = 'account.delete') = 'Asked to be removed, by email'
+                        and position('wren.holloway@nosca.example' in (select string_agg(coalesce(target_label, '') || (details::text), ' ') from public.admin_audit where target = w)) = 0,
+    'the log keeps every look and action and why, forgets her address everywhere, and keeps only her name on the deletion itself',
+    format('labels left: %s', (select string_agg(action || '=' || coalesce(target_label, '∅'), ', ') from public.admin_audit where target = w)));
+end $t$;
+
+-- (n) the person's own deletion is unchanged: it runs as them, and the log forgets them too
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a0000019-0000-4000-8000-0000000000b3', 'tamsin.reade@nosca.example', '{"role":"player","name":"Tamsin Reade","sport":"golf","account_type":"adult","date_of_birth":"1995-05-05"}');
+update public.profiles set coach_id = 'a0000019-0000-4000-8000-0000000000c1' where id = 'a0000019-0000-4000-8000-0000000000b3';
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; t uuid := 'a0000019-0000-4000-8000-0000000000b3';
+  c1 uuid := 'a0000019-0000-4000-8000-0000000000c1'; e text;
+begin
+  perform pg_temp.as19(ad);
+  perform public.admin_person(t);
+  perform pg_temp.owner19();
+  perform pg_temp.as19(t, 'aal1');
+  begin perform public.delete_account_of(t); exception when others then e := sqlstate; end;
+  perform public.delete_my_account();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e = '42501' and not exists (select 1 from auth.users where id = t)
+                        and exists (select 1 from public.notifications where user_id = c1 and kind = 'gone' and title = 'Tamsin Reade left Nosca')
+                        and (select target_label from public.admin_audit where target = t and action = 'person.view') is null,
+    'a person''s own Delete account still deletes only them, tells their coach, and takes their name off the admin''s log; the helper behind it is nobody''s to call',
+    format('helper: %s; gone %s', e, not exists (select 1 from auth.users where id = t)));
+end $t$;
+select line from t_19 order by at;
+-- leave nobody behind
+delete from public.admin_audit where actor in ('a0000019-0000-4000-8000-0000000000a1', 'a0000019-0000-4000-8000-0000000000a2');
+delete from public.access_codes where created_by in ('a0000019-0000-4000-8000-0000000000a1', 'a0000019-0000-4000-8000-0000000000c2')
+                                  or code in ('ADMK22', 'ADMK33');
+delete from public.pilot_feedback where body in ('The diary is easy to read', 'Could the feed play slower');
+delete from auth.users where id::text like 'a0000019-0000-4000-8000-0000000000%';
 \echo === done
