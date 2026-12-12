@@ -19,8 +19,8 @@ never floods.
 2. `npm run build` — the deploy runs this. A failed build leaves Netlify
    serving the last good one, so fixes appear to do nothing.
 3. `supabase/test/run.sh` whenever `supabase/nosca.sql` changed — runs
-   it on a throwaway Postgres, twice, plus 50 behavioural checks and
-   three upgrade paths. The push path stubs `net.http_post` and asserts
+   it on a throwaway Postgres, twice, plus behaviour.sql's checks (417
+   passing on 12 December) and three upgrade paths. The push path stubs `net.http_post` and asserts
    that one notification enqueues exactly one request: `notify_push()`
    swallows every error by design, so a broken one passes any test that
    only checks the trigger exists — two such breakages shipped. Each
