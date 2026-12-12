@@ -4310,4 +4310,462 @@ select (:'grad'::boolean and not exists (select 1 from public.families where id 
 delete from public.families where id in (select family_id from public.profiles where id = 'f5000000-0000-4000-8000-0000000000a1');
 delete from auth.users where id::text like 'f5000000-0000-4000-8000-0000000000%';
 delete from public.access_codes where code = 'BHV151';
+\echo === 19. the admin panel: a separate account, its second factor, and every look and action written down (12 December)
+-- Section 13b. Its own people, made here: the admin account (a sign-up like any other, then named in
+-- admin_accounts), a second admin account, the pilot's own coach account (profiles.is_admin, the app's Pilot codes),
+-- a coach and her player, and a stranger. Every part runs as somebody — as19 sets the role and the claims, the
+-- token's aal among them — inside one DO block, and writes its PASS and FAIL lines to t_19, printed at the end.
+insert into public.access_codes (code, label) values ('ADMK22', 'Bree Calder · Golf'), ('ADMK33', 'Pilot Owner');
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at, last_sign_in_at) values
+ ('a0000019-0000-4000-8000-0000000000a1', 'panel.admin@nosca.example', '{}', now() - interval '20 days', now() - interval '1 day'),
+ ('a0000019-0000-4000-8000-0000000000a2', 'second.admin@nosca.example', '{}', now() - interval '20 days', null),
+ ('a0000019-0000-4000-8000-0000000000c1', 'bree.calder@nosca.example', '{"role":"coach","name":"Bree Calder","sport":"golf","account_type":"coach","access_code":"ADMK22"}', now() - interval '9 days', now() - interval '2 days'),
+ ('a0000019-0000-4000-8000-0000000000c2', 'pilot.owner@nosca.example', '{"role":"coach","name":"Pilot Owner","sport":"tennis","account_type":"coach","access_code":"ADMK33"}', now() - interval '9 days', now() - interval '3 hours'),
+ ('a0000019-0000-4000-8000-0000000000b1', 'wren.holloway@nosca.example', '{"role":"player","name":"Wren Holloway","sport":"golf","account_type":"adult","date_of_birth":"1993-03-03"}', now() - interval '5 days', now() - interval '40 days'),
+ ('a0000019-0000-4000-8000-0000000000b2', 'stray.passerby@nosca.example', '{"role":"player","name":"Stray Passerby","sport":"rowing","account_type":"adult","date_of_birth":"1990-01-01"}', null, null);
+insert into public.admin_accounts (user_id) values ('a0000019-0000-4000-8000-0000000000a1'), ('a0000019-0000-4000-8000-0000000000a2');
+update public.profiles set is_admin = true where id = 'a0000019-0000-4000-8000-0000000000c2';
+update public.profiles set coach_id = 'a0000019-0000-4000-8000-0000000000c1' where id = 'a0000019-0000-4000-8000-0000000000b1';
+-- what Wren has done, in words the panel must never show; two sign-ins held for her, one for the stranger; a device
+insert into public.messages (coach_id, player_id, sender_id, body) values
+ ('a0000019-0000-4000-8000-0000000000c1', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-0000-4000-8000-0000000000c1', 'Bring the long irons on Thursday'),
+ ('a0000019-0000-4000-8000-0000000000c1', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-0000-4000-8000-0000000000b1', 'Will do, see you then');
+insert into public.lessons (coach_id, player_id, focus, notes, lesson_date) values
+ ('a0000019-0000-4000-8000-0000000000c1', 'a0000019-0000-4000-8000-0000000000b1', 'Full swing', 'Weight forward through the strike', current_date - 3);
+insert into auth.sessions (id, user_id, updated_at, refreshed_at) values
+ ('a0000019-5e55-4000-8000-000000000001', 'a0000019-0000-4000-8000-0000000000b1', now() - interval '2 hours', (now() - interval '2 hours') at time zone 'UTC'),
+ ('a0000019-5e55-4000-8000-000000000002', 'a0000019-0000-4000-8000-0000000000b1', now() - interval '6 days', null),
+ ('a0000019-5e55-4000-8000-000000000003', 'a0000019-0000-4000-8000-0000000000b2', now(), null);
+insert into auth.refresh_tokens (token, user_id, session_id) values
+ ('rt-wren-1', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-5e55-4000-8000-000000000001'),
+ ('rt-wren-2', 'a0000019-0000-4000-8000-0000000000b1', 'a0000019-5e55-4000-8000-000000000002'),
+ ('rt-stray', 'a0000019-0000-4000-8000-0000000000b2', 'a0000019-5e55-4000-8000-000000000003');
+insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values
+ ('a0000019-0000-4000-8000-0000000000b1', 'https://push.example/wren-1', 'k', 'a');
+insert into public.pilot_feedback (body, created_at) values
+ ('The diary is easy to read', now() - interval '3 days'), ('Could the feed play slower', now() - interval '1 hour');
+create temp table t_19 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_19 to authenticated;
+create temp table t_19x (key text primary key, v jsonb);
+grant all on t_19x to authenticated;
+-- the role and the claims, the token's aal and its session among them; then back to the owner
+create or replace function pg_temp.as19(p uuid, p_aal text default 'aal2') returns void language plpgsql as $f$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated","aal":"%s","session_id":"%s"}', p, p_aal, 'sess-' || p_aal), true);
+  execute 'set local role authenticated';
+end $f$;
+create or replace function pg_temp.owner19() returns void language plpgsql as $f$
+begin execute 'reset role'; perform set_config('request.jwt.claims', '', true); perform set_config('request.jwt.claim.sub', '', true); end $f$;
+create or replace function pg_temp.say19(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_19 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (19)' else 'FAIL ' || fail || ' (19)' end); end $f$;
+-- every admin_* function a client may call, each with arguments that would work for the admin, run as whoever is set:
+-- how many answered with the refusal in words, how many with anything else, and the other answers
+create or replace function pg_temp.refused19(p_who uuid) returns text language plpgsql as $f$
+declare calls text[] := array[
+    'select public.admin_dashboard()', 'select public.admin_people(null, null, 50, 0)',
+    format('select public.admin_person(%L)', p_who), format('select public.admin_ban(%L, %L)', p_who, 'test'),
+    format('select public.admin_unban(%L, %L)', p_who, 'test'), format('select public.admin_delete_account(%L, %L)', p_who, 'test'),
+    format('select public.admin_export_account(%L, %L)', p_who, 'test'), format('select public.admin_export_check(%L, %L)', p_who, 'test'),
+    'select public.admin_access_codes()', 'select public.admin_issue_access_code(null, null)',
+    'select public.admin_revoke_access_code(''ADMK22'')', 'select public.admin_set_coach_signup(true)',
+    'select public.admin_feedback(50, 0)', 'select public.admin_audit_log(50, 0, true)', 'select public.admin_health()'];
+  c text; said int := 0; other text := '';
+begin
+  foreach c in array calls loop
+    begin
+      execute c;
+      other := other || c || ' ANSWERED; ';
+    exception when others then
+      if sqlerrm = 'Only the admin account can do that.' then said := said + 1; else other := other || c || ': ' || sqlerrm || '; '; end if;
+    end;
+  end loop;
+  return said || '|' || other;
+end $f$;
+
+-- (a) nobody without a sign-in calls an admin function at all, and no client calls the helpers
+select (select bool_and(not has_function_privilege('anon', p.oid, 'execute'))
+          from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+         where s.nspname = 'public' and (p.proname like 'admin\_%' or p.proname in ('is_platform_admin', 'delete_account_of')))
+   and (select bool_and(not has_function_privilege('authenticated', p.oid, 'execute'))
+          from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+         where s.nspname = 'public' and p.proname in ('is_platform_admin', 'admin_must', 'admin_kind', 'admin_label_of', 'admin_log', 'admin_seen',
+                                                      'admin_reason', 'admin_target', 'delete_account_of', 'access_code_new',
+                                                      'access_code_revoke', 'access_codes_listed', 'coach_signup_set'))
+   and (select bool_and(has_function_privilege('authenticated', p.oid, 'execute'))
+          from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+         where s.nspname = 'public' and p.proname in ('admin_whoami', 'admin_dashboard', 'admin_people', 'admin_person', 'admin_ban', 'admin_unban',
+                                                      'admin_delete_account', 'admin_export_account', 'admin_export_check', 'admin_access_codes',
+                                                      'admin_issue_access_code', 'admin_revoke_access_code', 'admin_set_coach_signup',
+                                                      'admin_feedback', 'admin_audit_log', 'admin_health'))
+   and not has_table_privilege('authenticated', 'public.admin_accounts', 'select')
+   and not has_table_privilege('authenticated', 'public.admin_audit', 'select')
+   and not has_table_privilege('authenticated', 'public.admin_audit', 'insert')
+   and not has_table_privilege('anon', 'public.admin_audit', 'select')
+   and has_function_privilege('anon', 'public.panel_ready()', 'execute') and public.panel_ready() as ok \gset
+\if :ok \echo PASS nobody signed out may call an admin function — only ask whether the panel is there — no client may call their helpers, and nobody reads or writes the two admin tables through the API (19) \else \echo FAIL the admin functions or tables are open to the wrong roles (19) \endif
+
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  c1 uuid := 'a0000019-0000-4000-8000-0000000000c1'; own uuid := 'a0000019-0000-4000-8000-0000000000c2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1'; st uuid := 'a0000019-0000-4000-8000-0000000000b2';
+  r text; v jsonb; v2 jsonb; n int; n0 int;
+begin
+  n0 := (select count(*) from public.admin_audit);
+  -- (b) the pilot's own coach account, the app's Pilot codes, even with a second factor: refused everything, in words
+  perform pg_temp.as19(own, 'aal2');
+  r := pg_temp.refused19(w);
+  v := public.admin_whoami();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(r = '15|' and (v ->> 'listed')::boolean = false and (v ->> 'admin')::boolean = false,
+    'the founder''s own coach account — the app''s Pilot codes — is refused every one of the panel''s fifteen calls in words, at aal2 too: the panel is a separate account',
+    format('own account: %s whoami %s', r, v));
+  -- (c) a stranger at aal1: the same
+  perform pg_temp.as19(st, 'aal1');
+  r := pg_temp.refused19(w);
+  perform pg_temp.owner19();
+  perform pg_temp.say19(r = '15|', 'a stranger is refused every call in the same words', format('stranger: %s', r));
+  -- (d) the admin account with a password alone (aal1): listed, not yet an admin, refused everything
+  perform pg_temp.as19(ad, 'aal1');
+  r := pg_temp.refused19(w);
+  v := public.admin_whoami();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(r = '15|' and (v ->> 'listed')::boolean and not (v ->> 'admin')::boolean and v ->> 'aal' = 'aal1'
+                        and v ->> 'email' = 'panel.admin@nosca.example',
+    'the admin account at aal1 — a password and no second factor — is listed and refused everything until the code',
+    format('admin at aal1: %s whoami %s', r, v));
+  perform pg_temp.say19((select count(*) from public.admin_audit) = n0 and not exists (select 1 from auth.users where id = w and banned_until is not null)
+                        and not exists (select 1 from public.access_codes where created_by in (ad, own, st)) and not public.coach_signup_open(),
+    'nothing the refused calls asked for happened, and none of them wrote to the log', format('audit rows %s → %s', n0, (select count(*) from public.admin_audit)));
+  -- (e) with the second factor (aal2): an admin, and the first look of the session written once
+  perform pg_temp.as19(ad, 'aal2');
+  v := public.admin_whoami();
+  v2 := public.admin_whoami();
+  perform pg_temp.owner19();
+  perform pg_temp.say19((v ->> 'admin')::boolean and (v2 ->> 'admin')::boolean
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'admin.open') = 1
+                        and (select actor_email from public.admin_audit where actor = ad and action = 'admin.open') = 'panel.admin@nosca.example',
+    'with its second factor the admin account is the admin, and the session''s first look is written once, under its address',
+    format('whoami %s; opens %s', v, (select count(*) from public.admin_audit where actor = ad and action = 'admin.open')));
+end $t$;
+
+-- (f) the dashboard: everybody but the admin accounts, by kind and sport; who was here; twelve weeks
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1';
+  v jsonb; v2 jsonb; want jsonb; seen7 int; seen30 int;
+begin
+  perform pg_temp.as19(ad);
+  v := public.admin_dashboard();
+  v2 := public.admin_dashboard();
+  perform pg_temp.owner19();
+  select jsonb_build_object('total', count(*),
+           'coach', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'coach'),
+           'player', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'player'),
+           'parent', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'parent'),
+           'junior', count(*) filter (where public.admin_kind(p.role, p.account_type, p.date_of_birth) = 'junior'))
+    into want from public.profiles p where p.id not in (select user_id from public.admin_accounts);
+  perform pg_temp.say19((v -> 'people' ->> 'total')::int = (want ->> 'total')::int and (v -> 'people' ->> 'coach')::int = (want ->> 'coach')::int
+                        and (v -> 'people' ->> 'player')::int = (want ->> 'player')::int and (v -> 'people' ->> 'junior')::int = (want ->> 'junior')::int
+                        and (v -> 'people' ->> 'parent')::int = (want ->> 'parent')::int
+                        and (want ->> 'total')::int = (select count(*) from public.profiles) - 2,
+    'the dashboard counts everybody by kind — coach, player, parent, junior — and leaves out both admin accounts',
+    format('dashboard %s, wanted %s', v -> 'people', want));
+  -- who was here: a session renewed counts as much as a sign-in (Wren signed in 40 days ago and opened the app two hours ago)
+  select count(*) filter (where s.seen > now() - interval '7 days'), count(*) filter (where s.seen > now() - interval '30 days')
+    into seen7, seen30 from public.admin_seen() s where s.person not in (select user_id from public.admin_accounts);
+  perform pg_temp.say19((v -> 'active' ->> 'd7')::int = seen7 and (v -> 'active' ->> 'd30')::int = seen30
+                        and (select s.seen > now() - interval '3 hours' from public.admin_seen() s where s.person = 'a0000019-0000-4000-8000-0000000000b1')
+                        and (select s.signed_in < now() - interval '39 days' from public.admin_seen() s where s.person = 'a0000019-0000-4000-8000-0000000000b1'),
+    'who was here in the last 7 and 30 days counts a session renewed, not only a sign-in: a player signed in 40 days ago who opened the app today is here',
+    format('active %s; want 7=%s 30=%s', v -> 'active', seen7, seen30));
+  perform pg_temp.say19(jsonb_array_length(v -> 'signups') = 12 and jsonb_array_length(v -> 'activity') = 12 and jsonb_array_length(v -> 'weeks') = 12
+                        and extract(isodow from (v -> 'weeks' ->> 11)::date) = 1
+                        and (v -> 'weeks' ->> 11)::date = date_trunc('week', now() at time zone 'Europe/Dublin')::date
+                        and (select sum((x ->> 'coach')::int + (x ->> 'player')::int + (x ->> 'parent')::int + (x ->> 'junior')::int)
+                               from jsonb_array_elements(v -> 'signups') x) >= 4
+                        and (select sum((x ->> 'messages')::int) from jsonb_array_elements(v -> 'activity') x) >= 2
+                        and jsonb_typeof(v -> 'sports') = 'array' and (v -> 'storage') is not null
+                        and (v -> 'feedback' ->> 'total')::int >= 2 and (v -> 'codes' ? 'open'),
+    'twelve of Ireland''s weeks, Monday first and this week last, of sign-ups by kind and of lessons, bookings and messages; the sports, the storage, the codes and the feedback box',
+    format('weeks %s; sports %s; storage %s', v -> 'weeks', v -> 'sports', v -> 'storage'));
+  perform pg_temp.say19((select count(*) from public.admin_audit where actor = ad and action = 'dashboard.view') = 1,
+    'a look at the dashboard is written down once in ten minutes, however often it is opened', 'the dashboard''s look was written more than once');
+end $t$;
+
+-- (g) people: a search by name or address, the kinds, and never an admin account
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1';
+  byname jsonb; bymail jsonb; coaches jsonb; admins jsonb; page2 jsonb;
+begin
+  perform pg_temp.as19(ad);
+  byname := public.admin_people('holloway', null, 50, 0);
+  bymail := public.admin_people('WREN.HOLLOWAY@NOSCA', null, 50, 0);
+  coaches := public.admin_people(null, 'coach', 200, 0);
+  admins := public.admin_people('admin@nosca.example', null, 50, 0);
+  page2 := public.admin_people(null, 'coach', 1, 1);
+  perform pg_temp.owner19();
+  perform pg_temp.say19((byname ->> 'total')::int = 1 and byname -> 'rows' -> 0 ->> 'name' = 'Wren Holloway' and byname -> 'rows' -> 0 ->> 'email' = 'wren.holloway@nosca.example'
+                        and byname -> 'rows' -> 0 ->> 'kind' = 'player' and (byname -> 'rows' -> 0 ->> 'confirmed')::boolean
+                        and (bymail ->> 'total')::int = 1 and bymail -> 'rows' -> 0 ->> 'id' = 'a0000019-0000-4000-8000-0000000000b1',
+    'a search finds a person by part of their name or of their address, in any case, with their kind and whether they confirmed',
+    format('name %s; address %s', byname, bymail));
+  perform pg_temp.say19((select bool_and(x ->> 'kind' = 'coach') from jsonb_array_elements(coaches -> 'rows') x)
+                        and (coaches ->> 'total')::int = (select count(*) from public.profiles where role = 'coach')
+                        and (admins ->> 'total')::int = 0
+                        and jsonb_array_length(page2 -> 'rows') = 1 and page2 -> 'rows' -> 0 ->> 'id' = coaches -> 'rows' -> 1 ->> 'id',
+    'Coaches lists the coaches alone, a page goes on from where the last left off, and no admin account is ever in the list, even searched for by its own address',
+    format('coaches %s; admins %s', coaches ->> 'total', admins));
+  perform pg_temp.say19((select count(*) from public.admin_audit where actor = ad and action = 'people.search' and details ->> 'query' = 'holloway' and (details ->> 'found')::int = 1) = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'people.search') = 4,
+    'each search is written down with its words and what it found; the next page of one is not',
+    format('searches written: %s', (select count(*) from public.admin_audit where actor = ad and action = 'people.search')));
+end $t$;
+
+-- (h) one person: who, how they stand, whom they are linked to, how much they have done — and never the words
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1'; c1 uuid := 'a0000019-0000-4000-8000-0000000000c1';
+  v jsonb; vc jsonb; e text;
+begin
+  perform pg_temp.as19(ad);
+  v := public.admin_person(w);
+  vc := public.admin_person(c1);
+  perform public.admin_person(w);
+  begin perform public.admin_person(ad2); exception when others then e := sqlerrm; end;
+  perform pg_temp.owner19();
+  perform pg_temp.say19(v ->> 'name' = 'Wren Holloway' and v ->> 'email' = 'wren.holloway@nosca.example' and v ->> 'kind' = 'player' and (v ->> 'age')::int >= 33
+                        and v -> 'coaches' -> 0 ->> 'name' = 'Bree Calder' and (v -> 'coaches' -> 0 ->> 'first')::boolean
+                        and (v -> 'counts' ->> 'lessons_taken')::int = 1 and (v -> 'counts' ->> 'messages_sent')::int = 1 and (v -> 'counts' ->> 'devices')::int = 1
+                        and (v -> 'counts' ->> 'threads')::int = 1 and v ->> 'confirmed_at' is not null and v ->> 'banned_until' is null
+                        and (vc -> 'counts' ->> 'lessons_taught')::int = 1 and vc -> 'players' -> 0 ->> 'name' = 'Wren Holloway'
+                        and (vc -> 'access_code' ->> 'code') = 'ADMK22',
+    'a person''s page says who they are, their coach, and how much they have done; a coach''s, their players and the code they signed up with',
+    format('person %s', v));
+  perform pg_temp.say19(position('Bring the long irons' in v::text) = 0 and position('Will do, see you' in v::text) = 0
+                        and position('Weight forward' in v::text) = 0 and position('Bring the long irons' in vc::text) = 0
+                        and position('Weight forward' in vc::text) = 0,
+    'and never the words of a message or a lesson''s note — on the player''s page or the coach''s', 'a message or a note reached the admin''s page');
+  perform pg_temp.say19(e = 'That is an admin account. Admin accounts are looked after in the SQL editor.',
+    'an admin account''s page is refused in words', format('admin page: %s', coalesce(e, 'shown')));
+  perform pg_temp.say19((select count(*) from public.admin_audit where action = 'person.view' and target = w) = 1
+                        and (select target_label from public.admin_audit where action = 'person.view' and target = w) = 'Wren Holloway · wren.holloway@nosca.example',
+    'a look at a person is written down with whose it was — once in five minutes for the same person',
+    format('looks at Wren: %s', (select count(*) from public.admin_audit where action = 'person.view' and target = w)));
+end $t$;
+
+-- (i) ban and unban: a reason first; signed out everywhere; nothing deleted; an admin account never
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1';
+  e1 text; e2 text; v jsonb; u timestamptz; e3 text;
+begin
+  perform pg_temp.as19(ad);
+  begin perform public.admin_ban(w, '   '); exception when others then e1 := sqlerrm; end;
+  begin perform public.admin_ban(ad2, 'testing'); exception when others then e2 := sqlerrm; end;
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e1 = 'Say why, in a few words. It is kept in the audit log.' and e2 = 'That is an admin account. Admin accounts are looked after in the SQL editor.'
+                        and (select banned_until from auth.users where id = w) is null and (select banned_until from auth.users where id = ad2) is null,
+    'a ban asks why first, and an admin account is never banned from the panel — both said in words, and nothing changed',
+    format('no reason: %s; an admin: %s', e1, e2));
+  perform pg_temp.as19(ad);
+  v := public.admin_ban(w, 'Abusive messages to a coach');
+  perform pg_temp.owner19();
+  select banned_until into u from auth.users where id = w;
+  perform pg_temp.say19(u > now() + interval '99 years' and u < now() + interval '101 years' and u <> 'infinity'
+                        and not exists (select 1 from auth.sessions where user_id = w) and not exists (select 1 from auth.refresh_tokens where user_id = w::text)
+                        and exists (select 1 from auth.sessions where user_id = 'a0000019-0000-4000-8000-0000000000b2')
+                        and exists (select 1 from auth.refresh_tokens where token = 'rt-stray')
+                        and not exists (select 1 from public.push_subscriptions where user_id = w)
+                        and exists (select 1 from public.profiles where id = w) and (select count(*) from public.messages where player_id = w) = 2
+                        and (v ->> 'sessions')::int = 2 and (v ->> 'devices')::int = 1,
+    'a ban is a hundred years on, never infinity; her two sessions and their tokens go, and her device; nobody else''s; nothing of hers is deleted',
+    format('banned until %s; %s', u, v));
+  perform pg_temp.as19(ad);
+  v := public.admin_people(null, null, 200, 0, 'banned');
+  perform pg_temp.owner19();
+  perform pg_temp.say19((select bool_or(x ->> 'id' = w::text) from jsonb_array_elements(v -> 'rows') x)
+                        and (select bool_and((x ->> 'banned')::boolean) from jsonb_array_elements(v -> 'rows') x),
+    'Banned lists the banned, and she is among them', format('banned: %s', v));
+  perform pg_temp.as19(ad);
+  v := public.admin_people(null, null, 200, 0, 'unconfirmed');
+  perform pg_temp.owner19();
+  perform pg_temp.say19((select bool_or(x ->> 'id' = 'a0000019-0000-4000-8000-0000000000b2') from jsonb_array_elements(v -> 'rows') x)
+                        and not (select bool_or(x ->> 'id' = w::text) from jsonb_array_elements(v -> 'rows') x)
+                        and (select bool_and(not (x ->> 'confirmed')::boolean) from jsonb_array_elements(v -> 'rows') x),
+    'Not confirmed lists those who never confirmed their address, and nobody who did', format('unconfirmed: %s', v));
+  perform pg_temp.say19((select reason from public.admin_audit where action = 'account.ban' and target = w) = 'Abusive messages to a coach'
+                        and (select (details ->> 'sessions')::int from public.admin_audit where action = 'account.ban' and target = w) = 2,
+    'the ban is written down with its reason and what it did', 'the ban was not written down with its reason');
+  perform pg_temp.as19(ad);
+  begin perform public.admin_unban(w, ''); exception when others then e3 := sqlerrm; end;
+  v := public.admin_unban(w, 'Apologised; spoke with the coach');
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e3 = 'Say why, in a few words. It is kept in the audit log.' and (select banned_until from auth.users where id = w) is null
+                        and (select reason from public.admin_audit where action = 'account.unban' and target = w) = 'Apologised; spoke with the coach',
+    'unban asks why too, lifts the ban, and is written down', format('unban: %s / %s', e3, (select banned_until from auth.users where id = w)));
+end $t$;
+
+-- (j) a copy of an account's data: exactly the file the person downloads themselves, read as them
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; w uuid := 'a0000019-0000-4000-8000-0000000000b1';
+  mine jsonb; theirs jsonb; e text; after_uid uuid; after_admin boolean;
+begin
+  perform pg_temp.as19(w, 'aal1');
+  mine := public.export_my_data();
+  perform pg_temp.owner19();
+  perform pg_temp.as19(ad);
+  begin perform public.admin_export_account(w, ''); exception when others then e := sqlerrm; end;
+  theirs := public.admin_export_account(w, 'Asked by email for a copy');
+  after_uid := auth.uid();
+  after_admin := (select public.admin_whoami() ->> 'admin')::boolean;
+  perform pg_temp.owner19();
+  perform pg_temp.say19((theirs - 'exported_at' - 'email') = (mine - 'exported_at') and theirs ->> 'email' = 'wren.holloway@nosca.example'
+                        and jsonb_array_length(theirs -> 'messages') = 2 and jsonb_array_length(theirs -> 'lessons') = 1,
+    'the admin''s copy of an account is exactly what the person downloads themselves — the same rows, read as them — with their address',
+    format('admin copy keys %s', (select array_agg(k order by k) from jsonb_object_keys(theirs) k)));
+  perform pg_temp.say19(after_uid = ad and after_admin and e = 'Say why, in a few words. It is kept in the audit log.'
+                        and (select reason from public.admin_audit where action = 'account.export' and target = w) = 'Asked by email for a copy',
+    'it asks why, is written down, and the admin is signed in as themselves again the moment it is read',
+    format('after: uid %s admin %s; no reason: %s', after_uid, after_admin, e));
+end $t$;
+
+-- (k) the pilot's codes and the switch, from the panel: the same helpers the app's Pilot codes calls
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; own uuid := 'a0000019-0000-4000-8000-0000000000c2';
+  made jsonb; listed jsonb; after jsonb; opened boolean; shut boolean; was boolean := public.coach_signup_open(); e text;
+  app jsonb;
+begin
+  perform pg_temp.as19(ad);
+  made := public.admin_issue_access_code('Fenn Ardagh · Tennis · Lakeview', 7);
+  listed := public.admin_access_codes();
+  perform public.admin_revoke_access_code(lower(made ->> 'code'));
+  after := public.admin_access_codes();
+  begin perform public.admin_revoke_access_code('ADMK22'); exception when others then e := sqlerrm; end;
+  opened := public.admin_set_coach_signup(true);
+  perform pg_temp.owner19();
+  perform pg_temp.say19(public.coach_signup_open() and opened, 'the panel opens coach sign-up to all', 'the switch did not open');
+  perform pg_temp.as19(ad);
+  shut := public.admin_set_coach_signup(false);
+  perform pg_temp.owner19();
+  perform pg_temp.say19(length(made ->> 'code') = 6 and made ->> 'label' = 'Fenn Ardagh · Tennis · Lakeview'
+                        and (made ->> 'expires_at')::timestamptz between now() + interval '6 days' and now() + interval '8 days'
+                        and (select x ->> 'state' from jsonb_array_elements(listed -> 'codes') x where x ->> 'code' = made ->> 'code') = 'unused'
+                        and (select x ->> 'state' from jsonb_array_elements(after -> 'codes') x where x ->> 'code' = made ->> 'code') = 'revoked'
+                        and (select created_by from public.access_codes where code = made ->> 'code') = ad
+                        and e = 'That code has already been used.' and not shut and not public.coach_signup_open(),
+    'the panel makes a code for seven days, lists it unused, revokes it whatever its case, refuses to revoke a used one in the app''s words, and shuts sign-up again',
+    format('made %s; revoke a used one: %s', made, e));
+  perform pg_temp.say19((select count(*) from public.admin_audit where actor = ad and action = 'code.create' and details ->> 'code' = made ->> 'code') = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'code.revoke' and details ->> 'code' = made ->> 'code') = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'signup.open') = 1
+                        and (select count(*) from public.admin_audit where actor = ad and action = 'signup.code') = 1,
+    'each code made and revoked, and each throw of the switch, is written down', 'the codes or the switch were not written down');
+  -- and the app's own door, from the founder's coach account, works as it did — on the same helpers
+  perform pg_temp.as19(own, 'aal1');
+  app := public.issue_access_code('Gale Fitzmaurice · Golf', null);
+  perform public.revoke_access_code(app ->> 'code');
+  perform pg_temp.owner19();
+  perform pg_temp.say19((select state from public.access_codes_listed() where code = app ->> 'code') = 'revoked'
+                        and (select created_by from public.access_codes where code = app ->> 'code') = own,
+    'the app''s Pilot codes, from the founder''s own account, still makes and revokes a code as it did', format('app code %s', app));
+  if was then perform public.coach_signup_set(true); end if;
+end $t$;
+
+-- (l) the feedback box, the log itself, and the system's health
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1';
+  fb jsonb; acts jsonb; everything jsonb; h jsonb;
+begin
+  perform pg_temp.as19(ad);
+  fb := public.admin_feedback(50, 0);
+  acts := public.admin_audit_log(200, 0, false);
+  everything := public.admin_audit_log(200, 0, true);
+  h := public.admin_health();
+  perform pg_temp.owner19();
+  perform pg_temp.say19((fb ->> 'total')::int = (select count(*) from public.pilot_feedback)
+                        and (select bool_and(x.at >= coalesce(x.next_at, x.at)) from (
+                               select (r ->> 'created_at')::timestamptz as at, lead((r ->> 'created_at')::timestamptz) over (order by o) as next_at
+                                 from jsonb_array_elements(fb -> 'rows') with ordinality as e(r, o)) x)
+                        and (select min(o) from jsonb_array_elements(fb -> 'rows') with ordinality as e(r, o) where r ->> 'body' = 'Could the feed play slower')
+                          < (select min(o) from jsonb_array_elements(fb -> 'rows') with ordinality as e(r, o) where r ->> 'body' = 'The diary is easy to read'),
+    'the website''s feedback box reads newest first', format('feedback %s', fb -> 'rows'));
+  perform pg_temp.say19((select bool_and(not (x ->> 'action' like '%.view' or x ->> 'action' in ('people.search', 'admin.open'))) from jsonb_array_elements(acts -> 'rows') x)
+                        and (select bool_or(x ->> 'action' = 'person.view') from jsonb_array_elements(everything -> 'rows') x)
+                        and acts -> 'rows' -> 0 ->> 'action' = 'signup.code'
+                        and (select bool_and((x -> 'details') ? 'once' = false) from jsonb_array_elements(everything -> 'rows') x)
+                        and (everything ->> 'total')::int > (acts ->> 'total')::int,
+    'the log reads newest first: the actions alone, or every look too', format('actions %s', acts -> 'rows' -> 0));
+  perform pg_temp.say19(h ? 'cron' and h ->> 'cron_state' = 'off' and (h -> 'imports' ->> 'cap_today')::int = 10000
+                        and (h -> 'push' ? 'configured') and (h -> 'signup' ? 'open') and h ->> 'postgres' is not null,
+    'the system''s health says pg_cron is off here, the import''s use today against its cap, and whether a notification can leave', format('health %s', h));
+end $t$;
+
+-- (m) deleting an account on request: what the person's own Delete account does, and the log forgets the address
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; ad2 uuid := 'a0000019-0000-4000-8000-0000000000a2';
+  w uuid := 'a0000019-0000-4000-8000-0000000000b1'; c1 uuid := 'a0000019-0000-4000-8000-0000000000c1';
+  v jsonb; e1 text; e2 text; after_uid uuid;
+begin
+  perform pg_temp.as19(ad);
+  begin perform public.admin_delete_account(w, ''); exception when others then e1 := sqlerrm; end;
+  begin perform public.admin_delete_account(ad2, 'testing'); exception when others then e2 := sqlerrm; end;
+  v := public.admin_delete_account(w, 'Asked to be removed, by email');
+  after_uid := auth.uid();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e1 = 'Say why, in a few words. It is kept in the audit log.' and e2 = 'That is an admin account. Admin accounts are looked after in the SQL editor.'
+                        and exists (select 1 from auth.users where id = ad2),
+    'a deletion asks why first, and never takes an admin account', format('%s / %s', e1, e2));
+  perform pg_temp.say19(not exists (select 1 from auth.users where id = w) and not exists (select 1 from public.profiles where id = w)
+                        and (v ->> 'deleted')::boolean and v ->> 'name' = 'Wren Holloway' and after_uid = ad
+                        and exists (select 1 from public.notifications where user_id = c1 and kind = 'gone' and title = 'Wren Holloway left Nosca'),
+    'the account goes, and her coach is told she left Nosca — as when a person deletes their own — and the admin is themselves again after',
+    format('deleted %s; coach told %s', v, (select string_agg(title, ', ') from public.notifications where user_id = c1 and kind = 'gone')));
+  perform pg_temp.say19((select count(*) from public.admin_audit where target = w and action <> 'account.delete' and target_label is not null) = 0
+                        and (select count(*) from public.admin_audit where target = w and action in ('person.view', 'account.ban', 'account.unban', 'account.export')) >= 4
+                        and (select target_label from public.admin_audit where target = w and action = 'account.delete') = 'Wren Holloway'
+                        and (select reason from public.admin_audit where target = w and action = 'account.delete') = 'Asked to be removed, by email'
+                        and position('wren.holloway@nosca.example' in (select string_agg(coalesce(target_label, '') || (details::text), ' ') from public.admin_audit where target = w)) = 0,
+    'the log keeps every look and action and why, forgets her address everywhere, and keeps only her name on the deletion itself',
+    format('labels left: %s', (select string_agg(action || '=' || coalesce(target_label, '∅'), ', ') from public.admin_audit where target = w)));
+end $t$;
+
+-- (n) the person's own deletion is unchanged: it runs as them, and the log forgets them too
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a0000019-0000-4000-8000-0000000000b3', 'tamsin.reade@nosca.example', '{"role":"player","name":"Tamsin Reade","sport":"golf","account_type":"adult","date_of_birth":"1995-05-05"}');
+update public.profiles set coach_id = 'a0000019-0000-4000-8000-0000000000c1' where id = 'a0000019-0000-4000-8000-0000000000b3';
+do $t$
+declare
+  ad uuid := 'a0000019-0000-4000-8000-0000000000a1'; t uuid := 'a0000019-0000-4000-8000-0000000000b3';
+  c1 uuid := 'a0000019-0000-4000-8000-0000000000c1'; e text;
+begin
+  perform pg_temp.as19(ad);
+  perform public.admin_person(t);
+  perform pg_temp.owner19();
+  perform pg_temp.as19(t, 'aal1');
+  begin perform public.delete_account_of(t); exception when others then e := sqlstate; end;
+  perform public.delete_my_account();
+  perform pg_temp.owner19();
+  perform pg_temp.say19(e = '42501' and not exists (select 1 from auth.users where id = t)
+                        and exists (select 1 from public.notifications where user_id = c1 and kind = 'gone' and title = 'Tamsin Reade left Nosca')
+                        and (select target_label from public.admin_audit where target = t and action = 'person.view') is null,
+    'a person''s own Delete account still deletes only them, tells their coach, and takes their name off the admin''s log; the helper behind it is nobody''s to call',
+    format('helper: %s; gone %s', e, not exists (select 1 from auth.users where id = t)));
+end $t$;
+select line from t_19 order by at;
+-- leave nobody behind
+delete from public.admin_audit where actor in ('a0000019-0000-4000-8000-0000000000a1', 'a0000019-0000-4000-8000-0000000000a2');
+delete from public.access_codes where created_by in ('a0000019-0000-4000-8000-0000000000a1', 'a0000019-0000-4000-8000-0000000000c2')
+                                  or code in ('ADMK22', 'ADMK33');
+delete from public.pilot_feedback where body in ('The diary is easy to read', 'Could the feed play slower');
+delete from auth.users where id::text like 'a0000019-0000-4000-8000-0000000000%';
 \echo === done

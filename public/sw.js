@@ -53,12 +53,15 @@ self.addEventListener("message", (event) => {
   if (d.type === "nosca:precache" && event.waitUntil) event.waitUntil(precache());
 });
 
-const offlinePage = () => new Response(
+const offlinePage = (name = "Nosca") => new Response(
   "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\">" +
-  "<title>Nosca</title><body style=\"font:16px -apple-system,system-ui,sans-serif;padding:14vh 8vw;color:#123C30\">" +
-  "<p>Nosca needs a connection.</p><p style=\"color:#7A8580\">Try again when you are back online.</p>",
+  "<title>" + name + "</title><body style=\"font:16px -apple-system,system-ui,sans-serif;padding:14vh 8vw;color:#123C30\">" +
+  "<p>" + name + " needs a connection.</p><p style=\"color:#7A8580\">Try again when you are back online.</p>",
   { headers: { "content-type": "text/html; charset=utf-8" }, status: 503 }
 );
+/* THE ADMIN PANEL is its own page (/admin, admin.html) and keeps nothing for a plane: every answer it gives is the
+   database's. So a navigation there is the network, and with none, a line saying so — never the app's shell. */
+const isAdminPath = (p) => p === "/admin" || p === "/admin.html" || p.startsWith("/admin/");
 
 /* what is kept: the shell of the current build, or any build still cached.
    Vary is ignored: the copy was fetched by the worker, with none of the
@@ -78,6 +81,10 @@ self.addEventListener("fetch", (event) => {
   try { url = new URL(req.url); } catch { return; }
 
   /* a navigation: the network, and the kept shell only when it fails */
+  if (req.mode === "navigate" && isAdminPath(url.pathname)) {
+    event.respondWith(fetch(req).catch(() => offlinePage("Nosca Admin")));
+    return;
+  }
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).catch(async () => (await fromShell("/index.html")) || (await fromShell("/")) || offlinePage()));
     return;
