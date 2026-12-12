@@ -217,8 +217,15 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
     }
     /* ---------- (i) the bundle ---------- */
     {
+      /* the app's bundle: every chunk but the admin panel's own entry (assets/admin-*.js, 12 December). That page is the
+         founder's, behind its own sign-in and a second factor, and telling him to run nosca.sql is its job; no member
+         ever loads it, which (i2) holds: the app's page names no admin chunk. */
       const dir = path.join(distDir, "assets");
-      const js = fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+      const adminOwn = (f) => /^admin-[\w-]+\.js$/.test(f);
+      const js = fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !adminOwn(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+      const appPage = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+      check("(i2) the app's own page loads nothing of the admin panel's entry", !/assets\/admin-[\w-]+\.js/.test(appPage)
+        && !/admin-[\w-]+\.js/.test(js), "");
       const said = ["supabase/nosca.sql", "nosca.sql again", "No VAPID key configured", "The VAPID key is not valid", "service worker didn't start", "Couldn't start the service worker",
         "The database returned:", "The subscription wasn't", "coach's app needs updating", "Storage refused it", "avatars bucket is missing", "Ireland's digital age of consent.",
         "By continuing you accept the Terms"];
