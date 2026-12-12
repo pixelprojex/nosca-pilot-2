@@ -1,9 +1,10 @@
 /* THE SIGNPOST. The business cards are printed, and the code on them
    opens the site's first address — nosca-pilot-2.netlify.app/install —
-   for good. The app lives at nosca.netlify.app now, so the first
-   address is a signpost: index.html sends whatever page of it is
-   opened to the same page of the app's own address, before the app
-   loads. This plays a scanned card. The built page is served under
+   for good. The app lives at nosca.ie now (12 December: the app's own
+   site under its domain; it was nosca.netlify.app, which still serves
+   the app and never hops), so the first address is a signpost:
+   index.html sends whatever page of it is opened to the same page of
+   the app's own address, before the app loads. This plays a scanned card. The built page is served under
    the old host's name (the browser's requests for that host are
    answered from the local build), and the new host answers with a
    page that only says where it was reached — so what is checked is
@@ -20,9 +21,12 @@
    carries the whole app. So the new host is played four ways here:
    well, built without its settings, behind a wall, and gone.
 
-   Also here, because the same two names decide it: the daily digest
-   (a scheduled function Netlify runs on both sites) sends from the
-   app's own site and does nothing on the signpost.
+   Also here, because the same names decide it: the daily digest (a
+   scheduled function Netlify runs on both sites) sends from the first
+   site and does nothing on the app's own — known by every address it
+   answers at, nosca.ie as much as its Netlify name, since Netlify hands
+   a site with a domain that domain as its URL — and the signpost's
+   resub answers the app's own origins across sites, and no other.
 
    Usage: node signpost.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
@@ -32,7 +36,8 @@ const [distDir, portArg, outDir] = process.argv.slice(2);
 const PORT = Number(portArg || 4321), BASE = `http://localhost:${PORT}`;
 fs.mkdirSync(outDir, { recursive: true });
 
-const OLD = "nosca-pilot-2.netlify.app", NEW = "nosca.netlify.app";
+/* the printed card's host; the app's address since 12 December; the app's own site under its Netlify name, which still serves it */
+const OLD = "nosca-pilot-2.netlify.app", NEW = "nosca.ie", NETLIFY = "nosca.netlify.app";
 const { check, summary } = M.checker("signpost");
 
 (async () => {
@@ -49,7 +54,7 @@ const { check, summary } = M.checker("signpost");
       const state = { fresh: first };
       if (init) await ctx.addInitScript(init);
       const page = await ctx.newPage();
-      const asked = { old: [], fresh: [] };
+      const asked = { old: [], fresh: [], netlify: [] };
       /* routes are tried newest first: the catch-all is registered first so the two hosts' own routes win */
       await ctx.route("**/*", async (r) => {
         const u = new URL(r.request().url());
@@ -70,6 +75,8 @@ const { check, summary } = M.checker("signpost");
       await ctx.route(`http://${OLD}/**`, (r) => local(r, asked.old));
       await ctx.route(`https://${OLD}/**`, (r) => local(r, asked.old));
       await ctx.route(`http://deploy-preview-156--${OLD}/**`, (r) => local(r, asked.old));
+      /* the app's own site under its Netlify name: the same build, served there as it is at nosca.ie */
+      await ctx.route(`https://${NETLIFY}/**`, (r) => local(r, asked.netlify));
       await ctx.route(`https://${NEW}/**`, async (r) => {
         const u = new URL(r.request().url()), fresh = state.fresh;
         asked.fresh.push(u.pathname + (u.pathname === "/ready.png" ? "" : u.search));
@@ -170,6 +177,19 @@ const { check, summary } = M.checker("signpost");
       await v.page.screenshot({ path: path.join(outDir, "02-own-address.png") });
       await v.ctx.close();
     }
+    {
+      /* 12 December: nosca.ie is the app's address, and the app's site still answers at its Netlify name — where
+         Home Screen apps were added since 24 November. It serves the app there and never hops */
+      const v = await visit(`https://${NETLIFY}/install?ref=x#steps`, { wait: 3500 });
+      check("(g2) the app's own site under its Netlify name serves the app and never hops — nosca.ie is not even asked", v.at === `https://${NETLIFY}/install?ref=x#steps` && v.asked.fresh.length === 0 && v.asked.netlify[0] === "/install?ref=x" && v.rootLen > 0 && (await v.page.locator('[data-tour="install-open"]').count()) === 1, `${v.at} · nosca.ie asked ${JSON.stringify(v.asked.fresh)} · root ${v.rootLen}`);
+      await v.ctx.close();
+    }
+    {
+      const v = await visit(`https://${NETLIFY}/`, { wait: 3500, init: seed(1800).replace(`location.hostname !== "${OLD}"`, `location.hostname !== "${NETLIFY}"`) });
+      const kept = await v.page.evaluate(() => { try { return JSON.parse(localStorage.getItem("nosca.auth") || "null"); } catch (e) { return null; } }).catch(() => null);
+      check("(g3) …and a tab signed in there stays signed in there: no session is handed anywhere", v.at === `https://${NETLIFY}/` && v.asked.fresh.length === 0 && !!kept && kept.refresh_token === "r3fr35h", `${v.at} · kept ${kept && kept.refresh_token}`);
+      await v.ctx.close();
+    }
 
     /* ---------- the move is seamless (24 November) ---------- */
     {
@@ -242,8 +262,17 @@ const { check, summary } = M.checker("signpost");
     {
       const html = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
       const hop = html.indexOf(OLD), bundle = html.search(/<script[^>]+type="module"/);
-      check("(h) the hop is in the built page's head, ahead of the app's bundle", hop > 0 && bundle > 0 && hop < bundle && html.includes(`https://${NEW}`), `hop ${hop} · bundle ${bundle}`);
+      check("(h) the hop is in the built page's head, ahead of the app's bundle, and goes to nosca.ie", hop > 0 && bundle > 0 && hop < bundle && html.includes(`var to = "https://${NEW}"`) && !html.includes(`var to = "https://${NETLIFY}"`), `hop ${hop} · bundle ${bundle}`);
       check("(h2) a build given its database does not forward its own address anywhere", !html.includes(ps.forwardScript()));
+      /* the four places that name the app's address change together (a real domain, 12 December): the hop, the
+         shell's links, the no-database forward and the functions' site check */
+      const sp0 = await import(pathToFileURL(path.join(M.ROOT, "netlify/functions/lib/signpost.mjs")).href);
+      const native = fs.readFileSync(path.join(M.ROOT, "src/lib/native.js"), "utf8");
+      const origin = (/export const PUBLIC_ORIGIN = "([^"]+)"/.exec(native) || [])[1];
+      check("(h3) the hop, the shell's PUBLIC_ORIGIN, the forward and the functions name one address, nosca.ie, and the same hosts",
+        origin === `https://${NEW}` && ps.APP_HOST === NEW && sp0.APP_HOST === NEW && JSON.stringify(ps.APP_HOSTS) === JSON.stringify(sp0.APP_HOSTS)
+          && sp0.APP_HOSTS.includes(NETLIFY) && html.includes(`var to = "${origin}"`),
+        JSON.stringify({ origin, ps: ps.APP_HOSTS, sp: sp0.APP_HOSTS }));
     }
 
     /* ---------- the app's own site, built with no variables: its three public settings read off the first site's app ---------- */
@@ -287,17 +316,24 @@ const { check, summary } = M.checker("signpost");
         && ps.secretNamed({ VITE_SUPABASE_ANON_KEY: ANON, VITE_VAPID_PUBLIC_KEY: VAPID }) === null && ps.secretNamed({ VITE_SUPABASE_ANON_KEY: "mock" }) === null && ps.secretNamed({}) === null);
     }
     {
-      /* a build with no database at the app's own address: the person lands on the same page of the first site */
+      /* a build with no database at the app's own address — any of them: nosca.ie, its www, its Netlify name — lands
+         the person on the same page of the first site */
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const page = await ctx.newPage();
       await ctx.route("**/*", (r) => r.fulfill({ status: 204, body: "" }));
-      await ctx.route(`https://${NEW}/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><html><head>${ps.forwardScript()}</head><body><div id="root"></div></body></html>` }));
+      const bare = `<!doctype html><html><head>${ps.forwardScript()}</head><body><div id="root"></div></body></html>`;
+      for (const h of [NEW, `www.${NEW}`, NETLIFY]) await ctx.route(`https://${h}/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: bare }));
       await ctx.route(`https://${OLD}/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>first</title><p>the app</p>` }));
-      await ctx.route(`https://deploy-preview-159--${NEW}/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><html><head>${ps.forwardScript()}</head><body>preview</body></html>` }));
-      await page.goto(`https://${NEW}/install?ref=card#steps`, { waitUntil: "domcontentloaded" }).catch(() => {}); await page.waitForTimeout(800);
-      check("(p8) the app's own address, built with no database, sends a person to the same page of the first site — never a blank page", page.url() === `https://${OLD}/install?ref=card#steps`, page.url());
-      await page.goto(`https://deploy-preview-159--${NEW}/`, { waitUntil: "domcontentloaded" }).catch(() => {}); await page.waitForTimeout(500);
-      check("(p9) …and only that address: a preview of it stays where it is", page.url() === `https://deploy-preview-159--${NEW}/`, page.url());
+      await ctx.route(`https://deploy-preview-159--${NETLIFY.replace(".netlify.app", "")}.netlify.app/**`, (r) => r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><html><head>${ps.forwardScript()}</head><body>preview</body></html>` }));
+      const landed = [];
+      for (const h of [NEW, `www.${NEW}`, NETLIFY]) {
+        await page.goto(`https://${h}/install?ref=card#steps`, { waitUntil: "domcontentloaded" }).catch(() => {}); await page.waitForTimeout(800);
+        landed.push(page.url());
+      }
+      check("(p8) the app's own addresses, built with no database, send a person to the same page of the first site — nosca.ie, its www and the Netlify name alike, never a blank page",
+        landed.every((u) => u === `https://${OLD}/install?ref=card#steps`), JSON.stringify(landed));
+      await page.goto(`https://deploy-preview-159--nosca.netlify.app/`, { waitUntil: "domcontentloaded" }).catch(() => {}); await page.waitForTimeout(500);
+      check("(p9) …and only those: a preview of the site stays where it is", page.url() === `https://deploy-preview-159--nosca.netlify.app/`, page.url());
       await ctx.close();
     }
 
@@ -307,7 +343,8 @@ const { check, summary } = M.checker("signpost");
       check("(i) the signpost is recognised by its site name", sp.isSignpost({ SITE_NAME: "nosca-pilot-2" }) === true);
       check("(i2) … by its address", sp.isSignpost({ URL: "https://nosca-pilot-2.netlify.app" }) === true);
       check("(i3) … and by the newer handler context", sp.isSignpost({}, { site: { name: "nosca-pilot-2", url: "https://nosca-pilot-2.netlify.app" } }) === true);
-      check("(j) the app's own site is not the signpost", sp.isSignpost({ SITE_NAME: "nosca", URL: "https://nosca.netlify.app" }) === false);
+      check("(j) the app's own site is not the signpost, by any of its addresses", sp.isSignpost({ SITE_NAME: "nosca", URL: "https://nosca.netlify.app" }) === false
+        && sp.isSignpost({ SITE_NAME: "nosca", URL: "https://nosca.ie" }) === false && sp.isSignpost({ URL: "https://nosca.ie" }) === false && sp.isSignpost({ URL: "https://www.nosca.ie" }) === false);
       check("(j2) a site that says nothing of itself is not the signpost, so a single site still sends", sp.isSignpost({}) === false && sp.isSignpost() === false);
       check("(j3) a name that merely contains the old one is not it", sp.isSignpost({ SITE_NAME: "nosca-pilot-22", URL: "https://my-nosca-pilot-2.netlify.app.example.com" }) === false);
 
@@ -315,6 +352,14 @@ const { check, summary } = M.checker("signpost");
         sp.isAppSite({ SITE_NAME: "nosca" }) === true && sp.isAppSite({ URL: "https://nosca.netlify.app" }) === true
         && sp.isAppSite({}, { site: { name: "nosca", url: "https://nosca.netlify.app" } }) === true
         && sp.isAppSite({ SITE_NAME: "nosca-pilot-2", URL: "https://nosca-pilot-2.netlify.app" }) === false && sp.isAppSite({}) === false);
+      /* 12 December: with nosca.ie its domain, Netlify hands the app's site https://nosca.ie as URL (the newer context
+         carries the same). Read by its Netlify name alone, a runtime that offers only the URL would take the app's site
+         for "neither", and the summary would go out from both sites */
+      check("(j5) …and by nosca.ie, its www and the newer context's domain, the URL Netlify hands a site with a domain of its own — never a look-alike",
+        sp.isAppSite({ URL: "https://nosca.ie" }) === true && sp.isAppSite({ URL: "https://www.nosca.ie" }) === true && sp.isAppSite({ URL: "nosca.ie" }) === true
+        && sp.isAppSite({}, { site: { url: "https://nosca.ie" } }) === true && sp.isAppSite({ SITE_NAME: "nosca", URL: "https://nosca.ie" }) === true
+        && sp.isAppSite({ URL: "https://nosca.ie.example.com" }) === false && sp.isAppSite({ URL: "https://notnosca.ie" }) === false && sp.isAppSite({ URL: "https://nosca.ie.netlify.app" }) === false
+        && sp.APP_HOST === NEW && sp.APP_ORIGINS.includes(`https://${NEW}`) && sp.APP_ORIGINS.includes(`https://www.${NEW}`) && sp.APP_ORIGINS.includes(`https://${NETLIFY}`));
 
       /* the function itself: exactly one site sends (24 November) — the first site, whose keys have always sent, and
          never the app's own, whose keys were there on the day of the move while its database address would not parse */
@@ -334,6 +379,14 @@ const { check, summary } = M.checker("signpost");
         check("(k) on the first site the digest goes on to its work — it is not skipped", a.body.skipped === undefined, `${a.status} ${JSON.stringify(a.body).slice(0, 160)}`);
         const b = await run("nosca", "https://nosca.netlify.app");
         check("(k2) on the app's own site it does nothing, whatever keys it holds: it answers 200 skipped and reads no row", b.status === 200 && /^the app's own site/.test(b.body.skipped || "") && b.fetched === 0, `${b.status} ${JSON.stringify(b.body)} · fetched ${b.fetched}`);
+        const b2 = await run("nosca", "https://nosca.ie");
+        /* the same site known by its URL alone: the domain Netlify hands it, with no name beside it */
+        fetched = 0; process.env.URL = "https://nosca.ie"; delete process.env.SITE_NAME;
+        const b3r = await digest(new Request("https://nosca.ie/.netlify/functions/digest"), {});
+        const b3 = { status: b3r.status, body: await b3r.json().catch(() => ({})), fetched };
+        check("(k2b) …and so at nosca.ie: by its name with the domain as URL, and by the domain alone — exactly one site still sends",
+          b2.status === 200 && /^the app's own site/.test(b2.body.skipped || "") && b2.fetched === 0 && b3.status === 200 && /^the app's own site/.test(b3.body.skipped || "") && b3.fetched === 0,
+          `${JSON.stringify(b2.body)} · ${JSON.stringify(b3.body)} · fetched ${b2.fetched}/${b3.fetched}`);
         const c = await run(null, null);
         check("(k3) a single site that says nothing of itself still sends", c.body.skipped === undefined, `${c.status} ${JSON.stringify(c.body).slice(0, 160)}`);
         delete process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -348,6 +401,16 @@ const { check, summary } = M.checker("signpost");
         for (const k of Object.keys(process.env)) if (!(k in keep)) delete process.env[k];
         Object.assign(process.env, keep);
       }
+    }
+    /* ---------- the signpost's resub answers the app's own origins across sites, and no other ---------- */
+    {
+      const resub = (await import(pathToFileURL(path.join(M.ROOT, "netlify/functions/resub.mjs")).href)).default;
+      const pre = async (origin) => { const r = await resub(new Request(`https://${OLD}/.netlify/functions/resub`, { method: "OPTIONS", headers: origin ? { origin } : {} })); return r.headers.get("access-control-allow-origin"); };
+      const allowed = await Promise.all([`https://${NEW}`, `https://www.${NEW}`, `https://${NETLIFY}`].map(pre));
+      const refused = await Promise.all(["https://nosca.ie.example.com", "https://example.com", `http://${NEW}`, null].map(pre));
+      check("(q) the signpost's resub answers nosca.ie, its www and the Netlify name across sites, each with its own origin, and no other origin",
+        allowed[0] === `https://${NEW}` && allowed[1] === `https://www.${NEW}` && allowed[2] === `https://${NETLIFY}` && refused.every((x) => x === null),
+        JSON.stringify({ allowed, refused }));
     }
   } catch (e) {
     check("the script ran to the end", false, String(e && e.stack || e));

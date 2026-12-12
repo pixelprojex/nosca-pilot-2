@@ -278,7 +278,9 @@ const WRITES = ["logLesson", "updateLesson", "deleteLesson", "removeLessonMedia"
   "answerFamilyRequest", "cancelFamilyRequest", "newFamilyCode", "removeFamilyMember",
   "deleteAccount", "markNotificationsRead", "clearNotification", "clearNotifications", "endCoaching", "shareLessons", "unshareLessons",
   /* growing up (11 December) */
-  "answerSelfStep", "askSelfStep", "setJuniorBirthday"];
+  "answerSelfStep", "askSelfStep", "setJuniorBirthday",
+  /* a player who coaches too (12 December) */
+  "becomeCoach"];
 
 export function useNoscaData(profile) {
   const [loading, setLoading] = useState(true);
@@ -302,6 +304,9 @@ export function useNoscaData(profile) {
   const [canRsvp, setCanRsvp] = useState(false); // does group_absences exist on this project?
   const [canMove, setCanMove] = useState(false); // does move_booking() exist on this project?
   const [canDeleteForAll, setCanDeleteForAll] = useState(false); // does lesson_delete() exist on this project?
+  /* may this player make their own account a coach's (become_coach(), 12 December)? asked once, of a player only */
+  const [canCoachToo, setCanCoachToo] = useState(false);
+  const coachTooProbed = useRef(false);
   /* GROWING UP (11 December): does this project carry the sixteen step — profiles.self_ok_at and the rest, read on
      every load beside the people. A project whose SQL has not been re-run answers 42703: no card, no row, and a
      junior is a junior as before */
@@ -825,8 +830,10 @@ export function useNoscaData(profile) {
 
       setNotifications((nRes.data || []).map(toNotification));
 
-      /* the coach sees their players; a player sees only themselves */
-      const players = people.filter((x) => x.role === "player" && (isCoach ? coachedSet.has(x.id) : true));
+      /* the coach sees their players; a player sees only themselves. A coach's players are whoever they coach, by the
+         links — a coach may also be somebody's player (join_coach), and a player who starts coaching (become_coach, 12
+         December) stays on their own coach's roster: by role they dropped off it */
+      const players = people.filter((x) => (isCoach ? coachedSet.has(x.id) && x.id !== profile.id : x.role === "player"));
       setRoster(players.map((p) => ({
         id: p.id,
         name: p.name,
@@ -908,6 +915,13 @@ export function useNoscaData(profile) {
          function exists — asked with nothing it answers null and raises
          nothing (a refusal was a 400 in the console on every page), and
          a project without it says PGRST202 */
+      /* COACH ON NOSCA (12 December): offered only once the function exists — asked with nothing it answers null and
+         changes nothing; a project without it says PGRST202. A coach is never asked: there is nothing to offer them */
+      if (!coachTooProbed.current && !isCoach) {
+        coachTooProbed.current = true;
+        supabase.rpc("become_coach", { p_code: null, p_sport: null })
+          .then((pr) => setCanCoachToo(!pr.error)).catch(() => setCanCoachToo(false));
+      }
       if (!moveProbed.current) {
         moveProbed.current = true;
         supabase.rpc("lesson_delete", { p_lesson: null, p_on: true }).then((pr) => setCanDeleteForAll(!pr.error)).catch(() => setCanDeleteForAll(false));
@@ -2322,6 +2336,34 @@ export function useNoscaData(profile) {
     return { open: now === true };
   };
 
+  /* COACH ON NOSCA (12 December; nosca.sql section 6b): a player makes their own account a coach's, behind the same
+     door as coach sign-up. `accessDoor` — "open" (no code asked for), "code", or null when it could not be asked;
+     `lookupAccess` — where a code stands as it is typed (ok · used · revoked · expired · wait · miss), the sign-up's
+     own check, counting the wrong ones; `becomeCoach` — { state, inviteCode, sport }: "ok" once the account is a
+     coach's (the caller reads the profile again), else why not in the door's own words. Every link the person has
+     as a player stays, and a junior is refused in words. */
+  const accessDoor = async () => {
+    try {
+      const { data: open, error } = await supabase.rpc("coach_signup_open");
+      if (error) return null;
+      return open === true ? "open" : "code";
+    } catch (e) { return null; }
+  };
+  const lookupAccess = async (rawCode) => {
+    const clean = (rawCode || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (clean.length !== 6) return { state: null };
+    const { data: rows, error } = await supabase.rpc("find_access_code", { p_code: clean });
+    if (error) return { state: null, error: { message: rpcMessage(error, "Couldn't check that code.") } };
+    return { state: (rows && rows[0] && rows[0].state) || "miss" };
+  };
+  const becomeCoach = async (rawCode, sportId) => {
+    const clean = (rawCode || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    const { data: res, error } = await supabase.rpc("become_coach", { p_code: clean, p_sport: sportId || profile?.sport || "golf" });
+    if (error) return { error: { message: rpcMessage(error, "Couldn't make this a coach's account.") } };
+    if (!res || !res.state) return { error: { message: "Couldn't make this a coach's account." } };
+    return { state: res.state, inviteCode: res.invite_code || null, sport: res.sport || null };
+  };
+
   /* Joining a coach after the fact — from the empty home screen, or
      from settings. The same code that could have been entered during
      sign-up, doing the same thing. One database call does the lookup
@@ -3007,6 +3049,8 @@ export function useNoscaData(profile) {
     answerSelfStep, askSelfStep, setJuniorBirthday,
     /* the pilot's door, for the founder's own account */
     listAccessCodes, issueAccessCode, revokeAccessCode, setCoachSignup,
+    /* a player who coaches too (12 December) */
+    canCoachToo, accessDoor, lookupAccess, becomeCoach,
     /* the import: whether the project carries it, for whom, whether the function is ready, the batches, and the calls */
     canImport, importTargets, importReady, imports,
     importBegin, importLessons, importUpload, importList, importHashes, undoImport, setPlayerImports, importSort, importVoice, voiceReady,

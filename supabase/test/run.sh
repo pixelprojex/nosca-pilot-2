@@ -423,6 +423,30 @@ select public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$insert into stora
    and public.t_as('cccccccc-0000-4000-8000-000000000003', \$\$select 1 from storage.objects where bucket_id = 'media'\$\$) = 'ok 0'
    and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', \$\$select 1 from storage.objects where bucket_id = 'media'\$\$) = 'ok 1';
 SQL
+# A FILE A LESSON STILL NAMES IS NOBODY'S TO DELETE (12 December). Every clip
+# a coach films lives in the coach's folder, so "your own folder" let a coach
+# whose player had left empty every lesson between them. The clip, its poster
+# beside it, and a stray upload no lesson names; then the lesson lets it go.
+$PU -d storage >/dev/null <<'SQL'
+insert into public.lessons (id, focus) values ('dddddddd-0000-4000-8000-000000000004', 'Driving');
+insert into public.lesson_media (lesson_id, kind, storage_path) values
+  ('dddddddd-0000-4000-8000-000000000004', 'video', 'aaaaaaaa-0000-4000-8000-000000000001/lesson/clip.mp4');
+insert into storage.objects (bucket_id, name) values
+  ('media', 'aaaaaaaa-0000-4000-8000-000000000001/lesson/clip.mp4.jpg'),
+  ('media', 'aaaaaaaa-0000-4000-8000-000000000001/lesson/stray.mp4');
+SQL
+VDB=storage verdict "a file a lesson still names is nobody's to delete from the bucket, its poster too — not even from the uploader's own folder — while a stray upload no lesson names still is, and only by its owner" "a file a lesson still names could be deleted straight from the bucket" <<'SQL'
+select public.t_as('aaaaaaaa-0000-4000-8000-000000000001', $$delete from storage.objects where bucket_id = 'media' and name like '%/clip.mp4'$$) = 'ok 0'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', $$delete from storage.objects where bucket_id = 'media' and name like '%/clip.mp4.jpg'$$) = 'ok 0'
+   and public.t_as('cccccccc-0000-4000-8000-000000000003', $$delete from storage.objects where bucket_id = 'media'$$) = 'ok 0'
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', $$delete from storage.objects where bucket_id = 'media' and name like '%/stray.mp4'$$) = 'ok 1';
+SQL
+$PU -d storage >/dev/null -c "delete from public.lessons where id = 'dddddddd-0000-4000-8000-000000000004';"
+# (one statement reads the bucket as it stood when it began: the clip and its poster, kept above, then both deleted)
+VDB=storage verdict "once its lesson has let a file go, its owner deletes it and its poster, as the app always has: the row first, then the file" "a file whose lesson let it go could not be deleted by its owner" <<'SQL'
+select (select count(*) from storage.objects where bucket_id = 'media' and name like 'aaaaaaaa-0000-4000-8000-000000000001/lesson/clip.mp4%') = 2
+   and public.t_as('aaaaaaaa-0000-4000-8000-000000000001', $$delete from storage.objects where bucket_id = 'media'$$) = 'ok 2';
+SQL
 # and where the file may NOT change the storage rules, the old one stays — so the last row says to delete it by hand
 $PS -d door -c "create policy \"avatars: anyone can see a picture\" on storage.objects for select to anon, authenticated using (bucket_id = 'avatars');"
 $PU -d door --single-transaction -f "$ROOT/supabase/nosca.sql" > "$D/door-storage.txt" 2>/dev/null

@@ -38,3 +38,21 @@ The films of the app are the website's (`website/assets/demo-log.mp4`, `feed-dem
 ### New covers for the Reels already posted (10 December 2026)
 
 So the whole profile reads as one grid, not only the newest rows, the older Reels take covers in the same style (`covers/`), in the order they sit, light and dark alternating: `nosca-cover-christmas.jpg` (the misty pasture, Pexels · Rino Adamo), `nosca-cover-three-findings.jpg`, `nosca-cover-message-us.jpg` (a rowing crew from above, Pexels · Nick Gorniok), `nosca-cover-six-sports.jpg`, `nosca-cover-nosca.jpg` ("Nosca, from nascadh, linking"). On a posted Reel: ⋯ › Edit › Edit cover › Add from camera roll. The three highlight circles are `nosca-highlight-sports.jpg`, `-pilot.jpg`, `-story.jpg`: the word in Fraunces on the deep green, no stripes. The three old picture posts (Now on Instagram, Five reasons, Every lesson, kept) cannot take a new cover; archived (not deleted) they come back whenever the founder likes. `grid-2026-12-10-whole.jpg` is the whole profile with all of it done.
+
+
+## The grid as one collage (12 December 2026)
+
+The founder, 11 December: "I want it to look stunning altogether, like a beautiful collage … for the very first 3 posts … write like a word along the first 3 posts in order", and "you only gave me covers for 5 videos anyway, even though I posted 9 … work very, very hard on the colors and the covers". This replaces the 10 December covers above.
+
+- **The top row is NOSCA in cast gold** across three pinned posts (`collage/pinned/`). Each is a carousel of two at 3:4 (1080 × 1440): its third of the word, then one line under the gold rings. They go up in the Instagram app, because a scheduler posting through Instagram's API is held to 4:5 and would crop them. They are pinned right, then middle, then left, because the post pinned last shows first.
+- **Every Reel takes the next beat of one cycle of four**, by posting order: ivory, a photograph, ivory, a colour (claret, river blue and bottle green in turn). Light and dark alternate, and the photographs and colours run on the diagonals, so the page is composed whatever went up last. The pale grey of 10 December is retired.
+- **Thirteen covers** (`collage/covers/`, 1080 × 1920): the six Reels up by 11 December and the seven to 18 December. Of the nine posts on the 10 December grid, four are pictures, not Reels (the card, Every lesson kept, Now on Instagram, Five reasons). Instagram cannot give a picture a new cover, so they are archived, or kept at the very end with Reorder grid.
+- **The mock**: `collage/nosca-grid-mock-whole.jpg` (the week to 18 December), `-phone.jpg` and `-phone-today.jpg`.
+- **The tools** are in `scripts/social/`:
+  - `collage-covers.cjs` with `collage-tiles.json` makes every cover. It refuses one whose words run wide, wrap on their own, or reach the bottom fifth where the view count sits.
+  - `finish.py` adds a fine grain, so no ground bands when Instagram compresses it again.
+  - `word-mask.cjs` and `cast-word.py` make the pinned word, lit the way `scripts/cast-mark.py` lights the rings.
+  - `pinned-slides.cjs` makes the pinned posts' second slides, and `grid-mock.cjs` the mock.
+  - `collage/gold-still.png` is the cast rings they draw.
+  The recipe and GRID ORDER are in the Social Kit (`media/recipe/grid/README.txt`).
+- The photographs are from `website/assets/photo` (Pexels Licence, credited in its `CREDITS.md`): `rowing-crew-2`, `golf-mist-2` and `equestrian-hand-4`. Nobody in them is a Nosca coach or player. The phones show the app's demo data.

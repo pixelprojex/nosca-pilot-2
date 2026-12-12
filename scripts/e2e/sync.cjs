@@ -3,6 +3,9 @@
    build loads, or the toast says Up to date with the build it has, or
    why the server could not be asked. The auto check on every return to
    the front is the same function; this is the one the person taps.
+   And signed out (12 December): the front door asks on a return to the
+   front as well, and reloads to a newer build only when nothing typed
+   would be lost, opening again where the person was.
    Usage: node sync.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -137,6 +140,147 @@ const built = (() => { try { return JSON.parse(fs.readFileSync(path.join(distDir
       await tap(page, '[data-tour="settings-sync"]', 700);
       check("(g2) …and Sync answers them the same way", /Up to date/.test(await text()), (await text()).slice(-120));
       await ctx.close();
+    }
+
+    /* ---------- signed out: the front door updates itself (12 December) ----------
+       Nothing asked the server while nobody was signed in, so a tab left on Sign in or Reset password ran the
+       bundle it was opened with for as long as it stayed open: on 11 December the founder's tab on nosca.ie said
+       the raw "Error sending recovery email" four hours after the build that words it. On a return to the front
+       the front door asks too, at most once a minute, and reloads to a newer build only when nothing typed would
+       be lost — and the reloaded page opens where the person was, the email they typed in its field. */
+    {
+      const asked = { n: 0 };
+      const btn = (page, name) => page.getByRole("button", { name, exact: true });
+      const out = async (url = BASE) => {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+        const page = await ctx.newPage(); await M.attach(page, db);
+        page.on("pageerror", (e) => errors.push(`signed out: ${String(e.message || e)}`));
+        await page.route("**/version.json*", (r) => {
+          asked.n += 1;
+          if (serve.mode === "same") return r.continue();
+          if (serve.mode === "newer") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ built: "2999-01-01T00:00:00.000Z" }) });
+          return r.fulfill({ status: 500, contentType: "text/plain", body: "" });
+        });
+        await page.goto(url, { waitUntil: "networkidle" }); await page.waitForTimeout(900);
+        return { ctx, page };
+      };
+      /* a return to the front, as a phone says it — the window focused, or the page shown again — with the server
+         on `mode`; true when the page reloaded. `comeBack.asked` is how many times that return asked the server, so
+         a page that stays is seen to have asked and been answered "newer", never to have stayed by not asking */
+      const comeBack = async (page, { how = "focus", mode = "newer" } = {}) => {
+        serve.mode = mode;
+        const n0 = asked.n;
+        await page.evaluate(() => { window.__nosca_alive = 1; });
+        const reload = page.waitForEvent("load", { timeout: 3500 }).then(() => true).catch(() => false);
+        await page.evaluate((h) => { if (h === "focus") window.dispatchEvent(new Event("focus")); else document.dispatchEvent(new Event("visibilitychange")); }, how);
+        const did = await reload;
+        if (!did) await page.waitForTimeout(400);
+        serve.mode = "same";
+        comeBack.asked = asked.n - n0;
+        if (did) await page.waitForTimeout(1000);
+        const alive = await page.evaluate(() => window.__nosca_alive === 1).catch(() => false);
+        return did && !alive;
+      };
+      const title = (page) => page.evaluate(() => { const h = document.querySelector("h1"); return h ? h.textContent.trim() : ""; });
+      const valueOf = (page, label) => page.getByLabel(label, { exact: true }).first().inputValue().catch(() => null);
+      {
+        const { ctx, page } = await out();
+        const n0 = asked.n;
+        const same = await comeBack(page, { mode: "same" });
+        const n1 = asked.n;
+        check("(i) signed out, back to the front with the same build on the server: the front door asks, and stays", !same && n1 === n0 + 1 && (await btn(page, "Create account").count()) === 1, JSON.stringify({ same, asked: n1 - n0 }));
+        const again = await comeBack(page, { mode: "newer" });
+        check("(i2) …and asks at most once a minute: back again straight away asks nothing, though the server now has a newer build", !again && asked.n === n1, JSON.stringify({ again, asked: asked.n - n1 }));
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out();
+        const did = await comeBack(page);
+        check("(j) signed out on the front door, a newer build on the server: back to the front, the page loads it, and the front door is there again",
+          did && (await btn(page, "Create account").count()) === 1 && (await btn(page, "Sign in").count()) === 1 && page.url() === `${BASE}/`, JSON.stringify({ did, url: page.url() }));
+        await page.screenshot({ path: path.join(outDir, "04-front-door-reloaded.png") });
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out();
+        await btn(page, "Sign in").click(); await page.waitForTimeout(600);
+        await page.getByLabel("Email", { exact: true }).fill("cian@example.ie");
+        const did = await comeBack(page, { how: "visibilitychange" });
+        check("(k) Sign in with only an email typed: the newer build loads, back on Sign in with the email still in its field",
+          did && (await title(page)) === "Sign in" && (await valueOf(page, "Email")) === "cian@example.ie", JSON.stringify({ did, title: await title(page), email: await valueOf(page, "Email") }));
+        await page.screenshot({ path: path.join(outDir, "05-sign-in-kept.png") });
+        await page.locator('input[type="password"]').fill("secret123");
+        const kept = await comeBack(page);
+        check("(k2) …and with a password typed beside it nothing reloads, though the server was asked and said newer: the password is still in its field",
+          !kept && comeBack.asked === 1 && (await page.locator('input[type="password"]').inputValue()) === "secret123", JSON.stringify({ kept, asked: comeBack.asked }));
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out();
+        await btn(page, "Sign in").click(); await page.waitForTimeout(600);
+        await page.getByLabel("Email", { exact: true }).fill("orla@example.ie");
+        await page.getByText("Forgot password?", { exact: true }).click(); await page.waitForTimeout(600);
+        const did = await comeBack(page);
+        check("(l) Reset password, its email filled in: the newer build loads, back on Reset password with the email",
+          did && (await title(page)) === "Reset password" && (await valueOf(page, "Email")) === "orla@example.ie", JSON.stringify({ did, title: await title(page), email: await valueOf(page, "Email") }));
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out();
+        await btn(page, "Create account").click(); await page.waitForTimeout(600);
+        await btn(page, "Player").click(); await page.waitForTimeout(700);
+        await btn(page, "Golf").click(); await page.waitForTimeout(700);
+        await page.getByLabel("Name", { exact: true }).fill("Cian Murphy");
+        const kept = await comeBack(page);
+        check("(m) Your details with a name typed: nothing reloads, though the server said newer, the name still in its field", !kept && comeBack.asked === 1 && (await valueOf(page, "Name")) === "Cian Murphy" && (await title(page)) === "Your details", JSON.stringify({ kept, asked: comeBack.asked }));
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out();
+        await btn(page, "Create account").click(); await page.waitForTimeout(600);
+        await btn(page, "Player").click(); await page.waitForTimeout(700);
+        await btn(page, "Golf").click(); await page.waitForTimeout(700);
+        await page.getByLabel("Email", { exact: true }).fill("cian@example.ie");
+        const did = await comeBack(page);
+        check("(m2) Your details with only the email typed: the newer build loads, back on Your details as the player chosen — the date of birth asked — with the email",
+          did && (await title(page)) === "Your details" && (await valueOf(page, "Email")) === "cian@example.ie" && (await page.getByPlaceholder("DD").count()) === 1,
+          JSON.stringify({ did, title: await title(page), email: await valueOf(page, "Email") }));
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out();
+        await btn(page, "Create account").click(); await page.waitForTimeout(600);
+        await btn(page, "Player").click(); await page.waitForTimeout(700);
+        await btn(page, "Golf").click(); await page.waitForTimeout(700);
+        await page.getByPlaceholder("DD").fill("04"); await page.getByPlaceholder("MM").fill("04"); await page.getByPlaceholder("YYYY").fill("1991");
+        await page.getByLabel("Name", { exact: true }).fill("Cian Murphy");
+        await page.getByLabel("Email", { exact: true }).fill("cian@example.ie");
+        await page.getByLabel("Password", { exact: true }).fill("secret123");
+        await btn(page, "Continue").click(); await page.waitForTimeout(800);
+        const at = await title(page);
+        const kept = await comeBack(page);
+        check("(n) Your codes, the details typed on the step before held for the sign-up: nothing reloads, though no field on this step holds a word",
+          at === "Your codes" && !kept && comeBack.asked === 1 && (await title(page)) === "Your codes", JSON.stringify({ at, kept, asked: comeBack.asked }));
+        await ctx.close();
+      }
+      {
+        const { ctx, page } = await out(`${BASE}/?join=QW7X2M`);
+        const invited0 = (await page.getByText("You've been invited").count()) === 1;
+        const did = await comeBack(page);
+        const invited1 = (await page.getByText("You've been invited").count()) === 1 && /QW7X2M/.test(await M.rootText(page));
+        check("(o) a join link's landing: the newer build loads and the page is still invited, the code read again and taken out of the address",
+          invited0 && did && invited1 && !/join=/.test(page.url()), JSON.stringify({ invited0, did, invited1, url: page.url() }));
+        await ctx.close();
+      }
+      {
+        /* signed in, the front door's own check is not there: the app's (Nosca.jsx) asks for itself, once */
+        const { ctx, page } = await boot("adult");
+        let n = 0; page.on("request", (r) => { if (/\/version\.json/.test(r.url())) n += 1; });
+        serve.mode = "same";
+        await page.evaluate(() => window.dispatchEvent(new Event("focus"))); await page.waitForTimeout(1000);
+        check("(p) signed in, the front door's check stands down: a return asks the server once — the app's own question, not two", n === 1, `asked ${n}`);
+        await ctx.close();
+      }
     }
 
     check("(h) no page errors", errors.length === 0, errors.join(" | ").slice(0, 300));

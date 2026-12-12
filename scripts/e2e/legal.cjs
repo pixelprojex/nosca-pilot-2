@@ -111,8 +111,11 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
         /Ireland's digital age of consent is 16\. Nosca asks more: anyone under 18 joins with a parent's or guardian's family code/.test(pv) && !/which is Ireland's digital age of consent/.test(pv), pv.slice(pv.indexOf("Children"), pv.indexOf("Children") + 300));
       check("(c2) …promises no consent step for health notes and no deletion when coaching ends, neither of which exists",
         !/explicit consent before a coach can record/i.test(pv) && !/deleted as soon as a coaching relationship ends/i.test(pv) && /Nosca has no separate place for it/.test(pv), pv.slice(pv.indexOf("Health"), pv.indexOf("Health") + 300));
-      check("(c3) …says who reads a lesson: its coach and player, a junior's family, and the people at a group lesson",
-        /seen by its coach and its player, by the adults in a junior's family, and, for a group lesson, by the people who were at it\./.test(pv), pv.slice(pv.indexOf("Video"), pv.indexOf("Video") + 300));
+      /* and, since parting ways (11 December), a coach the player has now whom the player — or a junior's adult —
+         shares an earlier lesson with (share_lessons; unshare_lessons stops it): lesson_shares, read through
+         my_shared_lesson_ids() in the lessons, lesson_media and so the storage policies */
+      check("(c3) …says who reads a lesson: its coach and player, a junior's family, the people at a group lesson, and a coach the player shares it with until they stop",
+        /seen by its coach and its player, by the adults in a junior's family, for a group lesson by the people who were at it, and by any coach the player \(or a junior's parent or guardian\) shares it with, until they stop sharing\./.test(pv), pv.slice(pv.indexOf("Video"), pv.indexOf("Video") + 360));
       check("(c4) …and names a mailbox for a person's rights, the site's support address, with Delete account beside it",
         new RegExp(`Email ${SUPPORT.replace(".", "\\.")} and we will reply within one month\\. You can also delete your account yourself`).test(pv) && pv.includes(`contact at ${SUPPORT}.`), pv.slice(pv.indexOf("Your rights"), pv.indexOf("Your rights") + 260));
       check("(c5) …and the Data Protection Commission by its address", /Data Protection Commission \(dataprotection\.ie\)/.test(pv), "");
@@ -214,8 +217,15 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
     }
     /* ---------- (i) the bundle ---------- */
     {
+      /* the app's bundle: every chunk but the admin panel's own entry (assets/admin-*.js, 12 December). That page is the
+         founder's, behind its own sign-in and a second factor, and telling him to run nosca.sql is its job; no member
+         ever loads it, which (i2) holds: the app's page names no admin chunk. */
       const dir = path.join(distDir, "assets");
-      const js = fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+      const adminOwn = (f) => /^admin-[\w-]+\.js$/.test(f);
+      const js = fs.readdirSync(dir).filter((f) => f.endsWith(".js") && !adminOwn(f)).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+      const appPage = fs.readFileSync(path.join(distDir, "index.html"), "utf8");
+      check("(i2) the app's own page loads nothing of the admin panel's entry", !/assets\/admin-[\w-]+\.js/.test(appPage)
+        && !/admin-[\w-]+\.js/.test(js), "");
       const said = ["supabase/nosca.sql", "nosca.sql again", "No VAPID key configured", "The VAPID key is not valid", "service worker didn't start", "Couldn't start the service worker",
         "The database returned:", "The subscription wasn't", "coach's app needs updating", "Storage refused it", "avatars bucket is missing", "Ireland's digital age of consent.",
         "By continuing you accept the Terms"];

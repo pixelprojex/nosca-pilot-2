@@ -10,7 +10,9 @@
    under the last line of mine. A day divider ends a run. A line that
    carries a clip sits inside a run like any other. The coach's
    broadcast lines are the coach's lines. The harness thread runs too.
-   A child's former coach's line is a coach's, never a parent's.
+   A child's former coach's line is a coach's, never a parent's — in a
+   closed thread of its own where the project carries parting ways
+   (11 December), in the one thread where it does not.
 
    Everything is measured off what is drawn — the bubbles found by their
    words, the times by their shape, the gaps and the corners by the
@@ -236,58 +238,100 @@ const fmt = (o) => JSON.stringify(o);
       await ctx.close();
     }
 
-    /* ---------- (e) a child's former coach is a coach, never a parent ----------
-       Saoirse moved from Niamh to Brian; her thread keeps Niamh's old
-       line, and Orla can read Niamh's row because Niamh coaches Fionn.
-       The row says who its coach was: that line is a coach's. */
+    /* ---------- (e) a former coach is a coach, never a parent ----------
+       Saoirse moved from Niamh to Brian; Orla can read Niamh's row
+       because Niamh coaches Fionn. The row says who its coach was: that
+       line is a coach's. Since parting ways (11 December) a thread with
+       a coach parted from is a thread of its own, closed, under that
+       coach's name — the old line used to mix into the new coach's
+       thread and read as his — so on a project that carries parting the
+       line is read where it lives now, and the new coach's thread holds
+       his own lines alone. On a project whose SQL has not been re-run
+       (no past_people) it is still the one thread, and the old line is
+       a coach's line there too, which is the check as it always was. */
     {
       const BRIAN = "00000000-0000-4000-8000-00000000b41a", FIONN = "00000000-0000-4000-8000-00000000f10e";
-      const odb = M.emptyDb();
-      const person = (id, email, prof) => { M.addUser(odb, { id, email }); return M.addProfile(odb, { id, ...prof }); };
-      M.addFamily(odb, { id: FAM, code: "KEL7Y2", createdBy: IDS.parent });
-      person(IDS.coach, "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
-      person(BRIAN, "brian@t.ie", { role: "coach", name: "Brian Walsh", inviteCode: "BW7X2M" });
-      person(IDS.parent, "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
-      person(IDS.junior, "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: BRIAN, familyId: FAM, dob: "2013-09-09" });
-      person(FIONN, "fionn@t.ie", { role: "player", name: "Fionn Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2015-09-09" });
-      M.addMessage(odb, { coachId: IDS.coach, playerId: IDS.junior, senderId: IDS.coach, body: "Great lesson with Saoirse today.", createdAt: "2026-09-01T09:00:00Z", readAt: READ });
-      M.addMessage(odb, { coachId: BRIAN, playerId: IDS.junior, senderId: BRIAN, body: "Welcome to the group, Saoirse.", createdAt: "2026-10-01T09:00:00Z", readAt: READ });
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: "Europe/Dublin" });
-      const page = await ctx.newPage(); await M.attach(page, odb);
-      page.on("pageerror", (e) => errors.push(`oldcoach: ${String(e.message || e)}`));
-      await M.injectSession(page, M.session(Object.values(odb.users).find((x) => x.id === IDS.parent), odb));
-      await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-      await M.tap(page, '[aria-label="Chat"]', 1000);
-      await M.click(page, "Brian Walsh", 1500);
-      await page.screenshot({ path: path.join(outDir, "05-parent-old-coach.png") });
       const T4 = { o1: "Great lesson with Saoirse today.", o2: "Welcome to the group, Saoirse." };
-      const L = await layout(page, T4);
-      check("(e1) a child's former coach's line reads as a coach's — no parent label, on the coach's side — never \"Niamh · parent\"",
-            !!L.bubbles.o1 && !/parent/i.test(L.bubbles.o1.label) && !!L.bubbles.o2 && Math.abs(L.bubbles.o1.left - L.bubbles.o2.left) < 2,
-            fmt({ o1: L.bubbles.o1, o2: L.bubbles.o2 && { left: L.bubbles.o2.left, label: L.bubbles.o2.label } }));
-      await ctx.close();
-      /* an adult who left one coach for another: his own thread holds both,
-         and neither coach's line is ever a parent's */
-      const adb = M.emptyDb();
-      const p2 = (id, email, prof) => { M.addUser(adb, { id, email }); return M.addProfile(adb, { id, ...prof }); };
-      p2(IDS.coach, "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
-      p2(BRIAN, "brian@t.ie", { role: "coach", name: "Brian Walsh", inviteCode: "BW7X2M" });
-      p2(IDS.adult, "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: BRIAN, dob: "1991-04-04" });
-      M.addMessage(adb, { coachId: IDS.coach, playerId: IDS.adult, senderId: IDS.coach, body: "Good luck at the new club.", createdAt: "2026-09-01T09:00:00Z", readAt: READ });
-      M.addMessage(adb, { coachId: BRIAN, playerId: IDS.adult, senderId: BRIAN, body: "Welcome aboard, Cian.", createdAt: "2026-10-01T09:00:00Z", readAt: READ });
-      const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: "Europe/Dublin" });
-      const page2 = await ctx2.newPage(); await M.attach(page2, adb);
-      page2.on("pageerror", (e) => errors.push(`oldcoach-adult: ${String(e.message || e)}`));
-      await M.injectSession(page2, M.session(Object.values(adb.users).find((x) => x.id === IDS.adult), adb));
-      await page2.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page2);
-      await M.tap(page2, '[aria-label="Chat"]', 1000);
-      await M.click(page2, "Brian Walsh", 1500);
-      await page2.screenshot({ path: path.join(outDir, "06-adult-two-coaches.png") });
-      const L2 = await layout(page2, { n1: "Good luck at the new club.", n2: "Welcome aboard, Cian." });
-      check("(e2) an adult's own thread with two coaches in it labels neither coach's line a parent's",
-            !!L2.bubbles.n1 && !!L2.bubbles.n2 && !/parent/i.test(L2.bubbles.n1.label) && !/parent/i.test(L2.bubbles.n2.label),
-            fmt({ n1: L2.bubbles.n1 && L2.bubbles.n1.label, n2: L2.bubbles.n2 && L2.bubbles.n2.label }));
-      await ctx2.close();
+      const T5 = { n1: "Good luck at the new club.", n2: "Welcome aboard, Cian." };
+      const juniorDb = (parting) => {
+        const odb = M.emptyDb(); odb.noParting = !parting;
+        const person = (id, email, prof) => { M.addUser(odb, { id, email }); return M.addProfile(odb, { id, ...prof }); };
+        M.addFamily(odb, { id: FAM, code: "KEL7Y2", createdBy: IDS.parent });
+        person(IDS.coach, "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
+        person(BRIAN, "brian@t.ie", { role: "coach", name: "Brian Walsh", inviteCode: "BW7X2M" });
+        person(IDS.parent, "parent@t.ie", { role: "player", name: "Orla Kelly", type: "parent", familyId: FAM });
+        person(IDS.junior, "junior@t.ie", { role: "player", name: "Saoirse Kelly", type: "junior", coachId: BRIAN, familyId: FAM, dob: "2013-09-09" });
+        person(FIONN, "fionn@t.ie", { role: "player", name: "Fionn Kelly", type: "junior", coachId: IDS.coach, familyId: FAM, dob: "2015-09-09" });
+        /* the ended link, as part_ways() keeps it when Orla took Saoirse from Niamh */
+        if (parting) M.addFormerLink(odb, { playerId: IDS.junior, coachId: IDS.coach, endedBy: IDS.parent, endedAt: "2026-09-20T09:00:00Z" });
+        M.addMessage(odb, { coachId: IDS.coach, playerId: IDS.junior, senderId: IDS.coach, body: T4.o1, createdAt: "2026-09-01T09:00:00Z", readAt: READ });
+        M.addMessage(odb, { coachId: BRIAN, playerId: IDS.junior, senderId: BRIAN, body: T4.o2, createdAt: "2026-10-01T09:00:00Z", readAt: READ });
+        return odb;
+      };
+      /* an adult who left one coach for another: his own lines with both */
+      const adultDb = (parting) => {
+        const adb = M.emptyDb(); adb.noParting = !parting;
+        const p2 = (id, email, prof) => { M.addUser(adb, { id, email }); return M.addProfile(adb, { id, ...prof }); };
+        p2(IDS.coach, "coach@t.ie", { role: "coach", name: "Niamh Byrne", inviteCode: "QW7X2M" });
+        p2(BRIAN, "brian@t.ie", { role: "coach", name: "Brian Walsh", inviteCode: "BW7X2M" });
+        p2(IDS.adult, "adult@t.ie", { role: "player", name: "Cian Murphy", type: "adult", coachId: BRIAN, dob: "1991-04-04" });
+        if (parting) M.addFormerLink(adb, { playerId: IDS.adult, coachId: IDS.coach, endedBy: IDS.adult, endedAt: "2026-09-20T09:00:00Z" });
+        M.addMessage(adb, { coachId: IDS.coach, playerId: IDS.adult, senderId: IDS.coach, body: T5.n1, createdAt: "2026-09-01T09:00:00Z", readAt: READ });
+        M.addMessage(adb, { coachId: BRIAN, playerId: IDS.adult, senderId: BRIAN, body: T5.n2, createdAt: "2026-10-01T09:00:00Z", readAt: READ });
+        return adb;
+      };
+      /* signed in as `uid` on `dbx`, Chat, the row whose words hold `rowText` (a name, or the last line), and the
+         thread it opens measured: its bubbles, and whether it is a closed thread */
+      const threadOf = async (dbx, uid, rowText, label, texts) => {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: "Europe/Dublin" });
+        const page = await ctx.newPage(); await M.attach(page, dbx);
+        page.on("pageerror", (e) => errors.push(`${label}: ${String(e.message || e)}`));
+        await M.injectSession(page, M.session(Object.values(dbx.users).find((x) => x.id === uid), dbx));
+        await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
+        await M.tap(page, '[aria-label="Chat"]', 1000);
+        const row = page.locator("button", { hasText: rowText }).first();
+        const found = (await row.count()) > 0;
+        if (found) { await row.click(); await page.waitForTimeout(1500); }
+        await page.screenshot({ path: path.join(outDir, `${label}.png`) });
+        const L = found ? await layout(page, texts) : { bubbles: {} };
+        const closed = found ? (await page.locator('[data-tour="thread-closed"]').count()) > 0 : false;
+        await ctx.close();
+        return { found, L, closed };
+      };
+      const lab = (b) => (b ? b.label : null);
+      /* parting on: Brian's thread and the closed one with Niamh, apart */
+      {
+        const dbx = juniorDb(true);
+        const now = await threadOf(dbx, IDS.parent, T4.o2, "05-parent-new-coach", T4);
+        const old = await threadOf(dbx, IDS.parent, T4.o1, "05b-parent-old-coach-closed", T4);
+        check("(e1) a child's former coach's line is a thread of its own, closed, and reads as a coach's there — no parent label, on the coach's side as Brian's line is in his — never \"Niamh · parent\"",
+              old.found && old.closed && !!old.L.bubbles.o1 && !old.L.bubbles.o2 && !/parent/i.test(old.L.bubbles.o1.label)
+                && !!now.L.bubbles.o2 && Math.abs(old.L.bubbles.o1.left - now.L.bubbles.o2.left) < 2,
+              fmt({ found: old.found, closed: old.closed, o1: old.L.bubbles.o1, o2InOld: !!old.L.bubbles.o2, brian: now.L.bubbles.o2 && { left: now.L.bubbles.o2.left, label: lab(now.L.bubbles.o2) } }));
+        check("(e1b) …and Brian's thread holds his own line alone, unlabelled: the old line no longer reads as his",
+              now.found && !now.closed && !!now.L.bubbles.o2 && !now.L.bubbles.o1 && !/parent/i.test(now.L.bubbles.o2.label),
+              fmt({ found: now.found, closed: now.closed, o1: !!now.L.bubbles.o1, o2: lab(now.L.bubbles.o2) }));
+      }
+      /* a project whose SQL has not been re-run: the one thread, as it always was */
+      {
+        const one = await threadOf(juniorDb(false), IDS.parent, "Brian Walsh", "05c-parent-one-thread", T4);
+        check("(e1c) with no parting on the project both lines stay in the one thread, and the former coach's reads as a coach's — no parent label, on the coach's side",
+              !!one.L.bubbles.o1 && !/parent/i.test(one.L.bubbles.o1.label) && !!one.L.bubbles.o2 && Math.abs(one.L.bubbles.o1.left - one.L.bubbles.o2.left) < 2,
+              fmt({ o1: one.L.bubbles.o1, o2: one.L.bubbles.o2 && { left: one.L.bubbles.o2.left, label: lab(one.L.bubbles.o2) } }));
+      }
+      {
+        const dbx = adultDb(true);
+        const now = await threadOf(dbx, IDS.adult, T5.n2, "06-adult-new-coach", T5);
+        const old = await threadOf(dbx, IDS.adult, T5.n1, "06b-adult-old-coach-closed", T5);
+        check("(e2) an adult's own lines with a coach he left are a closed thread of their own, and neither coach's line is labelled a parent's",
+              now.found && old.found && old.closed && !now.closed && !!now.L.bubbles.n2 && !now.L.bubbles.n1 && !!old.L.bubbles.n1 && !old.L.bubbles.n2
+                && !/parent/i.test(now.L.bubbles.n2.label) && !/parent/i.test(old.L.bubbles.n1.label),
+              fmt({ now: { closed: now.closed, n1: !!now.L.bubbles.n1, n2: lab(now.L.bubbles.n2) }, old: { closed: old.closed, n1: lab(old.L.bubbles.n1), n2: !!old.L.bubbles.n2 } }));
+        const one = await threadOf(adultDb(false), IDS.adult, "Brian Walsh", "06c-adult-one-thread", T5);
+        check("(e2b) with no parting on the project his one thread holds both, and labels neither coach's line a parent's",
+              !!one.L.bubbles.n1 && !!one.L.bubbles.n2 && !/parent/i.test(one.L.bubbles.n1.label) && !/parent/i.test(one.L.bubbles.n2.label),
+              fmt({ n1: lab(one.L.bubbles.n1), n2: lab(one.L.bubbles.n2) }));
+      }
     }
   } catch (e) {
     console.log("RUN ERROR", e && e.stack || e);

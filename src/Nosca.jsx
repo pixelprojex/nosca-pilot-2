@@ -21511,7 +21511,7 @@ function LessonLogs({ role, lessons, onDownload, onOpen, pop, liveMedia, onNeedM
    `profile-account`, `profile-delete`) beside Settings' for the rows that
    moved here (`settings-email`, `settings-password`, `settings-signout`,
    `settings-delete`). */
-function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickSport, onAddSport, onRemoveSport, onSave, onUploadAvatar, onRemoveAvatar, onChangePassword, onSignOut, onDelete, pop, push, say }) {
+function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickSport, onAddSport, onRemoveSport, onSave, onUploadAvatar, onRemoveAvatar, onChangePassword, onSignOut, onDelete, onCoachToo = null, pop, push, say }) {
   const t = useT();
   const fileRef = useRef(null);
   const [f, setF] = useState({
@@ -21678,6 +21678,8 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
               23 November) and is the last thing on the page. */}
           {/* a coach who also takes lessons: the way in stands on their own account, where people looked for it (29 November) */}
           {role === "coach" && push && <Card className="mb-6"><Row tour="profile-take-lessons" label={tr("Lessons as a player")} chevron last onToggle={() => push("takeLessons")} /></Card>}
+          {/* …and a player who coaches too (12 December): their own account made a coach's, behind coach sign-up's door */}
+          {role !== "coach" && onCoachToo && <Card className="mb-6"><Row tour="profile-coach-too" label={tr("Coach on Nosca")} chevron last onToggle={onCoachToo} /></Card>}
           {onSignOut && <Card className="mb-6"><Row tour="settings-signout" label={tr("Sign out")} chevron last onToggle={onSignOut} /></Card>}
           <Card className="mb-6">
             {/* `settings-delete` is the word itself, so either hook is a tap on the row */}
@@ -21715,7 +21717,7 @@ function ProfileScreen({ account, me, role, avatar, sports, activeSport, onPickS
    type for it that are not in its label; `pick` is a setting with a few
    named values ({ id, value, options, onPick }), which SettingRow draws
    as the second shape. No row carries a glyph. */
-function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, familyAsked = false, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, onExport = null, L = STRINGS.en }) {
+function settingsGroups({ importRow = null, pilotRow = null, coachTooRow = null, role, conn, live, inviteCode, coachOfMine, calendarSub, onCalendar, awaySub = null, downloadsSub, binnedCount = 0, defaultView, onDefaultView, onSync, reminderOn = false, reminderTime, reminderOpts = [], onReminderTime, drillCount = 0, libraryCount = 0, tipCount = 0, onTour, onSetup, onPhoto, onMainSport, multiSport, mainLabel, reduceMotion, setReduceMotion, soundState, setSoundState, hapticsOn, setHapticsOn, startOn, setStartOn, startOptions, prefs, setPrefs, pop, push, go, sheet, restart, familyName, familyAsked = false, hasCoach, hasDependants = false, email = null, onPassword = null, onDeleteAccount = null, onExport = null, L = STRINGS.en }) {
   const setPref = (k, v) => setPrefs && setPrefs((p) => ({ ...p, [k]: v }));
   const T = (on, set, extra) => <Toggle on={on} onChange={(v) => { set(v); extra && extra(v); }} />;
   const many = (n, one, more) => (n ? `${n} ${n === 1 ? one : more}` : null);
@@ -21821,6 +21823,9 @@ function settingsGroups({ importRow = null, pilotRow = null, role, conn, live, i
        !live && multiSport && { label: tr("Main sport"), tour: "settings-main-sport", sub: mainLabel, onTap: () => onMainSport && onMainSport() },
        !live && { label: tr("Personal details"), tour: "settings-details", onTap: () => push("details"), keys: ["name", "email", "profile"] },
        !live && role === "player" && { label: tr("Your sporting record"), tour: "settings-transfer", onTap: () => sheet("transfer") }],
+      /* a player who coaches too (12 December): the sheet itself, from the search as from Account */
+      [live && coachTooRow && { label: tr("Coach on Nosca"), tour: "profile-coach-too", onTap: coachTooRow.onTap,
+         keys: ["coach", "coaching", "become a coach", "start coaching", "teach", "students", "access code", "pilot"] }],
       [(!live || onDeleteAccount) && { label: tr("Delete account"), danger: true, tour: "settings-delete", onTap: () => (live ? onDeleteAccount() : sheet("delete")), keys: ["remove", "close", "erase"] }],
     ] },
     /* WHAT IS LEFT ONCE THE ACCOUNT HAS A PAGE OF ITS OWN (28 November): the
@@ -23058,6 +23063,77 @@ function DeleteBody({ onCancel, say }) {
       <div className="mb-3"><Button tone="dangerQuiet" onClick={() => say("Account deletion requested")}>{tr("Delete permanently")}</Button></div>
       <Button tone="quiet" onClick={onCancel}>{tr("Keep my account")}</Button>
     </>
+  );
+}
+
+/* COACH ON NOSCA (12 December; nosca.sql section 6b, become_coach). The founder, 29 November: "they can also coach and
+   vice versa". A coach could already take lessons as somebody's player; a player could coach only by signing up a
+   second time. This makes the player's own account a coach's, through coach sign-up's own door: the access code in
+   the six boxes, looked up as it is typed and said in sign-up's words (find_access_code, the wrong ones counted), no
+   code at all once coach sign-up is open to all — then the sport they coach, their own main sport picked, and the one
+   key. Their coaches, their lessons and their family stay as they are; the database refuses a junior in words. */
+const COACH_TOO_INSTAGRAM = "https://ig.me/m/noscasports";
+function CoachTooBody({ sport, accessDoor, lookupAccess, becomeCoach, onBecame }) {
+  const t = useT();
+  const [door, setDoor] = useState(null);                 // "code" · "open" · null while it is asked
+  const [code, setCode] = useState("");
+  const [look, setLook] = useState(null);                 // { state } where the typed code stands
+  const [pick, setPick] = useState(SPORTS[sport] ? sport : Object.keys(SPORTS)[0]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { let on = true; accessDoor().then((d) => { if (on) setDoor(d || "code"); }); return () => { on = false; }; }, []);
+  useEffect(() => {
+    if (door !== "code" || code.length !== 6) { setLook(null); return undefined; }
+    let on = true; setLook({ state: "checking" });
+    lookupAccess(code).then((r) => { if (on) setLook({ state: (r && r.state) || "error" }); });
+    return () => { on = false; };
+  }, [code, door]);
+  const state = look && look.state;
+  const said = { miss: tr("No access code like that"), used: tr("That code has already been used"), revoked: tr("That code is no longer valid"),
+    expired: tr("That code has expired"), wait: tr("Couldn't check it just now. Carry on"), error: tr("Couldn't check that code. Try again"), ok: tr("Welcome to the pilot") };
+  const bad = ["miss", "used", "revoked", "expired"].includes(state);
+  /* a code still being counted ("wait") goes on unchecked, as sign-up's does: the database decides */
+  const ready = door === "open" || (door === "code" && code.length === 6 && (state === "ok" || state === "wait"));
+  const go = async () => {
+    if (!ready || busy) { if (door === "code" && !busy) hapticWarn(); return; }
+    setBusy(true); setErr("");
+    const r = await becomeCoach(door === "open" ? "" : code, pick);
+    setBusy(false);
+    if (r && r.error) { hapticWarn(); setErr(r.error.message); return; }
+    if (!r || r.state !== "ok") {
+      hapticWarn();
+      /* counted past the limit, the database looked at nothing; shut while the sheet was open, it asks for a code */
+      if (r && r.state === "wait") { setErr(tr("Too many tries. Wait a few minutes.")); return; }
+      if (r && r.state === "code") { setDoor("code"); return; }
+      setLook({ state: (r && r.state) || "error" });
+      return;
+    }
+    onBecame(r);
+  };
+  return (
+    <div data-tour="coach-too-sheet">
+      <h2 className="mb-1" style={{ ...TYPE.head, color: t.ink }}>{tr("Coach on Nosca")}</h2>
+      <p className="mb-5" style={{ ...TYPE.body, lineHeight: 1.5, color: t.sub }}>{tr("Your coaches, lessons and family stay as they are.")}</p>
+      {door === "code" && (
+        <div data-tour="coach-too-code" className="mb-5">
+          <span className="block mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Access code")}</span>
+          <CodeBoxes value={code} onChange={(v) => { setCode(v); setErr(""); }} bad={bad} />
+          <p data-tour="coach-too-status" aria-live="polite" className="mt-2" style={{ ...TYPE.small, minHeight: 20, color: bad ? DANGER : state === "ok" ? STEADY : t.sub }}>
+            {state && said[state] ? said[state] : ""}
+          </p>
+          {/* the one quiet line for somebody with no code: where to ask for one, as sign-up's access step says it */}
+          <a data-tour="coach-too-no-code" href={COACH_TOO_INSTAGRAM} target="_blank" rel="noopener noreferrer"
+             onClick={(e) => { haptic(6); if (isNative()) { e.preventDefault(); openExternal(COACH_TOO_INSTAGRAM); } }}
+             className="block active:opacity-60" style={{ ...TYPE.small, color: t.sub, paddingTop: 12, paddingBottom: 12, textDecoration: "none" }}>
+            {tr("No code?")} {tr("Message")} <span style={{ fontWeight: 600, color: t.ink }}>@noscasports</span> {tr("on Instagram with your name, sport and club")}
+          </a>
+        </div>
+      )}
+      <span className="block mb-2" style={{ ...TYPE.eyebrow, color: t.sub }}>{tr("Sport you coach")}</span>
+      <SportGrid tour="coach-too-sport" ids={Object.keys(SPORTS)} picked={pick} onPick={(id) => { haptic(6); setPick(id); }} />
+      {err && <p className="mt-3" style={{ ...TYPE.small, color: DANGER }}>{err}</p>}
+      <div className="mt-5"><Button tour="coach-too-go" disabled={!ready || busy} onClick={go}>{busy ? "…" : tr("Start coaching")}</Button></div>
+    </div>
   );
 }
 
@@ -27877,6 +27953,19 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     : scr === "messages" ? (liveThreads || []).length > 0 : scr === "practice" ? (myPractice || []).length > 0 : false);
   const needsCoach = !!account && role === "player" && data && !data.hasCoach && !parentAccount
     && ["home", "log", "practice", "calendar", "messages"].includes(screen) && !historyOn(screen);
+  /* COACH ON NOSCA (12 December): offered to a player — never a junior, never a coach — on a project that carries
+     become_coach(), on Account and by the search. Once the account is a coach's the app opens as a coach's (the
+     account's role keys where it opens), on the set-up every new coach is offered once, and the code to hand out is
+     said on the way; their lessons as a player are where a coach's are, Lessons you've taken */
+  const coachTooOpen = data && account && role !== "coach" && !juvenile && data.canCoachToo ? () => setSheet("coachToo") : null;
+  const becameCoach = async (r) => {
+    setSheet(null);
+    setupAsked.current = false;
+    /* Opens on is this phone's, and a player's choice (Drills, Home) is no tab of a coach's */
+    if (startOn && startOn !== "auto" && !["today", "calendar", "roster", "messages"].includes(startOn)) setStartOn("auto");
+    if (onProfileChanged) await onProfileChanged();
+    done(tr("Coaching on Nosca"), r && r.inviteCode ? `${tr("Your code")} · ${r.inviteCode}` : null);
+  };
   /* WHAT SETTINGS IS HANDED, written once: Settings draws its rows from
      it, and the header's search finds those very rows (settingsGroups)
      for its Go to group */
@@ -27900,6 +27989,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
     startOn, setStartOn, prefs: role === "coach" ? prefs : null, setPrefs,
     startOptions: [{ id: "auto", label: tr("Automatic") }, ...tabs.filter((tb) => tb.id !== "quick").map((tb) => ({ id: tb.id, label: tb.label }))],
     pop, push, go, sheet: setSheet, say, restart,
+    coachTooRow: coachTooOpen ? { onTap: coachTooOpen } : null,
     /* the founder's own screen, for the account the database names and nobody else (5 December) */
     pilotRow: data && account && account.admin && data.listAccessCodes
       ? { label: tr("Pilot codes"), tour: "settings-pilot", onTap: () => push("pilotCodes"), keys: ["access", "code", "codes", "invite", "coach", "coaches", "pilot", "founder", "sign-up", "signup"] } : null,
@@ -28576,7 +28666,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
                           onSave={async (v) => { const res = await data.updateProfile(v); if (!(res && res.error) && onProfileChanged) await onProfileChanged(); return res; }}
                           onUploadAvatar={async (file) => { const res = await data.uploadAvatar(file); if (!(res && res.error) && onProfileChanged) await onProfileChanged(); return res; }}
                           onRemoveAvatar={async () => { const res = await data.removeAvatar(); if (!(res && res.error) && onProfileChanged) await onProfileChanged(); return res; }}
-                          onChangePassword={() => setSheet("password")}
+                          onChangePassword={() => setSheet("password")} onCoachToo={coachTooOpen}
                           onSignOut={restart} onDelete={() => setSheet("deleteAccount")} pop={pop} push={push} say={say} />;
   } else if (screen === "details") { body = <Details role={role} pop={pop} say={say} me={account ? { name: account.name, email: account.email, phone: account.phone, club: account.club } : null}
                                                    onSave={data ? async (v) => { const res = await data.updateProfile(v); if (!(res && res.error) && onProfileChanged) await onProfileChanged(); return res; } : null}
@@ -29100,6 +29190,8 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
               : sheet === "kidDob" ? (growKid ? <KidDobBody kid={growKid} onSave={(k, iso) => data.setJuniorBirthday(k.id, iso)} close={() => setSheet(null)} done={done} /> : null)
               : sheet === "stepOff" ? (growKid ? <StepOffBody kid={growKid} onConfirm={(k, yes) => data.answerSelfStep(k.id, yes)} close={() => setSheet(null)} done={done} /> : null)
               : sheet === "password" ? <ChangePasswordBody onSubmit={data ? (pw) => data.changePassword(pw) : null} say={say} close={() => setSheet(null)} />
+              : sheet === "coachToo" && data && coachTooOpen ? <CoachTooBody sport={(account && account.sport) || sport} accessDoor={data.accessDoor} lookupAccess={data.lookupAccess}
+                                                                becomeCoach={data.becomeCoach} onBecame={becameCoach} />
               : sheet === "inviteOffer" && pendingInvite && data ? <InviteOffer invite={pendingInvite} lookup={data.lookupCode}
                                             currentCoach={data.coachId} currentCoachName={data.coachName} currentGuardian={data.familyId}
                                             coachIds={data.coachIds || []} multiCoach={!!data.multiCoach}

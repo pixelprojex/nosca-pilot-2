@@ -1456,27 +1456,29 @@ as $fn$
   select coalesce((select p.is_admin from public.profiles p where p.id = auth.uid()), false);
 $fn$;
 
+-- THE FOUR, SAID ONCE (12 December). What a code is, how it is taken back,
+-- how the list reads and how the switch is thrown live in the four helpers
+-- just below, and two doors call them: the founder's own account in the app
+-- (Settings › Pilot codes, profiles.is_admin; the four functions after the
+-- helpers) and the admin panel (section 13b, the admin account at aal2).
+-- Neither door may drift from the other. The helpers are the database's
+-- own: no client may call one.
+
 -- A new code, for one coach. `p_label` is whom it is for, in the
--- founder's own words; `p_days` how long it lasts (null: for good).
+-- founder's own words; `p_days` how long it lasts (null: for good);
+-- `p_by` who issued it (kept only while they have a profile).
 -- Returns {code, label, expires_at}.
-create or replace function public.issue_access_code(p_label text default null, p_days int default null)
+create or replace function public.access_code_new(p_by uuid, p_label text, p_days int)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $fn$
 declare
-  me      uuid := auth.uid();
   v_label text := nullif(left(btrim(coalesce(p_label, '')), 120), '');
   v_until timestamptz;
   v_code  text;
 begin
-  if me is null then
-    raise exception 'You need to be signed in to do that.';
-  end if;
-  if not public.is_admin() then
-    raise exception 'Only the pilot''s own account can do that.';
-  end if;
   if p_days is not null then
     if p_days < 1 or p_days > 365 then
       raise exception 'A code lasts between a day and a year.';
@@ -1485,7 +1487,7 @@ begin
   end if;
   v_code := public.new_code();
   insert into public.access_codes (code, label, created_by, expires_at)
-  values (v_code, v_label, me, v_until);
+  values (v_code, v_label, (select p.id from public.profiles p where p.id = p_by), v_until);
   return jsonb_build_object('code', v_code, 'label', v_label, 'expires_at', v_until);
 end;
 $fn$;
@@ -1494,7 +1496,7 @@ $fn$;
 -- is spent already: revoking it would change nothing, and it never
 -- touches the coach whose account it made — that account is removed, if
 -- it must be, the way any account is (CLAUDE.md, "Banning an account").
-create or replace function public.revoke_access_code(p_code text)
+create or replace function public.access_code_revoke(p_code text)
 returns void
 language plpgsql
 security definer
@@ -1504,12 +1506,6 @@ declare
   v_code text := public.code_of(p_code);
   c      record;
 begin
-  if auth.uid() is null then
-    raise exception 'You need to be signed in to do that.';
-  end if;
-  if not public.is_admin() then
-    raise exception 'Only the pilot''s own account can do that.';
-  end if;
   -- the row is held, so a sign-up claiming it at this moment goes first
   -- or finds it revoked — never both
   select a.used_at into c from public.access_codes a where a.code = v_code for update;
@@ -1526,6 +1522,81 @@ $fn$;
 -- Every code, newest first, with who used it (their name, sport and club
 -- as they stand now; nothing once that account has been deleted) and
 -- where it stands: 'unused', 'used', 'revoked' or 'expired'.
+create or replace function public.access_codes_listed()
+returns table (code text, label text, state text, created_at timestamptz, expires_at timestamptz,
+               revoked_at timestamptz, used_at timestamptz, used_by uuid,
+               used_name text, used_sport text, used_club text)
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select a.code, a.label,
+         case when a.used_at is not null then 'used'
+              when a.revoked_at is not null then 'revoked'
+              when a.expires_at is not null and a.expires_at <= now() then 'expired'
+              else 'unused' end,
+         a.created_at, a.expires_at, a.revoked_at, a.used_at, a.used_by,
+         p.name, p.sport, p.club
+  from public.access_codes a
+  left join public.profiles p on p.id = a.used_by
+  order by a.created_at desc, a.code;
+$fn$;
+
+-- The switch: true opens coach sign-up to everybody, false puts it back
+-- behind a code. Returns what it now is.
+create or replace function public.coach_signup_set(p_open boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  insert into public.app_settings (key, value, updated_at)
+  values ('coach_signup', case when coalesce(p_open, false) then 'open' else 'code' end, now())
+  on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at;
+  return coalesce(p_open, false);
+end;
+$fn$;
+
+-- THE FOUNDER'S FOUR, from his own account in the app (Settings › Pilot
+-- codes): each asks first whether the caller is the pilot's own account.
+create or replace function public.issue_access_code(p_label text default null, p_days int default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if not public.is_admin() then
+    raise exception 'Only the pilot''s own account can do that.';
+  end if;
+  return public.access_code_new(me, p_label, p_days);
+end;
+$fn$;
+
+create or replace function public.revoke_access_code(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  if not public.is_admin() then
+    raise exception 'Only the pilot''s own account can do that.';
+  end if;
+  perform public.access_code_revoke(p_code);
+end;
+$fn$;
+
 create or replace function public.list_access_codes()
 returns table (code text, label text, state text, created_at timestamptz, expires_at timestamptz,
                revoked_at timestamptz, used_at timestamptz, used_by uuid,
@@ -1542,22 +1613,10 @@ begin
   if not public.is_admin() then
     raise exception 'Only the pilot''s own account can do that.';
   end if;
-  return query
-    select a.code, a.label,
-           case when a.used_at is not null then 'used'
-                when a.revoked_at is not null then 'revoked'
-                when a.expires_at is not null and a.expires_at <= now() then 'expired'
-                else 'unused' end,
-           a.created_at, a.expires_at, a.revoked_at, a.used_at, a.used_by,
-           p.name, p.sport, p.club
-    from public.access_codes a
-    left join public.profiles p on p.id = a.used_by
-    order by a.created_at desc, a.code;
+  return query select * from public.access_codes_listed();
 end;
 $fn$;
 
--- The switch, thrown from the app: true opens coach sign-up to
--- everybody, false puts it back behind a code. Returns what it now is.
 create or replace function public.set_coach_signup(p_open boolean)
 returns boolean
 language plpgsql
@@ -1571,10 +1630,7 @@ begin
   if not public.is_admin() then
     raise exception 'Only the pilot''s own account can do that.';
   end if;
-  insert into public.app_settings (key, value, updated_at)
-  values ('coach_signup', case when coalesce(p_open, false) then 'open' else 'code' end, now())
-  on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at;
-  return coalesce(p_open, false);
+  return public.coach_signup_set(p_open);
 end;
 $fn$;
 
@@ -1588,7 +1644,9 @@ revoke all on function public.issue_access_code(text, int), public.revoke_access
                        public.list_access_codes(), public.set_coach_signup(boolean) from public, anon;
 grant execute on function public.issue_access_code(text, int), public.revoke_access_code(text),
                           public.list_access_codes(), public.set_coach_signup(boolean) to authenticated;
-revoke all on function public.claim_access_code(text, uuid), public.is_admin(), public.code_of(text)
+revoke all on function public.claim_access_code(text, uuid), public.is_admin(), public.code_of(text),
+                       public.access_code_new(uuid, text, int), public.access_code_revoke(text),
+                       public.access_codes_listed(), public.coach_signup_set(boolean)
   from public, anon, authenticated;
 
 
@@ -1717,6 +1775,240 @@ $fn$;
 
 grant execute on function public.find_coach_by_code(text)  to anon, authenticated;
 grant execute on function public.find_family_by_code(text) to anon, authenticated;
+
+
+-- ============================================================
+-- 6b · THE PILOT'S DOOR AFTER SIGN-UP (12 December)
+--
+-- Two things the door of section 5b did not see.
+--
+-- A CODE SPENT BY A SIGN-UP NOBODY CONFIRMED (the lifecycle audit of 11
+-- December, its 15th). The trigger claims a coach's code with the account,
+-- before any email is confirmed — it cannot wait, or two sign-ups racing
+-- for one code would both have it. On a project that asks for a confirmed
+-- email, an address mistyped, or a link never opened, left the code spent
+-- on an account nobody could ever open: "Use a different email" on the
+-- sign-up screen sent the coach back with a code the database now called
+-- used, and only the founder could help. Now the claim comes back:
+--   · on the spot, from the sign-up screen — a coach who taps "Use a
+--     different email" gives back what the first try spent
+--     (release_unconfirmed_code, asked with the code and the address that
+--     was typed, which only the person who typed them holds, and only for
+--     an account made in the last day that has never been confirmed or
+--     signed in; a wrong pair is counted as a wrong code is);
+--   · by itself, a week on, for any other (release_unconfirmed_codes,
+--     hourly on pg_cron);
+-- and either way the account that held it goes with it — it was never
+-- anybody's — so a code still admits one coach and the address is free to
+-- sign up with again. With "Confirm email" off, as README Part 3 has the
+-- pilot, every account is confirmed the moment it is made, and neither
+-- ever finds a thing.
+--
+-- A PLAYER WHO COACHES TOO (the founder, 29 November: "they can also
+-- coach and vice versa"). A coach could already take lessons as somebody's
+-- player (join_coach, "A coach may also be somebody's player"); a player
+-- could coach only by signing up a second time, as a coach. become_coach()
+-- makes the player's own account a coach's, behind the same door as
+-- sign-up: an access code the founder issued, claimed in the same
+-- transaction, wrong ones counted — and none asked for once coach sign-up
+-- is open to all. Every link they have as a player stays: their coaches,
+-- their lessons, their family. A junior never can, and nothing else
+-- changes what an account is: the profiles grant still leaves role out.
+-- ============================================================
+
+-- The one way a claim is given back: while the account that holds it has
+-- still never been confirmed or signed in, its asks to join a family are
+-- closed (their notices go with them, section 10), the code is unused
+-- again — as it was before that sign-up — and the account goes. Internal.
+create or replace function public.release_claim(p_code text, p_user uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if p_code is null or p_user is null then
+    return false;
+  end if;
+  -- the code's row first, as a claim takes it: a sign-up claiming it at this
+  -- moment goes first or after, never both
+  perform 1 from public.access_codes a where a.code = p_code and a.used_by = p_user for update;
+  if not found then
+    return false;
+  end if;
+  if not exists (select 1 from auth.users u
+                  where u.id = p_user and u.email_confirmed_at is null and u.last_sign_in_at is null) then
+    return false;
+  end if;
+  update public.family_requests set status = 'cancelled', decided_at = now()
+   where person_id = p_user and status = 'pending';
+  update public.access_codes set used_by = null, used_at = null where code = p_code and used_by = p_user;
+  delete from auth.users where id = p_user;
+  return true;
+end;
+$fn$;
+revoke all on function public.release_claim(text, uuid) from public, anon, authenticated;
+
+-- From the sign-up screen, before anybody is signed in: the code just
+-- typed, and the address the try that spent it was made with. True when
+-- it came back. Nothing is said of a pair that does not match — whose the
+-- code is stays nobody's business — and it is counted as a wrong code.
+create or replace function public.release_unconfirmed_code(p_code text, p_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code  text := public.code_of(p_code);
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_user  uuid;
+begin
+  if v_code = '' or v_email = '' then
+    return false;
+  end if;
+  if public.code_wait('access') then
+    return false;
+  end if;
+  select u.id into v_user
+    from public.access_codes a
+    join auth.users u on u.id = a.used_by
+   where a.code = v_code and lower(u.email) = v_email
+     and u.email_confirmed_at is null and u.last_sign_in_at is null
+     and u.created_at > now() - interval '1 day';
+  if v_user is null then
+    perform public.code_missed('access');
+    return false;
+  end if;
+  return public.release_claim(v_code, v_user);
+end;
+$fn$;
+revoke all on function public.release_unconfirmed_code(text, text) from public;
+grant execute on function public.release_unconfirmed_code(text, text) to anon, authenticated;
+
+-- A week on, every claim still held by an account nobody confirmed or ever
+-- signed in to comes back. Answers how many, for the test.
+create or replace function public.release_unconfirmed_codes(p_days int default 7)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  r record;
+  n int := 0;
+begin
+  for r in select a.code, a.used_by
+             from public.access_codes a
+             join auth.users u on u.id = a.used_by
+            where u.email_confirmed_at is null and u.last_sign_in_at is null
+              and u.created_at <= now() - make_interval(days => greatest(coalesce(p_days, 7), 1)) loop
+    if public.release_claim(r.code, r.used_by) then
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end;
+$fn$;
+revoke all on function public.release_unconfirmed_codes(int) from public, anon, authenticated;
+
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'nosca-access-release';
+  perform cron.schedule('nosca-access-release', '23 * * * *', 'select public.release_unconfirmed_codes()');
+exception when others then
+  raise notice 'pg_cron unavailable (%) — a code an unconfirmed sign-up spent comes back from the sign-up screen only', sqlerrm;
+end $$;
+
+-- THE PLAYER BECOMES A COACH. `p_code` the access code (none needed while
+-- coach sign-up is open to all), `p_sport` the sport they coach (their own
+-- main sport when none is named). Answers {state}:
+--   'ok'       the account is a coach's: {state, role, sport, invite_code}
+--   'code'     a code is needed and none was sent
+--   'miss', 'used', 'revoked', 'expired'   the code will not do, as the
+--              sign-up screen says it (find_access_code's words)
+--   'wait'     wrong codes are being counted; nothing was looked at
+-- A code that is not one is counted, as find_access_code counts it — never
+-- raised, which would undo its own count. Raised, in words the app shows:
+-- no sign-in, a coach already, a junior, a sport that is not one of the
+-- six. Asked with nothing at all it answers null and changes nothing: the
+-- app's probe.
+create or replace function public.become_coach(p_code text default null, p_sport text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me      uuid := auth.uid();
+  v_code  text := public.code_of(p_code);
+  v_sport text := lower(btrim(coalesce(p_sport, '')));
+  r       record;
+  c       record;
+  v_inv   text;
+begin
+  if p_code is null and p_sport is null then
+    return null;
+  end if;
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  -- the person's row is held: two taps, or the morning's job that makes a
+  -- junior an adult, queue on it
+  select p.role, p.sport, p.account_type, p.date_of_birth, p.invite_code into r
+    from public.profiles p where p.id = me for no key update;
+  if not found then
+    raise exception 'Your account isn''t finished. Sign out, sign back in, and try again.';
+  end if;
+  if r.role = 'coach' then
+    raise exception 'You coach on Nosca already.';
+  end if;
+  -- a junior is a player by role (junior_by asks role = 'player'): made a
+  -- coach they would stop being one, and leave the family's adults blind.
+  -- adult_by also stops a graduate the morning's job has not yet reached
+  if not public.adult_by(r.role, r.account_type, r.date_of_birth) then
+    raise exception 'A junior can''t coach on Nosca.';
+  end if;
+  if v_sport = '' then
+    v_sport := coalesce(nullif(lower(btrim(r.sport)), ''), 'golf');
+  end if;
+  if v_sport not in ('golf', 'tennis', 'rowing', 'squash', 'padel', 'equestrian') then
+    raise exception 'Choose the sport you coach.';
+  end if;
+
+  -- THE DOOR, as sign-up keeps it: shut unless the founder opened it, and
+  -- then a code claimed here, in this transaction, or nothing changes
+  if not public.coach_signup_open() then
+    if v_code = '' then
+      return jsonb_build_object('state', 'code');
+    end if;
+    if public.code_wait('access') then
+      return jsonb_build_object('state', 'wait');
+    end if;
+    if not public.claim_access_code(v_code, me) then
+      select a.used_at, a.revoked_at into c from public.access_codes a where a.code = v_code;
+      if not found then
+        perform public.code_missed('access');
+        return jsonb_build_object('state', 'miss');
+      end if;
+      return jsonb_build_object('state', case when c.used_at is not null then 'used'
+                                              when c.revoked_at is not null then 'revoked'
+                                              else 'expired' end);
+    end if;
+  end if;
+
+  -- a coach's code to hand out, as sign-up gives one; the type follows the
+  -- role (every run of this file sets it so, section 2)
+  v_inv := coalesce(nullif(btrim(r.invite_code), ''), public.new_code());
+  update public.profiles
+     set role = 'coach', account_type = 'coach', sport = v_sport, invite_code = v_inv
+   where id = me;
+  return jsonb_build_object('state', 'ok', 'role', 'coach', 'sport', v_sport, 'invite_code', v_inv);
+end;
+$fn$;
+revoke all on function public.become_coach(text, text) from public, anon;
+grant execute on function public.become_coach(text, text) to authenticated;
 
 
 -- ============================================================
@@ -2163,9 +2455,12 @@ as $fn$
     from g
     cross join lateral jsonb_array_elements(case when jsonb_typeof(g.grp -> 'memberIds') = 'array' then g.grp -> 'memberIds' else '[]'::jsonb end) as x(v)
   ),
+  -- whoever the coach coaches, by the links: a coach may be somebody's
+  -- player too, and a player who starts coaching (become_coach, 12
+  -- December) stays in their coach's groups — by role they dropped out
   roster as (
     select p.id, p.name from public.profiles p
-    where p.role = 'player'
+    where p.id <> p_coach
       and (p.coach_id = p_coach or p.id in (select pc.player_id from public.player_coaches pc where pc.coach_id = p_coach))
   )
   select r.id from roster r where r.id::text in (select v from ids)
@@ -3207,9 +3502,11 @@ $grants$;
 --
 -- A signed-in person has no rights over auth.users. delete_my_account()
 -- runs as its owner and only ever deletes auth.uid() — there is no
--- argument to point it at anyone else. Removing the auth.users row
--- cascades through profiles and every table that hangs off it; the
--- foreign keys in section 2 are what make that safe.
+-- argument to point it at anyone else. (The admin panel deletes an account
+-- whose owner asked it to, through the same delete_account_of() below:
+-- admin_delete_account, section 13b, for the admin account alone.)
+-- Removing the auth.users row cascades through profiles and every table
+-- that hangs off it; the foreign keys in section 2 are what make that safe.
 --
 -- WHAT ONE ACCOUNT'S DELETION DOES TO EVERYBODY ELSE (11 December, the
 -- design's part 3). One transaction, in this order:
@@ -3278,14 +3575,23 @@ begin
 end $fn$;
 revoke all on function public.group_without(jsonb, uuid, text, boolean) from public, anon, authenticated;
 
-create or replace function public.delete_my_account()
+-- ONE DELETION, TWO DOORS (12 December). What this section's head says
+-- one deletion does is delete_account_of(): the person's own Delete
+-- account calls it for
+-- themselves (delete_my_account, below), and the admin panel calls it for
+-- somebody who asked for their account to go (admin_delete_account,
+-- section 13b). Done on the person's behalf, it runs as if they were the
+-- one signed in — every trigger that asks who is acting (auth.uid())
+-- sees them — so the two doors do exactly the same thing to everybody
+-- else, and the admin is only the hand that pressed it. Internal.
+create or replace function public.delete_account_of(p_user uuid)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $fn$
 declare
-  me      uuid := auth.uid();
+  me      uuid := p_user;
   v_name  text;
   v_first text;
   fid     uuid;
@@ -3296,9 +3602,17 @@ declare
   grp_ids uuid[];
   g       record;
   ahead   text;
+  -- who is signed in, put back at the end when the deletion was done for somebody else
+  was_claims text := current_setting('request.jwt.claims', true);
+  was_sub    text := current_setting('request.jwt.claim.sub', true);
+  acting     boolean := auth.uid() is distinct from p_user;
 begin
   if me is null then
     raise exception 'You need to be signed in to do that.';
+  end if;
+  if acting then
+    perform set_config('request.jwt.claim.sub', me::text, true);
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', me, 'role', 'authenticated')::text, true);
   end if;
   v_name := public.name_of(me);
   v_first := public.first_name_of(me);
@@ -3396,6 +3710,9 @@ begin
   -- a used access code stays spent, and forgets whom it was for (used_by
   -- goes with the account)
   update public.access_codes set label = null where used_by = me;
+  -- the admin's log keeps what was done and why, and forgets whose account
+  -- it was (section 13b)
+  update public.admin_audit set target_label = null where target = me;
   -- a line written in a child's thread reads "Parent" once its writer has
   -- gone: the first name kept beside it goes too, where a project keeps one
   -- (messages.sender_name)
@@ -3442,6 +3759,28 @@ begin
   end;
 
   delete from auth.users where id = me;
+
+  if acting then
+    perform set_config('request.jwt.claim.sub', coalesce(was_sub, ''), true);
+    perform set_config('request.jwt.claims', coalesce(was_claims, ''), true);
+  end if;
+end;
+$fn$;
+revoke all on function public.delete_account_of(uuid) from public, anon, authenticated;
+
+-- Your own account, from Settings › Account › Delete account: only ever
+-- auth.uid(), with no argument to point it at anyone else.
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if auth.uid() is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  perform public.delete_account_of(auth.uid());
 end;
 $fn$;
 
@@ -3715,6 +4054,39 @@ begin
 end $fn$;
 revoke all on function public.lesson_delete_ask(uuid, boolean) from public, anon;
 grant execute on function public.lesson_delete_ask(uuid, boolean) to authenticated;
+
+-- DELETED FOR BOTH IS GONE, A MONTH ON (12 December; the lifecycle audit's
+-- 11th, and "Nothing purges a deleted lesson's files yet"). lesson_delete()
+-- only marks a lesson, so that Restore in the player's Recently deleted can
+-- bring it back for both — and nothing ever took the mark further: the
+-- row, its note and its files stayed in the database for ever, readable by
+-- the coach through the API though the player had deleted it for them too
+-- (the founder, 29 November: "if a player deletes a lesson, it must delete
+-- for the coach"). Recently deleted keeps a lesson thirty days (BIN_DAYS in
+-- the app); a day after that the lesson goes for good — its file rows,
+-- who was at it, a tip tied to it and its shares with it (the foreign
+-- keys), a booking logged as it and a thread line that opened it kept,
+-- unlinked — and the hourly sweep takes the files no row names any more.
+-- Daily on pg_cron; answers how many went, for the test.
+create or replace function public.purge_deleted_lessons(p_days int default 31)
+returns int language plpgsql security definer set search_path = '' as $fn$
+declare n int;
+begin
+  delete from public.lessons l
+   where l.deleted_at is not null
+     and l.deleted_at < now() - make_interval(days => greatest(coalesce(p_days, 31), 31));
+  get diagnostics n = row_count;
+  return n;
+end $fn$;
+revoke all on function public.purge_deleted_lessons(int) from public, anon, authenticated;
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'nosca-purge-deleted';
+  perform cron.schedule('nosca-purge-deleted', '41 3 * * *', 'select public.purge_deleted_lessons()');
+exception when others then
+  raise notice 'pg_cron unavailable (%) — a lesson deleted for both stays marked until it is', sqlerrm;
+end $$;
 
 -- Who is told: the player (and a junior's adults) when the coach asks; the
 -- coach when the player says no, and once when the lesson is deleted,
@@ -5907,7 +6279,10 @@ create policy "lessons: yours, your family's, and the group lessons you were at"
   );
 
 -- A COACH WRITES FOR THEIR OWN PLAYERS, AND NOBODY ELSE'S (5 December).
--- The rows a coach already has stay theirs to read and remove (using);
+-- The rows a coach already has stay theirs to read and remove (using) —
+-- bar what a player keeps once they have gone: a lesson with a player is
+-- deleted only through the ask (11 December), and its files and its roll
+-- come off only while that player is the coach's (12 December, below);
 -- what may be written — a new row, or a change to an old one — must be
 -- by a coach, and for one of that coach's players as the roster stands
 -- now, or for no player at all (a group's lesson, whose people are the
@@ -5976,10 +6351,20 @@ create policy "lesson_media: files of lessons you can see" on public.lesson_medi
   );
 
 -- a file goes onto a lesson only while its player is still the coach's:
--- a clip added to an old lesson is a new thing in front of that player
+-- a clip added to an old lesson is a new thing in front of that player.
+-- AND COMES OFF ONE ONLY WHILE THEY ARE (12 December, the lifecycle
+-- audit's 14th, the files under the lesson). The using was the coach's
+-- alone, so once a player had left, their former coach could still delete
+-- every file row of every lesson between them — a clip the player sent
+-- among them — and the hourly sweep then took the files for good, with
+-- nothing said: the lesson itself has been the player's to delete since 11
+-- December, its files were not. Now a coach takes a file off a lesson
+-- only while its player is theirs (Remove, Mark it up's take standing in
+-- for the clip it was drawn on); a group's lesson is its coach's as before.
 create policy "lesson_media: the lesson's coach writes them" on public.lesson_media
   for all to authenticated
-  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()))
+  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()
+                       and (case when l.player_id is null then public.is_coach() else public.my_player(l.player_id) end)))
   with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()
                        and (case when l.player_id is null then public.is_coach() else public.my_player(l.player_id) end)));
 
@@ -6014,10 +6399,15 @@ create policy "lesson_attendees: of lessons you can see" on public.lesson_attend
   );
 
 -- …and whoever is written down as there must be one of the coach's own
--- players: a row here shows the lesson to that person and tells them
+-- players: a row here shows the lesson to that person and tells them. A
+-- name comes off the roll only while that person is still the coach's (12
+-- December): a group lesson is read by the people at it, so a former
+-- coach taking a departed player off an old session's roll took the
+-- session out of that player's record, and nobody was told.
 create policy "lesson_attendees: the lesson's coach writes them" on public.lesson_attendees
   for all to authenticated
-  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()))
+  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid())
+              and public.my_player(player_id))
   with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid())
               and public.my_player(player_id));
 
@@ -6397,6 +6787,25 @@ exception when others then
 end
 $bucket$;
 
+-- IS THIS FILE STILL PART OF A LESSON? (12 December.) A lesson_media row
+-- names it, or it is a clip's poster (<clip>.jpg) whose clip one names.
+-- Asked by the media bucket's delete rule below, as whoever is deleting —
+-- so it reads as the owner, whatever the person may see of the lessons.
+create or replace function public.media_named(p_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce(p_path, '') <> ''
+     and (exists (select 1 from public.lesson_media lm where lm.storage_path = p_path)
+          or (p_path like '%.jpg'
+              and exists (select 1 from public.lesson_media lm where lm.storage_path = left(p_path, -4))));
+$fn$;
+revoke all on function public.media_named(text) from public, anon;
+grant execute on function public.media_named(text) to authenticated;
+
 do $storage$
 declare
   legacy text;
@@ -6444,10 +6853,20 @@ begin
       )
   $p$;
 
+  -- DELETING: a file in your own folder that no lesson names any more (12
+  -- December, the lifecycle audit's 14th). Every file a coach films lives
+  -- in the coach's folder, so "your own folder" alone let a coach whose
+  -- player had left delete every clip of every lesson between them, with
+  -- the lessons standing empty and nothing said — and a parent who left a
+  -- family, the clips they had sent for the child. The app has only ever
+  -- removed a file after its row (a lesson deleted, a file taken off one),
+  -- so it is refused nothing; a file a lesson still names goes when its
+  -- row does, through the row's own rules, and the hourly sweep takes it.
   execute $p$
     create policy "media: delete from your own folder" on storage.objects
       for delete to authenticated using (
         bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
+        and not public.media_named(name)
       )
   $p$;
 
@@ -6609,6 +7028,887 @@ create trigger trg_pilot_feedback_cap
   for each row execute function public.pilot_feedback_cap();
 
 -- ============================================================
+-- 13b · THE ADMIN PANEL (12 December)
+--
+-- The founder, 11 December: "a separate admin login … completely
+-- separate … a permanent thing for me to utilize … very, very intuitive
+-- and comprehensive". The panel is its own page, /admin (admin.html,
+-- src/admin/), signed in to with an account of its own — never the
+-- founder's own coach account, which keeps Settings › Pilot codes in the
+-- app as it was — and a second factor: an authenticator app's six digits
+-- (Supabase's TOTP).
+--
+-- WHO IS AN ADMIN. An account named in admin_accounts AND signed in with
+-- its second factor: the access token says aal2. A password alone is
+-- aal1, and at aal1 the admin account is refused everything here like
+-- anybody else. Nothing in this section can be reached any other way:
+-- the two tables have no policy and no grant, and every admin_* function
+-- asks is_platform_admin() before it reads or writes a thing.
+--
+-- WHAT THE FOUNDER DOES ONCE, after running this file. He makes the
+-- account in Supabase › Authentication › Users › Add user (an address of
+-- its own, "Auto Confirm User" ticked), then names it here:
+--   insert into public.admin_accounts (user_id)
+--   select id from auth.users where lower(email) = lower('admin-address@example.com')
+--   returning user_id;
+-- Then he opens /admin, signs in, and adds the authenticator there.
+-- (Supabase's sign-up trigger gives the new account a profile like any
+-- other; nothing reads it, and the panel leaves admin accounts out of
+-- every list and count.)
+--
+-- A LOST PHONE. The authenticator is the second factor, so a lost phone
+-- locks the panel until its factor is removed, which only the SQL editor
+-- can do; the next sign-in then adds a new one:
+--   delete from auth.mfa_factors
+--   where user_id = (select id from auth.users where lower(email) = lower('admin-address@example.com'));
+--
+-- EVERY LOOK AND EVERY ACTION IS WRITTEN DOWN (admin_audit): who, when,
+-- what, whose account, why (every action on an account asks for a
+-- reason) and the details. A look repeated within a few minutes — the
+-- same person's page opened twice — is one row. Deleting an account
+-- keeps what was done and why, and forgets whose account it was (section
+-- 9's erasure). The panel reads the log; nothing writes it but these
+-- functions.
+--
+-- What the panel never shows: the words of a message, a lesson's note,
+-- a tip or a review — only that they exist, how many, and when.
+-- ============================================================
+
+create table if not exists public.admin_accounts (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.admin_accounts enable row level security;
+revoke all on public.admin_accounts from anon, authenticated;
+
+create table if not exists public.admin_audit (
+  id           uuid primary key default gen_random_uuid(),
+  at           timestamptz not null default clock_timestamp(),
+  actor        uuid,                              -- the admin account (no key: the log outlives it)
+  actor_email  text,
+  action       text not null,                     -- 'account.ban', 'person.view', … (admin_audit_log says which are looks)
+  target       uuid,                              -- whose account, where there is one (no key: the log outlives it)
+  target_label text,                              -- their name · email at the time; null once the account is deleted
+  reason       text,
+  details      jsonb not null default '{}'::jsonb
+);
+create index if not exists admin_audit_at_idx on public.admin_audit (at desc);
+create index if not exists admin_audit_target_idx on public.admin_audit (target);
+alter table public.admin_audit enable row level security;
+revoke all on public.admin_audit from anon, authenticated;
+
+-- THE ONE QUESTION. True only for an account named in admin_accounts whose
+-- access token was issued after its second factor (aal2).
+create or replace function public.is_platform_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce(auth.jwt() ->> 'aal', '') = 'aal2'
+     and exists (select 1 from public.admin_accounts a where a.user_id = auth.uid());
+$fn$;
+
+-- Asked first by every admin_* function: the admin's own id, or the refusal
+-- in words.
+create or replace function public.admin_must()
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if not public.is_platform_admin() then
+    raise exception 'Only the admin account can do that.';
+  end if;
+  return auth.uid();
+end;
+$fn$;
+
+-- What a person is, in the panel's four words: coach, junior (the date of
+-- birth first, as the app reads it), parent or player.
+create or replace function public.admin_kind(p_role text, p_type text, p_dob date)
+returns text
+language sql
+stable
+set search_path = ''
+as $fn$
+  select case when p_role = 'coach' then 'coach'
+              when public.junior_by(p_role, p_type, p_dob) then 'junior'
+              when p_type = 'parent' then 'parent'
+              else 'player' end;
+$fn$;
+
+-- Their name · email as the log keeps it, read at the moment of the look.
+create or replace function public.admin_label_of(p_user uuid)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+declare v text;
+begin
+  select nullif(concat_ws(' · ', nullif(btrim(p.name), ''), u.email), '') into v
+    from auth.users u left join public.profiles p on p.id = u.id where u.id = p_user;
+  return v;
+end;
+$fn$;
+
+-- One row of the log, as the admin. `p_once`: a look is written once in
+-- `p_within` (ten minutes unless said), however often it is repeated.
+create or replace function public.admin_log(p_action text, p_target uuid default null, p_reason text default null,
+                                            p_details jsonb default '{}'::jsonb, p_label text default null,
+                                            p_once text default null, p_within interval default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me uuid := auth.uid();
+begin
+  if p_once is not null and exists (
+       select 1 from public.admin_audit a
+        where a.actor = me and a.action = p_action and a.details ->> 'once' = p_once
+          and a.at > clock_timestamp() - coalesce(p_within, interval '10 minutes')) then
+    return;
+  end if;
+  insert into public.admin_audit (actor, actor_email, action, target, target_label, reason, details)
+  values (me, (select u.email from auth.users u where u.id = me), p_action, p_target,
+          coalesce(p_label, case when p_target is not null then public.admin_label_of(p_target) end),
+          left(nullif(btrim(coalesce(p_reason, '')), ''), 500),
+          coalesce(p_details, '{}'::jsonb)
+            || case when p_once is not null then jsonb_build_object('once', p_once) else '{}'::jsonb end);
+end;
+$fn$;
+
+-- WHEN EACH PERSON WAS LAST HERE. A sign-in is rare — the app keeps people
+-- signed in for months — so the last time a session was renewed (the app
+-- opened after an hour away renews it) counts too, where the project's
+-- auth.sessions carries it; otherwise the last sign-in alone.
+create or replace function public.admin_seen()
+returns table (person uuid, signed_in timestamptz, seen timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  begin
+    return query execute $q$
+      select u.id, u.last_sign_in_at, greatest(u.last_sign_in_at, s.at)
+        from auth.users u
+        left join (select x.user_id, max(greatest(x.updated_at, x.refreshed_at::timestamptz)) as at
+                     from auth.sessions x group by x.user_id) s on s.user_id = u.id $q$;
+  exception when others then
+    return query select u.id, u.last_sign_in_at, u.last_sign_in_at from auth.users u;
+  end;
+end;
+$fn$;
+
+revoke all on function public.is_platform_admin(), public.admin_must(), public.admin_kind(text, text, date),
+                       public.admin_label_of(uuid), public.admin_log(text, uuid, text, jsonb, text, text, interval),
+                       public.admin_seen()
+  from public, anon, authenticated;
+
+-- ---------- what the page asks first ----------
+-- Is the panel's part of the database here? Asked before anybody signs in,
+-- so the page can say "run nosca.sql again" instead of a sign-in that would
+-- lead nowhere. It says nothing else, to anybody.
+create or replace function public.panel_ready()
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $fn$
+  select true;
+$fn$;
+revoke all on function public.panel_ready() from public;
+grant execute on function public.panel_ready() to anon, authenticated;
+
+-- Who is signed in, before anything else is asked: `listed` — the account
+-- is named in admin_accounts (so a password alone may go on to the second
+-- factor) — and `admin`, which is everything. An admin's first look in a
+-- session is written down, once a session.
+create or replace function public.admin_whoami()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me     uuid := auth.uid();
+  aal    text := coalesce(auth.jwt() ->> 'aal', 'aal1');
+  listed boolean;
+begin
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  listed := exists (select 1 from public.admin_accounts a where a.user_id = me);
+  if listed and aal = 'aal2' then
+    perform public.admin_log('admin.open', p_once => 'session:' || coalesce(auth.jwt() ->> 'session_id', ''),
+                             p_within => interval '30 days');
+  end if;
+  return jsonb_build_object('listed', listed, 'admin', listed and aal = 'aal2', 'aal', aal,
+                            'email', (select u.email from auth.users u where u.id = me));
+end;
+$fn$;
+
+-- ---------- the dashboard ----------
+-- Everybody but the admin accounts: how many of each kind, and of each
+-- sport; sign-ups and the app's use week by week for twelve weeks
+-- (Ireland's weeks, Monday first); who was here in the last 7 and 30 days;
+-- what the storage holds; the devices that take a push; the codes and the
+-- website's feedback box.
+create or replace function public.admin_dashboard()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  week0     date := date_trunc('week', now() at time zone 'Europe/Dublin')::date;
+  v_storage jsonb;
+  v_out     jsonb;
+begin
+  perform public.admin_must();
+  perform public.admin_log('dashboard.view', p_once => 'dashboard');
+  begin
+    execute $q$
+      select coalesce(jsonb_agg(jsonb_build_object('bucket', b.bucket_id, 'files', b.n, 'bytes', b.bytes)
+                                order by b.bytes desc, b.bucket_id), '[]'::jsonb)
+        from (select o.bucket_id, count(*)::bigint as n,
+                     coalesce(sum(case when (o.metadata ->> 'size') ~ '^[0-9]+$' then (o.metadata ->> 'size')::bigint end), 0)::bigint as bytes
+                from storage.objects o group by o.bucket_id) b $q$ into v_storage;
+  exception when others then
+    v_storage := null;
+  end;
+
+  with
+  people as (
+    select p.id, p.sport, p.created_at, (p.created_at at time zone 'Europe/Dublin')::date as joined,
+           public.admin_kind(p.role, p.account_type, p.date_of_birth) as kind
+      from public.profiles p
+     where not exists (select 1 from public.admin_accounts a where a.user_id = p.id)
+  ),
+  seen as (select s.person, s.seen from public.admin_seen() s where s.person in (select id from people)),
+  weeks as (select g::date as wk from generate_series((week0 - 77)::timestamp, week0::timestamp, interval '7 days') g),
+  signups as (
+    select w.wk,
+           count(x.id) filter (where x.kind = 'coach')  as coach,
+           count(x.id) filter (where x.kind = 'player') as player,
+           count(x.id) filter (where x.kind = 'parent') as parent,
+           count(x.id) filter (where x.kind = 'junior') as junior
+      from weeks w left join people x on x.joined >= w.wk and x.joined < w.wk + 7
+     group by w.wk
+  ),
+  used as (
+    select w.wk,
+           (select count(*) from public.lessons l where l.sent_by is null
+               and l.created_at >= (w.wk::timestamp at time zone 'Europe/Dublin')
+               and l.created_at < ((w.wk + 7)::timestamp at time zone 'Europe/Dublin')) as lessons,
+           (select count(*) from public.bookings b
+             where b.created_at >= (w.wk::timestamp at time zone 'Europe/Dublin')
+               and b.created_at < ((w.wk + 7)::timestamp at time zone 'Europe/Dublin')) as bookings,
+           (select count(*) from public.messages m
+             where m.created_at >= (w.wk::timestamp at time zone 'Europe/Dublin')
+               and m.created_at < ((w.wk + 7)::timestamp at time zone 'Europe/Dublin')) as messages
+      from weeks w
+  ),
+  sports as (
+    select x.sport, count(*) as total,
+           count(*) filter (where x.kind = 'coach')  as coach,
+           count(*) filter (where x.kind = 'player') as player,
+           count(*) filter (where x.kind = 'parent') as parent,
+           count(*) filter (where x.kind = 'junior') as junior
+      from people x group by x.sport
+  )
+  select jsonb_build_object(
+    'generated_at', now(),
+    'weeks', (select jsonb_agg(w.wk order by w.wk) from weeks w),
+    'people', (select jsonb_build_object(
+                 'total', count(*),
+                 'coach', count(*) filter (where x.kind = 'coach'),
+                 'player', count(*) filter (where x.kind = 'player'),
+                 'parent', count(*) filter (where x.kind = 'parent'),
+                 'junior', count(*) filter (where x.kind = 'junior'),
+                 'new_7', count(*) filter (where x.created_at > now() - interval '7 days'),
+                 'new_30', count(*) filter (where x.created_at > now() - interval '30 days')) from people x),
+    'active', (select jsonb_build_object(
+                 'd1', count(*) filter (where s.seen > now() - interval '1 day'),
+                 'd7', count(*) filter (where s.seen > now() - interval '7 days'),
+                 'd30', count(*) filter (where s.seen > now() - interval '30 days')) from seen s),
+    'signups', (select jsonb_agg(jsonb_build_object('week', s.wk, 'coach', s.coach, 'player', s.player,
+                                                    'parent', s.parent, 'junior', s.junior) order by s.wk) from signups s),
+    'activity', (select jsonb_agg(jsonb_build_object('week', u.wk, 'lessons', u.lessons, 'bookings', u.bookings,
+                                                     'messages', u.messages) order by u.wk) from used u),
+    'sports', (select coalesce(jsonb_agg(jsonb_build_object('sport', s.sport, 'total', s.total, 'coach', s.coach,
+                                                            'player', s.player, 'parent', s.parent, 'junior', s.junior)
+                                         order by s.total desc, s.sport), '[]'::jsonb) from sports s),
+    'totals', jsonb_build_object(
+                 'lessons', (select count(*) from public.lessons l where l.sent_by is null),
+                 'clips', (select count(*) from public.lessons l where l.sent_by is not null and l.kind <> 'practice'),
+                 'practices', (select count(*) from public.lessons l where l.kind = 'practice'),
+                 'bookings', (select count(*) from public.bookings),
+                 'messages', (select count(*) from public.messages),
+                 'files', (select count(*) from public.lesson_media),
+                 'families', (select count(*) from public.families)),
+    'storage', v_storage,
+    'push', (select jsonb_build_object('devices', count(*), 'people', count(distinct ps.user_id),
+                                       'app', count(*) filter (where ps.endpoint ~ '^(apns|fcm):'))
+               from public.push_subscriptions ps where ps.user_id in (select id from people)),
+    'codes', (select jsonb_build_object(
+                'unused', count(*) filter (where a.used_at is null and a.revoked_at is null and (a.expires_at is null or a.expires_at > now())),
+                'used', count(*) filter (where a.used_at is not null),
+                'open', public.coach_signup_open()) from public.access_codes a),
+    'feedback', (select jsonb_build_object('total', count(*), 'new_7', count(*) filter (where f.created_at > now() - interval '7 days'))
+                   from public.pilot_feedback f),
+    'banned', (select count(*) from auth.users u where u.banned_until > now() and u.id in (select id from people)),
+    'unconfirmed', (select count(*) from auth.users u where u.email_confirmed_at is null and u.id in (select id from people))
+  ) into v_out;
+  return v_out;
+end;
+$fn$;
+
+-- ---------- people ----------
+-- Everybody but the admin accounts, newest first — or, searched, by name:
+-- a name or an address holding the words. `p_kind` narrows to coach,
+-- player, parent or junior; `p_state` to the banned, or those who never
+-- confirmed their address. A page of `p_limit` from `p_offset`, and how
+-- many there are in all. A search is written down; the next page of the
+-- same one is not.
+create or replace function public.admin_people(p_query text default null, p_kind text default null,
+                                               p_limit int default 50, p_offset int default 0, p_state text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  q     text := nullif(lower(btrim(coalesce(p_query, ''))), '');
+  k     text := nullif(lower(btrim(coalesce(p_kind, ''))), '');
+  st    text := nullif(lower(btrim(coalesce(p_state, ''))), '');
+  lim   int  := least(greatest(coalesce(p_limit, 50), 1), 200);
+  off   int  := greatest(coalesce(p_offset, 0), 0);
+  total int;
+  v     jsonb;
+begin
+  perform public.admin_must();
+  if k is not null and k not in ('coach', 'player', 'parent', 'junior') then
+    k := null;
+  end if;
+  if st is not null and st not in ('banned', 'unconfirmed') then
+    st := null;
+  end if;
+  with
+  people as (
+    select p.id, p.name, u.email, p.sport, p.created_at, p.avatar_path, u.email_confirmed_at, u.banned_until,
+           public.admin_kind(p.role, p.account_type, p.date_of_birth) as kind
+      from public.profiles p join auth.users u on u.id = p.id
+     where not exists (select 1 from public.admin_accounts a where a.user_id = p.id)
+  ),
+  hit as (
+    select x.*, s.seen,
+           row_number() over (order by case when q is null then x.created_at end desc nulls last, lower(x.name), x.id) as o,
+           count(*) over () as n
+      from people x left join public.admin_seen() s on s.person = x.id
+     where (k is null or x.kind = k)
+       and (st is null or (st = 'banned' and x.banned_until > now()) or (st = 'unconfirmed' and x.email_confirmed_at is null))
+       and (q is null or position(q in lower(x.name)) > 0 or position(q in lower(coalesce(x.email, ''))) > 0)
+  )
+  select coalesce(max(h.n), 0),
+         coalesce(jsonb_agg(jsonb_build_object(
+           'id', h.id, 'name', h.name, 'email', h.email, 'kind', h.kind, 'sport', h.sport,
+           'created_at', h.created_at, 'seen_at', h.seen, 'confirmed', h.email_confirmed_at is not null,
+           'banned', coalesce(h.banned_until > now(), false), 'avatar_path', h.avatar_path) order by h.o)
+           filter (where h.o > off and h.o <= off + lim), '[]'::jsonb)
+    into total, v
+    from hit h;
+  if off = 0 then
+    perform public.admin_log('people.search', null, null,
+      jsonb_build_object('query', q, 'kind', k, 'state', st, 'found', total),
+      p_once => 'people:' || coalesce(q, '') || '|' || coalesce(k, '') || '|' || coalesce(st, ''));
+  end if;
+  return jsonb_build_object('total', total, 'rows', v);
+end;
+$fn$;
+
+-- ONE PERSON, as the panel shows them: who they are, how they stand
+-- (confirmed, banned, last here), whom they are linked to, and how much
+-- they have done — counts and days, never the words of a message, a
+-- lesson's note, a tip or a review. Every look is written down (once in
+-- five minutes for the same person).
+create or replace function public.admin_person(p_user uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  pr  public.profiles%rowtype;
+  au  record;
+  v   jsonb;
+begin
+  perform public.admin_must();
+  if p_user is null then
+    raise exception 'Choose somebody first.';
+  end if;
+  if exists (select 1 from public.admin_accounts a where a.user_id = p_user) then
+    raise exception 'That is an admin account. Admin accounts are looked after in the SQL editor.';
+  end if;
+  select * into pr from public.profiles where id = p_user;
+  if not found then
+    raise exception 'That account isn''t there any more.';
+  end if;
+  select u.email, u.email_confirmed_at, u.last_sign_in_at, u.banned_until into au from auth.users u where u.id = p_user;
+  perform public.admin_log('person.view', p_user, p_once => 'person:' || p_user, p_within => interval '5 minutes');
+
+  v := jsonb_build_object(
+    'id', pr.id,
+    'name', pr.name,
+    'email', au.email,
+    'kind', public.admin_kind(pr.role, pr.account_type, pr.date_of_birth),
+    'account_type', pr.account_type,
+    'sport', pr.sport,
+    'club', pr.club,
+    'phone', pr.phone,
+    'bio', pr.bio,
+    'avatar_path', pr.avatar_path,
+    'age', case when pr.date_of_birth is not null then extract(year from age(public.irish_today(), pr.date_of_birth))::int end,
+    'created_at', pr.created_at,
+    'confirmed_at', au.email_confirmed_at,
+    'signed_in_at', au.last_sign_in_at,
+    'seen_at', (select s.seen from public.admin_seen() s where s.person = p_user),
+    'banned_until', case when au.banned_until > now() then au.banned_until end,
+    'pilot_owner', coalesce(pr.is_admin, false),
+    'extra_sports', coalesce((select to_jsonb(x.extra_sports) from public.preferences x where x.id = pr.id), '[]'::jsonb),
+    'access_code', (select jsonb_build_object('code', a.code, 'label', a.label, 'used_at', a.used_at)
+                      from public.access_codes a where a.used_by = pr.id order by a.used_at limit 1),
+    'coaches', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'sport', c.sport,
+                                                            'first', c.id = pr.coach_id) order by (c.id = pr.coach_id) desc, c.name), '[]'::jsonb)
+                  from public.profiles c
+                 where c.id in (select pc.coach_id from public.player_coaches pc where pc.player_id = pr.id)
+                    or c.id = pr.coach_id),
+    'players', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name,
+                                                            'kind', public.admin_kind(x.role, x.account_type, x.date_of_birth)) order by x.name), '[]'::jsonb)
+                  from public.profiles x where x.id <> pr.id and public.is_coach_of(x.id, pr.id)),
+    'former_players', (select count(*) from public.former_links f where f.coach_id = pr.id),
+    'family', (select jsonb_build_object('name', public.family_name_of(f.id),
+                 'members', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name,
+                                                       'kind', public.admin_kind(m.role, m.account_type, m.date_of_birth)) order by m.name), '[]'::jsonb)
+                               from public.profiles m where m.family_id = f.id and m.id <> pr.id))
+                 from public.families f where f.id = pr.family_id),
+    'counts', jsonb_build_object(
+      'lessons_taught', (select count(*) from public.lessons l where l.coach_id = pr.id and l.sent_by is null),
+      'lessons_taken', (select count(*) from public.lessons l where l.sent_by is null
+                           and (l.player_id = pr.id or exists (select 1 from public.lesson_attendees la where la.lesson_id = l.id and la.player_id = pr.id))),
+      'clips_sent', (select count(*) from public.lessons l where l.sent_by = pr.id and l.kind <> 'practice'),
+      'practices', (select count(*) from public.lessons l where l.sent_by = pr.id and l.kind = 'practice'),
+      'files', (select count(*) from public.lesson_media lm join public.lessons l on l.id = lm.lesson_id
+                 where l.coach_id = pr.id or l.sent_by = pr.id),
+      'bookings', (select count(*) from public.bookings b where b.coach_id = pr.id or b.player_id = pr.id),
+      'bookings_ahead', (select count(*) from public.bookings b where (b.coach_id = pr.id or b.player_id = pr.id)
+                            and b.status in ('requested', 'confirmed') and b.booking_date >= public.irish_today()),
+      'messages_sent', (select count(*) from public.messages m where m.sender_id = pr.id),
+      'threads', (select count(distinct (m.coach_id, m.player_id)) from public.messages m where m.coach_id = pr.id or m.player_id = pr.id),
+      'drills_set', (select count(*) from public.drills d where d.coach_id = pr.id),
+      'drills', (select count(*) from public.drills d where d.player_id = pr.id),
+      'drills_done', (select count(*) from public.drills d where d.player_id = pr.id and d.done),
+      'tips_given', (select count(*) from public.tips t where t.coach_id = pr.id),
+      'tips', (select count(*) from public.tips t where t.player_id = pr.id),
+      'reviews_written', (select count(*) from public.reviews r where r.player_id = pr.id),
+      'reviews', (select count(*) from public.reviews r where r.coach_id = pr.id),
+      'rating', (select round(avg(r.rating)::numeric, 1) from public.reviews r where r.coach_id = pr.id),
+      'imports', (select count(*) from public.lesson_imports b where b.imported_by = pr.id and b.status <> 'removed'),
+      'devices', (select count(*) from public.push_subscriptions s where s.user_id = pr.id)),
+    'last', jsonb_build_object(
+      'lesson', (select max(l.lesson_date) from public.lessons l where l.coach_id = pr.id or l.player_id = pr.id),
+      'message', (select max(m.created_at) from public.messages m where m.sender_id = pr.id),
+      'booking', (select max(b.created_at) from public.bookings b where b.coach_id = pr.id or b.player_id = pr.id)),
+    'history', (select coalesce(jsonb_agg(jsonb_build_object('at', a.at, 'action', a.action, 'reason', a.reason) order by a.at desc), '[]'::jsonb)
+                  from (select * from public.admin_audit a2
+                         where a2.target = pr.id and a2.action like 'account.%' order by a2.at desc limit 10) a)
+  );
+  return v;
+end;
+$fn$;
+
+-- ---------- what the admin does to an account: each asks why ----------
+create or replace function public.admin_reason(p_reason text)
+returns text
+language plpgsql
+immutable
+set search_path = ''
+as $fn$
+declare v text := left(nullif(btrim(coalesce(p_reason, '')), ''), 500);
+begin
+  if v is null then
+    raise exception 'Say why, in a few words. It is kept in the audit log.';
+  end if;
+  return v;
+end;
+$fn$;
+
+-- The account the admin is about to act on: there, and not an admin's.
+create or replace function public.admin_target(p_user uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $fn$
+begin
+  if p_user is null or not exists (select 1 from auth.users u where u.id = p_user) then
+    raise exception 'That account isn''t there any more.';
+  end if;
+  if exists (select 1 from public.admin_accounts a where a.user_id = p_user) then
+    raise exception 'That is an admin account. Admin accounts are looked after in the SQL editor.';
+  end if;
+end;
+$fn$;
+revoke all on function public.admin_reason(text), public.admin_target(uuid) from public, anon, authenticated;
+
+-- BAN (CLAUDE.md, "Banning an account"): sign-in refused from now —
+-- banned_until a hundred years on, never 'infinity', which the auth
+-- server cannot read — every session and refresh token removed, so the
+-- phone is signed out within the hour its last token has left, and no
+-- device sent another notification. Nothing of theirs is deleted.
+create or replace function public.admin_ban(p_user uuid, p_reason text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  why      text;
+  until    timestamptz := now() + interval '100 years';
+  n_sess   int := 0;
+  n_tok    int := 0;
+  n_dev    int := 0;
+  sessions text;
+begin
+  perform public.admin_must();
+  why := public.admin_reason(p_reason);
+  perform public.admin_target(p_user);
+  update auth.users set banned_until = until where id = p_user;
+  begin
+    delete from auth.refresh_tokens where user_id = p_user::text;
+    get diagnostics n_tok = row_count;
+    delete from auth.sessions where user_id = p_user;
+    get diagnostics n_sess = row_count;
+    sessions := 'removed';
+  exception when others then
+    sessions := 'left to run out: ' || sqlerrm;
+  end;
+  delete from public.push_subscriptions where user_id = p_user;
+  get diagnostics n_dev = row_count;
+  perform public.admin_log('account.ban', p_user, why,
+    jsonb_build_object('sessions', n_sess, 'tokens', n_tok, 'devices', n_dev, 'signed_out', sessions));
+  return jsonb_build_object('banned_until', until, 'sessions', n_sess, 'devices', n_dev);
+end;
+$fn$;
+
+-- UNBAN: sign-in allowed again, everything as it was.
+create or replace function public.admin_unban(p_user uuid, p_reason text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  why text;
+begin
+  perform public.admin_must();
+  why := public.admin_reason(p_reason);
+  perform public.admin_target(p_user);
+  update auth.users set banned_until = null where id = p_user;
+  perform public.admin_log('account.unban', p_user, why);
+  return jsonb_build_object('banned_until', null);
+end;
+$fn$;
+
+-- DELETE AN ACCOUNT ON REQUEST: exactly what the person's own Delete
+-- account does (delete_account_of, section 9) — their coaches, players
+-- and family told as they would be, lessons with others kept for those
+-- others — and the log keeps what was done, why, and the name, never
+-- the address.
+create or replace function public.admin_delete_account(p_user uuid, p_reason text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  why  text;
+  pr   record;
+begin
+  perform public.admin_must();
+  why := public.admin_reason(p_reason);
+  perform public.admin_target(p_user);
+  select p.name, p.role, p.account_type, p.date_of_birth, p.sport, p.created_at into pr from public.profiles p where p.id = p_user;
+  perform public.delete_account_of(p_user);
+  perform public.admin_log('account.delete', p_user, why,
+    jsonb_build_object('kind', public.admin_kind(pr.role, pr.account_type, pr.date_of_birth), 'sport', pr.sport, 'joined', pr.created_at),
+    p_label => coalesce(nullif(btrim(pr.name), ''), 'An account'));
+  return jsonb_build_object('deleted', true, 'name', pr.name);
+end;
+$fn$;
+
+-- A COPY OF AN ACCOUNT'S DATA ON REQUEST: exactly the file the person
+-- would download themselves (export_my_data, section 9), read as them —
+-- so the policies decide every row, as they do for the person, and the
+-- copy holds nothing their own would not. The check and the log are
+-- admin_export_check; the reading is admin_export_account, which runs as
+-- the caller (security invoker), signed in for that one read as the
+-- person, and then as the admin again.
+create or replace function public.admin_export_check(p_user uuid, p_reason text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  why text;
+begin
+  perform public.admin_must();
+  why := public.admin_reason(p_reason);
+  perform public.admin_target(p_user);
+  perform public.admin_log('account.export', p_user, why);
+  return jsonb_build_object('email', (select u.email from auth.users u where u.id = p_user),
+                            'name', (select p.name from public.profiles p where p.id = p_user));
+end;
+$fn$;
+
+create or replace function public.admin_export_account(p_user uuid, p_reason text)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $fn$
+declare
+  who        jsonb := public.admin_export_check(p_user, p_reason);
+  was_claims text := current_setting('request.jwt.claims', true);
+  was_sub    text := current_setting('request.jwt.claim.sub', true);
+  v          jsonb;
+begin
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  v := public.export_my_data();
+  perform set_config('request.jwt.claim.sub', coalesce(was_sub, ''), true);
+  perform set_config('request.jwt.claims', coalesce(was_claims, ''), true);
+  return coalesce(v, '{}'::jsonb) || jsonb_build_object('email', who ->> 'email');
+end;
+$fn$;
+
+-- ---------- the pilot's codes and the switch (section 5b's helpers) ----------
+create or replace function public.admin_access_codes()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  perform public.admin_must();
+  perform public.admin_log('codes.view', p_once => 'codes');
+  return jsonb_build_object('open', public.coach_signup_open(),
+    'codes', coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc, c.code) from public.access_codes_listed() c), '[]'::jsonb));
+end;
+$fn$;
+
+create or replace function public.admin_issue_access_code(p_label text default null, p_days int default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me uuid;
+  v  jsonb;
+begin
+  me := public.admin_must();
+  v := public.access_code_new(me, p_label, p_days);
+  perform public.admin_log('code.create', null, null, jsonb_build_object('code', v ->> 'code', 'label', v ->> 'label', 'days', p_days));
+  return v;
+end;
+$fn$;
+
+create or replace function public.admin_revoke_access_code(p_code text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  perform public.admin_must();
+  perform public.access_code_revoke(p_code);
+  perform public.admin_log('code.revoke', null, null, jsonb_build_object('code', public.code_of(p_code)));
+end;
+$fn$;
+
+create or replace function public.admin_set_coach_signup(p_open boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v boolean;
+begin
+  perform public.admin_must();
+  v := public.coach_signup_set(p_open);
+  perform public.admin_log(case when v then 'signup.open' else 'signup.code' end);
+  return v;
+end;
+$fn$;
+
+-- ---------- the website's feedback box, newest first ----------
+create or replace function public.admin_feedback(p_limit int default 50, p_offset int default 0)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  lim int := least(greatest(coalesce(p_limit, 50), 1), 200);
+  off int := greatest(coalesce(p_offset, 0), 0);
+begin
+  perform public.admin_must();
+  perform public.admin_log('feedback.view', p_once => 'feedback');
+  return jsonb_build_object(
+    'total', (select count(*) from public.pilot_feedback),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'body', f.body, 'created_at', f.created_at) order by f.created_at desc, f.id)
+                        from (select * from public.pilot_feedback x order by x.created_at desc, x.id limit lim offset off) f), '[]'::jsonb));
+end;
+$fn$;
+
+-- ---------- the log itself, newest first ----------
+-- The actions — a ban, an unban, a deletion, a copy, a code, the switch —
+-- and, asked for, the looks too.
+create or replace function public.admin_audit_log(p_limit int default 50, p_offset int default 0, p_looks boolean default false)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  lim int := least(greatest(coalesce(p_limit, 50), 1), 200);
+  off int := greatest(coalesce(p_offset, 0), 0);
+  v   jsonb;
+begin
+  perform public.admin_must();
+  with shown as (
+    select a.* from public.admin_audit a
+     where coalesce(p_looks, false)
+        or not (a.action like '%.view' or a.action in ('people.search', 'admin.open'))
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from shown),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'at', s.at, 'action', s.action, 'actor_email', s.actor_email,
+                                                         'target', s.target, 'target_label', s.target_label, 'reason', s.reason,
+                                                         'details', s.details - 'once') order by s.at desc, s.id)
+                        from (select * from shown x order by x.at desc, x.id limit lim offset off) s), '[]'::jsonb))
+    into v;
+  return v;
+end;
+$fn$;
+
+-- ---------- the system's health ----------
+-- The jobs pg_cron runs and how each last went, the import's use today,
+-- whether a notification can leave the database and how the sends went
+-- in the last day (pg_net keeps each answer for hours), and the switch.
+create or replace function public.admin_health()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_cron  jsonb;
+  v_note  text;
+  v_sends jsonb;
+  today   date := public.irish_today();
+begin
+  perform public.admin_must();
+  perform public.admin_log('health.view', p_once => 'health');
+  if to_regclass('cron.job') is null then
+    v_note := 'off';
+  else
+    begin
+      execute $q$
+        select coalesce(jsonb_agg(jsonb_build_object(
+                 'name', j.jobname, 'schedule', j.schedule, 'active', j.active,
+                 'last', (select jsonb_build_object('status', d.status, 'started', d.start_time, 'ended', d.end_time,
+                                                    'message', left(d.return_message, 200))
+                            from cron.job_run_details d where d.jobid = j.jobid order by d.start_time desc nulls last limit 1),
+                 'failed_day', (select count(*) from cron.job_run_details d
+                                 where d.jobid = j.jobid and d.status = 'failed' and d.start_time > now() - interval '1 day'))
+               order by j.jobname), '[]'::jsonb)
+          from cron.job j $q$ into v_cron;
+      v_note := 'on';
+    exception when others then
+      v_cron := null;
+      v_note := 'unreadable';
+    end;
+  end if;
+  if to_regclass('net._http_response') is not null then
+    begin
+      execute $q$
+        select jsonb_build_object('total', count(*),
+                                  'ok', count(*) filter (where r.status_code between 200 and 299),
+                                  'failed', count(*) filter (where r.status_code is null or r.status_code not between 200 and 299))
+          from net._http_response r where r.created > now() - interval '1 day' $q$ into v_sends;
+    exception when others then
+      v_sends := null;
+    end;
+  end if;
+  return jsonb_build_object(
+    'now', now(),
+    'postgres', current_setting('server_version', true),
+    'cron', v_cron,
+    'cron_state', v_note,
+    'extensions', jsonb_build_object('pg_cron', exists (select 1 from pg_extension where extname = 'pg_cron'),
+                                     'pg_net', exists (select 1 from pg_extension where extname = 'pg_net')),
+    'push', jsonb_build_object(
+      'configured', exists (select 1 from public.app_settings where key = 'push_url' and value <> '')
+                    and exists (select 1 from public.app_settings where key = 'push_secret' and value <> ''),
+      'trigger', exists (select 1 from pg_trigger where tgname = 'notifications_push'),
+      'devices', (select count(*) from public.push_subscriptions),
+      'sends_day', v_sends,
+      'notices_day', (select count(*) from public.notifications n where n.created_at > now() - interval '1 day')),
+    'imports', jsonb_build_object(
+      'used_today', coalesce((select t.used from public.import_usage_total t where t.day = today), 0),
+      'cap_today', 10000,
+      'people_today', (select count(*) from public.import_usage x where x.day = today),
+      'filling', (select count(*) from public.lesson_imports b where b.status = 'adding'),
+      'done', (select count(*) from public.lesson_imports b where b.status = 'done')),
+    'signup', jsonb_build_object('open', public.coach_signup_open()));
+end;
+$fn$;
+
+-- Who may call what: the panel's functions are a signed-in person's to ask
+-- (each refuses anybody but the admin account at aal2, in words); nothing
+-- here is anybody's without a sign-in.
+revoke all on function public.admin_whoami(), public.admin_dashboard(), public.admin_people(text, text, int, int, text),
+                       public.admin_person(uuid), public.admin_ban(uuid, text), public.admin_unban(uuid, text),
+                       public.admin_delete_account(uuid, text), public.admin_export_check(uuid, text),
+                       public.admin_export_account(uuid, text), public.admin_access_codes(),
+                       public.admin_issue_access_code(text, int), public.admin_revoke_access_code(text),
+                       public.admin_set_coach_signup(boolean), public.admin_feedback(int, int),
+                       public.admin_audit_log(int, int, boolean), public.admin_health()
+  from public, anon;
+grant execute on function public.admin_whoami(), public.admin_dashboard(), public.admin_people(text, text, int, int, text),
+                          public.admin_person(uuid), public.admin_ban(uuid, text), public.admin_unban(uuid, text),
+                          public.admin_delete_account(uuid, text), public.admin_export_check(uuid, text),
+                          public.admin_export_account(uuid, text), public.admin_access_codes(),
+                          public.admin_issue_access_code(text, int), public.admin_revoke_access_code(text),
+                          public.admin_set_coach_signup(boolean), public.admin_feedback(int, int),
+                          public.admin_audit_log(int, int, boolean), public.admin_health()
+  to authenticated;
+
+
+-- ============================================================
 -- 14 · CHECK IT WORKED
 --
 -- The SQL editor runs as the owner of every table, and row-level
@@ -6628,11 +7928,13 @@ declare
                                  'tips', 'attendance_sessions', 'attendance_marks', 'bookings',
                                  'competitions', 'recurring', 'preferences', 'messages', 'reviews', 'group_absences',
                                  'player_coaches', 'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                                 'access_codes', 'access_code_misses', 'pilot_feedback', 'family_requests', 'former_links', 'lesson_shares'];
+                                 'access_codes', 'access_code_misses', 'pilot_feedback', 'family_requests', 'former_links', 'lesson_shares',
+                                 'admin_accounts', 'admin_audit'];
   -- the server's own tables: nobody signed in may read them at all, so a
   -- refusal there is the right answer, not a broken policy
   server_only constant text[] := array['import_usage', 'import_usage_total', 'import_areas',
-                                       'access_codes', 'access_code_misses', 'pilot_feedback'];
+                                       'access_codes', 'access_code_misses', 'pilot_feedback',
+                                       'admin_accounts', 'admin_audit'];
   tbl        text;
   n          bigint;
   as_user    text := '';
@@ -6723,7 +8025,8 @@ with
                         'attendance_sessions', 'attendance_marks', 'bookings', 'competitions',
                         'recurring', 'preferences', 'messages', 'reviews', 'group_absences', 'player_coaches',
                         'lesson_imports', 'import_usage', 'import_usage_total', 'import_areas',
-                        'access_codes', 'access_code_misses', 'family_requests', 'former_links', 'lesson_shares']) as t
+                        'access_codes', 'access_code_misses', 'family_requests', 'former_links', 'lesson_shares',
+                        'admin_accounts', 'admin_audit']) as t
   ),
   want_functions as (
     select unnest(array['new_code', 'handle_new_user', 'find_coach_by_code', 'find_family_by_code',
@@ -6749,12 +8052,25 @@ with
                         'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
                         'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',
                         'trg_family_requests_notify', 'trg_family_requests_close', 'trg_families_code_notify']) as f
+    -- the door after sign-up (section 6b); a lesson deleted for both, a month
+    -- on (section 10); a file a lesson still names (section 13)
+    union all
+    select unnest(array['release_claim', 'release_unconfirmed_code', 'release_unconfirmed_codes', 'become_coach',
+                        'purge_deleted_lessons', 'media_named'])
     -- growing up, 16 and 18 (section 10d)
     union all
     select unnest(array['irish_today', 'junior_by', 'adult_by', 'manages_self_of', 'manages_self',
                         'growing_day', 'growing_coaches', 'growing_names', 'growing_tell', 'trg_profiles_dob_guard',
                         'trg_messages_sender_name', 'answer_self_step', 'ask_self_step', 'set_junior_birthday',
                         'graduate', 'age_steps'])
+    -- the admin panel (section 13b), and the helpers it shares with section 5b and section 9
+    union all
+    select unnest(array['access_code_new', 'access_code_revoke', 'access_codes_listed', 'coach_signup_set', 'delete_account_of',
+                        'is_platform_admin', 'admin_must', 'admin_kind', 'admin_label_of', 'admin_log', 'admin_seen',
+                        'admin_reason', 'admin_target', 'admin_whoami', 'admin_dashboard', 'admin_people', 'admin_person',
+                        'admin_ban', 'admin_unban', 'admin_delete_account', 'admin_export_check', 'admin_export_account',
+                        'admin_access_codes', 'admin_issue_access_code', 'admin_revoke_access_code', 'admin_set_coach_signup',
+                        'admin_feedback', 'admin_audit_log', 'admin_health', 'panel_ready'])
   ),
   have_functions as (
     select p.proname as f
@@ -6840,6 +8156,11 @@ select
                  coalesce((select 'issued by ' || string_agg(name, ', ' order by name) from public.profiles where is_admin),
                           'NOBODY CAN ISSUE ONE YET — set is_admin on your own account (the line under 5b)'))
    end)                                                                             as coach_signup,
+  -- the admin panel (section 13b): ready, and whether an admin account has
+  -- been named yet — the one line under 13b, once
+  (select case when exists (select 1 from public.admin_accounts)
+     then format('ready — %s admin account(s); open /admin to sign in', (select count(*) from public.admin_accounts))
+     else 'ready — no admin account yet: make one and run the line under 13b' end)  as admin_panel,
   (select count(*) from auth.users)                                                 as accounts,
   (select count(*) from public.profiles)                                            as profiles,
   (select count(*) from public.families)                                            as families;

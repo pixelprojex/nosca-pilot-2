@@ -19,17 +19,20 @@
  */
 
 import { json, restHeaders, projectUrl } from "./lib/push-shared.mjs";
+import { APP_ORIGINS } from "./lib/signpost.mjs";
 
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 
 /* THE APP'S OWN SITE MAY HOLD NO KEYS (24 November): its worker then asks
    the signpost's copy of this function, across sites, so the signpost
-   answers that one origin's preflight and its POST. Nothing else changes:
-   the request still proves itself with the old subscription's secret. */
-const CROSS = "https://nosca.netlify.app";
+   answers the app's own origins' preflight and POST — nosca.ie, its www,
+   and the Netlify name that still serves the app (12 December) — and no
+   other. Nothing else changes: the request still proves itself with the
+   old subscription's secret. */
 const cors = (req, res) => {
-  if (req.headers.get("origin") !== CROSS) return res;
-  res.headers.set("access-control-allow-origin", CROSS);
+  const origin = req.headers.get("origin");
+  if (!APP_ORIGINS.includes(origin)) return res;
+  res.headers.set("access-control-allow-origin", origin);
   res.headers.set("vary", "origin");
   return res;
 };

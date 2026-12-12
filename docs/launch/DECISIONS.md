@@ -5,6 +5,57 @@ the Launch Book's "Decided" box into line with it (https://claude.ai/artifact/2s
 When the founder decides something about the launch, the prices or the marketing, write it here in the
 same session and update the Launch Book.
 
+## 12 December 2026
+
+- **The business is not registered yet, and the Launch Book is plain steps now.** The founder, 11 December: "I
+  still haven't registered as a business … I didn't really understand a lot of the technical jargon used … and
+  it's making me very stressed." The CRO's pre-Christmas cut-off (7 December) passed with nothing filed; that
+  costs a few weeks and nothing else. The Launch Book now opens on where he stands and the three things to do this
+  week, then seventeen steps in order, each with what it is, the cost, the time, who signs and the official page
+  (checked 12 December), and every term explained. An estimate of five to ten weeks from filing to coaches paying
+  replaces the week planner. The path decided on 6 December is unchanged.
+- **Recommended, not decided: a company with a parent as its director.** A director, and a company secretary who
+  is a person, must be 18 or over (Companies Act 2014, s.131), and a sole director cannot also be the secretary
+  (s.129(6)); Apple and Google open developer accounts only for adults, and neither accepts a business name for a
+  company account. So: a parent as director, a second adult or the accountant's service as secretary, the founder
+  running Nosca as a team member on both store accounts, and made a director at 18 (Form B10). Whether he holds
+  shares now is the accountant's question. The fallback, a parent joining Apple and Google as an individual, is
+  quicker, but makes the parent the seller and the income theirs. The choice is his and his parents'.
+- **Two things only he can decide before coaches can pay:** who the director is, and the prices, without which the
+  stores' subscriptions cannot be built. Noted, not decided: if the stores are not ready by Thursday 25 February,
+  the opening can still go ahead (one switch), with payment from the day they are.
+- **No slogan lines (his words of 9 December).** The founder: "when you say lines like every lesson kept, it just
+  sounds so corny and cheap, and it sounds clearly like AI, and it does not sound trustworthy". This retires the
+  line chosen on 5 December, "One platform. Every lesson. Better coaching.", with "Every lesson, kept.", "Coaching,
+  linked." and "Nosca keeps every word". A line says what happens, in a whole sentence ("Nosca is a coaching app
+  for golf, tennis, rowing, squash, padel and horse riding."); every Reel still ends on "The coaching app for
+  lessons, video and bookings." The Launch Book's "Lines to use" and the Social Kit's two unposted slogan films
+  are gone.
+- **The grid is one collage, with NOSCA across the top.** The founder, 11 December: "I want it to look stunning
+  altogether, like a beautiful collage … for the very first 3 posts … write like a word along the first 3 posts in
+  order". The top row is NOSCA in cast gold on the bottle green, across three pinned carousels of two at 3:4,
+  posted in the Instagram app (never Metricool) and pinned right, then middle, then left; nothing else is pinned.
+  Every Reel's cover takes the next beat of one cycle of four, by posting order: ivory, a photograph, ivory, a
+  colour (claret, river blue, then bottle green), so light and dark alternate whatever went up last; the pale grey
+  of 10 December is retired. A cover is still one word or one plain sentence in Fraunces, its bottom fifth empty.
+  The thirteen Reels to 18 December have covers. The four picture posts (the card, Every lesson kept, Now on
+  Instagram, Five reasons) cannot take one, so they are archived or moved to the end with Reorder grid. Posting,
+  pinning and changing covers are his (`docs/social/collage/`).
+- **Interactive Stories.** The founder, of his poll Story of 7 December: "That post was such a success why don't
+  you come up with interactive ideas like that!!!" The Social Kit carries six, in the collage's style: a poll, a
+  quiz, squash or padel, "Ask a coach anything", Add Yours and a slider answered the next day (on average, young
+  footballers kept 57% of their coach's feedback, asked straight afterwards: Januário et al. 2016). One every
+  second day at most, every reply answered the same day; no price, no claim the app does not bear out, and nobody
+  shown is a Nosca coach or player.
+- **Music: a calm classic, or a trending piece that is still classy.** The founder, 9 December: "We need trendy
+  music on some of them. I want it to be classy, but still trending." Every Reel names both and he picks one. A
+  trending piece is named as trending on Reels by a source dated within the last fortnight, never a novelty sound,
+  and no title is made up; the list is refreshed each Friday. Stories carry no music by default, and the account
+  type is never switched to reach a song: the classic stands.
+- **His name, sometimes.** The founder, 7 December: "maybe just mention my name sometimes in posts", and "Don't tag
+  my name". About one post in three ends with a plain line, "Fionn, founder", before the hashtags: never tagged,
+  never two posts in a row, and only under words he would say himself.
+
 ## 11 December 2026
 
 - **An Email and Messages Kit beside the Social Kit.** The founder: "the emails that businesses typically send
