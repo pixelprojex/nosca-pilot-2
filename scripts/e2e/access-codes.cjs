@@ -489,11 +489,11 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
       await boxes(page).first().fill("good22"); await page.waitForTimeout(950);
       await btn(page, "Continue").click(); await page.waitForTimeout(700);
       await pickChoice(page, "Golf");
-      await fillDetails(page, { name: "Seán Murphy", email: "sean@exmaple.ie" });
+      await fillDetails(page, { name: "Seán Murphy", email: "sean@exmaple.example" });
       await btn(page, "Create account").click(); await page.waitForTimeout(1900);
       const t1 = await text(), first = named(db, "Seán Murphy");
       check(`(i1 ${release ? "release" : "none"}) with "Confirm email" on the first try makes its account and spends the code before anybody confirms it: Check your inbox, at the address as typed`,
-        /Check your inbox/.test(t1) && t1.includes("sean@exmaple.ie") && !!first && codeRow(db, "GOOD22").used_by === first.id, t1.slice(0, 160));
+        /Check your inbox/.test(t1) && t1.includes("sean@exmaple.example") && !!first && codeRow(db, "GOOD22").used_by === first.id, t1.slice(0, 160));
       await btn(page, "Use a different email").click(); await page.waitForTimeout(800);
       await page.getByLabel("Email", { exact: true }).fill("sean@example.ie");
       await btn(page, "Create account").click(); await page.waitForTimeout(2200);
@@ -502,8 +502,8 @@ const floor = (page, scope = "#root") => page.evaluate((scope) => {
         await shot("i2-second-try-inbox");
         check("(i2) Use a different email: what the first try spent comes back on the spot — asked with that try's own address — the first account goes, and the same code makes the coach's account at the right address",
           /Check your inbox/.test(t2) && t2.includes("sean@example.ie") && now.length === 1 && now[0].id !== first.id && now[0].role === "coach" && codeRow(db, "GOOD22").used_by === now[0].id
-            && !db.users["sean@exmaple.ie"] && !db.profiles[first.id]
-            && db.rpcs.some((r) => r.fn === "release_unconfirmed_code" && r.args.p_code === "GOOD22" && r.args.p_email === "sean@exmaple.ie"),
+            && !db.users["sean@exmaple.example"] && !db.profiles[first.id]
+            && db.rpcs.some((r) => r.fn === "release_unconfirmed_code" && r.args.p_code === "GOOD22" && r.args.p_email === "sean@exmaple.example"),
           JSON.stringify({ t: t2.slice(0, 120), accounts: now.length, used: codeRow(db, "GOOD22").used_by, released: db.released }));
       } else {
         check("(i3) on a project without the function the second try meets what it always met: the code reads used on its step, and the first try's account stands",

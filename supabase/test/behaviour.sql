@@ -2737,7 +2737,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
 
 -- (a) a coach signs up with a mistyped address: the code is spent on an account nobody can open, which asked to join a family
 insert into auth.users (id, email, raw_user_meta_data) values
- (:'ra', 'ruth@exmaple.ie', jsonb_build_object('role','coach','name','Ruth Typo','sport','golf','account_type','coach','access_code','BHVR11','family_code', :'rfam'));
+ (:'ra', 'ruth@exmaple.example', jsonb_build_object('role','coach','name','Ruth Typo','sport','golf','account_type','coach','access_code','BHVR11','family_code', :'rfam'));
 select (select used_by = :'ra' from public.access_codes where code = 'BHVR11')
    and exists (select 1 from public.family_requests where person_id = :'ra' and status = 'pending')
    and exists (select 1 from public.notifications where user_id = :'rp' and kind = 'family' and title = 'Ruth Typo asked to join the family') as ok \gset
@@ -2746,7 +2746,7 @@ select (select used_by = :'ra' from public.access_codes where code = 'BHVR11')
 -- (b) "Use a different email": asked with the code and the address that was typed, the claim comes back on the spot
 begin; set local role anon;
 select public.release_unconfirmed_code('BHVR11', 'somebody.else@example.ie') as r_wrong \gset
-select public.release_unconfirmed_code(' bhvr-11 ', ' Ruth@Exmaple.ie ') as r_right \gset
+select public.release_unconfirmed_code(' bhvr-11 ', ' Ruth@Exmaple.example ') as r_right \gset
 commit;
 insert into auth.users (id, email, raw_user_meta_data) values
  (:'rb', 'ruth@example.ie', '{"role":"coach","name":"Ruth Right","sport":"golf","account_type":"coach","access_code":"BHVR11"}');
