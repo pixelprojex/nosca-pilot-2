@@ -181,7 +181,7 @@ const { check, results, summary } = M.checker("recurring");
         const ring = cs.borderTopColor;
         /* the visual render (28 November): a row of the list's one white card — no ring, no corners of its own */
         const lc = getComputedStyle(box.parentElement);
-        const sides = lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px") /* the Pavilion's floating card (12 Dec) */ && ["Top", "Right", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) === 0);
+        const sides = lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px") && ["Top", "Right", "Left"].every((s) => parseFloat(cs[`border${s}Width`]) === 0);
         const bw = box.getBoundingClientRect().width; const rules = [];
         [box, ...box.querySelectorAll("*")].forEach((el) => {
           const wide = el === box || el.getBoundingClientRect().width >= 0.6 * bw;

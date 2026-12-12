@@ -27,14 +27,7 @@ const ACCENT = "rgb(40, 89, 55)";   // golf's fairway #285937 since the colour s
 const hslOf = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, s, l]; };
 const rgbOfHsl = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2; const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]; return `rgb(${[r, g, b].map((v) => Math.round((v + m) * 255)).join(", ")})`; };
 const tintOf = (hex, l, k = 1) => { const [h, s] = hslOf(hex); return rgbOfHsl(h, Math.min(0.3, s * 0.65 + 0.06) * k, l); };
-const TINT = "rgb(255, 255, 255)", WASH = "rgb(235, 243, 234)", NONE = "rgba(0, 0, 0, 0)";
-/* THE PAVILION (12 December): every key that is not the screen's one action is porcelain — the white face in a fine ring
-   of the sport's cloth tone (golf's #A4C9AC), the word in the sport's deep ink, a two-point pale base (#D6E7DA) and a
-   soft shadow — what calls off is the same in the brick's cloth, and the one action is the deep enamel capsule on a
-   two-point ledge of itself made deeper. The founder, 11 December, of the pale keys on thick ledges: "This looks so
-   incredibly tacky" */
-const CLOTH = "rgb(164, 201, 172)", BASE_LIP = "rgb(214, 231, 218)";
-const BRICK = { ring: "rgb(224, 177, 170)", lip: "rgb(241, 220, 217)", fg: "rgb(154, 50, 42)" };   // the second kind is the paper's white on the sport's edge — never a tint (18 Nov)
+const TINT = "rgb(255, 255, 255)", WASH = "rgb(235, 243, 234)", NONE = "rgba(0, 0, 0, 0)";   // the second kind is the paper's white on the sport's edge — never a tint (18 Nov)
 void tintOf;
 
 function freshDb(sport = "golf") {
@@ -87,7 +80,7 @@ const foilOf = (page) => page.evaluate(() => {
            eyebrow: eb ? getComputedStyle(eb).color : null, bg: getComputedStyle(c).backgroundColor };
 });
 /* the plus sheet's eight filled keys: their faces */
-const plusFaces = (page) => page.locator("[data-tile][data-fill]").evaluateAll((els) => els.map((e) => ({ word: (e.innerText || "").trim(), bg: getComputedStyle(e).backgroundColor, ring: getComputedStyle(e).borderTopColor })));
+const plusFaces = (page) => page.locator("[data-tile][data-fill]").evaluateAll((els) => els.map((e) => ({ word: (e.innerText || "").trim(), bg: getComputedStyle(e).backgroundColor })));
 /* the day's coloured card, as the page draws it */
 const cardOf = (page) => page.evaluate(() => {
   const cs = [...document.querySelectorAll("[data-next-card]")], c = cs[0]; if (!c) return { n: 0 };
@@ -135,13 +128,11 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     /* ONE FAMILY A SPORT (9 December, the founder's B): Register is the lead's pale on a ring of its cloth and a
        three-point ledge of the family, the word in the lead's ink — one family with every function key beside it */
     const cap = await look(page, '[data-tour="quick-capture"]');
-    /* THE PAVILION (12 December): Register is porcelain — the white face in the ring of golf's cloth on a two-point
-       pale base, the word in the deep ink — never a second deep key */
-    check("(a) Register on the plus is porcelain in the sport's own family: the white face in a ring of its cloth on a two-point pale base, the word in the deep ink at 4.5:1 and over — never a second deep key", regTile && !!reg && reg.bg === "rgb(255, 255, 255)" && reg.border === CLOTH && lipOf(reg.shadow) === 2 && reg.shadow.includes(BASE_LIP) && reg.fg === ACCENT && contrast(reg.fg, reg.bg) >= 4.5 && reg.w > reg.h && (!cap || cap.bg === reg.bg), JSON.stringify({ reg, cap: cap && cap.bg }));
+    check("(a) Register on the plus is the sport's own family: a pale face in a ring of its cloth on a three-point ledge, the word in the ink at 4.5:1 and over — never white, never a second deep key", regTile && !!reg && reg.bg !== "rgb(255, 255, 255)" && reg.bg !== ACCENT && reg.border !== "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && contrast(reg.fg, reg.bg) >= 4.5 && reg.w > reg.h && (!cap || cap.bg === reg.bg), JSON.stringify({ reg, cap: cap && cap.bg }));
     /* Call off is filled like its neighbours, in the brick's light colour with the brick's ink — #E0B1AA since the
        cloth of the reds and the blues was capped (24 November; #DAA198 before, a salmon) */
-    check("(a) …Call off the same porcelain in the brick: the brick's cloth as its ring, its pale base, the word in the brick", !!off && off.bg === "rgb(255, 255, 255)" && off.border === BRICK.ring && off.fg === BRICK.fg && lipOf(off.shadow) === 2 && off.shadow.includes(BRICK.lip), JSON.stringify(off));
-    check("(a) …and Log a lesson the deep enamel across the top on its two-point ledge, the glyph beside the word", !!logBlock && logBlock.bg === ACCENT && lipOf(logBlock.shadow) === 2 && logBlock.h >= 60 && logBlock.h < 70, JSON.stringify(logBlock));
+    check("(a) …Call off the red quiet key on the same paper: the brick's pale ring and ledge, the word in the brick", !!off && off.bg === "rgb(255, 255, 255)" && off.border === "rgb(234, 202, 198)" && off.fg === "rgb(154, 50, 42)" && lipOf(off.shadow) === 3 && /rgb\(224, 184, 179\)/.test(off.shadow), JSON.stringify(off));
+    check("(a) …and Log a lesson the accent across the top, the glyph beside the word", !!logBlock && logBlock.bg === ACCENT && lipOf(logBlock.shadow) === 3 && logBlock.h >= 60 && logBlock.h < 70, JSON.stringify(logBlock));
     await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
 
     /* (c) content stands on a foot: a row of a list on three points of the wash made deeper, and one that is a
@@ -150,10 +141,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       return { row: cb.boxShadow, rowBg: cb.backgroundColor, card: cl.boxShadow, cardBg: cl.backgroundColor, radius: cl.borderTopLeftRadius }; });
     /* 28 November, the visual render: a list is ONE white card on a fine warm line (#E6DFD1) and a soft, long shadow,
        its rows on it with no ledge of their own — the pastel card per row on a ledge read cheap */
-    /* THE PAVILION (12 December): the card floats — a breath of a line (rgba 24 26 32 / 0.055) and the studio light's
-       long soft shadow under it, 22px corners — where it stood on a solid 2px ledge of its line */
-    check("(c) a row of the day sits on its list's one white card, with no ledge of its own: the card floats on a breath of a line and a long soft shadow, 22px corners", !!row && row.row === "none" && row.rowBg === "rgba(0, 0, 0, 0)" && row.cardBg === "rgb(255, 255, 255)"
-      && /rgba\(24, 26, 32, 0\.055\) 0px 0px 0px 1px/.test(row.card) && /rgba\(16, 20, 24, 0\.24\) 0px 24px 44px -22px/.test(row.card) && !/0px 2px 0px 1\.5px/.test(row.card) && row.radius === "22px", JSON.stringify(row));
+    check("(c) a row of the day sits on its list's one white card, with no ledge of its own: the card on its fine line and a solid 2px ledge of it (the 22:00 release of 28 November), 20px corners", !!row && row.row === "none" && row.rowBg === "rgba(0, 0, 0, 0)" && row.cardBg === "rgb(255, 255, 255)"
+      && /rgb\(226, 226, 231\) 0px 0px 0px 1.5px/.test(row.card) && /rgb\(226, 226, 231\) 0px 2px 0px 1.5px/.test(row.card) && row.radius === "20px", JSON.stringify(row));
     const arch = page.locator('[data-tour="today-archive"]').first();
     let sink = null;
     if (await arch.count()) {
@@ -219,13 +208,12 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       ev("pointerup"); await wait(260);
       return { scrolled, first, down, upTransform: f.style.transform, upShadow: f.style.boxShadow };
     });
-    /* the Pavilion's ledge is two points (12 December; three before): the press still takes all of it */
-    check("(b) a scroll that starts on a key presses nothing — the face never moves", !!pressed && ty(pressed.scrolled.transform) === 0 && lipOf(pressed.scrolled.shadow) === 2, JSON.stringify(pressed && pressed.scrolled));
-    check("(b) a finger that stays sends the face right down — the whole two-point ledge — only once it has stayed", !!pressed && ty(pressed.first.transform) === 0 && ty(pressed.down.transform) === 2 && lipOf(pressed.down.shadow) === 0, JSON.stringify(pressed));
-    check("(b) …and it comes back up on release", !!pressed && pressed.upTransform === "none" && /0px 2px 0px/.test(pressed.upShadow), JSON.stringify(pressed));
+    check("(b) a scroll that starts on a key presses nothing — the face never moves", !!pressed && ty(pressed.scrolled.transform) === 0 && lipOf(pressed.scrolled.shadow) === 3, JSON.stringify(pressed && pressed.scrolled));
+    check("(b) a finger that stays sends the face right down — the whole three-point lip — only once it has stayed", !!pressed && ty(pressed.first.transform) === 0 && ty(pressed.down.transform) === 3 && lipOf(pressed.down.shadow) === 0, JSON.stringify(pressed));
+    check("(b) …and it comes back up on release", !!pressed && pressed.upTransform === "none" && /0px 3px 0px/.test(pressed.upShadow), JSON.stringify(pressed));
     const peekLog = await look(page, '[data-tour="peek-log"]');
     await shot("b-peek");
-    check("(e) the peek's Log is the deep enamel on its two-point ledge, 50 drawn", !!peekLog && peekLog.bg === ACCENT && lipOf(peekLog.shadow) === 2 && peekLog.h >= 50, JSON.stringify(peekLog));
+    check("(e) the peek's Log is the accent on a four-point lip, 50 drawn", !!peekLog && peekLog.bg === ACCENT && lipOf(peekLog.shadow) === 4 && peekLog.h >= 50, JSON.stringify(peekLog));
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
 
     /* (d) the tab bar: the icons alone, their names kept, a capsule round the one you are on, the plus a key */
@@ -246,8 +234,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     const thumb = await page.locator('[data-tour="cal-view"] span[data-lip]').first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, shadow: cs.boxShadow }; }).catch(() => null);
     /* the night of 28 November (c39ebb1): the thumb is a crisp key — the white face in the key's ring (#DCDCE1) on its
        solid ledge (#D2D2D8); that afternoon it was a white face lifted by a soft shadow, before that a lip */
-    /* THE PAVILION (12 December): the switch is a capsule — a white thumb lifted on a soft shadow over a pale track */
-    check("(f) the segmented control's thumb is the white face lifted on a soft shadow", !!thumb && thumb.bg === "rgb(255, 255, 255)" && /rgba\(16, 20, 24, 0\.1\) 0px 1px 1\.5px/.test(thumb.shadow) && /rgba\(16, 20, 24, 0\.2\) 0px 4px 10px -4px/.test(thumb.shadow), JSON.stringify(thumb));
+    check("(f) the segmented control's thumb is a crisp key: the white face in the key's ring on its solid ledge", !!thumb && thumb.bg === "rgb(255, 255, 255)" && /rgb\(220, 220, 225\) 0px 0px 0px 1px/.test(thumb.shadow) && /rgb\(210, 210, 216\) 0px 2px 0px 1px/.test(thumb.shadow), JSON.stringify(thumb));
 
     /* (g) a text box: on the soft foot of a row */
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
@@ -302,8 +289,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
         const faces = await plusFaces(p2);
         let close = { d: 9 };
         for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) { const d = dE(faces[i].bg, faces[j].bg); if (d < close.d) close = { d: Math.round(d * 1000) / 1000, a: faces[i].word, b: faces[j].word }; }
-        apart.push({ sport, n: faces.length, white: faces.filter((f) => f.bg === "rgb(255, 255, 255)").length, faces: new Set(faces.filter((f) => f.bg !== "rgb(255, 255, 255)").map((f) => f.bg)).size,
-                     rings: new Set(faces.map((f) => f.ring)).size, brick: faces.filter((f) => f.ring === "rgb(224, 177, 170)").length, ...close });
+        apart.push({ sport, n: faces.length, white: faces.filter((f) => f.bg === "rgb(255, 255, 255)").length, faces: new Set(faces.filter((f) => f.bg !== "rgb(255, 255, 255)").map((f) => f.bg)).size, ...close });
         if (sport === "rowing") await p2.screenshot({ path: path.join(outDir, "a2-plus-rowing.png") });
         await c2.close();
       }
@@ -313,8 +299,7 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
          the lead's blue and Capture's met at one grey-blue (0.005 apart) — the sets were changed so every pair stays apart */
       /* the eight are their functions' cloth tones again since the evening of 28 November (deep for an afternoon), Call off
          the brick's quiet key on the paper: no two of a sport closer than the palette script's separation */
-      /* the Pavilion (12 December): all eight are porcelain, seven in the sport's cloth ring and Call off in the brick's */
-      check("(a2) the plus sheet's eight keys are one family in every sport: every key porcelain, seven ringed in the sport's cloth, Call off in the brick's", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 8 && x.rings === 2 && x.brick === 1), JSON.stringify(apart));
+      check("(a2) the plus sheet's eight keys are one family in every sport: every function key one face, Call off the paper key in the brick", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 1 && x.faces === 1), JSON.stringify(apart));
     }
     /* (j) A RED QUIET KEY (24 November): what cancels, where it is not the one confirm, is the brick's own pale on
        the pale's ledge with the word in the brick — never the sport's pale with a red word on it. A player's own
@@ -333,8 +318,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const cancel = await keyOf('[data-tour="day-cancel"]'), resched = await keyOf('[data-tour="day-reschedule"]');
       await p3.screenshot({ path: path.join(outDir, "j-red-key.png") });
       /* a paper key since the visual render of 28 November: white, on the brick's pale as its ring and ledge */
-      check("(j) a player's Cancel is the red quiet key: porcelain in the brick's cloth ring on its pale base, the word in the brick at 4.5:1 and over",
-        !!cancel && cancel.bg === "rgb(255, 255, 255)" && cancel.ring === BRICK.ring && cancel.fg === BRICK.fg && contrast(cancel.fg, cancel.bg) >= 4.5 && lipOf(cancel.lip) === 2 && cancel.lip.includes(BRICK.lip), JSON.stringify(cancel));
+      check("(j) a player's Cancel is the red quiet key: the paper face on the brick's pale ring and ledge, the word in the brick at 4.5:1 and over",
+        !!cancel && cancel.bg === "rgb(255, 255, 255)" && cancel.ring === "rgb(234, 202, 198)" && cancel.fg === "rgb(154, 50, 42)" && contrast(cancel.fg, cancel.bg) >= 4.5 && lipOf(cancel.lip) === 3, JSON.stringify(cancel));
       /* both paper keys since the visual render of 28 November: told apart by the red one's ring and ledge, the brick's pale, and its word */
       check("(j) …beside Reschedule, the paper key — the red one told by its brick ring, ledge and word",
         !!resched && !!cancel && resched.ring !== cancel.ring && resched.lip !== cancel.lip && resched.fg !== cancel.fg, JSON.stringify({ cancel, resched }));

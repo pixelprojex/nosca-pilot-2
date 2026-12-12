@@ -61,7 +61,7 @@ const shape = (page) => page.evaluate(() => {
   });
   const groups = [...s.querySelectorAll(".nsc-group")].filter((g) => g.querySelector("button[aria-pressed][aria-label]")).map((g) => {
     const cs = getComputedStyle(g); const rows = [...g.children];
-    return { rows: rows.length, edge: cs.borderTopColor, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px") /* the Pavilion's floating card (12 Dec) */, radius: cs.borderTopLeftRadius, rules: rows.slice(0, -1).map((r) => getComputedStyle(r).borderBottomWidth), last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomWidth : null,
+    return { rows: rows.length, edge: cs.borderTopColor, white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"), radius: cs.borderTopLeftRadius, rules: rows.slice(0, -1).map((r) => getComputedStyle(r).borderBottomWidth), last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomWidth : null,
              rowBorders: rows.map((r) => getComputedStyle(r).borderTopWidth) };
   });
   /* a round ring of the radio's kind anywhere among the people */
