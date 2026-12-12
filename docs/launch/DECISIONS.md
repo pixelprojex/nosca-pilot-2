@@ -7,6 +7,18 @@ same session and update the Launch Book.
 
 ## 12 December 2026
 
+- **The grid keeps its style, and is held to the founder's checklist.** The founder, 12 December: "everybody
+  absolutely loves the grids … I don't want you to completely radicalize and change the style … I want our brand to
+  actually be known for this. Like the Apple grid". His checklist, with references (a green and ivory editorial
+  grid; three categories): stick to the palette (forest green, ivory, burgundy and gold — river blue leaves the
+  rotation, so the colour beat alternates burgundy and forest green); quality imagery (authentic, cinematic sport);
+  one serif with generous white space; plan the grid in groups of nine; mix three kinds of post; perfect spelling,
+  consistent margins and mark placement; timeless, never trendy; uniform highlight covers; consistent everywhere.
+  The three kinds are the cycle the grid already runs: **Editorial** (ivory, bottle-green serif: a word, a
+  sentence, coaching insight), **Photography** (real sport, the grid's grade), **Campaign** (burgundy or forest
+  green with the gold: announcements and the brand). Order: Editorial, Photography, Editorial, Campaign. Every
+  nine posts are checked as one composed block on a mock before the first of them goes up. Posted covers are not
+  redone.
 - **Captions start with a small letter.** The founder, 12 December: "all of the captions that you make for me
   should be starting with an lowercase letter." Only the first character changes ("nosca is a coaching app …",
   "every coach says these …"); the rest of a caption is written as before. Alt text, comments and the words on a
