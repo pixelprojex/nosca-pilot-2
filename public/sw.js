@@ -182,7 +182,8 @@ self.addEventListener("pushsubscriptionchange", (event) => {
     const send = (url) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body });
     try {
       const res = await send("/.netlify/functions/resub");
-      /* the app's own site may hold no keys yet: the signpost's copy, which does, answers it too */
+      /* the app's own site may hold no keys yet: the signpost's copy, which does, answers it too — for nosca.ie,
+         its www and the Netlify name alike (netlify/functions/resub.mjs) */
       if (!res.ok && self.location.hostname !== "nosca-pilot-2.netlify.app") await send("https://nosca-pilot-2.netlify.app/.netlify/functions/resub");
     } catch { /* the app will put it right when it is next opened */ }
   })());

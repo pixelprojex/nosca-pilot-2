@@ -1,6 +1,6 @@
 /* THE APP'S OWN SITE, WITHOUT ITS VARIABLES (24 November).
  *
- * nosca.netlify.app was made with no environment, and the founder cannot
+ * nosca.netlify.app (at nosca.ie since 12 December) was made with no environment, and the founder cannot
  * set one: built so, its app throws "supabaseUrl is required" on its first
  * line and is a blank page. The three settings it lacks are public by
  * design — the database's address, its anon key and the push service's
@@ -30,7 +30,10 @@
  * here in its place. */
 
 export const FIRST_SITE = "https://nosca-pilot-2.netlify.app";
-export const APP_HOST = "nosca.netlify.app";
+/* the app's own site, by every address it answers at: nosca.ie since 12 December (and its www), beside its
+   Netlify name — the same names as netlify/functions/lib/signpost.mjs's APP_HOSTS */
+export const APP_HOST = "nosca.ie";
+export const APP_HOSTS = [APP_HOST, `www.${APP_HOST}`, "nosca.netlify.app"];
 
 const fromB64url = (s) => Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64");
 
@@ -117,6 +120,7 @@ export function secretNamed(env = {}) {
   return null;
 }
 
-/* a build with no database: its own address sends a person to the same page of the first site, before anything loads */
-export const forwardScript = (host = APP_HOST, to = FIRST_SITE) =>
-  `<script>(function (l) { if (l.hostname === ${JSON.stringify(host)}) l.replace(${JSON.stringify(to)} + l.pathname + l.search + l.hash); })(location);</script>`;
+/* a build with no database: each of its own addresses sends a person to the same page of the first site, before
+   anything loads — nosca.ie as much as the Netlify name, or the domain would be the blank page this exists to prevent */
+export const forwardScript = (hosts = APP_HOSTS, to = FIRST_SITE) =>
+  `<script>(function (l) { if (${JSON.stringify([].concat(hosts))}.indexOf(l.hostname) >= 0) l.replace(${JSON.stringify(to)} + l.pathname + l.search + l.hash); })(location);</script>`;
