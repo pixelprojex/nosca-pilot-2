@@ -1720,6 +1720,240 @@ grant execute on function public.find_family_by_code(text) to anon, authenticate
 
 
 -- ============================================================
+-- 6b · THE PILOT'S DOOR AFTER SIGN-UP (12 December)
+--
+-- Two things the door of section 5b did not see.
+--
+-- A CODE SPENT BY A SIGN-UP NOBODY CONFIRMED (the lifecycle audit of 11
+-- December, its 15th). The trigger claims a coach's code with the account,
+-- before any email is confirmed — it cannot wait, or two sign-ups racing
+-- for one code would both have it. On a project that asks for a confirmed
+-- email, an address mistyped, or a link never opened, left the code spent
+-- on an account nobody could ever open: "Use a different email" on the
+-- sign-up screen sent the coach back with a code the database now called
+-- used, and only the founder could help. Now the claim comes back:
+--   · on the spot, from the sign-up screen — a coach who taps "Use a
+--     different email" gives back what the first try spent
+--     (release_unconfirmed_code, asked with the code and the address that
+--     was typed, which only the person who typed them holds, and only for
+--     an account made in the last day that has never been confirmed or
+--     signed in; a wrong pair is counted as a wrong code is);
+--   · by itself, a week on, for any other (release_unconfirmed_codes,
+--     hourly on pg_cron);
+-- and either way the account that held it goes with it — it was never
+-- anybody's — so a code still admits one coach and the address is free to
+-- sign up with again. With "Confirm email" off, as README Part 3 has the
+-- pilot, every account is confirmed the moment it is made, and neither
+-- ever finds a thing.
+--
+-- A PLAYER WHO COACHES TOO (the founder, 29 November: "they can also
+-- coach and vice versa"). A coach could already take lessons as somebody's
+-- player (join_coach, "A coach may also be somebody's player"); a player
+-- could coach only by signing up a second time, as a coach. become_coach()
+-- makes the player's own account a coach's, behind the same door as
+-- sign-up: an access code the founder issued, claimed in the same
+-- transaction, wrong ones counted — and none asked for once coach sign-up
+-- is open to all. Every link they have as a player stays: their coaches,
+-- their lessons, their family. A junior never can, and nothing else
+-- changes what an account is: the profiles grant still leaves role out.
+-- ============================================================
+
+-- The one way a claim is given back: while the account that holds it has
+-- still never been confirmed or signed in, its asks to join a family are
+-- closed (their notices go with them, section 10), the code is unused
+-- again — as it was before that sign-up — and the account goes. Internal.
+create or replace function public.release_claim(p_code text, p_user uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+begin
+  if p_code is null or p_user is null then
+    return false;
+  end if;
+  -- the code's row first, as a claim takes it: a sign-up claiming it at this
+  -- moment goes first or after, never both
+  perform 1 from public.access_codes a where a.code = p_code and a.used_by = p_user for update;
+  if not found then
+    return false;
+  end if;
+  if not exists (select 1 from auth.users u
+                  where u.id = p_user and u.email_confirmed_at is null and u.last_sign_in_at is null) then
+    return false;
+  end if;
+  update public.family_requests set status = 'cancelled', decided_at = now()
+   where person_id = p_user and status = 'pending';
+  update public.access_codes set used_by = null, used_at = null where code = p_code and used_by = p_user;
+  delete from auth.users where id = p_user;
+  return true;
+end;
+$fn$;
+revoke all on function public.release_claim(text, uuid) from public, anon, authenticated;
+
+-- From the sign-up screen, before anybody is signed in: the code just
+-- typed, and the address the try that spent it was made with. True when
+-- it came back. Nothing is said of a pair that does not match — whose the
+-- code is stays nobody's business — and it is counted as a wrong code.
+create or replace function public.release_unconfirmed_code(p_code text, p_email text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  v_code  text := public.code_of(p_code);
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_user  uuid;
+begin
+  if v_code = '' or v_email = '' then
+    return false;
+  end if;
+  if public.code_wait('access') then
+    return false;
+  end if;
+  select u.id into v_user
+    from public.access_codes a
+    join auth.users u on u.id = a.used_by
+   where a.code = v_code and lower(u.email) = v_email
+     and u.email_confirmed_at is null and u.last_sign_in_at is null
+     and u.created_at > now() - interval '1 day';
+  if v_user is null then
+    perform public.code_missed('access');
+    return false;
+  end if;
+  return public.release_claim(v_code, v_user);
+end;
+$fn$;
+revoke all on function public.release_unconfirmed_code(text, text) from public;
+grant execute on function public.release_unconfirmed_code(text, text) to anon, authenticated;
+
+-- A week on, every claim still held by an account nobody confirmed or ever
+-- signed in to comes back. Answers how many, for the test.
+create or replace function public.release_unconfirmed_codes(p_days int default 7)
+returns int
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  r record;
+  n int := 0;
+begin
+  for r in select a.code, a.used_by
+             from public.access_codes a
+             join auth.users u on u.id = a.used_by
+            where u.email_confirmed_at is null and u.last_sign_in_at is null
+              and u.created_at <= now() - make_interval(days => greatest(coalesce(p_days, 7), 1)) loop
+    if public.release_claim(r.code, r.used_by) then
+      n := n + 1;
+    end if;
+  end loop;
+  return n;
+end;
+$fn$;
+revoke all on function public.release_unconfirmed_codes(int) from public, anon, authenticated;
+
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'nosca-access-release';
+  perform cron.schedule('nosca-access-release', '23 * * * *', 'select public.release_unconfirmed_codes()');
+exception when others then
+  raise notice 'pg_cron unavailable (%) — a code an unconfirmed sign-up spent comes back from the sign-up screen only', sqlerrm;
+end $$;
+
+-- THE PLAYER BECOMES A COACH. `p_code` the access code (none needed while
+-- coach sign-up is open to all), `p_sport` the sport they coach (their own
+-- main sport when none is named). Answers {state}:
+--   'ok'       the account is a coach's: {state, role, sport, invite_code}
+--   'code'     a code is needed and none was sent
+--   'miss', 'used', 'revoked', 'expired'   the code will not do, as the
+--              sign-up screen says it (find_access_code's words)
+--   'wait'     wrong codes are being counted; nothing was looked at
+-- A code that is not one is counted, as find_access_code counts it — never
+-- raised, which would undo its own count. Raised, in words the app shows:
+-- no sign-in, a coach already, a junior, a sport that is not one of the
+-- six. Asked with nothing at all it answers null and changes nothing: the
+-- app's probe.
+create or replace function public.become_coach(p_code text default null, p_sport text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $fn$
+declare
+  me      uuid := auth.uid();
+  v_code  text := public.code_of(p_code);
+  v_sport text := lower(btrim(coalesce(p_sport, '')));
+  r       record;
+  c       record;
+  v_inv   text;
+begin
+  if p_code is null and p_sport is null then
+    return null;
+  end if;
+  if me is null then
+    raise exception 'You need to be signed in to do that.';
+  end if;
+  -- the person's row is held: two taps, or the morning's job that makes a
+  -- junior an adult, queue on it
+  select p.role, p.sport, p.account_type, p.date_of_birth, p.invite_code into r
+    from public.profiles p where p.id = me for no key update;
+  if not found then
+    raise exception 'Your account isn''t finished. Sign out, sign back in, and try again.';
+  end if;
+  if r.role = 'coach' then
+    raise exception 'You coach on Nosca already.';
+  end if;
+  -- a junior is a player by role (junior_by asks role = 'player'): made a
+  -- coach they would stop being one, and leave the family's adults blind.
+  -- adult_by also stops a graduate the morning's job has not yet reached
+  if not public.adult_by(r.role, r.account_type, r.date_of_birth) then
+    raise exception 'A junior can''t coach on Nosca.';
+  end if;
+  if v_sport = '' then
+    v_sport := coalesce(nullif(lower(btrim(r.sport)), ''), 'golf');
+  end if;
+  if v_sport not in ('golf', 'tennis', 'rowing', 'squash', 'padel', 'equestrian') then
+    raise exception 'Choose the sport you coach.';
+  end if;
+
+  -- THE DOOR, as sign-up keeps it: shut unless the founder opened it, and
+  -- then a code claimed here, in this transaction, or nothing changes
+  if not public.coach_signup_open() then
+    if v_code = '' then
+      return jsonb_build_object('state', 'code');
+    end if;
+    if public.code_wait('access') then
+      return jsonb_build_object('state', 'wait');
+    end if;
+    if not public.claim_access_code(v_code, me) then
+      select a.used_at, a.revoked_at into c from public.access_codes a where a.code = v_code;
+      if not found then
+        perform public.code_missed('access');
+        return jsonb_build_object('state', 'miss');
+      end if;
+      return jsonb_build_object('state', case when c.used_at is not null then 'used'
+                                              when c.revoked_at is not null then 'revoked'
+                                              else 'expired' end);
+    end if;
+  end if;
+
+  -- a coach's code to hand out, as sign-up gives one; the type follows the
+  -- role (every run of this file sets it so, section 2)
+  v_inv := coalesce(nullif(btrim(r.invite_code), ''), public.new_code());
+  update public.profiles
+     set role = 'coach', account_type = 'coach', sport = v_sport, invite_code = v_inv
+   where id = me;
+  return jsonb_build_object('state', 'ok', 'role', 'coach', 'sport', v_sport, 'invite_code', v_inv);
+end;
+$fn$;
+revoke all on function public.become_coach(text, text) from public, anon;
+grant execute on function public.become_coach(text, text) to authenticated;
+
+
+-- ============================================================
 -- 7 · WHO IS LINKED TO WHOM
 --
 -- The rule every security policy below lives by: a policy on a table
@@ -2163,9 +2397,12 @@ as $fn$
     from g
     cross join lateral jsonb_array_elements(case when jsonb_typeof(g.grp -> 'memberIds') = 'array' then g.grp -> 'memberIds' else '[]'::jsonb end) as x(v)
   ),
+  -- whoever the coach coaches, by the links: a coach may be somebody's
+  -- player too, and a player who starts coaching (become_coach, 12
+  -- December) stays in their coach's groups — by role they dropped out
   roster as (
     select p.id, p.name from public.profiles p
-    where p.role = 'player'
+    where p.id <> p_coach
       and (p.coach_id = p_coach or p.id in (select pc.player_id from public.player_coaches pc where pc.coach_id = p_coach))
   )
   select r.id from roster r where r.id::text in (select v from ids)
@@ -3715,6 +3952,39 @@ begin
 end $fn$;
 revoke all on function public.lesson_delete_ask(uuid, boolean) from public, anon;
 grant execute on function public.lesson_delete_ask(uuid, boolean) to authenticated;
+
+-- DELETED FOR BOTH IS GONE, A MONTH ON (12 December; the lifecycle audit's
+-- 11th, and "Nothing purges a deleted lesson's files yet"). lesson_delete()
+-- only marks a lesson, so that Restore in the player's Recently deleted can
+-- bring it back for both — and nothing ever took the mark further: the
+-- row, its note and its files stayed in the database for ever, readable by
+-- the coach through the API though the player had deleted it for them too
+-- (the founder, 29 November: "if a player deletes a lesson, it must delete
+-- for the coach"). Recently deleted keeps a lesson thirty days (BIN_DAYS in
+-- the app); a day after that the lesson goes for good — its file rows,
+-- who was at it, a tip tied to it and its shares with it (the foreign
+-- keys), a booking logged as it and a thread line that opened it kept,
+-- unlinked — and the hourly sweep takes the files no row names any more.
+-- Daily on pg_cron; answers how many went, for the test.
+create or replace function public.purge_deleted_lessons(p_days int default 31)
+returns int language plpgsql security definer set search_path = '' as $fn$
+declare n int;
+begin
+  delete from public.lessons l
+   where l.deleted_at is not null
+     and l.deleted_at < now() - make_interval(days => greatest(coalesce(p_days, 31), 31));
+  get diagnostics n = row_count;
+  return n;
+end $fn$;
+revoke all on function public.purge_deleted_lessons(int) from public, anon, authenticated;
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'nosca-purge-deleted';
+  perform cron.schedule('nosca-purge-deleted', '41 3 * * *', 'select public.purge_deleted_lessons()');
+exception when others then
+  raise notice 'pg_cron unavailable (%) — a lesson deleted for both stays marked until it is', sqlerrm;
+end $$;
 
 -- Who is told: the player (and a junior's adults) when the coach asks; the
 -- coach when the player says no, and once when the lesson is deleted,
@@ -5907,7 +6177,10 @@ create policy "lessons: yours, your family's, and the group lessons you were at"
   );
 
 -- A COACH WRITES FOR THEIR OWN PLAYERS, AND NOBODY ELSE'S (5 December).
--- The rows a coach already has stay theirs to read and remove (using);
+-- The rows a coach already has stay theirs to read and remove (using) —
+-- bar what a player keeps once they have gone: a lesson with a player is
+-- deleted only through the ask (11 December), and its files and its roll
+-- come off only while that player is the coach's (12 December, below);
 -- what may be written — a new row, or a change to an old one — must be
 -- by a coach, and for one of that coach's players as the roster stands
 -- now, or for no player at all (a group's lesson, whose people are the
@@ -5976,10 +6249,20 @@ create policy "lesson_media: files of lessons you can see" on public.lesson_medi
   );
 
 -- a file goes onto a lesson only while its player is still the coach's:
--- a clip added to an old lesson is a new thing in front of that player
+-- a clip added to an old lesson is a new thing in front of that player.
+-- AND COMES OFF ONE ONLY WHILE THEY ARE (12 December, the lifecycle
+-- audit's 14th, the files under the lesson). The using was the coach's
+-- alone, so once a player had left, their former coach could still delete
+-- every file row of every lesson between them — a clip the player sent
+-- among them — and the hourly sweep then took the files for good, with
+-- nothing said: the lesson itself has been the player's to delete since 11
+-- December, its files were not. Now a coach takes a file off a lesson
+-- only while its player is theirs (Remove, Mark it up's take standing in
+-- for the clip it was drawn on); a group's lesson is its coach's as before.
 create policy "lesson_media: the lesson's coach writes them" on public.lesson_media
   for all to authenticated
-  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()))
+  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()
+                       and (case when l.player_id is null then public.is_coach() else public.my_player(l.player_id) end)))
   with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()
                        and (case when l.player_id is null then public.is_coach() else public.my_player(l.player_id) end)));
 
@@ -6014,10 +6297,15 @@ create policy "lesson_attendees: of lessons you can see" on public.lesson_attend
   );
 
 -- …and whoever is written down as there must be one of the coach's own
--- players: a row here shows the lesson to that person and tells them
+-- players: a row here shows the lesson to that person and tells them. A
+-- name comes off the roll only while that person is still the coach's (12
+-- December): a group lesson is read by the people at it, so a former
+-- coach taking a departed player off an old session's roll took the
+-- session out of that player's record, and nobody was told.
 create policy "lesson_attendees: the lesson's coach writes them" on public.lesson_attendees
   for all to authenticated
-  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid()))
+  using      (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid())
+              and public.my_player(player_id))
   with check (exists (select 1 from public.lessons l where l.id = lesson_id and l.coach_id = auth.uid())
               and public.my_player(player_id));
 
@@ -6397,6 +6685,25 @@ exception when others then
 end
 $bucket$;
 
+-- IS THIS FILE STILL PART OF A LESSON? (12 December.) A lesson_media row
+-- names it, or it is a clip's poster (<clip>.jpg) whose clip one names.
+-- Asked by the media bucket's delete rule below, as whoever is deleting —
+-- so it reads as the owner, whatever the person may see of the lessons.
+create or replace function public.media_named(p_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select coalesce(p_path, '') <> ''
+     and (exists (select 1 from public.lesson_media lm where lm.storage_path = p_path)
+          or (p_path like '%.jpg'
+              and exists (select 1 from public.lesson_media lm where lm.storage_path = left(p_path, -4))));
+$fn$;
+revoke all on function public.media_named(text) from public, anon;
+grant execute on function public.media_named(text) to authenticated;
+
 do $storage$
 declare
   legacy text;
@@ -6444,10 +6751,20 @@ begin
       )
   $p$;
 
+  -- DELETING: a file in your own folder that no lesson names any more (12
+  -- December, the lifecycle audit's 14th). Every file a coach films lives
+  -- in the coach's folder, so "your own folder" alone let a coach whose
+  -- player had left delete every clip of every lesson between them, with
+  -- the lessons standing empty and nothing said — and a parent who left a
+  -- family, the clips they had sent for the child. The app has only ever
+  -- removed a file after its row (a lesson deleted, a file taken off one),
+  -- so it is refused nothing; a file a lesson still names goes when its
+  -- row does, through the row's own rules, and the hourly sweep takes it.
   execute $p$
     create policy "media: delete from your own folder" on storage.objects
       for delete to authenticated using (
         bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
+        and not public.media_named(name)
       )
   $p$;
 
@@ -6749,6 +7066,11 @@ with
                         'family_name_of', 'family_answerers', 'may_answer_family', 'my_family_requester_ids',
                         'answer_family_request', 'cancel_family_request', 'new_family_code', 'remove_family_member',
                         'trg_family_requests_notify', 'trg_family_requests_close', 'trg_families_code_notify']) as f
+    -- the door after sign-up (section 6b); a lesson deleted for both, a month
+    -- on (section 10); a file a lesson still names (section 13)
+    union all
+    select unnest(array['release_claim', 'release_unconfirmed_code', 'release_unconfirmed_codes', 'become_coach',
+                        'purge_deleted_lessons', 'media_named'])
     -- growing up, 16 and 18 (section 10d)
     union all
     select unnest(array['irish_today', 'junior_by', 'adult_by', 'manages_self_of', 'manages_self',

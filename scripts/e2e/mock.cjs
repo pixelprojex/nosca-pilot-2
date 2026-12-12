@@ -255,7 +255,8 @@ const groupMembers = (db, coachId, groupName) => {
   const want = String(groupName || "").trim().toLowerCase(); if (!want) return [];
   const g = (((db.prefs[coachId] || {}).groups) || []).find((x) => x && String(x.name || "").trim().toLowerCase() === want);
   if (!g) return [];
-  const roster = Object.values(db.profiles).filter((p) => p.role === "player" && isCoachOf(db, p.id, coachId));
+  /* whoever the coach coaches, by the links (a coach who is somebody's player too stays in their groups, 12 December) */
+  const roster = Object.values(db.profiles).filter((p) => p.id !== coachId && isCoachOf(db, p.id, coachId));
   const ids = Array.isArray(g.memberIds) && g.memberIds.length ? g.memberIds.map(String) : null;
   if (ids) return roster.filter((p) => ids.includes(p.id)).map((p) => p.id);
   return [...new Set((Array.isArray(g.members) ? g.members : []).map((n) => roster.filter((p) => p.name === n)).filter((xs) => xs.length === 1).map((xs) => xs[0].id))];
@@ -1264,6 +1265,10 @@ function multipartFile(buf, ct) {
    from the clips (db.posterFiles, db.posterUploads), so a suite counting a
    lesson's uploads counts its files, never their pictures */
 const posterOf = (db, pth) => { const s = String(pth); return s.endsWith(".jpg") && !db.media.some((m) => m.storage_path === s) && db.media.some((m) => m.storage_path === s.slice(0, -4)) ? s.slice(0, -4) : null; };
+/* media_named() (12 December): a file a lesson_media row still names, or the poster of one — nobody's to delete from
+   the bucket, the uploader included, until its row has gone (db.namedDeletes plays a project whose storage rule is the
+   old "your own folder" alone) */
+const mediaNamed = (db, pth) => { const s = String(pth); return db.media.some((m) => m.storage_path === s) || (s.endsWith(".jpg") && db.media.some((m) => m.storage_path === s.slice(0, -4))); };
 function multipartFileSize(buf, ct) {
   if (!buf) return 0;
   const m = /boundary=([^;]+)/i.exec(String(ct || "")); if (!m) return buf.length;
@@ -1414,7 +1419,8 @@ async function attach(page, db, opts = {}) {
         /* nothing under import/ is a client's to delete: the sweep owns it */
         /* …and only what is under the caller's own folder goes ("media: delete from your own folder", and the avatars'
            the same): a path in somebody else's is left where it is and said nothing of, as Storage does */
-        const gone = asked.filter((g) => !String(g).startsWith("import/") && String(g).split("/")[0] === me());
+        const gone = asked.filter((g) => !String(g).startsWith("import/") && String(g).split("/")[0] === me()
+          && !(bucket === "media" && !db.namedDeletes && mediaNamed(db, g)));
         if (asked.length && !gone.length) { db.deletes.push({ table: "storage:" + bucket, rows: [], by: me(), refused: asked }); return json(403, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }); }
         gone.forEach((g) => { if (db.files[bucket]) delete db.files[bucket][g]; if (bucket === "media") delete db.posterFiles[g]; }); db.deletes.push({ table: "storage:" + bucket, rows: gone, by: me() });
         return json(200, gone.map((n) => ({ name: n }))); }
@@ -1508,6 +1514,29 @@ async function attach(page, db, opts = {}) {
       if (DOOR.includes(fn) && db.noAccess) return json(404, { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` });
       /* the switch, read before anybody is signed in */
       if (fn === "coach_signup_open") return json(200, db.coachSignup === "open");
+      /* SECTION 6b — A CODE A SIGN-UP NEVER CONFIRMED (12 December): "Use a different email" on the sign-up screen gives
+         back what the first try spent, asked with the code and the address that was typed. Only an account made here
+         with "Confirm email" on, never confirmed through its link and never signed in with its password, lets its code
+         go — and goes with it; a pair that does not match is counted as a wrong code. db.noRelease plays a project whose
+         SQL predates it (PGRST202), where the second try is refused as before */
+      if (fn === "release_unconfirmed_code") {
+        if (db.noAccess || db.noRelease) return json(404, { code: "PGRST202", message: "Could not find the function public.release_unconfirmed_code(p_code, p_email) in the schema cache" });
+        const want = codeOf(args.p_code), email = String(args.p_email || "").trim().toLowerCase();
+        if (!want || !email) return json(200, false);
+        if (codeWait(db, "access", caller)) return json(200, false);
+        const c = db.accessCodes.find((x) => x.code === want);
+        const u = c && c.used_by ? Object.values(db.users).find((x) => x.id === c.used_by) : null;
+        const unconfirmed = !!u && confirmOn && db.signups.some((b) => String((b && b.email) || "").toLowerCase() === u.email)
+          && !Object.values(db.linkTokens || {}).some((t) => t && t.used && t.email === u.email)
+          && !db.auth.some((x) => x.grant === "password" && String(x.email || "").toLowerCase() === u.email && x.password === u.password);
+        if (!u || u.email !== email || !unconfirmed) { codeMissed(db, "access", caller); return json(200, false); }
+        db.familyRequests.filter((r) => r.person_id === u.id).forEach((r) => closeFamilyRequest(db, r, "cancelled"));
+        db.familyRequests = db.familyRequests.filter((r) => r.person_id !== u.id);
+        delete db.users[u.email]; delete db.profiles[u.id];
+        c.used_by = null; c.used_at = null;
+        db.released = (db.released || []).concat([{ code: c.code, id: u.id, email: u.email }]);
+        return json(200, true);
+      }
       /* the check: one row saying where the code stands, no row for a code that is not one, and 'wait' once
          wrong codes have been counted — eight from one address in ten minutes, two hundred from everywhere in
          an hour (the address is the one the API passes on; a browser sets none, so here only the hour's count) */
@@ -1539,6 +1568,31 @@ async function attach(page, db, opts = {}) {
           return { code: c.code, label: c.label, state: accessState(db, c, "unused"), created_at: c.created_at, expires_at: c.expires_at, revoked_at: c.revoked_at, used_at: c.used_at, used_by: c.used_by,
                    used_name: p ? p.name : null, used_sport: p ? p.sport : null, used_club: p ? p.club : null }; }));
         if (fn === "set_coach_signup") { db.coachSignup = args.p_open ? "open" : "code"; return json(200, !!args.p_open); }
+      }
+      /* SECTION 6b — A PLAYER WHO COACHES TOO (12 December): become_coach(p_code, p_sport) behind the same door as
+         sign-up — a code claimed, a wrong one counted, none asked for once coach sign-up is open — and every link the
+         person has as a player kept. Asked with nothing it answers null (the app's probe). db.noBecomeCoach, or a
+         project with no door at all, plays one whose SQL predates it (PGRST202) */
+      if (fn === "become_coach") {
+        if (db.noAccess || db.noBecomeCoach) return json(404, { code: "PGRST202", message: "Could not find the function public.become_coach(p_code, p_sport) in the schema cache" });
+        if (args.p_code == null && args.p_sport == null) return json(200, null);
+        if (mine.role === "coach") return human("You coach on Nosca already.");
+        if (juniorRow(mine, db.now()) || mine.account_type === "junior") return human("A junior can't coach on Nosca.");
+        const sport = String(args.p_sport || "").trim().toLowerCase() || String(mine.sport || "golf").toLowerCase();
+        if (!["golf", "tennis", "rowing", "squash", "padel", "equestrian"].includes(sport)) return human("Choose the sport you coach.");
+        if (db.coachSignup !== "open") {
+          const want = codeOf(args.p_code);
+          if (!want) return json(200, { state: "code" });
+          if (codeWait(db, "access", caller)) return json(200, { state: "wait" });
+          if (!claimAccessCode(db, want, meId)) {
+            const c = db.accessCodes.find((x) => x.code === want);
+            if (!c) { codeMissed(db, "access", caller); return json(200, { state: "miss" }); }
+            return json(200, { state: c.used_at ? "used" : c.revoked_at ? "revoked" : "expired" });
+          }
+        }
+        let invite = mine.invite_code; while (!invite || Object.values(db.profiles).some((x) => x.id !== meId && x.invite_code === invite)) invite = code6();
+        Object.assign(mine, { role: "coach", account_type: "coach", sport, invite_code: invite });
+        return json(200, { state: "ok", role: "coach", sport, invite_code: invite });
       }
       if (fn === "join_coach") {
         if (!code) return human("Enter your coach's code.");
@@ -2124,10 +2178,14 @@ async function attach(page, db, opts = {}) {
       if (table === "lessons") gone = gone.filter((r) => r.coach_id === meId && (db.noLessonDelete || !r.player_id));
       /* no policy deletes a booking row: a lesson is cancelled, called off, moved or declined, and the row stays */
       if (table === "bookings") gone = [];
-      if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId));
+      /* "lesson_media: the lesson's coach writes them": a file comes off a lesson only while its player is the coach's
+         (12 December) — a former coach takes nothing off a former player's lessons; a group's is its coach's — and a
+         name comes off a group lesson's roll only while that person is (lesson_attendees, the same day) */
+      if (table === "lesson_media") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId && forPlayer(l.player_id)));
+      if (table === "lesson_attendees") gone = gone.filter((r) => db.lessons.some((l) => l.id === r.lesson_id && l.coach_id === meId) && myPlayer(r.player_id));
       /* "attendance_sessions: the coach takes them": a coach's own registers only */
       if (table === "attendance_sessions") gone = gone.filter((r) => r.coach_id === meId);
-      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, reviews: db.reviews, attendance_sessions: db.sessions, lessons: db.lessons }[table];
+      const target = { notifications: db.notifications, drills: db.drills, tips: db.tips, recurring: db.recurring, competitions: db.competitions, bookings: db.bookings, push_subscriptions: db.pushSubs, messages: db.messages, lesson_media: db.media, lesson_attendees: db.attendees, reviews: db.reviews, attendance_sessions: db.sessions, lessons: db.lessons }[table];
       if (target) gone.forEach((r) => { const i = target.indexOf(r); if (i >= 0) target.splice(i, 1); });
       /* trg_import_media_gone: a file row of an import gone wakes the sweep for its batch */
       if (table === "lesson_media") gone.forEach((m) => { const hit = IMPORT_FOLDER.exec(String(m.storage_path)); const b = hit && db.imports.find((x) => x.id === hit[1]); if (b) b.touched_at = nowIso(db); });
