@@ -7,6 +7,22 @@ same session and update the Launch Book.
 
 ## 12 December 2026
 
+- **Captions start with a small letter.** The founder, 12 December: "all of the captions that you make for me
+  should be starting with an lowercase letter." Only the first character changes ("nosca is a coaching app …",
+  "every coach says these …"); the rest of a caption is written as before. Alt text, comments and the words on a
+  cover or a slide are not captions and keep their capitals.
+- **The order of posting is the grid; the Social Kit is one numbered queue.** The founder, 12 December, after
+  archiving the four picture posts: "when you post a new post, it just goes in order of how recently things were
+  posted, unless the things are pinned at the top, and all I want pinned is the Noska word … set me the new order
+  … There won't be like the dates … Just have them in the order that you want me to post them in … the grid is
+  going to be our priority." So nothing is planned on moving a post after it is up (Reorder grid is not relied
+  on), only the NOSCA word is pinned, and the Social Kit opens on "Post next": twelve posts in order, each with its
+  film and its cover (or a carousel whose first picture is the cover), its caption, alt text, music and comment,
+  no dates. Each takes the next beat (ivory, photo, ivory, colour), so the grid is a checkerboard after every post.
+  Two of the archived carousels come back in the queue with new first pictures and their retired lines taken out
+  (Five reasons; the introduction, once "Every lesson, kept"); the card and "Now on Instagram" are not reposted.
+  "Nosca has a new look" waits until the redesign he asked for this morning is live: it shows the design he
+  rejected. This supersedes the dates in the Social Kit and "archived or moved to the end with Reorder grid" below.
 - **The business is not registered yet, and the Launch Book is plain steps now.** The founder, 11 December: "I
   still haven't registered as a business … I didn't really understand a lot of the technical jargon used … and
   it's making me very stressed." The CRO's pre-Christmas cut-off (7 December) passed with nothing filed; that
