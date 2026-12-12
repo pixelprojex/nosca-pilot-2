@@ -772,6 +772,63 @@ seeded data and no account.
   coach's through Coach on Nosca on their Account (12 December, the
   bullet "A player coaches too").
 
+- **The Pavilion: porcelain keys, one enamel action, floating cards, faces in a gold ring (12 December).** The
+  founder, 11 December, of the player's account sheet (pale teal keys on thick ledges, the grey monogram, rows on
+  heavy ledges, grey glassy pills over the clip): "This looks so incredibly tacky … I want a complete visual upgrade
+  … not classy enough, not professional enough, not premium enough, not exclusive enough"; and later, "all of the
+  changes that I've asked you to make, they're so minor". Three whole systems were studied that night (porcelain,
+  enamel, and this one) and this one chosen, with the refinement that no grid of keys may read colourless. What a
+  later session keeps:
+  - **Porcelain, every key that is not the screen's one action:** a white face in a fine ring of the sport's
+    CLOTH tone (golf's `#A4C9AC`), the word and the glyph in the sport's deep ink, a two-point pale base of the
+    cloth (`porcLip`: the cloth 55% of the way to white) and a soft two-layer shadow (`AMBIENT`: a tight contact
+    shadow and a broad ambient one) — `fillOf`, `roundOf`, `TINT`/`KEY_RING`/`TINT_LIP`, so the plus sheet's
+    eight, the account sheet's two, the round keys of the peek, the player file, the group page and the log's
+    Video · Photo · Voice, every quiet `Button` and every key drawn by hand. What calls off is the same porcelain in
+    the brick's cloth (`RED_KEY`: ring `#E0B1AA`, base `#F1DCD9`, the brick's word).
+  - **Enamel, the one action:** the sport's deep lead, its lit top edge (`ENAMEL`), a two-point ledge of itself made
+    deeper and the soft shadow tinted by it. `press3d` gives every key the two-point ledge (`KEY_LEDGE`; it was 3 to
+    4) and the press still takes all of it; **a deep card that brings its own long shadow** (the next lesson, the lit
+    row through `accentCard`, the About card) keeps its solid ledge whole, as the premium pass of 10 December keeps it.
+  - **Keys that act are capsules; a set you choose from stays tiles.** The `Button`, `HeaderAdd`, the plus's eight,
+    the account sheet's two and every key drawn by hand on the control's corner (one CSS rule: a `button.n-key` or
+    `button[data-lip]` at 10 or 12px) are capsules (`keyRadius`). A time grid (`TimeGrid`, Hours' and EditDay's
+    tiles and their Add a time), the log's areas, Drills · Tip and a filter keep a tile's corner (`TILE_R`, 14): "One
+    tile" — never the wrapping rails of round pills it replaced.
+  - **Cards float:** white on a breath of a line (`CARD_LINE` `rgba(24,26,32,0.055)` at 1px) and the studio light's
+    long soft shadow (`CARD_SHADOW` = `FLOAT`), 22 round, the rules between rows 1px of `#EEEEF1` (`ROW_RULE`) —
+    `.nsc-list`, `.nsc-group`, `.nsc-day`, `Card`, `CARD_FACE`, the Tile, the month. No ledge under content.
+  - **Faces:** a face with no picture is the white disc in a fine ring of the card's gold, the initials in the serif in
+    the sport's lead (`faceTone`); a picture stands in a white gap and a ring of the gold (`Avatar`). **A person's
+    name is in the serif where a person is the row's subject** (`PERSON_SERIF`: `PersonRow`, a `Row` led by a face,
+    the day's rows, the diary's, the register, the next card, the thread's head, Settings' own row, the bell's
+    request) — never in body text; at the body's 16 with −0.025em, so its longest word measures under what the phone's
+    face did and "Ó Súilleabháin" is whole at 320 (17 where a name was 17).
+  - **The header stands bare:** the star, the search and the bell with no capsule, the profile its face (32) and first
+    name with no pill (`data-bare`). **Over the feed** the controls stand on the picture under a soft top scrim
+    (`data-feed-scrim`) with a text and glyph shadow, List · Feed two words with a short gold bar under the one on —
+    no pill, no blur; read on the brightest frame.
+  - **The switch** (`Segmented`) is a capsule: a white thumb on a soft shadow (`SEG_THUMB`) over a pale track
+    (`SEG_TRACK`).
+  - **The account sheet opens on the person** (`sheet-account`): the portrait in its gold ring at 76, the name in the
+    serif at 28, the address and a chevron, the whole of it opening Account; "Your account" is no longer drawn over it.
+  - **Smaller pushes:** a sheet's title and a section's head are 22 (`TYPE.head`; 20 before); a row of words is 17
+    (`ROW_TYPE`, the phone's own settings size); the Diary's week ticker days are capsules and the month's days
+    circles, today in its gold ring; sign-up and sign-in (`AuthShell`) carry the monument headline and a recessed
+    white field (`AuthField`); Join as's choices are capsules with the deep glyph.
+  This supersedes, where they say otherwise: "One colour family a sport, and the key's finish" (9 December: the
+  lead's pale face, the cloth ring on a ledge of the family); "One deep key a screen; every other key filled" and
+  "Chosen is not the action"'s key faces (28 November: the cloth and pale faces); "What is pressed stands on a lip"
+  (18 November: lips of 3 and 4 under keys) for keys; "Ledges are solid" in the 22:00 release (a card on its line
+  and a 2px ledge) and "A list is a column of boxes, and every edge is one line, 1.5px"; the monogram's "ivory disc
+  in the card's line"; "The header is two keys" (28 November, the night: the capsule of glyphs and the paper profile
+  pill); the Segmented's "thumb is a key"; the account sheet's own row under "Your account" (11 December); a red
+  quiet key "on the brick's pale ring and ledge"; and `TYPE.head`'s 20. Not changed: the white page, the 10 December
+  premium pass (the monumental headlines, the layered lesson page, the deep cards' ledges, motion), the deep
+  next-lesson card, the splash, the tab bar, the Logged burst, the gold's places and every behaviour.
+  `keys.cjs`, `boxes.cjs`, `ease.cjs`, `lists.cjs`, `sprint-3.cjs`, `account-sheet.cjs`, `calendar-day.cjs`,
+  `families-requests.cjs`, `new-group.cjs`, `offer-times.cjs`, `recurring.cjs`, `away.cjs` and `group-page.cjs`
+  read it; `person-row.cjs` and `narrow.cjs` hold the serif names whole at 320.
 - **One colour family a sport, and the key's finish (9 December).** The
   founder chose B — every key in the sport's own colours — over a colour
   for each function ("yes, I am happy to move to B for the buttons"), then:
