@@ -11,6 +11,18 @@
      (e) Back sets the link aside, for a reload too;
      (f) the tap with no network says so and keeps the key; with the network back it goes through;
      (g) the page at 320: nothing off the screen.
+   EVERY EMAIL'S LINK (12 December): all six of Supabase's emails are Nosca's own (supabase/email/), and the page
+   reads three more kinds, each with its own words, checked with the type Supabase documents for it:
+     (h) an invitation: You're invited, Accept invitation checks it as invite, then Choose a password, saved, and the
+         app opens;
+     (i) a magic link: Sign in, checked as email (magiclink is deprecated), and the app opens;
+     (j) a change of email sent to both addresses: the first tap says to confirm at the other address and signs
+         nobody in (a reload does not bring the page back), the second signs in on the new address;
+     (k) a change of email sent to the new address alone: one tap signs in on it;
+     (l) a spent invitation goes to Reset password to choose one, a spent magic link to Sign in;
+     (m) the invitation's page at 320.
+   (d) read a magiclink link as the kind the app never sends until the Magic link email was Nosca's own; it reads a
+   phone code's type now (sms), which no email carries.
    Usage: node email-link.cjs <distDir> <port> <outDir> [only] */
 const path = require("path");
 const fs = require("fs");
@@ -129,8 +141,8 @@ const keyOf = (page) => page.locator("[data-confirm-link]").first();
     });
 
     await scenario(browser, "d-other-kinds-are-no-link", async ({ page, db, shot, note }) => {
-      const hash = M.issueLink(db, "ann@example.ie", "magiclink");
-      await page.goto(`${BASE}/confirm?token_hash=${hash}&type=magiclink`, { waitUntil: "networkidle" });
+      const hash = M.issueLink(db, "ann@example.ie", "sms");
+      await page.goto(`${BASE}/confirm?token_hash=${hash}&type=sms`, { waitUntil: "networkidle" });
       await page.waitForTimeout(1500); await shot("front-door");
       const t = await rootText(page);
       if (await keyOf(page).count()) note("FAIL a link of another kind opened the page");
@@ -178,6 +190,119 @@ const keyOf = (page) => page.locator("[data-confirm-link]").first();
       }).map((e) => (e.textContent || e.tagName).trim().slice(0, 30)).slice(0, 4));
       if (off.length) note("FAIL off the screen at 320: " + off.join(" | ")); else note("nothing off the screen at 320");
       const key = await btn(page, "Continue").boundingBox();
+      if (!key || key.height < 44) note("FAIL the key is under 44 tall: " + JSON.stringify(key)); else note(`the key is ${Math.round(key.height)} tall`);
+    }, { width: 320 });
+    await scenario(browser, "h-invitation-then-a-password", async ({ page, db, shot, note }) => {
+      const hash = M.issueLink(db, "ann@example.ie", "invite");
+      await page.goto(`${BASE}/confirm?token_hash=${hash}&type=invite`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500); await shot("page");
+      let t = await rootText(page);
+      if (!/You're invited/.test(t) || !/Accept the invitation, then choose a password/.test(t) || !(await btn(page, "Accept invitation").count())) { note("FAIL the invitation did not open its page: " + t.slice(0, 160)); return; }
+      if (verifies(db)) note("FAIL opening the page spent the invitation"); else note("the invitation's page, nothing spent on opening it");
+      await btn(page, "Accept invitation").click(); await page.waitForTimeout(1800); await shot("choose");
+      if (verifies(db) !== 1 || db.verifies[0].type !== "invite" || db.verifies[0].token_hash !== hash) note("FAIL the tap did not check the invitation once as invite: " + JSON.stringify(db.verifies || []));
+      else note("one tap, checked as invite");
+      t = await rootText(page);
+      if (!/Choose a password/.test(t)) { note("FAIL the invitation did not ask for a password: " + t.slice(0, 140)); return; }
+      note("Choose a password, before the app");
+      const pws = page.locator('input[type="password"]');
+      await pws.nth(0).fill("firstpass9"); await pws.nth(1).fill("firstpass9");
+      await btn(page, "Save").click(); await page.waitForTimeout(1500);
+      if (db.users["ann@example.ie"].password !== "firstpass9") note("FAIL the password was not saved"); else note("the password is saved");
+      await page.waitForTimeout(6800); await shot("app");
+      t = await rootText(page);
+      if (/Choose a password|You're invited|Create account/.test(t.slice(0, 80))) note("FAIL the app did not open after the password: " + t.slice(0, 120));
+      else note("the app opens, signed in");
+    });
+
+    await scenario(browser, "i-magic-link-signs-in", async ({ page, db, shot, note }) => {
+      const hash = M.issueLink(db, "ann@example.ie", "magiclink");
+      await page.goto(`${BASE}/confirm?token_hash=${hash}&type=magiclink`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500); await shot("page");
+      let t = await rootText(page);
+      if (!/One tap and Nosca opens/.test(t) || !(await btn(page, "Sign in").count())) { note("FAIL the magic link did not open its page: " + t.slice(0, 140)); return; }
+      if (verifies(db)) note("FAIL opening the page spent the link");
+      await btn(page, "Sign in").click(); await page.waitForTimeout(1500);
+      if (verifies(db) !== 1 || db.verifies[0].type !== "email") note("FAIL the magic link was not checked once as email (magiclink is deprecated): " + JSON.stringify(db.verifies || []));
+      else note("checked once, as email");
+      await page.waitForTimeout(6800); await shot("app");
+      t = await rootText(page);
+      if (/One tap and Nosca opens|Create account/.test(t.slice(0, 80))) note("FAIL the app did not open signed in: " + t.slice(0, 120));
+      else note("Sign in opens the app, signed in");
+    });
+
+    await scenario(browser, "j-email-change-both-addresses", async ({ page, db, shot, note }) => {
+      const [toOld, toNew] = M.issueEmailChange(db, "ann@example.ie", "ann.burke@example.com");
+      await page.goto(`${BASE}/confirm?token_hash=${toOld}&type=email_change`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500); await shot("page");
+      let t = await rootText(page);
+      if (!/Confirm your new email/.test(t) || !(await btn(page, "Confirm change").count())) { note("FAIL the change of email did not open its page: " + t.slice(0, 140)); return; }
+      await btn(page, "Confirm change").click(); await page.waitForTimeout(1500); await shot("half");
+      if (verifies(db) !== 1 || db.verifies[0].type !== "email_change") note("FAIL not checked once as email_change: " + JSON.stringify(db.verifies || []));
+      t = await rootText(page);
+      if (!/Confirmed here. Now tap Confirm change in the same email at your other address/.test(t) || !(await btn(page, "Done").count())) { note("FAIL the first address's tap did not say to confirm at the other: " + t.slice(0, 160)); return; }
+      note("the first address's tap says to confirm at the other, with Done");
+      if (await page.evaluate(() => !!(window.localStorage.getItem("nosca.auth")))) note("FAIL the first tap signed somebody in");
+      await page.reload({ waitUntil: "networkidle" }); await page.waitForTimeout(1500);
+      if (await keyOf(page).count()) note("FAIL a reload brought the spent link's page back"); else note("a reload is the front door: the link is spent");
+      await page.goto(`${BASE}/confirm?token_hash=${toNew}&type=email_change`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      await btn(page, "Confirm change").click(); await page.waitForTimeout(1500);
+      if (!db.users["ann.burke@example.com"] || db.users["ann@example.ie"]) note("FAIL the account's address did not change: " + Object.keys(db.users).join(", "));
+      await page.waitForTimeout(6800); await shot("app");
+      t = await rootText(page);
+      if (/Confirm your new email|Create account/.test(t.slice(0, 80))) note("FAIL the second address's tap did not open the app: " + t.slice(0, 120));
+      else note("the second address's tap signs in on the new address, and the app opens");
+    });
+
+    await scenario(browser, "k-email-change-new-address-alone", async ({ page, db, shot, note }) => {
+      const [only] = M.issueEmailChange(db, "ann@example.ie", "ann.burke@example.com", { both: false });
+      await page.goto(`${BASE}/confirm?token_hash=${only}&type=email_change`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      await btn(page, "Confirm change").click(); await page.waitForTimeout(1500);
+      let t = await rootText(page);
+      if (/Confirmed here/.test(t)) { note("FAIL a single address's change asked for the other"); return; }
+      await page.waitForTimeout(6800); await shot("app");
+      t = await rootText(page);
+      if (!db.users["ann.burke@example.com"]) note("FAIL the address did not change");
+      if (/Confirm your new email|Create account/.test(t.slice(0, 80))) note("FAIL the app did not open: " + t.slice(0, 120));
+      else note("one tap changes the address and opens the app");
+    });
+
+    await scenario(browser, "l-spent-invitation-and-magic-link", async ({ page, db, shot, note }) => {
+      const inv = M.issueLink(db, "ann@example.ie", "invite");
+      db.linkTokens[inv].used = true;
+      await page.goto(`${BASE}/confirm?token_hash=${inv}&type=invite`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      await btn(page, "Accept invitation").click(); await page.waitForTimeout(1500); await shot("spent-invite");
+      let t = await rootText(page);
+      if (!/That invitation has expired or was already used/.test(t) || !(await btn(page, "Send a new link").count())) { note("FAIL a spent invitation did not say so: " + t.slice(0, 160)); return; }
+      await btn(page, "Send a new link").click(); await page.waitForTimeout(1200);
+      t = await rootText(page);
+      if (!/Reset password/.test(t) || !(await page.getByLabel("Email", { exact: true }).count())) note("FAIL Send a new link did not open Reset password: " + t.slice(0, 140));
+      else note("a spent invitation: Send a new link opens Reset password, to choose one");
+      const mag = M.issueLink(db, "ann@example.ie", "magiclink");
+      db.linkTokens[mag].used = true;
+      await page.goto(`${BASE}/confirm?token_hash=${mag}&type=magiclink`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500);
+      await btn(page, "Sign in").click(); await page.waitForTimeout(1500); await shot("spent-magic");
+      t = await rootText(page);
+      if (!/Sign in with your password/.test(t)) { note("FAIL a spent magic link did not say so: " + t.slice(0, 160)); return; }
+      await btn(page, "Sign in").click(); await page.waitForTimeout(1200);
+      if (await keyOf(page).count()) note("FAIL the spent link's page is still up");
+      else if (!(await page.locator('input[type="password"]').count())) note("FAIL Sign in did not open the sign-in page: " + (await rootText(page)).slice(0, 120));
+      else note("a spent magic link: Sign in opens the sign-in page");
+    });
+
+    await scenario(browser, "m-the-invitation-at-320", async ({ page, db, shot, note }) => {
+      const hash = M.issueLink(db, "ann@example.ie", "invite");
+      await page.goto(`${BASE}/confirm?token_hash=${hash}&type=invite`, { waitUntil: "networkidle" });
+      await page.waitForTimeout(1500); await shot("320");
+      const off = await page.evaluate(() => [...document.querySelectorAll("#root *")].filter((e) => {
+        const r = e.getBoundingClientRect(); return r.width && (r.right > window.innerWidth + 0.5 || r.left < -0.5);
+      }).map((e) => (e.textContent || e.tagName).trim().slice(0, 30)).slice(0, 4));
+      if (off.length) note("FAIL off the screen at 320: " + off.join(" | ")); else note("nothing off the screen at 320");
+      const key = await btn(page, "Accept invitation").boundingBox();
       if (!key || key.height < 44) note("FAIL the key is under 44 tall: " + JSON.stringify(key)); else note(`the key is ${Math.round(key.height)} tall`);
     }, { width: 320 });
   } finally {

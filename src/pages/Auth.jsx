@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronLeft, Eye } from "lucide-react";
-import { supabase, LINK_ERROR, dropHeldLink } from "../lib/supabase";
+import { supabase, LINK_ERROR, LINK_KINDS, dropHeldLink } from "../lib/supabase";
 import { useAuth } from "../lib/AuthContext";
 import { isIos, isStandalone } from "../lib/install";
 import { isNative, publicOrigin, openExternal } from "../lib/native";
@@ -769,45 +769,68 @@ function ForgotStep({ initialEmail, busy, err, onBack, onSend }) {
    App.jsx shows this before anything else while a link is held (HELD_LINK, lib/supabase.js). The tap is
    verifyOtp; the library then says PASSWORD_RECOVERY for a reset (the gate's New password) or SIGNED_IN for a
    confirmed address (the app). A spent or expired link says so, and its key goes where a new one is asked for:
-   Reset password for a reset, Sign in for a sign-up (whose sign-in offers Resend email). Back sets the link aside. */
+   Reset password for a reset, Sign in for a sign-up (whose sign-in offers Resend email). Back sets the link aside.
+   EVERY EMAIL'S LINK (12 December): the invitation, the magic link and the change of email are Nosca's own emails
+   too (supabase/email/), and each kind says what it does (LINK_WORDS), checked with the type Supabase documents for
+   it (LINK_KINDS). An invitation signs the person in with no password of their own, so its tap opens Choose a
+   password (the reset's screen, `choosePassword`). A change of email is confirmed from both addresses where the
+   project asks for that: the first tap signs nobody in, and the page says to confirm at the other address. */
+const LINK_WORDS = {
+  email: { title: "Confirm your email", sub: "Nosca opens as soon as it's confirmed.", key: "Confirm email",
+    spent: "That link has expired or was already used. Send a new one", again: "Sign in", to: "signin" },
+  recovery: { title: "Reset password", sub: "Next, choose a new password.", key: "Continue",
+    spent: "That link has expired or was already used. Send a new one", again: "Send a new one", to: "forgot" },
+  invite: { title: "You're invited", sub: "Accept the invitation, then choose a password.", key: "Accept invitation",
+    spent: "That invitation has expired or was already used. Send yourself a link to choose a password", again: "Send a new link", to: "forgot" },
+  magiclink: { title: "Sign in", sub: "One tap and Nosca opens.", key: "Sign in",
+    spent: "That link has expired or was already used. Sign in with your password", again: "Sign in", to: "signin" },
+  email_change: { title: "Confirm your new email", sub: "Your account's email changes once it's confirmed.", key: "Confirm change",
+    spent: "That link has expired or was already used. Ask for the change again", again: "Done", to: null,
+    half: "Confirmed here. Now tap Confirm change in the same email at your other address." },
+};
+LINK_WORDS.signup = LINK_WORDS.email;
 export function ConfirmLink({ link, onDone }) {
-  const recovery = link.type === "recovery";
+  const words = LINK_WORDS[link.type] || LINK_WORDS.email;
+  const { choosePassword } = useAuth();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [spent, setSpent] = useState(false);
+  const [half, setHalf] = useState(false);   // a change of email confirmed here, still to be confirmed at the other address
   const leave = (start) => { dropHeldLink(); onDone(start ? { start } : null); };
   const go = async () => {
     if (busy) return;
-    if (spent) { haptic(6); leave(recovery ? "forgot" : "signin"); return; }
+    if (spent) { haptic(6); leave(words.to); return; }
+    if (half) { haptic(6); leave(null); return; }
     setBusy(true); setErr("");
     try {
-      const { error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
+      const { data, error } = await supabase.auth.verifyOtp({ token_hash: link.tokenHash, type: LINK_KINDS[link.type] || link.type });
       if (error) {
         hapticWarn();
         const said = `${error.code || ""} ${error.message || ""}`;
         if (error.status === 403 || /expired|invalid|otp|not found/i.test(said)) {
           setSpent(true);
-          setErr(tr("That link has expired or was already used. Send a new one"));
+          setErr(tr(words.spent));
         } else setErr(friendly(error.message));
         setBusy(false);
         return;
       }
       hapticSuccess();
+      if (link.type === "email_change" && !(data && data.session)) { dropHeldLink(); setHalf(true); setBusy(false); return; }
+      if (link.type === "invite" && choosePassword) choosePassword();
       leave(null);
     } catch (e) {
       hapticWarn(); setErr(friendly(e && e.message)); setBusy(false);
     }
   };
-  const key = spent ? (recovery ? tr("Send a new one") : tr("Sign in"))
-            : recovery ? tr("Continue") : tr("Confirm email");
+  const key = spent ? tr(words.again) : half ? tr("Done") : tr(words.key);
   return (
     <Neutral>
       <AuthShell onBack={() => leave(null)}
-                 title={recovery ? tr("Reset password") : tr("Confirm your email")}
-                 sub={spent ? null : recovery ? tr("Next, choose a new password.") : tr("Nosca opens as soon as it's confirmed.")}
+                 title={tr(words.title)}
+                 sub={spent ? null : half ? tr(words.half) : tr(words.sub)}
                  footer={<>
                    <ErrLine>{err}</ErrLine>
-                   <span data-confirm-link={spent ? "spent" : link.type} style={{ display: "contents" }}>
+                   <span data-confirm-link={spent ? "spent" : half ? "half" : link.type} style={{ display: "contents" }}>
                      <Button tone="ink" disabled={busy} onClick={go}>{busy ? "…" : key}</Button>
                    </span>
                  </>}>
@@ -822,7 +845,9 @@ export function ConfirmLink({ link, onDone }) {
 
 /* ---------- set a new password (after the reset link) ---------- */
 function SetPassword() {
-  const { session, clearRecovery } = useAuth();
+  const { session, clearRecovery, recovery } = useAuth();
+  /* an invitation's first password is chosen, not reset (ConfirmLink) */
+  const invited = recovery === "invite";
   const [p1, setP1] = useState("");
   const [p2, setP2] = useState("");
   const [touched, setTouched] = useState({});
@@ -850,13 +875,13 @@ function SetPassword() {
   const email = session?.user?.email;
   return (
     <Neutral>
-      <AuthShell title={tr("New password")} sub={email || null}
+      <AuthShell title={invited ? tr("Choose a password") : tr("New password")} sub={email || null}
                  footer={<>
                    <ErrLine>{err}</ErrLine>
                    <Button tone="ink" disabled={busy} onClick={save}>{busy ? "…" : tr("Save")}</Button>
                    <QuietLink onClick={clearRecovery} disabled={busy}>{tr("Not now")}</QuietLink>
                  </>}>
-        <div ref={w1}><AuthField label={tr("New password")} value={p1} onChange={setP1} onBlur={() => mark("p1")}
+        <div ref={w1}><AuthField label={invited ? tr("Password") : tr("New password")} value={p1} onChange={setP1} onBlur={() => mark("p1")}
                type="password" reveal error={e1} autoFocus autoComplete="new-password" /></div>
         <div ref={w2}><AuthField label={tr("Confirm password")} value={p2} onChange={setP2} onBlur={() => mark("p2")}
                type="password" reveal error={e2} autoComplete="new-password" /></div>

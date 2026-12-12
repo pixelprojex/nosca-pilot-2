@@ -1343,14 +1343,26 @@ async function attach(page, db, opts = {}) {
     /* AN EMAIL'S LINK, TAPPED (11 December): ConfirmLink's verifyOtp({ token_hash, type }). db.linkTokens holds what
        M.issueLink sent — token_hash → { email, type, used } — and a hash that is unknown, spent or of the other kind is
        refused as the auth server refuses it (403, otp_expired); a good one is spent and answers a sign-in. A sign-up's
-       link is checked as "email" (the template's type), which the server takes for "signup" too. */
+       link is checked as "email" (the template's type), which the server takes for "signup" too.
+       EVERY EMAIL'S LINK (12 December), as the auth server checks a token_hash (supabase/auth, verify.go): a token lives
+       in one of three places — a confirmation (a sign-up's, an invitation's), a recovery (a reset's, a magic link's)
+       or an email change's — and each type looks in its own: signup and invite the confirmation, recovery and
+       magiclink the recovery, email_change the change, and email either of the first two (the documented type for a
+       sign-up and a magic link). An email change sent to both addresses (M.issueEmailChange) answers its first tap
+       with a message and no sign-in, and its second with a sign-in on the new address. */
     if (p === "/auth/v1/verify" && method === "POST") {
       db.verifies = db.verifies || []; db.verifies.push(body || {});
       const t = (db.linkTokens || {})[body && body.token_hash];
       const u = t && db.users[t.email];
-      const kind = (x) => (x === "signup" ? "email" : x);
-      if (!t || t.used || !u || kind(t.type) !== kind(body.type) || !db.alive) return json(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
+      const PLACE = { email: "confirm", signup: "confirm", invite: "confirm", recovery: "recover", magiclink: "recover", email_change: "change" };
+      const LOOKS = { email: ["confirm", "recover"], signup: ["confirm"], invite: ["confirm"], recovery: ["recover"], magiclink: ["recover"], email_change: ["change"] };
+      if (!t || t.used || !u || !(LOOKS[body && body.type] || []).includes(PLACE[t.type]) || !db.alive) return json(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" });
       t.used = true;
+      if (t.type === "email_change") {
+        const other = t.pair && db.linkTokens[t.pair];
+        if (other && !other.used) return json(200, { msg: "Confirmation link accepted. Please proceed to confirm link sent to the other email", code: 200 });
+        if (t.newEmail && t.newEmail !== u.email) { delete db.users[u.email]; u.email = t.newEmail; db.users[u.email] = u; }
+      }
       return json(200, session(u, db));
     }
     if (p === "/auth/v1/resend" && method === "POST") { db.emails.push({ kind: body.type || "signup", to: String(body.email || "").toLowerCase() }); return json(200, {}); }
@@ -2398,12 +2410,24 @@ function issueLink(db, email, type) {
   db.linkTokens[hash] = { email: String(email).toLowerCase(), type, used: false };
   return hash;
 }
+/* a change of email, as the auth server sends it with secure email change on: the same email to the address the
+   account has and to the new one, each with its own link; [to the old address, to the new]. `both: false` is the
+   project that asks only the new address: one link, which signs in on it */
+function issueEmailChange(db, email, newEmail, { both = true } = {}) {
+  const fresh = issueLink(db, email, "email_change");
+  db.linkTokens[fresh].newEmail = String(newEmail).toLowerCase();
+  if (!both) return [fresh];
+  const old = issueLink(db, email, "email_change");
+  db.linkTokens[old].newEmail = String(newEmail).toLowerCase();
+  db.linkTokens[old].pair = fresh; db.linkTokens[fresh].pair = old;
+  return [old, fresh];
+}
 
 module.exports = {
   SB, ROOT, b64u, uuid, code6, pad, ymd, MON, MP4, WEBM, PNG, yearsOld, juniorRow, adultRow, irishDay, ageSteps, graduate,
   emptyDb, addUser, addProfile, addAccessCode, addFamily, addLink, isCoachOf, addLesson, addMedia, addAttendee, addRequest, addNotification, addBooking, addRecurring, addDrill, addMessage, setPrefs, weekOf,
   addFormerLink, addShare, partWays, cancelAhead,
-  session, issueLink, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
+  session, issueLink, issueEmailChange, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   deleteAccountIn, orphanSweep, exportOf, groupWithout, SWEEP_HOLD_MS,
   norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
