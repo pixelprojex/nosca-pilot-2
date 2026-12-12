@@ -16,6 +16,18 @@ import { listImports, clearImports } from "./lib/offline";
 import { isNative, nativeHaptic, nativeShareFile, keepCopy, openExternal, onNativeOpen, PUBLIC_ORIGIN } from "./lib/native";
 import { Mark, BrandLoader, RING_L, RING_R, RING_LEN, BRAND as BRAND_COLOUR, BRAND_PAPER } from "./lib/brandmark.jsx";
 import SPLASH_CAST from "./assets/splash-cast.webp";
+/* THE VISUAL STUDY (12 December, a prototype): three directions for the whole system, switched by ?look=a|b|c (kept
+   on the phone as nosca.look) and nothing otherwise — with no look the app is exactly as it was. */
+export const LOOK = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search).get("look");
+    if (q === "off") { localStorage.removeItem("nosca.look"); return null; }
+    if (q) localStorage.setItem("nosca.look", q);
+    const v = q || localStorage.getItem("nosca.look");
+    return v === "a" || v === "b" || v === "c" ? v : null;
+  } catch { return null; }
+})();
+if (LOOK && typeof document !== "undefined") document.documentElement.setAttribute("data-look", LOOK);
 /* THE LIST'S OWN RULES, shared with the pages that render without
    Nosca mounted (pages/Install.jsx): a list is a column of soft rows,
    each its own surface on the wash with no edge. Interpolated into the
@@ -647,8 +659,17 @@ export const LINE_STRONG = "#8E8E93";
    #DCDCE1 on a ledge #D2D2D8, a field #F7F7FA. Nothing on a page is beige or
    ivory; warmth is the gold, the serif and the club colours. */
 export const PAPER = "#FFFFFF", WASH = "#F2F2F7", HAIRLINE = "#EBEBF0";
-export const CARD_LINE = "#E2E2E7", ROW_RULE = "#EBEBF0";
-export const CARD_SHADOW = "0 2px 0 1.5px #E2E2E7";  // Duolingo's card (28 Nov, 20:35): a crisp ledge of the card's own line, never a blurred shadow
+/* THE STUDY'S MATERIALS. Porcelain: a white face, a fine ring and a pale base, lifted by a soft two-layer shadow
+   (a tight contact shadow and a broad ambient one). Enamel: a deep face, a lit top edge, a short tonal ledge and the
+   same soft shadow tinted by the colour. Cream is the word on enamel, as on an enamel badge. */
+export const CREAM = "#F6F1E3";
+export const PORC = { face: "#FFFFFF", ring: "rgba(24,26,32,0.085)", lip: "#E6E6EB" };
+export const AMBIENT = "0 1px 1.5px rgba(16,20,24,0.07), 0 8px 18px -10px rgba(16,20,24,0.28)";
+export const AMBIENT_DOWN = "0 1px 1px rgba(16,20,24,0.10)";
+export const FLOAT = "0 1px 2px rgba(16,20,24,0.05), 0 12px 32px -14px rgba(16,20,24,0.20)";
+export const CARD_LINE = LOOK === "a" || LOOK === "c" ? "rgba(24,26,32,0.06)" : LOOK === "b" ? "transparent" : "#E2E2E7";
+export const ROW_RULE = LOOK ? "#EEEEF1" : "#EBEBF0";
+export const CARD_SHADOW = LOOK === "a" || LOOK === "c" ? FLOAT : LOOK === "b" ? "0 0 0 0 transparent" : "0 2px 0 1.5px #E2E2E7";  // Duolingo's card (28 Nov, 20:35): a crisp ledge of the card's own line, never a blurred shadow
 /* A FIELD IS RECESSED, NEVER RAISED (28 November, the evening — the audit):
    the paper a step warmer than white, the card's line round it and a faint
    shadow inside its top edge, as a field pressed into the page is; it stood on
@@ -875,6 +896,11 @@ const keyHue = (t, hue) => (ONE_FAMILY && hue !== HUE.red ? t.accent : hueOf(t, 
 export const fillOf = (t, hue) => {
   const c = keyHue(t, hue);
   if (darkPage(t)) return { face: c, fg: onHue(c), lip: LIP(c), ring: "transparent", glyph: onHue(c) };
+  /* the study: porcelain (a) — the white face, the word in the ink, the glyph the deep colour; enamel (b, c) — the
+     deep colour itself, the word and the glyph in cream; what calls off the brick's */
+  if (LOOK === "a") return hue === HUE.red ? { face: PORC.face, fg: DANGER, lip: PORC.lip, ring: PORC.ring, glyph: DANGER }
+                                         : { face: PORC.face, fg: t.ink, lip: PORC.lip, ring: PORC.ring, glyph: inkOf(c) };
+  if (LOOK === "b" || LOOK === "c") { const e = hue === HUE.red ? DANGER : c; return { face: e, fg: CREAM, lip: LIP(e), ring: e, glyph: CREAM }; }
   /* ONE DEEP KEY A SCREEN, AND EVERY OTHER KEY FILLED (28 November, the
      evening). The one action is the sport's deep lead (Log a lesson, Log);
      every function key beside it is filled with its function's CLOTH tone,
@@ -903,6 +929,9 @@ export const fillOf = (t, hue) => {
 export const roundOf = (t, hue) => {
   const c = keyHue(t, hue);
   if (darkPage(t)) return { face: c, ring: LIP(c), fg: clothOf(c), lip: LIP(c) };
+  if (LOOK === "a") return hue === HUE.red ? { face: PORC.face, ring: PORC.ring, fg: DANGER, lip: PORC.lip, word: DANGER }
+                                         : { face: PORC.face, ring: PORC.ring, fg: inkOf(c), lip: PORC.lip, word: t.ink };
+  if (LOOK === "b" || LOOK === "c") { const e = hue === HUE.red ? DANGER : c; return { face: e, ring: e, fg: CREAM, lip: LIP(e), word: hue === HUE.red ? DANGER : t.ink }; }
   /* the founder's round key of 24 November, Lares's practice node: the hue's
      pale in a fine ring of its cloth tone, the glyph and the word in the hue's
      own ink, on the cloth's ledge; the brick's quiet key for what calls off */
@@ -982,9 +1011,9 @@ export const TINT = (t) => (darkPage(t) ? MIX(t.surface, t.accent, 0.12) : "#FFF
    with no fill, whose outline is the only thing that says where it is.
    It was the sport's edge for three days — a white key with a green rule
    round it, the very thing the founder asked to have filled. */
-export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : "#D2D2D8");
+export const TINT_LIP = (t) => (darkPage(t) ? MIX(t.surface, "#000000", 0.45) : LOOK ? PORC.lip : "#D2D2D8");
 /* the stone key's fine ring, Lares's inset line of its ledge at 60% */
-export const KEY_RING = (t) => (darkPage(t) ? "transparent" : "#DCDCE1");
+export const KEY_RING = (t) => (darkPage(t) ? "transparent" : LOOK ? "#E3E3E8" : "#DCDCE1");
 /* CHOSEN (21 November): Duolingo's chosen answer — the sport's colour faint
    on the face, its ring and its ledge, the word in the sport's colour —
    where a chosen key was the ink, black among white keys */
@@ -999,7 +1028,8 @@ export const SEL = (t) => {
      the word in the lead — where for an afternoon a chosen key was the deep
      lead itself, so Setup's thirteen chosen days and times and a chosen area
      beside Log it read as fourteen things to press */
-  return { face: "#FFFFFF", ring: t.accent, lip: t.accent, fg: t.accent, pale };
+  if (LOOK === "b") return { face: t.accent, ring: t.accent, lip: LIP(t.accent), fg: CREAM, pale };
+  return { face: "#FFFFFF", ring: t.accent, lip: LOOK ? MIX(t.accent, "#FFFFFF", 0.35) : t.accent, fg: t.accent, pale };
 };
 /* A RED QUIET KEY (24 November, the class study): what calls off, cancels
    or removes, where it is not the one confirm, is the brick's own pale on
@@ -1011,6 +1041,7 @@ export const RED_KEY = (t) => {
   /* a paper key since the visual render of 28 November: white, the brick's word, the brick's pale as its ring and
      ledge (it was the brick's pale filling the face) */
   const [, ledge] = lightsOf(DANGER);
+  if (LOOK) return { face: PORC.face, ring: PORC.ring, lip: PORC.lip, fg: DANGER };
   return { face: "#FFFFFF", ring: ledge, lip: MIX(ledge, DANGER, 0.12), fg: DANGER };
 };
 export const redKey = (t) => { const k = RED_KEY(t); return { background: k.face, border: `${EDGE_W}px solid ${k.ring}`, "--key-lip": k.lip, color: k.fg }; };
@@ -1055,6 +1086,13 @@ const SPRING = "cubic-bezier(.2,.7,.3,1)";
    the app's style block, on [data-lip] keys). White keys look as they did: white on white shows nothing. */
 export const ENAMEL = "inset 0 1px 0 rgba(255,255,255,0.32)";
 export const press3d = (c, h = LIP_H, by = h - 1, extra = "") => {
+  if (LOOK) {
+    /* the study's key: a short ledge (2), the lit edge, and the soft two-layer shadow onto the page; the press sinks
+       the face onto its ledge and the shadow tightens to a contact shadow */
+    const lh = Math.min(h, 2), amb = c === PORC.lip || c === "#E3E3E8" ? AMBIENT : `0 1px 1.5px rgba(16,20,24,0.10), 0 9px 18px -9px ${c}99`;
+    const rest = `${lipOf(c, lh)}, ${ENAMEL}, ${amb}${extra ? `, ${extra}` : ""}`, down = `${lipOf(c, 0)}, ${ENAMEL}, ${AMBIENT_DOWN}${extra ? `, ${extra}` : ""}`;
+    return { rest, handlers: { "data-press": "", "data-rest": rest, "data-dn": down, "data-by": lh } };
+  }
   const rest = `${lipOf(c, h)}, ${ENAMEL}${extra ? `, ${extra}` : ""}`, down = `${lipOf(c, h - by)}, ${ENAMEL}${extra ? `, ${extra}` : ""}`;
   /* the press itself is the one listener's below: the key carries its two shapes */
   return { rest, handlers: { "data-press": "", "data-rest": rest, "data-dn": down, "data-by": by } };
@@ -1117,6 +1155,43 @@ export const R = {
   pill:    999,  // only for actual pills
 };
 
+/* the study's layer: only when a look is on */
+const LOOK_CSS = !LOOK ? "" : `
+  html[data-look] .n-key:not(:disabled) { box-shadow: 0 2px 0 var(--key-lip, var(--tint-lip)), ${AMBIENT} !important; }
+  html[data-look] .n-key[data-down]:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--key-lip, var(--tint-lip)), ${AMBIENT_DOWN} !important; }
+  html[data-look] .n-key[data-bare] { box-shadow: none !important; background: transparent !important; border-color: transparent !important; background-image: none !important; }
+  html[data-look] .nsc-list > *, html[data-look] .nsc-group > * { border-bottom-width: 1px !important; }
+  html[data-look] .nsc-list, html[data-look] .nsc-group, html[data-look] .nsc-day { border-radius: 22px; }
+  html[data-look="a"] [data-card], html[data-look="c"] [data-card] { border-radius: 22px !important; }
+  /* b: hairline rows on white, no card */
+  html[data-look="b"] .nsc-list, html[data-look="b"] .nsc-group, html[data-look="b"] .nsc-day, html[data-look="b"] [data-card] {
+    background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+    border-top: 1px solid #E4E4E9 !important; border-bottom: 1px solid #E4E4E9 !important; }
+  html[data-look="b"] .nsc-list > *, html[data-look="b"] .nsc-group > *, html[data-look="b"] .nsc-day.nsc-rows > * { padding-left: 2px !important; padding-right: 2px !important; }
+  html[data-look="b"] [data-card] > [data-row] { padding-left: 2px !important; padding-right: 2px !important; }
+  /* over the film: a, c — the glyphs and the words on the picture, a soft shadow, no pill */
+  html[data-look="a"] [data-feed-top] [data-header-keys], html[data-look="c"] [data-feed-top] [data-header-keys],
+  html[data-look="a"] [data-feed-top] [data-tour="profile-pill"], html[data-look="c"] [data-feed-top] [data-tour="profile-pill"] {
+    background: transparent !important; border-color: transparent !important; box-shadow: none !important; background-image: none !important; }
+  html[data-look="a"] [data-feed-top] svg, html[data-look="c"] [data-feed-top] svg { stroke: #FFFFFF; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.55)); }
+  html[data-look="a"] [data-feed-top] [data-tour="profile-pill"] span, html[data-look="c"] [data-feed-top] [data-tour="profile-pill"] span { color: #FFFFFF !important; text-shadow: 0 1px 3px rgba(0,0,0,0.5); }
+  html[data-look="a"] [data-feed-top] [data-seg], html[data-look="c"] [data-feed-top] [data-seg] { background: transparent !important; box-shadow: none !important; }
+  html[data-look="a"] [data-feed-top] [data-seg] [data-thumb], html[data-look="c"] [data-feed-top] [data-seg] [data-thumb] {
+    top: auto !important; bottom: 3px !important; height: 2.5px !important; box-shadow: none !important; border-radius: 2px !important;
+    background: linear-gradient(90deg, transparent 34%, ${FOIL_LIGHT} 34%, ${FOIL_LIGHT} 66%, transparent 66%) !important; }
+  html[data-look="a"] [data-feed-top] [data-seg] button, html[data-look="c"] [data-feed-top] [data-seg] button { color: rgba(255,255,255,0.80) !important; text-shadow: 0 1px 3px rgba(0,0,0,0.55); font-size: 16px !important; }
+  html[data-look="a"] [data-feed-top] [data-seg] button[aria-pressed="true"], html[data-look="c"] [data-feed-top] [data-seg] button[aria-pressed="true"] { color: #FFFFFF !important; font-weight: 700 !important; }
+  /* over the film: b — enamel pills, cream glyphs */
+  html[data-look="b"] [data-feed-top] [data-header-keys], html[data-look="b"] [data-feed-top] [data-tour="profile-pill"], html[data-look="b"] [data-feed-top] [data-seg] {
+    background: var(--look-deep) !important; border-color: transparent !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.20), 0 2px 0 var(--look-lip), 0 8px 18px -8px rgba(0,0,0,0.45) !important; }
+  html[data-look="b"] [data-feed-top] [data-header-keys] svg, html[data-look="b"] [data-feed-top] [data-tour="profile-pill"] svg { stroke: ${CREAM}; }
+  html[data-look="b"] [data-feed-top] [data-tour="profile-pill"] span { color: ${CREAM} !important; }
+  html[data-look="b"] [data-feed-top] [data-seg] [data-thumb] { background: ${CREAM} !important; box-shadow: none !important; }
+  html[data-look="b"] [data-feed-top] [data-seg] button { color: rgba(246,241,227,0.78) !important; }
+  html[data-look="b"] [data-feed-top] [data-seg] button[aria-pressed="true"] { color: var(--look-deep) !important; }
+`;
+if (LOOK_CSS && typeof document !== "undefined") { const el = document.createElement("style"); el.setAttribute("data-look-css", LOOK); el.textContent = LOOK_CSS; document.head.appendChild(el); }
 const ADULT_AGE = 18;
 export const CONSENT_AGE = ADULT_AGE;   // one number, used everywhere
 
@@ -7727,7 +7802,7 @@ function LessonFeed({ lessons, mediaFor, view, setView, onOpen, onPickFiles, loa
       {/* the row stands on the glass panel's own edges, 16 either side (it
           was 16 and 12, so the pill ran 4px past the panel's right edge);
           a phone of 350 and under keeps its 12, the room the switch needs */}
-      <div className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: feedNarrow ? 12 : 16, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
+      <div data-feed-top="" className="absolute flex items-center justify-between" style={{ top: 26 + TOP_AIR, left: 16, right: feedNarrow ? 12 : 16, height: 42, gap: feedNarrow ? 6 : 10, zIndex: 30, pointerEvents: "none" }}>
         <div style={{ flex: "1 1 auto", maxWidth: 172, minWidth: 100, marginTop: 2, pointerEvents: "auto" }}>
           <Segmented tour="log-view" options={[tr("List"), tr("Feed")]} value={view === "feed" ? tr("Feed") : tr("List")}
                      onChange={(o) => setView(o === tr("Feed") ? "feed" : "list")} />
@@ -10498,22 +10573,24 @@ function Segmented({ options, value, onChange, tour, tall = false }) {
        Duolingo's picked answer, where it was a white face on the grey — the
        one switch on every list (List · Feed, List · Calendar) now says which
        side is on at a glance */
-    <div data-tour={tour} className="relative flex p-1" style={{ borderRadius: 14, background: t.wash, boxShadow: "inset 0 0 0 1px rgba(60,60,67,0.08)" }}>
+    <div data-tour={tour} data-seg="" className="relative flex p-1" style={{ borderRadius: LOOK === "c" ? R.pill : 14, background: LOOK === "b" ? "#FFFFFF" : LOOK ? "#F1F1F4" : t.wash, boxShadow: LOOK === "b" ? "inset 0 0 0 1px #E3E3E8" : LOOK ? "none" : "inset 0 0 0 1px rgba(60,60,67,0.08)" }}>
       {/* one thumb that glides to the chosen option, rather than a
           surface that jumps from one to the next */}
       <span aria-hidden="true" className="absolute" data-lip="" data-thumb=""
             /* THE THUMB IS A KEY (28 November, the final hour): the paper face in the
                key's own ring on a crisp two-point ledge, as every white key stands —
                it floated on a blurred shadow, the one soft thing among solid ledges */
-            style={{ top: 4, bottom: 6, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: 10,
-                     background: "#FFFFFF", boxShadow: `0 0 0 1px ${KEY_RING(t)}, 0 2px 0 1px ${TINT_LIP(t)}`, transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
+            style={{ top: 4, bottom: LOOK ? 4 : 6, left: 4, width: `calc((100% - 8px) / ${n})`, transform: `translateX(${idx * 100}%)`, borderRadius: LOOK === "c" ? R.pill : 10,
+                     background: LOOK === "b" ? t.accent : "#FFFFFF",
+                     boxShadow: LOOK === "b" ? `inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 0 ${LIP(t.accent)}` : LOOK ? "0 1px 1.5px rgba(16,20,24,0.10), 0 4px 10px -4px rgba(16,20,24,0.20)" : `0 0 0 1px ${KEY_RING(t)}, 0 2px 0 1px ${TINT_LIP(t)}`,
+                     transition: `transform ${MOTION.move}ms ${MOTION.curve}` }} />
       {options.map((o) => {
         const on = value === o;
         return (
           <button key={o} aria-pressed={on} aria-label={o} onClick={() => { haptic(6); onChange(o); }} className="relative flex-1 rounded-lg"
                   /* `tall`: 44 to a finger, where the control is the only way to another answer (the install guide's Change) */
                   style={{ minHeight: tall ? 44 : 38, paddingBottom: 2, background: "transparent", transition: `color ${MOTION.move}ms`,
-                           fontFamily: ui, fontSize: narrow && n >= 3 ? 13.5 : 14.5, paddingLeft: narrow && n >= 3 ? 2 : undefined, paddingRight: narrow && n >= 3 ? 2 : undefined, fontWeight: on ? 600 : 500, color: on ? t.ink : t.sub }}>{o}</button>
+                           fontFamily: ui, fontSize: narrow && n >= 3 ? 13.5 : LOOK ? 15 : 14.5, paddingLeft: narrow && n >= 3 ? 2 : undefined, paddingRight: narrow && n >= 3 ? 2 : undefined, fontWeight: on ? 600 : 500, color: on ? (LOOK === "b" ? CREAM : t.ink) : t.sub }}>{o}</button>
         );
       })}
     </div>
@@ -10833,11 +10910,13 @@ export function Button({ children, onClick, tone = "accent", disabled, tour }) {
      own colour made deeper; the quiet ones are the white key with a light
      grey ring on a grey ledge (the word red for dangerQuiet). */
   const looks = {
-    accent: { background: t.accent, color: t.onAccent, border: "none", lip: LIP(t.accent) },
+    accent: LOOK === "b" ? { background: MIX(t.accent, "#000000", 0.14), color: CREAM, border: `1px solid ${FOIL}`, lip: LIP(MIX(t.accent, "#000000", 0.14)) }
+      : { background: t.accent, color: LOOK === "c" ? CREAM : t.onAccent, border: "none", lip: LIP(t.accent) },
     /* a step's Next, Start, Save changes: the sport's colour, as every
        primary key is in Duolingo and iOS — a black key read heavy beside
        the white ones (21 November) */
-    ink:    { background: t.accent, color: t.onAccent, border: "none", lip: LIP(t.accent) },
+    ink:    LOOK === "b" ? { background: MIX(t.accent, "#000000", 0.14), color: CREAM, border: `1px solid ${FOIL}`, lip: LIP(MIX(t.accent, "#000000", 0.14)) }
+      : { background: t.accent, color: LOOK === "c" ? CREAM : t.onAccent, border: "none", lip: LIP(t.accent) },
     quiet:  { background: TINT(t), color: t.ink, border: `${EDGE_W}px solid ${KEY_RING(t)}`, lip: TINT_LIP(t) },
     danger: { background: DANGER, color: "#fff", border: "none", lip: LIP(DANGER) },
     dangerQuiet: (() => { const k = RED_KEY(t); return { background: k.face, color: k.fg, border: `${EDGE_W}px solid ${k.ring}`, lip: k.lip }; })(),
@@ -10853,7 +10932,7 @@ export function Button({ children, onClick, tone = "accent", disabled, tour }) {
             className="w-full"
             {...(disabled ? {} : p.handlers)}
             /* 50 drawn and the lip under it: the same 54 it always took */
-            style={{ minHeight: 52, marginBottom: LIP_H, borderRadius: R.surface, fontFamily: ui, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em",
+            style={{ minHeight: 52, marginBottom: LIP_H, borderRadius: LOOK === "c" ? R.pill : LOOK ? 14 : R.surface, fontFamily: ui, fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em",
                      boxShadow: disabled ? "none" : p.rest, transform: disabled ? `translateY(${LIP_H - 1}px)` : undefined,
                      transition: `transform 140ms ease-out, box-shadow 140ms ease-out, background 180ms, color 180ms`,
                      ...face }}>{children}</button>
@@ -10987,13 +11066,26 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
      thing in the sheet. The fill and its ledge are the function's, as
      before, and Call off is still the brick's */
   if (Icon && !block && round !== true && cols === 2 && wordOnly) {
+    /* the study (c): the plus's eight are options beside its one action, so porcelain capsules, the action enamel */
+    if (LOOK === "c" && fill) {
+      const pz = press3d(PORC.lip, 3, 2, ring);
+      return (
+        <button data-tour={tour} data-lip="" data-tile="" data-word="" aria-label={aria || label} onClick={() => { haptic(9); soft(); onTap(); }}
+                {...pz.handlers} className="relative w-full flex items-center justify-center text-center" data-fill=""
+                style={{ minHeight: h, padding: "8px 12px", borderRadius: R.pill, background: PORC.face, boxShadow: pz.rest, border: `1px solid ${PORC.ring}`, animation: enter,
+                         transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
+          <span className="min-w-0" style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: redWord ? DANGER : t.ink }}>{label}</span>
+          {badge}
+        </button>
+      );
+    }
     const p = press3d(lipC, 3, 2, ring);
     return (
       <button data-tour={tour} data-lip="" data-tile="" data-word="" aria-label={aria || label} onClick={() => { haptic(9); soft(); onTap(); }}
               {...p.handlers}
               className="relative w-full flex items-center justify-center text-center"
               data-fill={fill ? "" : undefined}
-              style={{ minHeight: h, padding: "8px 12px", borderRadius: R.surface, background: bg,
+              style={{ minHeight: h, padding: "8px 12px", borderRadius: LOOK === "c" ? R.pill : LOOK ? 14 : R.surface, background: bg,
                        boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? fill.ring : quietTile ? quietRing : "transparent"}`, animation: enter,
                        transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
         <span className="min-w-0" style={{ fontFamily: ui, fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em", lineHeight: 1.2, color: fg }}>{label}</span>
@@ -11009,7 +11101,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
               {...p.handlers}
               className={`relative w-full flex text-left ${stacked ? "flex-col items-start justify-between" : "items-center"}`}
               data-fill={fill ? "" : undefined}
-              style={{ minHeight: h, gap: stacked ? 10 : 12, padding: stacked ? "14px 14px 13px" : "0 16px", borderRadius: R.surface, background: bg,
+              style={{ minHeight: h, gap: stacked ? 10 : 12, padding: stacked ? "14px 14px 13px" : "0 16px", borderRadius: LOOK === "c" ? R.pill : LOOK ? 14 : R.surface, background: bg,
                        boxShadow: p.rest, border: `${EDGE_W}px solid ${fill ? fill.ring : quietTile ? quietRing : on && tone !== "accent" && tone !== "danger" ? sel.ring : "transparent"}`, animation: enter,
                        transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
         <Icon size={fill ? 24 : 22} color={fill ? fill.glyph : fg} strokeWidth={2.2} className="shrink-0" />
@@ -11069,7 +11161,7 @@ function ActTile({ Icon, label, onTap, tone = "quiet", count, on, dot, tour, ari
     <button data-tour={tour} data-lip="" aria-label={aria || label} onClick={() => { haptic(9); soft(); onTap(); }}
             {...p.handlers}
             className={`relative w-full flex items-center justify-center ${block && Icon ? "gap-2.5" : "flex-col gap-1.5"}`}
-            style={{ minHeight: h, borderRadius: R.surface, background: bg, boxShadow: p.rest,
+            style={{ minHeight: h, borderRadius: LOOK === "c" ? R.pill : LOOK ? 14 : R.surface, background: bg, boxShadow: p.rest,
                      border: `${EDGE_W}px solid ${quietTile ? quietRing : on && tone !== "accent" && tone !== "danger" ? sel.ring : "transparent"}`, animation: enter,
                      transition: `background ${MOTION.settle}ms, box-shadow 140ms ease-out, transform 140ms ease-out` }}>
       {/* A tile does not need a glyph to be a tile. Where the word is
@@ -11428,6 +11520,8 @@ const TextBtn = ({ children, onClick, color, tour, quiet }) => {
    a name at 375 and Message beside a name at 320; `textMin` is there
    for a row that needs more). */
 const PERSON_FACE = 44, PERSON_TEXT_MIN = 84;
+/* the study (c): a person's name in the serif, as a members' club writes it */
+const PERSON_SERIF = { fontFamily: serif, ...SOFT, fontSize: 17.5, fontWeight: 600, letterSpacing: "-0.005em" };
 /* the width of "· " in the grey line, held so a dot that would lead a wrapped line is clipped whole */
 const SEP_HANG = "0.6em";
 /* A LINE OF FACTS WHOSE PARTS MAY BE LONGER THAN THE LINE (24 November).
@@ -11549,10 +11643,10 @@ function PersonRow({ face, faceName, name, src, group, sub, subTone = "faint", s
         {/* `meta` sits on the name's line, on the right (Chat's time and dot) */}
         {meta
           ? <span className="flex items-baseline justify-between gap-2">
-              <span data-name="" className="min-w-0" style={{ ...TYPE.body, fontWeight: bold ? 700 : 600, color: t.ink, ...nameClamp }}>{name}</span>
+              <span data-name="" className="min-w-0" style={{ ...TYPE.body, fontWeight: bold ? 700 : 600, color: t.ink, ...(LOOK === "c" ? PERSON_SERIF : null), ...nameClamp }}>{name}</span>
               <span className="shrink-0">{meta}</span>
             </span>
-          : <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: bold ? 700 : 600, color: t.ink, ...nameClamp }}>{name}</span>}
+          : <span data-name="" className="block" style={{ ...TYPE.body, fontWeight: bold ? 700 : 600, color: t.ink, ...(LOOK === "c" ? PERSON_SERIF : null), ...nameClamp }}>{name}</span>}
         {sub && <span data-sub="" className="block mt-0.5" {...subAttrs} style={{ ...TYPE.small, color: subTone === "caution" ? CAUTION : subTone === "ink" ? t.sub : t.faint, ...subClamp, ...hangStyle }}>{subNode}</span>}
       </span>
       {value && <span className="shrink-0" style={{ ...TYPE.small, color: t.sub }}>{value}</span>}
@@ -11688,6 +11782,9 @@ const faceTone = (t, name) => {
   /* one colour for every monogram (28 November, the evening — three hues a
      screen): the ivory disc in the card's line, the initials in the serif in
      the sport's lead, where seven people were seven colours down a list */
+  if (!darkPage(t) && LOOK === "a") return { bg: "#FFFFFF", ring: FOIL, fg: "#1C1C1E", mono: true, gold: true };
+  if (!darkPage(t) && LOOK === "b") return { bg: t.accent, ring: FOIL, fg: CREAM, mono: true, gold: true };
+  if (!darkPage(t) && LOOK === "c") return { bg: "#FFFFFF", ring: FOIL, fg: t.accent, mono: true, gold: true };
   return darkPage(t) ? { bg: c, ring: LIP(c), fg: clothOf(c) } : { bg: "#F5F5F8", ring: CARD_LINE, fg: t.accent, mono: true };
 };
 /* NO GLYPH LEADS A ROW OF WORDS (23 November). From 21 November every
@@ -11725,9 +11822,12 @@ const Avatar = ({ name, size = 44, group, tint, src, bg, fg }) => {
   const mark = tint ? "#fff" : fg || (tone ? tone.fg : "#FFFFFF");
   return (
     <span className="rounded-full flex items-center justify-center shrink-0 overflow-hidden"
-          style={{ width: size, height: size, background: disc, boxShadow: tone && tone.ring && !pic ? `inset 0 0 0 ${tone.mono && size >= 40 ? 1.5 : 1}px ${tone.ring}` : undefined,
+          style={{ width: size, height: size, background: disc,
+                   boxShadow: LOOK && pic ? `0 0 0 1.5px #FFFFFF, 0 0 0 ${size >= 56 ? 3 : 2.5}px ${FOIL}`
+                     : tone && tone.gold ? `inset 0 0 0 ${size >= 56 ? 1.75 : size >= 36 ? 1.25 : 1}px ${tone.ring}${LOOK === "b" ? `, inset 0 0 0 ${size >= 36 ? 2.75 : 2}px ${t.accent}, inset 0 1px 0 ${size >= 36 ? 3 : 2}px rgba(255,255,255,0.14)` : ""}`
+                     : tone && tone.ring && !pic ? `inset 0 0 0 ${tone.mono && size >= 40 ? 1.5 : 1}px ${tone.ring}` : undefined,
                    /* a monogram's initials in the serif (28 November); a tint or a picture keeps the face's own */
-                   ...(tone && tone.mono ? { fontFamily: serif, ...SOFT, fontSize: Math.max(12, size * 0.42), fontWeight: 620, letterSpacing: "0em" }
+                   ...(tone && tone.mono ? { fontFamily: serif, ...SOFT, fontSize: Math.max(12, size * (LOOK ? 0.4 : 0.42)), fontWeight: LOOK ? 560 : 620, letterSpacing: LOOK ? "0.02em" : "0em" }
                      : { fontFamily: display, fontSize: Math.max(12, size * 0.38), fontWeight: 600, letterSpacing: "-0.02em" }),
                    color: mark }}>
       {pic ? <img src={pic} alt="" className="w-full h-full" style={{ objectFit: "cover", display: "block" }} onError={() => setBroken(pic)} />
@@ -11786,10 +11886,11 @@ const HeaderKeys = ({ children }) => {
   const narrow = useMaxWidth(HEADER_TIGHT);
   return (
     <span data-header-keys="" className="relative inline-flex items-center shrink-0"
-          style={{ "--stop": narrow ? "30px" : "33px", height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill, background: TINT(t), border: `${EDGE_W}px solid ${KEY_RING(t)}`,
+          style={{ "--stop": narrow ? "30px" : "33px", height: HEADER_KEY_H, padding: "0 3px", borderRadius: R.pill,
+                   background: LOOK === "a" ? PORC.face : LOOK ? "transparent" : TINT(t), border: LOOK === "a" ? `1px solid ${PORC.ring}` : LOOK ? "1px solid transparent" : `${EDGE_W}px solid ${KEY_RING(t)}`,
                    /* 2 between the stops, each reaching 1 into it, so no two glyphs share an edge a
                       finger's pixel could fall on either side of */
-                   boxShadow: `0 3px 0 ${TINT_LIP(t)}`, gap: 2, "--hit-gap": "2px" }}>
+                   boxShadow: LOOK === "a" ? AMBIENT : LOOK ? "none" : `0 3px 0 ${TINT_LIP(t)}`, gap: 2, "--hit-gap": "2px" }}>
       {children}
     </span>
   );
@@ -12534,13 +12635,13 @@ function FamilyPill({ name, tint, src, onOpen, tour, group, label }) {
      chevron still say it opens something; the name was the one thing
      in the header row that could give, and the title gave instead */
   return (
-    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, gap: narrow ? 3 : 6, paddingLeft: 4, paddingRight: narrow ? 6 : 9,
+    <button data-tour={tour} data-narrow={narrow ? "1" : undefined} data-bare={LOOK === "b" || LOOK === "c" ? "" : undefined} onClick={() => { haptic(6); onOpen(); }} aria-label={label || (narrow ? word : undefined) || undefined} title={name || undefined} className="relative flex items-center rounded-full shrink-0 n-key" style={{ "--key-lip": t.photo ? "rgba(0,0,0,0.22)" : TINT_LIP(t), height: HEADER_KEY_H, gap: narrow ? 3 : LOOK ? 7 : 6, paddingLeft: LOOK === "b" || LOOK === "c" ? 2 : 4, paddingRight: narrow ? 6 : 9,
                     /* the paper key's own face, ring and ledge — the glyphs' capsule beside it
                        (HeaderKeys) in its height, corner, ring and ledge exactly */
-                    background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
+                    background: t.photo ? t.wash : TINT(t), border: t.photo ? "none" : LOOK === "a" ? `1px solid ${PORC.ring}` : `${EDGE_W}px solid ${KEY_RING(t)}` }}>
       <span aria-hidden="true" className="absolute" style={HIT_REACH} />
-      <Avatar name={name} size={29} tint={tint} src={src} group={group} />
-      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: 14, fontWeight: 600, color: t.ink, maxWidth: "var(--name-max, 96px)", transition: "max-width 200ms ease-out" }}>{word}</span>}
+      <Avatar name={name} size={LOOK === "b" || LOOK === "c" ? 32 : 29} tint={tint} src={src} group={group} />
+      {!narrow && <span className="truncate" style={{ fontFamily: ui, fontSize: LOOK ? 15 : 14, fontWeight: 600, color: t.ink, maxWidth: "var(--name-max, 96px)", transition: "max-width 200ms ease-out" }}>{word}</span>}
       <ChevronDown size={narrow ? 13 : 15} color={t.ink} strokeWidth={2.4} />
     </button>
   );
@@ -12819,16 +12920,28 @@ function FamilySheet({ profiles, activeProfileId, onSwitchProfile, onAddChild, c
               onJoin={(coach) => { onAddConn(newSport, coach); close(); }} />
   );
 
+  /* the study: the person is the sheet's title — the portrait in its gold ring, the name in the serif, the address
+     under it — and the whole of it opens Account */
+  const hero = !!(LOOK && live && me && !kids.length);
   return (
     <>
+      {hero ? (
+        <button data-tour="sheet-account" onClick={() => { haptic(6); close(); onAccount && onAccount(); }}
+                className="w-full flex flex-col items-center text-center active:opacity-70" style={{ paddingTop: 2, marginBottom: 22 }}>
+          <Avatar name={me.name} size={76} src={me.avatar} />
+          <span style={{ ...TYPE.head, fontSize: 28, lineHeight: 1.15, color: t.ink, marginTop: 14, overflowWrap: "anywhere" }}>{me.name}</span>
+          <span className="flex items-center gap-1" style={{ ...TYPE.small, color: t.sub, marginTop: 5 }}>{me.email || tr("Account")}<ChevronRight size={15} color={t.faint} strokeWidth={2.2} /></span>
+        </button>
+      ) : (
       <h2 className="mb-5" style={{ ...TYPE.head, color: t.ink }}>
         {kids.length ? "Profiles" : "Your account"}
       </h2>
+      )}
       {/* THE SHEET OPENS ON THE PERSON (29 November, the pilot's feedback; the founder: "It still shows up the coaches
           profile at the top instead of your own"). A tap on your own name is a tap on your account, so the first row
           is you — your photo, whole name and address — and it opens Account, where the name, the photo, the password
           and Sign out are. The sheet led with Your coaches: the one person on it who was not the one who tapped. */}
-      {live && me && (
+      {live && me && !hero && (
         <Card className="mb-3">
           <Row tour="sheet-account" label={me.name} sub={me.email || null} chevron last
                icon={<Avatar name={me.name} size={44} src={me.avatar} />}
@@ -21144,7 +21257,8 @@ function ThreadBubble({ m, mine, end, live }) {
                                           /* CRISP (28 November, the final hour): theirs is the card — white on its warm line and the card's own
                                              solid two-point ledge — and mine the colour on a ledge of itself made deeper; never a blurred
                                              shadow under a bubble (it was a soft fall of light, the one blur left on the screen) */
-                                          boxShadow: mine ? `0 2px 0 ${LIP(t.accent)}` : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, marginBottom: 2 }}>
+                                          boxShadow: mine ? (LOOK ? `inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 1.5px rgba(16,20,24,0.08), 0 8px 16px -10px ${t.accent}AA` : `0 2px 0 ${LIP(t.accent)}`)
+                                            : LOOK === "b" ? `0 0 0 1px #E4E4E9` : `0 0 0 1.5px ${CARD_LINE}, ${CARD_SHADOW}`, marginBottom: 2 }}>
         {/* who wrote it, inside the bubble — on every bubble of a
             parent's run, so no line of theirs ever reads as the child's
             or the coach's, however it is cropped */}
@@ -28643,7 +28757,7 @@ export default function Nosca({ demo: demoProp, account, onSignOut, data: allDat
           it has throughout design. In the product it simply fills the
           screen. */}
       <div className={demo ? "min-h-screen w-full flex flex-col items-center py-6 px-3" : "w-full"} data-app-sport={sport || undefined}
-           style={{ "--rule-hair": HAIR(theme.ink, 0.14), "--rule-section": HAIR(theme.ink, 0.24), "--surface": theme.surface, "--wash": theme.wash, "--edge": EDGE(theme), "--lip": SOFT_LIP(theme), "--group-rule": MIX(theme.wash, theme.mark || theme.accent || theme.ink, 0.12), "--faint": theme.faint, "--tint": TINT(theme), "--tint-lip": TINT_LIP(theme), ...cardOf(theme, HUE.green), "--white-ring": CARD_WHITE["--card-ring"], "--white-ledge": CARD_WHITE["--card-ledge"], "--card-line": CARD_LINE, "--card-shadow": CARD_SHADOW, "--row-rule": ROW_RULE,
+           style={{ "--rule-hair": HAIR(theme.ink, 0.14), "--rule-section": HAIR(theme.ink, 0.24), "--surface": theme.surface, "--wash": theme.wash, "--edge": EDGE(theme), "--lip": SOFT_LIP(theme), "--group-rule": MIX(theme.wash, theme.mark || theme.accent || theme.ink, 0.12), "--faint": theme.faint, "--tint": TINT(theme), "--tint-lip": TINT_LIP(theme), ...cardOf(theme, HUE.green), "--white-ring": CARD_WHITE["--card-ring"], "--white-ledge": CARD_WHITE["--card-ledge"], "--card-line": CARD_LINE, "--card-shadow": CARD_SHADOW, "--row-rule": ROW_RULE, "--look-deep": theme.accent, "--look-lip": LIP(theme.accent),
                     ...(demo ? { background: "#0B0F0C" } : sc ? { background: theme.page, width: 390, height: 780, overflow: "hidden" } : { background: theme.page }) }}>
         {demo && (
         <div className="flex flex-col items-center mb-4">
