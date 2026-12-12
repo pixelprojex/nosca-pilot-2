@@ -1,226 +1,241 @@
 #!/usr/bin/env node
-/* NOSCA'S SIGN-IN EMAILS, WRITTEN FROM ONE PLACE (12 December).
+/* NOSCA'S SIGN-IN EMAILS, WRITTEN FROM ONE PLACE (12 December, the third pass).
 
-The founder, of the first reset email the real sender delivered (Supabase's plain default): "very, very rudimentary
-and basic and mundane … austere … align the style of these notifications with this sort of brand philosophy that we
-have and the class that is maintained throughout the About page and the website." So the six emails Supabase sends
-for Nosca are one design, drawn here once and written into supabase/email/ for pasting into the dashboard
-(Authentication › Emails › Templates):
+The founder, 12 December at 13:00, with the reset email of the second pass open in the Gmail app on an iPhone: "it
+just looks very tacky having that one color box in the middle … a white background might be better, or like a
+dynamic background that changes to white or black depending on whether your phone is on light or dark mode", and
+"the Duolingo style buttons … make it super classy and just kind of blend it into the background". The second pass
+painted the website's ivory edge to edge, and Gmail framed it as a box inside its own white page. So:
 
-  the warm ivory of the website (#F4F1E8) around one card; the card's top is the bottle green (#123C30) with the cast
-  gold mark over NOSCA, as the website opens; under it a headline in Fraunces in sentence case, a short gold rule,
-  plain sentences in the phone's own face, and one key in the green on its darker ledge, the website's own key.
+  NO GROUND AT ALL. The email paints no background of its own: it is the mail app's own page with the words on it,
+  as Apple's, Airbnb's and Linear's letters sit in Gmail. White in light, the app's own black in dark, with no edge
+  anywhere. One column, 560 at most, on the left like a letter: the cast gold mark and NOSCA, small, as the business
+  card sets it; a Fraunces headline in the ink (Georgia where a mail app loads no font, which is Gmail); "Hello
+  Cian,"; one or two short sentences; the key; one quiet line; a hairline and one line of footer. The gold mark and
+  the green key are the only colour: everything else is the phone's own black and greys, so the email reads as part
+  of the mail app in light and in dark.
+
+  THE KEY IS THE APP'S DUOLINGO KEY. A capsule of the bottle green standing on a 4px ledge of a deeper green, its
+  word white and bold, padded to its words, never full width. The ledge is a second capsule under the face, not a
+  border or a shadow, so every client that rounds a corner draws both, and the whole capsule is the link. Outlook on
+  Windows draws it square on a straight 4px ledge (no conditional comments are possible: see below).
+
+  What the mail apps do in dark mode was read from Litmus's and Email on Acid's dark-mode guides, hteumeuleu's
+  tests, caniemail.com and Rémi Parmentier's Gmail blend-mode fix; the Gmail-app half (2 and 3 below) is checked on a
+  real iPhone in dark mode before anybody calls it done, because Gmail changes its recolouring without notice.
 
 What an email may and may not do, and why it is drawn this way:
-  - Supabase fills a template with Go's html/template, which removes every HTML comment and every CSS comment, so
-    nothing relies on Outlook's conditional comments: the key is a padded table cell, square-cornered in Outlook on
-    Windows and whole everywhere else.
-  - Every colour and size is inline, so a mail app that reads no <style> (the Gmail app with another provider's
-    address) still shows the light design, at the width of the phone: the column is 100% wide up to 560. Outlook on
-    Windows (the desktop program) reads no max-width and, with no conditional comment to hold it, draws the card
-    the width of its reading pane; every other mail app keeps it at 560. The <style> blocks only add: Fraunces and the phone's face where a mail app
-    reads them (inline, Georgia and Segoe UI, Helvetica or Arial, because Outlook on Windows falls back to Times New
-    Roman when the first font of a list is one it cannot find), the narrow phone, and the dark appearance.
-  - Dark: Apple Mail and the iPhone's Mail read prefers-color-scheme, and Outlook.com's dark mode is answered through
-    its data-ogsc and data-ogsb attributes, each in a <style> of its own so that a mail app refusing one rule drops
-    only that block. The Gmail apps recolour by themselves; the design holds there because the mark is gold on no
-    ground and every word is plain text.
-  - With pictures off, the mark's alt text reads Nosca on the green, and every word is still there.
+  - Supabase fills the subject and the body with Go's html/template (supabase/auth, internal/mailer/templatemailer):
+    every HTML and CSS comment is removed, so nothing relies on Outlook's conditional comments; and a value put into a
+    SUBJECT is HTML-escaped (O'Brien arrives as O&#39;Brien), so no name goes in a subject, only the code. All six
+    templates are handed the account's user_metadata as .Data (the invitation, the confirmation, the email change,
+    the reset, the magic link and the reauthentication alike).
+  - The name is `.Data.first_name`: written by sign-up (src/pages/Auth.jsx) and, for every other account, by
+    nosca.sql (section 5, "THE EMAILS' FIRST NAME": a backfill, and a trigger that keeps it in step with the
+    profile's name). Asked as `with .Data` then `if .first_name`, it reads "Hello Cian," with a first name, the
+    whole name where an older account has only that, and "Hello," with neither, whatever the metadata holds, and it
+    never raises: a body that fails to fill makes Supabase send its own plain default instead.
+  - Every colour and size is inline, so a mail app that reads no <style> still shows the light design. Each <style>
+    block holds one kind of rule, so a mail app that refuses a block (Gmail drops one it cannot read) loses only that:
+    the fonts and the narrow phone; the dark appearance (Apple Mail and the iPhone's Mail read prefers-color-scheme,
+    and color-scheme "light dark" tells them the email has its own dark, so they do not invert it); Outlook.com's
+    dark (its data-ogsc and data-ogsb attributes); Apple's detected addresses and dates; and Gmail's own.
+  - THE GMAIL APPS read no prefers-color-scheme and recolour an email by themselves in dark mode: Android lightens
+    dark text and darkens light grounds; the iPhone app inverts everything, dark grounds and white words included.
+    Three things make the design hold there:
+      1. nothing is painted behind the words, so there is no light box for Gmail to turn into a dark one: its own
+         page shows through in both modes, and the inks turn light by Gmail's own rule;
+      2. the key's face and ledge are each a background-image of one colour (linear-gradient(c, c)) over the same
+         background-color: Gmail recolours colours, never images, so the green stays the green;
+      3. the key's word sits in two spans that Gmail alone styles (u + .body / u + #body: Gmail puts a <u> before
+         the body), a black ground blended by "screen" round one blended by "difference" — Rémi Parmentier's fix for
+         Gmail on the iPhone: where Gmail has turned the white word black and the black grounds white, the
+         difference turns the word white again, and the screen lays it on the green; where Gmail recoloured nothing
+         the two blends cancel. A mail app that reads none of it draws the word white, as written.
+  - The mark is the cast gold piece on no ground (public/email/mark.png and mark@2x.png, live on nosca.ie), which
+    reads on white and on black; with pictures off its alt text reads Nosca and every word is still there.
   - The links wait for a tap: each goes to the app's own {{ .SiteURL }}/confirm?token_hash=…&type=…, never to
-    Supabase's {{ .ConfirmationURL }}, which a mail scanner spends by opening it (HELD_LINK in src/lib/supabase.js,
-    ConfirmLink in src/pages/Auth.jsx; CLAUDE.md, "An email's link waits for a tap").
+    Supabase's {{ .ConfirmationURL }}, which a mail scanner spends by opening it (CLAUDE.md, "An email's link waits for
+    a tap"). A reset's type is recovery, or the server would sign the person in instead of opening New password.
+  - A hidden line at the very end carries the one thing that differs from one email to the next (the token), so Gmail,
+    threading two resets together, does not fold the second one's foot away behind "…" as repeated text.
 
-Usage: node scripts/email-templates.mjs        writes supabase/email/<file> for each email below
-The words are the emails'; change them here, run it, and commit what it writes. supabase/email/README.md and the
-setup page read the names and subjects from EMAILS. */
+Usage: node scripts/email-templates.mjs [dir]   writes <dir or supabase/email>/<file> for each email below.
+The words are the emails'; change them here, run it, commit what it writes, and paste each body into Supabase
+(Authentication › Emails › Templates). supabase/email/README.md lists the names and subjects from EMAILS. */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-/* the colours: the website's own (website/src/css/site.css), and their dark appearance */
+/* THE COLOURS. Light: the app's own neutrals (ink #1C1C1E, faint #6E6E73 in src/Nosca.jsx), the headline in the ink
+   too (a green headline turned mint in Gmail's dark), so the one colour in the email is the key: the brand's bottle
+   green (BRAND #123C30, src/lib/brandmark.jsx) lifted one step to #174A3A, on a ledge of it made deeper, so the ledge
+   reads under the face as it does under the website's key (website/src/css/site.css .key: #123C30 on #0A231C). Dark
+   (Apple Mail, the iPhone's Mail, Outlook.com): the iPhone's own light inks, and the key a step lighter again so the
+   capsule still stands off a black page. */
 const C = {
-  page: "#F4F1E8", card: "#FFFFFF", edge: "#E3DED1", hair: "#ECE8DE",
-  green: "#123C30", greenDeep: "#0A231C", onGreen: "#F4F1E8",
-  ink: "#123C30", sub: "#3F5D53", faint: "#5E7169",
-  gold: "#C39236", goldPin: "#D9BE7C", codeGround: "#F4F1E8",
+  head: "#1C1C1E", ink: "#1C1C1E", body: "#3A3A3C", quiet: "#6E6E73", hair: "#E5E5EA",
+  face: "#174A3A", ledge: "#0B2920", word: "#FFFFFF",
 };
 const D = {
-  page: "#0B1A15", card: "#11261F", edge: "#21403A", hair: "#203B33",
-  ink: "#F4F1E8", sub: "#C9D0C7", faint: "#9AA9A1",
-  key: "#F4F1E8", keyLedge: "#B9AE93", keyText: "#123C30", link: "#D9BE7C", codeGround: "#0B1A15",
+  head: "#F5F5F7", ink: "#F5F5F7", body: "#D1D1D6", quiet: "#98989D", hair: "#38383A",
+  face: "#1F5A47", ledge: "#0F3328",
 };
 const SERIF = "Georgia,'Times New Roman',serif";
 const SANS = "'Segoe UI',Helvetica,Arial,sans-serif";
 const FRAUNCES = "'Fraunces',Georgia,'Times New Roman',serif";
 const PHONE = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-const FIGURES = `'Fraunces',${PHONE}`;   /* a code's figures: Fraunces's lining ones, else the phone's (Georgia's are old-style) */
+const PHONE_FIGURES = "-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+/* the person's first name where the account carries one ("Hello Cian,"), else the whole name sign-up stored before
+   first_name existed ("Hello Cian Murphy,"), else nothing ("Hello,") */
+export const HELLO = "Hello{{ with .Data }}{{ if .first_name }} {{ .first_name }}{{ else if .name }} {{ .name }}{{ end }}{{ end }},";
 
 /* where a link goes: the app's own page, which spends nothing until the tap */
 const link = (type) => `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&amp;type=${type}`;
+const strong = (v) => `<strong class="n-ink" style="font-weight:600; color:${C.ink};">${v}</strong>`;
 
 /* THE SIX, in the order the dashboard lists them (Authentication › Emails › Templates), each under the dashboard's
-   own name. `type` is the kind the app reads off the link (LINK_KINDS in src/lib/supabase.js): a magic link's is
-   `magiclink`, and the app checks it with Supabase's `email`, the documented type for it. */
+   own name. `type` is the kind the app reads off the link (LINK_KINDS in src/lib/supabase.js). `preheader` follows
+   "Hello Cian," in the inbox's preview line; `says` is the email's one or two sentences under "Hello Cian,". */
 export const EMAILS = [
   {
     file: "confirm-signup.html", name: "Confirm sign up", purpose: "After sign-up",
-    subject: "Confirm your email for Nosca",
-    preheader: "One tap and your account is ready.",
+    subject: "Welcome to Nosca",
+    preheader: "one tap confirms your email and you’re in.",
     title: "Confirm your email",
-    body: ["Tap the button to confirm this address and finish setting up your Nosca account."],
+    says: "Tap below to confirm this address and finish setting up your Nosca account.",
     key: { label: "Confirm email", type: "email" },
-    note: "If you didn&rsquo;t create a Nosca account, you can ignore this email.",
+    note: "Didn&rsquo;t sign up for Nosca? You can ignore this email.",
   },
   {
     file: "invite-user.html", name: "Invite user", purpose: "When you invite someone from the dashboard",
     subject: "You’re invited to Nosca",
-    preheader: "Accept the invitation, then choose a password.",
-    title: "You&rsquo;re invited to Nosca",
-    body: ["You&rsquo;ve been invited to join Nosca, the coaching app for lessons, video and drills.",
-      "Accept the invitation, then choose a password for your account."],
+    preheader: "accept the invitation, then choose a password.",
+    title: "You&rsquo;re invited",
+    says: "You&rsquo;ve been invited to join Nosca. Accept, then choose a password.",
     key: { label: "Accept invitation", type: "invite" },
-    note: "If you weren&rsquo;t expecting an invitation, you can ignore this email.",
+    note: "Not expecting this? You can ignore it.",
   },
   {
     file: "magic-link.html", name: "Magic link or OTP", purpose: "A one-tap link to sign in",
-    subject: "Your link to sign in to Nosca",
-    preheader: "One tap signs you in.",
+    subject: "Your Nosca sign-in link",
+    preheader: "one tap signs you in.",
     title: "Sign in to Nosca",
-    body: ["Tap the button to sign in. The link works once."],
+    says: "Tap below to sign in. The link works once.",
     key: { label: "Sign in", type: "magiclink" },
-    note: "If you didn&rsquo;t ask to sign in, you can ignore this email.",
+    note: "Didn&rsquo;t ask to sign in? You can ignore this email.",
   },
   {
     file: "change-email.html", name: "Change email address", purpose: "When an account’s email changes",
     subject: "Confirm your new email for Nosca",
-    preheader: "Confirm the change to your Nosca account.",
+    preheader: "confirm the new address for your Nosca account.",
     title: "Confirm your new email",
-    body: [`Your Nosca account&rsquo;s email is changing from <strong class="n-strong" style="font-weight:600; color:${C.ink};">{{ .Email }}</strong> to <strong class="n-strong" style="font-weight:600; color:${C.ink};">{{ .NewEmail }}</strong>. Tap the button to confirm the change.`,
-      "If this email reached both addresses, tap the button in each."],
+    says: `Your Nosca email is changing from ${strong("{{ .Email }}")} to ${strong("{{ .NewEmail }}")}. If this reached both addresses, tap the button in each.`,
     key: { label: "Confirm change", type: "email_change" },
-    note: "If you didn&rsquo;t ask for this change, don&rsquo;t tap the button. Sign in to Nosca and change your password.",
+    note: "Didn&rsquo;t ask for this? Don&rsquo;t tap. Sign in to Nosca and change your password.",
   },
   {
     file: "reset-password.html", name: "Reset password", purpose: "When someone taps Forgot password",
     subject: "Reset your Nosca password",
-    preheader: "A link to choose a new password.",
+    preheader: "here’s the link to choose a new password.",
     title: "Choose a new password",
-    body: ["Someone asked to reset the password for this Nosca account. If it was you, tap the button to choose a new one."],
+    says: "Someone asked to reset the password for your Nosca account. If it was you, tap below.",
     key: { label: "Choose a new password", type: "recovery" },
-    note: "The link works once. If it wasn&rsquo;t you, ignore this email and your password stays as it is.",
+    note: "If it wasn&rsquo;t you, ignore this email. Your password stays as it is.",
   },
   {
     file: "reauthentication.html", name: "Reauthentication", purpose: "A code to confirm it’s you",
-    subject: "Your code for Nosca",
-    preheader: "Enter it in Nosca to confirm it’s you.",
+    subject: "{{ .Token }} is your Nosca code",
+    preheader: "enter the code in Nosca to confirm it’s you.",
     title: "Confirm it&rsquo;s you",
-    body: ["Enter this code in Nosca to continue."],
+    says: "Enter this code in Nosca to continue.",
     code: true,
-    note: "The code works once. If you didn&rsquo;t ask for it, change your password: on Nosca&rsquo;s sign-in page, choose Forgot password?",
+    note: "It works once. Didn&rsquo;t ask for it? Change your password.",
   },
 ];
 
-/* the dark appearance and the narrow phone: classes the inline design carries, and nothing a mail app needs */
+/* the fonts where a mail app reads them (inline, Georgia and Segoe UI, Helvetica or Arial: Outlook on Windows draws
+   Times New Roman when the first font of a list is one it cannot find), and the narrow phone */
 const STYLE_BASE = `
   body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
   table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
   img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
-  a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }
-  @media screen {
-    .n-serif { font-family: ${FRAUNCES} !important; }
-    .n-sans { font-family: ${PHONE} !important; }
-    .n-code { font-family: ${FIGURES} !important; font-variant-numeric: lining-nums tabular-nums; }
-  }
+  .n-serif { font-family: ${FRAUNCES} !important; }
+  .n-sans { font-family: ${PHONE} !important; }
+  .n-figures { font-family: ${PHONE_FIGURES} !important; font-variant-numeric: tabular-nums; }
   @media only screen and (max-width: 600px) {
-    .n-outer { padding: 20px 12px 36px 12px !important; }
-    .n-band { padding: 34px 20px 28px 20px !important; }
-    .n-main { padding: 32px 24px 4px 24px !important; }
-    .n-tail { padding: 24px 24px 30px 24px !important; }
+    .n-outer { padding: 32px 20px 40px 20px !important; }
     .n-h { font-size: 30px !important; line-height: 36px !important; }
-    .n-code { font-size: 34px !important; letter-spacing: 0.14em !important; }
+    .n-gap { padding-top: 36px !important; }
   }`;
+/* the dark appearance, for the mail apps that ask the phone (Apple Mail, the iPhone's Mail) */
 const STYLE_DARK = `
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   @media (prefers-color-scheme: dark) {
-    .n-page { background-color: ${D.page} !important; }
-    .n-card { background-color: ${D.card} !important; border-color: ${D.edge} !important; }
-    .n-h, .n-strong { color: ${D.ink} !important; }
-    .n-body { color: ${D.sub} !important; }
-    .n-small, .n-foot { color: ${D.faint} !important; }
-    .n-rule { background-color: ${C.goldPin} !important; }
+    .n-h { color: ${D.head} !important; }
+    .n-ink, .n-word, .n-code { color: ${D.ink} !important; }
+    .n-body { color: ${D.body} !important; }
+    .n-quiet, .n-quiet a { color: ${D.quiet} !important; }
     .n-hair { background-color: ${D.hair} !important; }
-    .n-key { background-color: ${D.key} !important; border-bottom-color: ${D.keyLedge} !important; }
-    .n-keytext { color: ${D.keyText} !important; }
-    .n-link, .n-foot a { color: ${D.link} !important; }
-    .n-codebox { background-color: ${D.codeGround} !important; border-color: ${D.edge} !important; }
-    .n-code { color: ${D.ink} !important; }
+    .n-face { background-color: ${D.face} !important; background-image: linear-gradient(${D.face}, ${D.face}) !important; }
+    .n-ledge { background-color: ${D.ledge} !important; background-image: linear-gradient(${D.ledge}, ${D.ledge}) !important; }
   }`;
+/* Outlook.com's dark mode, which marks what it recoloured with data-ogsc (a word) and data-ogsb (a ground) */
 const STYLE_OUTLOOK = `
-  [data-ogsb] .n-page { background-color: ${D.page} !important; }
-  [data-ogsb] .n-card { background-color: ${D.card} !important; }
-  [data-ogsb] .n-band { background-color: ${C.green} !important; }
-  [data-ogsb] .n-key { background-color: ${D.key} !important; }
-  [data-ogsc] .n-h, [data-ogsc] .n-strong, [data-ogsc] .n-code { color: ${D.ink} !important; }
-  [data-ogsc] .n-body { color: ${D.sub} !important; }
-  [data-ogsc] .n-small, [data-ogsc] .n-foot { color: ${D.faint} !important; }
-  [data-ogsc] .n-keytext { color: ${D.keyText} !important; }
-  [data-ogsc] .n-word { color: ${C.onGreen} !important; }`;
+  [data-ogsc] .n-h { color: ${D.head} !important; }
+  [data-ogsc] .n-ink, [data-ogsc] .n-word, [data-ogsc] .n-code { color: ${D.ink} !important; }
+  [data-ogsc] .n-body { color: ${D.body} !important; }
+  [data-ogsc] .n-quiet, [data-ogsc] .n-quiet a { color: ${D.quiet} !important; }
+  [data-ogsc] .n-keytext { color: ${C.word} !important; }
+  [data-ogsb] .n-hair { background-color: ${D.hair} !important; }
+  [data-ogsb] .n-face { background-color: ${D.face} !important; }
+  [data-ogsb] .n-ledge { background-color: ${D.ledge} !important; }`;
+/* an address or a date Apple's Mail would otherwise turn into a blue link */
+const STYLE_APPLE = `
+  a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; font-size: inherit !important; font-family: inherit !important; font-weight: inherit !important; line-height: inherit !important; }`;
+/* Gmail alone: the key's word kept white where the iPhone app inverts it (above), and no side margin of our own
+   inside Gmail's, so the words start where Gmail's own do */
+const gmail = (sel) => `
+  u + ${sel} .n-outer { padding-left: 0 !important; padding-right: 0 !important; }
+  u + ${sel} .n-gs { background: #000000; mix-blend-mode: screen; }
+  u + ${sel} .n-gd { background: #000000; mix-blend-mode: difference; }`;
+const STYLE_GMAIL = gmail(".body") + gmail("#body");
 
-const para = (html, first) =>
-  `              <p class="n-sans n-body" style="margin:${first ? 22 : 16}px 0 0 0; font-family:${SANS}; font-size:17px; line-height:27px; color:${C.sub}; mso-line-height-rule:exactly;">${html}</p>`;
-
-function keyBlock(e) {
-  if (e.code) {
-    return `              <p class="n-sans n-small" style="margin:28px 0 8px 0; font-family:${SANS}; font-size:14px; line-height:20px; color:${C.faint}; mso-line-height-rule:exactly;">Your code is</p>
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
-                <tr>
-                  <td class="n-codebox" align="center" bgcolor="${C.codeGround}" style="background-color:${C.codeGround}; border:1px solid ${C.edge}; border-radius:14px; padding:16px 26px 16px 32px;">
-                    <span class="n-code" style="display:block; font-family:${SANS}; font-size:40px; line-height:48px; font-weight:400; letter-spacing:0.18em; color:${C.ink}; mso-line-height-rule:exactly;">{{ .Token }}</span>
-                  </td>
-                </tr>
-              </table>`;
-  }
-  if (!e.key) return "";
-  const href = e.key.href || link(e.key.type);
-  return `              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:32px 0 0 0; border-collapse:separate;">
-                <tr>
-                  <td class="n-key" align="center" bgcolor="${C.green}" style="background-color:${C.green}; border-radius:14px; border-bottom:4px solid ${C.greenDeep}; mso-padding-alt:15px 30px;">
-                    <a class="n-sans n-keytext" href="${href}" target="_blank" rel="noopener" style="display:inline-block; padding:15px 30px; font-family:${SANS}; font-size:17px; line-height:22px; font-weight:600; color:${C.onGreen}; text-decoration:none; border-radius:14px; mso-line-height-rule:exactly;">${e.key.label}</a>
-                  </td>
-                </tr>
-              </table>`;
-}
-
-/* the link written out under the key: for a one-time link only (an email whose key goes somewhere fixed, or with no
-   key, has nothing to copy) */
-const hasTail = (e) => !e.code && !!e.key && !e.key.href;
-function tail(e) {
-  if (!hasTail(e)) return "";
-  const href = link(e.key.type);
-  return `
-          <tr>
-            <td class="n-tail" style="padding:28px 40px 34px 40px;">
-              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
-                <tr><td class="n-hair" height="1" bgcolor="${C.hair}" style="height:1px; line-height:1px; font-size:1px; background-color:${C.hair}; mso-line-height-rule:exactly;">&nbsp;</td></tr>
-              </table>
-              <p class="n-sans n-small" style="margin:22px 0 0 0; font-family:${SANS}; font-size:13px; line-height:20px; color:${C.faint}; mso-line-height-rule:exactly;">If the button doesn&rsquo;t work, copy this link into your browser:</p>
-              <p class="n-sans" style="margin:6px 0 0 0; font-family:${SANS}; font-size:13px; line-height:20px; word-break:break-all; overflow-wrap:anywhere; mso-line-height-rule:exactly;"><a class="n-link" href="${href}" target="_blank" rel="noopener" style="color:${C.sub}; text-decoration:none; word-break:break-all;">${href}</a></p>
+const row = (pad, inner, cls = "") => `          <tr>
+            <td${cls ? ` class="${cls}"` : ""} align="left" style="padding:${pad};">
+${inner}
             </td>
           </tr>`;
-}
 
-/* the line under the key: who may ignore it, or what to do if it was not you; the card's last line when no link follows */
-const note = (e) => e.note
-  ? `              <p class="n-sans n-small" style="margin:28px 0 ${hasTail(e) ? 0 : 36}px 0; font-family:${SANS}; font-size:14px; line-height:22px; color:${C.faint}; mso-line-height-rule:exactly;">${e.note}</p>`
-  : `              <div style="height:${hasTail(e) ? 0 : 36}px; line-height:${hasTail(e) ? 0 : 36}px; font-size:1px;">&nbsp;</div>`;
+/* one colour as a ground that no mail app recolours: the colour itself, and over it an image of that colour */
+const ground = (c) => `background-color:${c}; background-image:linear-gradient(${c},${c});`;
 
-/* the preview line a mail app shows beside the subject, and room after it so nothing of the email follows it in */
-const preheader = (text) =>
-  `<div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">${text}${"&nbsp;&zwnj;".repeat(40)}</div>`;
+/* the one action: the app's Duolingo key. The ledge is a capsule of the deeper green with 4px of room under the
+   face; the face is the green capsule on it; the link fills the face. */
+const key = (e) => `              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
+                <tr>
+                  <td class="n-ledge" bgcolor="${C.ledge}" style="padding:0 0 4px 0; border-radius:999px; ${ground(C.ledge)}">
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:separate;">
+                      <tr>
+                        <td class="n-face" align="center" bgcolor="${C.face}" style="border-radius:999px; ${ground(C.face)} mso-padding-alt:15px 28px;">
+                          <a class="n-sans n-keytext" href="${link(e.key.type)}" target="_blank" rel="noopener" style="display:inline-block; padding:15px 28px; font-family:${SANS}; font-size:17px; line-height:20px; font-weight:700; letter-spacing:-0.005em; color:${C.word}; text-decoration:none; border-radius:999px; mso-line-height-rule:exactly;"><span class="n-gs"><span class="n-gd">${e.key.label}</span></span></a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>`;
+
+/* the six figures of a reauthentication, large and calm, spaced as a code is read out, on nothing */
+const code = () => `              <p class="n-figures n-code" style="margin:0; font-family:${SANS}; font-size:40px; line-height:48px; font-weight:500; letter-spacing:0.2em; color:${C.ink}; mso-line-height-rule:exactly;">{{ .Token }}</p>`;
+
+const hidden = "display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;";
+const preheader = (text) => `<div style="${hidden}">${HELLO} ${text}${"&#847;&zwnj;&nbsp;".repeat(90)}</div>`;
 
 /** One email, whole, as Supabase is given it. */
 export function render(e) {
-  const plainTitle = e.subject;
+  const label = e.title.replace(/&rsquo;/g, "’");
   return `<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
@@ -231,69 +246,57 @@ export function render(e) {
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>${plainTitle}</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&amp;display=swap" rel="stylesheet">
+<title>${label}</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&amp;display=swap" rel="stylesheet">
 <style>${STYLE_BASE}
 </style>
 <style>${STYLE_DARK}
 </style>
 <style>${STYLE_OUTLOOK}
 </style>
+<style>${STYLE_APPLE}
+</style>
+<style>${STYLE_GMAIL}
+</style>
 </head>
-<body class="n-page" style="margin:0; padding:0; width:100%; background-color:${C.page}; -webkit-font-smoothing:antialiased;">
+<body class="body" id="body" style="margin:0; padding:0; width:100%; -webkit-font-smoothing:antialiased;">
 ${preheader(e.preheader)}
-<div role="article" aria-roledescription="email" aria-label="${plainTitle}" lang="en" dir="ltr" class="n-page" style="margin:0; padding:0; background-color:${C.page};">
-<table role="presentation" class="n-page" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="width:100%; background-color:${C.page};">
+<div role="article" aria-roledescription="email" aria-label="${label}" lang="en" dir="ltr" style="margin:0; padding:0;">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
   <tr>
-    <td class="n-outer" align="center" valign="top" style="padding:40px 16px 48px 16px;">
-      <table role="presentation" class="n-wrap" width="560" border="0" cellpadding="0" cellspacing="0" style="width:100%; max-width:560px;">
-        <tr>
-          <td>
-        <table role="presentation" class="n-card" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="${C.card}" style="width:100%; background-color:${C.card}; border:1px solid ${C.edge}; border-radius:20px; border-collapse:separate; box-shadow:0 1px 2px rgba(10,35,28,0.06), 0 18px 36px -18px rgba(10,35,28,0.22);">
-          <tr>
-            <td class="n-band" align="center" valign="top" bgcolor="${C.green}" style="background-color:${C.green}; border-radius:19px 19px 0 0; padding:40px 24px 32px 24px;">
-              <img src="{{ .SiteURL }}/email/mark.png" srcset="{{ .SiteURL }}/email/mark@2x.png 2x" width="64" height="40" alt="Nosca" style="display:block; margin:0 auto; width:64px; height:40px; border:0; outline:none; text-decoration:none; font-family:${SERIF}; font-size:14px; line-height:40px; color:${C.onGreen}; text-align:center;">
-              <p class="n-sans n-word" aria-hidden="true" style="margin:16px 0 0 0; padding:0 0 0 0.42em; font-family:${SANS}; font-size:12px; line-height:12px; font-weight:500; letter-spacing:0.42em; color:${C.onGreen}; mso-line-height-rule:exactly;">NOSCA</p>
-            </td>
-          </tr>
-          <tr>
-            <td class="n-main" align="left" valign="top" style="padding:40px 40px 4px 40px;">
-              <h1 class="n-serif n-h" style="margin:0; font-family:${SERIF}; font-size:34px; line-height:40px; font-weight:400; letter-spacing:-0.02em; color:${C.ink}; mso-line-height-rule:exactly;">${e.title}</h1>
-              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:20px 0 0 0;">
-                <tr><td class="n-rule" width="32" height="2" bgcolor="${C.gold}" style="width:32px; height:2px; line-height:2px; font-size:2px; background-color:${C.gold}; mso-line-height-rule:exactly;">&nbsp;</td></tr>
-              </table>
-${e.body.map((h, i) => para(h, i === 0)).join("\n")}
-${keyBlock(e)}
-${note(e)}
-            </td>
-          </tr>${tail(e)}
-        </table>
-          </td>
-        </tr>
-        <tr>
-          <td class="n-foot" align="center" style="padding:28px 24px 0 24px;">
-            <p class="n-sans n-foot" style="margin:0; font-family:${SANS}; font-size:13px; line-height:20px; color:${C.faint}; mso-line-height-rule:exactly;">Nosca &middot; From the Irish <i class="n-serif" lang="ga" style="font-family:${SERIF}; font-style:italic;">nascadh</i>, linking.</p>
-            <p class="n-sans n-foot" style="margin:4px 0 0 0; font-family:${SANS}; font-size:13px; line-height:20px; color:${C.faint}; mso-line-height-rule:exactly;">Questions? Write to <a href="mailto:info@nosca.ie" style="color:${C.sub}; text-decoration:underline;">info@nosca.ie</a></p>
-          </td>
-        </tr>
+    <td class="n-outer" align="left" valign="top" style="padding:40px 24px 48px 24px;">
+      <table role="presentation" width="560" align="left" border="0" cellpadding="0" cellspacing="0" style="width:100%; max-width:560px;">
+${row("0", `              <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td valign="middle"><img src="{{ .SiteURL }}/email/mark.png" srcset="{{ .SiteURL }}/email/mark@2x.png 2x" width="32" height="20" alt="Nosca" style="display:block; width:32px; height:20px; border:0; outline:none; text-decoration:none; font-family:${SERIF}; font-size:14px; line-height:20px; color:${C.head};"></td>
+                  <td valign="middle" style="padding-left:11px;"><span class="n-sans n-word" aria-hidden="true" style="font-family:${SANS}; font-size:11px; line-height:11px; font-weight:500; letter-spacing:0.42em; color:${C.ink};">NOSCA</span></td>
+                </tr>
+              </table>`)}
+${row("44px 0 0 0", `              <h1 class="n-serif n-h" style="margin:0; font-family:${SERIF}; font-size:34px; line-height:40px; font-weight:400; letter-spacing:-0.015em; color:${C.head}; mso-line-height-rule:exactly;">${e.title}</h1>`, "n-gap")}
+${row("22px 0 0 0", `              <p class="n-sans n-body" style="margin:0; font-family:${SANS}; font-size:17px; line-height:26px; color:${C.body}; mso-line-height-rule:exactly;">${HELLO}</p>
+              <p class="n-sans n-body" style="margin:10px 0 0 0; font-family:${SANS}; font-size:17px; line-height:26px; color:${C.body}; mso-line-height-rule:exactly;">${e.says}</p>`)}
+${row(e.code ? "26px 0 0 0" : "30px 0 0 0", e.code ? code() : key(e))}
+${row(e.code ? "22px 0 0 0" : "26px 0 0 0", `              <p class="n-sans n-quiet" style="margin:0; font-family:${SANS}; font-size:15px; line-height:22px; color:${C.quiet}; mso-line-height-rule:exactly;">${e.note}</p>`)}
+${row("48px 0 0 0", `              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+                <tr><td class="n-hair" height="1" bgcolor="${C.hair}" style="height:1px; line-height:1px; font-size:1px; background-color:${C.hair}; mso-line-height-rule:exactly;">&nbsp;</td></tr>
+              </table>`)}
+${row("18px 0 0 0", `              <p class="n-sans n-quiet" style="margin:0; font-family:${SANS}; font-size:13px; line-height:20px; color:${C.quiet}; mso-line-height-rule:exactly;">Nosca &middot; Made in Ireland &middot; <a href="https://nosca.ie" target="_blank" rel="noopener" style="color:${C.quiet}; text-decoration:underline;">nosca.ie</a></p>`)}
       </table>
     </td>
   </tr>
 </table>
 </div>
+<div style="${hidden}">${e.code ? "{{ .Token }}" : "{{ .TokenHash }}"}</div>
 </body>
 </html>
 `;
 }
 
-/** The plain words of an email (its subject, its sentences, its key), for a page that shows them as text. */
-export const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&rsquo;/g, "’").replace(/&amp;/g, "&").replace(/&middot;/g, "·").replace(/&nbsp;/g, " ");
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "supabase", "email");
+  const dir = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), "..", "supabase", "email");
   for (const e of EMAILS) {
     const html = render(e);
     writeFileSync(join(dir, e.file), html);
-    console.log(`wrote supabase/email/${e.file}  ${html.length} bytes  · ${e.name} · "${e.subject}"`);
+    console.log(`wrote ${e.file}  ${html.length} bytes  · ${e.name} · "${e.subject}"`);
   }
 }

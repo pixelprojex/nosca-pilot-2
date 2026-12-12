@@ -5086,4 +5086,101 @@ delete from public.access_codes where created_by in ('a0000019-0000-4000-8000-00
                                   or code in ('ADMK22', 'ADMK33');
 delete from public.pilot_feedback where body in ('The diary is easy to read', 'Could the feed play slower');
 delete from auth.users where id::text like 'a0000019-0000-4000-8000-0000000000%';
+\echo === 20. the emails' first name: filled in once, kept in step with the name (12 December)
+-- Section 5, "THE EMAILS' FIRST NAME". Five accounts, made through the sign-up trigger as any are: one with only the
+-- whole name in its metadata (as every account was before sign-up sent first_name), one whose first name is already
+-- there and differs from its profile, one whose first name is blank, one made with no name at all, and one that will
+-- change its name on Account. The backfill is called as the file calls it; the name is changed as the person.
+insert into auth.users (id, email, raw_user_meta_data) values
+ ('a0000020-0000-4000-8000-0000000000a1', 'cian.murphy@nosca.example', '{"role":"player","name":"  Cian   Murphy ","sport":"golf","account_type":"adult"}'),
+ ('a0000020-0000-4000-8000-0000000000a2', 'orla.byrne@nosca.example', '{"role":"player","name":"Orla Byrne","first_name":"Orlaith","sport":"tennis","account_type":"parent"}'),
+ ('a0000020-0000-4000-8000-0000000000a3', 'eoin.walsh@nosca.example', '{"role":"player","name":"Eoin Walsh","first_name":"  ","sport":"rowing","account_type":"adult"}'),
+ ('a0000020-0000-4000-8000-0000000000a4', 'dara.k@nosca.example', null),
+ ('a0000020-0000-4000-8000-0000000000a5', 'niamh.byrne@nosca.example', '{"role":"player","name":"Niamh Byrne","first_name":"Niamh","sport":"squash","account_type":"adult"}');
+create temp table t_20 (at timestamptz not null default clock_timestamp(), line text);
+grant all on t_20 to authenticated;
+create or replace function pg_temp.say20(ok boolean, pass text, fail text) returns void language plpgsql as $f$
+begin insert into pg_temp.t_20 (line) values (case when coalesce(ok, false) then 'PASS ' || pass || ' (20)' else 'FAIL ' || fail || ' (20)' end); end $f$;
+create or replace function pg_temp.meta20(p text) returns jsonb language sql as $f$
+  select raw_user_meta_data from auth.users where id = ('a0000020-0000-4000-8000-0000000000' || p)::uuid
+$f$;
+do $t$
+declare
+  defs boolean; filled int; again int; m jsonb;
+begin
+  -- (a) nobody calls the three through the API, and the two that write run as their owner with their search_path
+  select bool_and(p.prosecdef and array_to_string(p.proconfig, ',') like '%search_path=%')
+    into defs from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+   where s.nspname = 'public' and p.proname in ('email_names_backfill', 'profile_name_to_meta');
+  perform pg_temp.say20(defs
+                        and not has_function_privilege('anon', 'public.email_names_backfill()', 'execute')
+                        and not has_function_privilege('authenticated', 'public.email_names_backfill()', 'execute')
+                        and not has_function_privilege('authenticated', 'public.profile_name_to_meta()', 'execute')
+                        and not has_function_privilege('anon', 'public.first_word(text)', 'execute'),
+    'the backfill and the trigger behind the emails'' first name are nobody''s to call through the API, and run as their owner with their search_path',
+    format('definer and search_path: %s', defs));
+
+  -- (b)–(e) the backfill, as the file calls it
+  filled := public.email_names_backfill();
+  m := pg_temp.meta20('a1');
+  perform pg_temp.say20(m ->> 'first_name' = 'Cian' and m ->> 'name' = '  Cian   Murphy ',
+    'an account with only its whole name is given the first word of its profile''s name as its first name, and the rest of its metadata is left as it was',
+    format('a1: %s', m));
+  perform pg_temp.say20(pg_temp.meta20('a2') ->> 'first_name' = 'Orlaith',
+    'a first name that is already there is never written over by the backfill',
+    format('a2: %s', pg_temp.meta20('a2')));
+  perform pg_temp.say20(pg_temp.meta20('a3') ->> 'first_name' = 'Eoin',
+    'a first name of only spaces counts as none and is filled in',
+    format('a3: %s', pg_temp.meta20('a3')));
+  perform pg_temp.say20((select name from public.profiles where id = 'a0000020-0000-4000-8000-0000000000a4') = 'dara.k'
+                        and coalesce(pg_temp.meta20('a4'), '{}'::jsonb) ? 'first_name' is false,
+    'an account made with no name, whose profile stands in with the address''s local part, is given no first name: its emails say "Hello,"',
+    format('a4: %s', pg_temp.meta20('a4')));
+  -- (f) a second run changes nothing, anywhere
+  again := public.email_names_backfill();
+  perform pg_temp.say20(filled >= 2 and again = 0,
+    'the backfill fills each account once: run again it changes nothing',
+    format('first run %s, second run %s', filled, again));
+end $t$;
+
+-- (g) the person changes their name on Account, through the API's own grant: the metadata follows
+do $t$
+declare me uuid := 'a0000020-0000-4000-8000-0000000000a5'; n int; m jsonb;
+begin
+  perform set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', me), true);
+  execute 'set local role authenticated';
+  update public.profiles set name = 'Saoirse Kelly' where id = me;
+  get diagnostics n = row_count;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '', true);
+  m := pg_temp.meta20('a5');
+  perform pg_temp.say20(n = 1 and m ->> 'name' = 'Saoirse Kelly' and m ->> 'first_name' = 'Saoirse' and m ->> 'sport' = 'squash',
+    'a person who changes their name on Account changes the name their emails greet them by, and nothing else of the metadata',
+    format('rows %s, a5: %s', n, m));
+end $t$;
+
+-- (h) a change to anything but the name leaves the metadata alone; a name of only spaces is not a name to greet by
+update public.profiles set sport = 'padel' where id = 'a0000020-0000-4000-8000-0000000000a5';
+update public.profiles set name = '   ' where id = 'a0000020-0000-4000-8000-0000000000a1';
+do $t$ begin
+  perform pg_temp.say20(pg_temp.meta20('a5') ->> 'first_name' = 'Saoirse' and pg_temp.meta20('a5') ->> 'name' = 'Saoirse Kelly'
+                        and pg_temp.meta20('a1') ->> 'first_name' = 'Cian',
+    'a change to the sport leaves the emails'' name alone, and a name of only spaces leaves the last good one',
+    format('a5: %s; a1: %s', pg_temp.meta20('a5'), pg_temp.meta20('a1')));
+end $t$;
+
+-- (i) the greeting never stops a name being saved: with the accounts' table refusing every change, the name is still saved
+create or replace function pg_temp.refuse20() returns trigger language plpgsql as $f$ begin raise exception 'refused for the test'; end $f$;
+create trigger trg_refuse20 before update on auth.users for each row execute function pg_temp.refuse20();
+update public.profiles set name = 'Eoin Walsh-Daly' where id = 'a0000020-0000-4000-8000-0000000000a3';
+drop trigger trg_refuse20 on auth.users;
+do $t$ begin
+  perform pg_temp.say20((select name from public.profiles where id = 'a0000020-0000-4000-8000-0000000000a3') = 'Eoin Walsh-Daly'
+                        and pg_temp.meta20('a3') ->> 'first_name' = 'Eoin',
+    'a name is saved even when its email name cannot be: the trigger gives up quietly and the metadata stays as it was',
+    format('profile %s, a3: %s', (select name from public.profiles where id = 'a0000020-0000-4000-8000-0000000000a3'), pg_temp.meta20('a3')));
+end $t$;
+select line from t_20 order by at;
+-- leave nobody behind
+delete from auth.users where id::text like 'a0000020-0000-4000-8000-0000000000%';
 \echo === done

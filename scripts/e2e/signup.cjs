@@ -149,6 +149,7 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       note("metadata sent: " + JSON.stringify(s.data));
       if (s.email !== "ray@example.ie") note("FAIL email not lower-cased");
       if (s.data.role !== "coach" || s.data.account_type !== "coach" || s.data.sport !== "golf" || s.data.date_of_birth !== null || s.data.phone !== "+353 87 123 4567") note("FAIL metadata wrong");
+      if (s.data.first_name !== "Ray") note("FAIL the first name every email greets by did not travel with the sign-up: " + JSON.stringify(s.data.first_name));
       if (s.data.access_code !== ACCESS) note("FAIL the access code did not travel with the sign-up: " + JSON.stringify(s.data.access_code));
       if (await rootEmpty(page)) { note("FAIL blank page after account creation"); return; }
       const prof = profileNamed(db, "Ray Doyle");
@@ -292,6 +293,7 @@ const requestOf = (db, playerId) => db.requests.find((r) => r.player_id === play
       const s = db.signups[0]; if (!s) { note("FAIL no sign-up call after the family code"); return; }
       note("metadata sent: " + JSON.stringify(s.data));
       if (s.data.account_type !== "junior" || s.data.family_code !== "FAM777" || s.data.coach_code !== "") note("FAIL junior metadata wrong");
+      if (s.data.first_name !== "Ellie" || s.data.name !== "Ellie Tran") note("FAIL a junior's first name did not travel with the sign-up: " + JSON.stringify(s.data));
       const prof = profileNamed(db, "Ellie Tran");
       if (!prof || prof.family_id !== FAM_ID) note("FAIL profile not put in the family"); else note("in Gráinne's family through the trigger");
       await shot("arrival-junior");

@@ -1073,6 +1073,9 @@ export default function Auth({ invite, mode, onInviteUsed, start, updateHooks })
           data: {
             role: role === "coach" ? "coach" : "player",
             name: d.name,
+            /* the word every email greets the person by ("Hello Cian,"; scripts/email-templates.mjs). An older
+               account is given one by nosca.sql (section 5, "THE EMAILS' FIRST NAME"), which keeps it in step after. */
+            first_name: String(d.name || "").trim().split(/\s+/)[0] || "",
             sport,
             account_type: accountType,
             date_of_birth: dob,

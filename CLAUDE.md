@@ -1049,24 +1049,65 @@ seeded data and no account.
     page, never from the guide.
   `email-link.cjs` (13). The mock answers `POST /auth/v1/verify`
   (`M.issueLink`, `db.verifies`).
-- **Nosca's emails are Nosca's own, all six (12 December).** The founder,
-  of the first reset the real sender delivered: "very, very rudimentary
-  and basic and mundane … austere … align the style … with … the class
-  that is maintained throughout the About page and the website".
+- **Nosca's emails are Nosca's own, all six (12 December; the third design
+  that afternoon).** The founder, of the first reset the real sender
+  delivered: "very, very rudimentary and basic and mundane … austere …
+  align the style … with … the class that is maintained throughout the
+  About page and the website"; then, of the second design open in the
+  Gmail app on an iPhone: "it just looks very tacky having that one color
+  box in the middle … a white background … or like a dynamic background
+  that changes to white or black depending on whether your phone is on
+  light or dark mode", with "the Duolingo style buttons".
   - **One writer.** `node scripts/email-templates.mjs` writes the six
     templates into `supabase/email/` from one layout and one list of
     words (`EMAILS`): change a word there, run it, commit what it
-    writes, paste the file into Supabase. The website's look: ivory round
-    one card topped in the bottle green with the cast gold mark over
-    NOSCA, a Fraunces headline, one key in the green. The mark is
-    `public/email/mark.png` read off `{{ .SiteURL }}`, so the Site URL
-    must be nosca.ie and a template is pasted after a deploy that
-    carries it.
+    writes, paste the file into Supabase.
+  - **The look: no ground at all.** The email paints nothing behind its
+    words, so it is the mail app's own page, white in light and black in
+    dark, with no box and no edge. One column of 560 at most, on the
+    left: the cast gold mark beside NOSCA, small, as the business card
+    sets it (11px, 500, tracked .42em); a Fraunces headline in the ink
+    (Georgia in Gmail, which loads no font); "Hello Cian,"; one or two
+    sentences; the key; one quiet line; a hairline and "Nosca · Made in
+    Ireland · nosca.ie"; a hidden preheader that reads as a sentence. The
+    gold mark and the green key are the only colour. This supersedes the
+    ivory card topped in the bottle green (11 December) and the ivory page
+    edge to edge (the morning of 12 December), which Gmail framed as a box
+    inside its own white page. The mark is `public/email/mark.png` read
+    off `{{ .SiteURL }}`, so the Site URL must be nosca.ie.
+  - **The key is the app's Duolingo key**: a capsule of the bottle green
+    (`#174A3A`) standing on a 4px ledge of a deeper green (`#0B2920`) —
+    the ledge a second capsule under the face, never a border or a
+    shadow — its word white, 17/700, padded to its words, never full
+    width; the link fills it. Square on a straight ledge in Outlook on
+    Windows.
+  - **Dark.** `color-scheme: light dark`; Apple Mail and the iPhone's Mail
+    take the emails' own dark (`prefers-color-scheme`); Outlook.com's
+    through `data-ogsc` / `data-ogsb`. The Gmail apps read none of it and
+    recolour by themselves (the iPhone app turns every colour over), so:
+    no ground for Gmail to darken; the key's green painted as a
+    one-colour `linear-gradient` background-image, which Gmail leaves
+    alone; and its word kept white on the iPhone by two spans only Gmail
+    styles (`u + .body`), blended `screen` round `difference`. The
+    previews approximate Gmail's recolouring; one email opened in the
+    Gmail app on an iPhone in dark mode is the real check.
   - **What a template may do.** Go's `html/template` fills it and strips
-    every comment: no Outlook conditional comments, so the key is a
-    padded cell and Outlook on Windows draws the card full width. What
-    matters is inline; the `<style>` blocks only add Fraunces, the narrow
-    phone and the dark appearance.
+    every comment: no Outlook conditional comments. What matters is
+    inline; each `<style>` block holds one kind of rule, so a mail app
+    that drops one loses only that. A value in a SUBJECT is HTML-escaped,
+    so no name goes in a subject (only Reauthentication's code).
+  - **"Hello Cian," is the first name.** All six are handed the account's
+    `user_metadata` as `.Data` (supabase/auth, `templatemailer`), read as
+    `Hello{{ with .Data }}{{ if .first_name }} …{{ else if .name }}
+    …{{ end }}{{ end }},` — the first name, else the whole name, else
+    "Hello,", and never an error (a body that fails to fill sends
+    Supabase's plain default). Sign-up sends `first_name` beside `name`
+    (Auth.jsx); nosca.sql section 5, "THE EMAILS' FIRST NAME", gives every
+    older account one (`email_names_backfill()`: never over one that is
+    there, never the address's local part) and keeps it in step with a
+    name changed on Account (`trg_profile_name_meta`, which gives up
+    quietly: a greeting never stops a name being saved). behaviour.sql 20;
+    `signup.cjs` reads `first_name` off the sign-up.
   - **Five kinds of link wait for the tap** (the bullet above):
     `LINK_KINDS` is the type `verifyOtp` checks each with (a magic link
     as `email`), `LINK_WORDS` words each page, an invitation's tap opens

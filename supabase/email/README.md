@@ -9,9 +9,9 @@ Written 11 December 2026 for the domain nosca.ie, and brought up to date on 12 D
 | 1 | Resend sends for nosca.ie (Parts 1 to 5) | **Done**, 11 December |
 | 2 | Supabase sends through Resend (Part 6) | **Done**. Working since 21:51 on 11 December |
 | 3 | Rate Limits (Part 7) | Check it says 60 |
-| 4 | URL Configuration: the Site URL becomes `https://nosca.ie` (Part 8) | **To do**, on the setup page |
-| 5 | The six templates, Nosca's own design (Part 9) | **To do**, on the setup page |
-| 6 | Test (Part 10) | **To do**, after 4 and 5 |
+| 4 | URL Configuration: the Site URL becomes `https://nosca.ie` (Part 8) | The Site URL works: the emails' mark loads from it (12 December). Check the Redirect URLs |
+| 5 | The six templates, Nosca's own design (Part 9) | The second design pasted and working on 12 December (a reset arrived at 12:54). **The third, a white page, is on the new setup page to paste** |
+| 6 | Test (Part 10) | The reset email works. The other five after 5 |
 
 **The setup page does 4, 5 and 6 for you.** It is the **Email setup** page published with this work: every template with a Copy button for its subject and another for its body, a preview of how it arrives, and the exact clicks; then the URL Configuration with Copy buttons, and the test. You do not need to open these files to follow it.
 
@@ -217,22 +217,24 @@ Resend shows a key once, and it starts `re_`. It lives only in Supabase's SMTP S
 
 | The template, as Supabase names it | Subject | Body | When Supabase sends it |
 |---|---|---|---|
-| Confirm sign up | `Confirm your email for Nosca` | `confirm-signup.html` | after sign-up |
+| Confirm sign up | `Welcome to Nosca` | `confirm-signup.html` | after sign-up |
 | Invite user | `You’re invited to Nosca` | `invite-user.html` | when you invite someone from **Authentication › Users** |
-| Magic link or OTP | `Your link to sign in to Nosca` | `magic-link.html` | when a one-tap sign-in link is asked for |
+| Magic link or OTP | `Your Nosca sign-in link` | `magic-link.html` | when a one-tap sign-in link is asked for |
 | Change email address | `Confirm your new email for Nosca` | `change-email.html` | when an account's email is changed |
 | Reset password | `Reset your Nosca password` | `reset-password.html` | when someone taps Forgot password? |
-| Reauthentication | `Your code for Nosca` | `reauthentication.html` | when the app asks for a code to confirm it's you |
+| Reauthentication | `{{ .Token }} is your Nosca code` | `reauthentication.html` | when the app asks for a code to confirm it's you |
 
 The setup page has a Copy button for each subject and each body, so nothing is typed.
 
-**The design.** The website's warm ivory around one card; the card's top is the bottle green with the cast gold mark over NOSCA, as the website opens; then a headline in Fraunces, a short gold rule, plain sentences, and one key in the green. In a phone's dark mode the page turns deep green and the key ivory. Every word is text, so an email still reads with pictures off.
+**The design (12 December, the third).** The founder, of the second design (the website's ivory edge to edge) as it arrived in the Gmail app: "it just looks very tacky having that one color box in the middle … a white background might be better, or like a dynamic background that changes to white or black depending on whether your phone is on light or dark mode". So an email paints no background at all: it is the mail app's own page with the words on it, white in light and black in dark, with no box and no edge, as Apple's, Airbnb's and Linear's emails sit in Gmail. One column of 560 at most, on the left like a letter: the cast gold mark beside NOSCA, small, as the business card sets it; a headline in Fraunces (Georgia in Gmail, which loads no font); "Hello Cian,"; one or two short sentences; the key; one quiet line; a hairline and "Nosca · Made in Ireland · nosca.ie". The key is the app's own: a capsule of the bottle green on a 4px ledge of a deeper green, its word white and bold, as wide as its words. The gold mark and the green key are the only colour. Every word is text, so an email still reads with pictures off. It supersedes the ivory card with the green top of the first design (11 December) and the ivory page of the second (the morning of 12 December).
+
+**Hello Cian.** Every email opens with the person's first name, from the account's `user_metadata.first_name`: sign-up sends it, and `supabase/nosca.sql` gives every older account one from its profile's name and keeps it in step when the name changes on Account (section 5, "THE EMAILS' FIRST NAME"), once the file is run again. Until then an older account is greeted by its whole name ("Hello Cian Murphy,"), and an account with no name at all by "Hello,".
 
 **Keep the links exactly as written.** Each key, and the link printed under it, goes to the app's own page, `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`, where the person taps once (Part 12). Supabase's own `{{ .ConfirmationURL }}` is not used: a mail scanner spends it by opening it.
 
 **What Supabase checks.** It runs each template through SpamAssassin and lists any "Issues to resolve". With custom SMTP on, a template still saves. **Preview** shows roughly how it looks ("Email rendering may differ").
 
-**Tested before it reached you:** each file filled the way Supabase fills it (Go's `html/template`): it parses, and the email sent is the file with the values put in, nothing changed. Previews of each at 390 and 640 wide, light and dark, pictures on and off.
+**Tested before it reached you:** each file filled the way Supabase fills it (Go's `html/template`), with a first name, with only a whole name, with no name, with no details at all, and with a name holding an apostrophe and HTML: it parses, and the email sent is the file with the values put in. Previews of each at 390 and 600 wide: light; dark as Apple Mail draws it; with every style thrown away; as Gmail draws it; and as the Gmail apps recolour it in dark (an approximation: see Part 16).
 
 **The variables a template can use** (each template lists its own under the box):
 
@@ -245,7 +247,7 @@ The setup page has a Copy button for each subject and each body, so nothing is t
 | `{{ .NewEmail }}` | the new address (Change email address only) |
 | `{{ .ConfirmationURL }}` | Supabase's own link. Opening it spends it, so Nosca's emails do not use it |
 | `{{ .RedirectTo }}` | the address the app asked for |
-| `{{ .Data }}` | the account's sign-up details. Not used: Supabase advises keeping personal data out of emails |
+| `{{ .Data }}` | the account's details (`user_metadata`), handed to all six. Only the first name is used ("Hello Cian,"), falling back to the whole name, then to none |
 
 ---
 
@@ -354,10 +356,11 @@ Some mail systems open every link in a new email before the person sees it, to c
 
 ## Part 16. Good to know
 
-- **The mark** in every email is `public/email/mark.png`, at `{{ .SiteURL }}/email/mark.png`, shown at 64 by 40: the cast gold piece, rendered by `python3 scripts/cast-mark.py` at twice that size, with `mark@2x.png` at four times for the mail apps that read `srcset`. Where pictures are blocked, "Nosca" shows in its place on the green, and every word is still there.
-- **Outlook.** Supabase fills a template with Go's `html/template`, which removes HTML and CSS comments, so nothing relies on Outlook's conditional comments. The key is a padded cell: in Outlook on Windows its corners are square. That program also draws the card the width of its reading pane (it reads no `max-width`); every other mail app keeps it at 560.
-- **Dark mode.** Apple Mail and the iPhone's Mail use the emails' own dark colours; Outlook.com's dark mode is answered too. The Gmail apps recolour emails by themselves, and the design holds there.
-- **Fonts.** Fraunces, from Google Fonts, where a mail app loads it (Apple Mail does); Georgia elsewhere. The body is the phone's own face.
+- **The mark** in every email is `public/email/mark.png`, at `{{ .SiteURL }}/email/mark.png`, shown at 32 by 20 beside NOSCA: the cast gold piece on no ground, rendered by `python3 scripts/cast-mark.py`, with `mark@2x.png` for the mail apps that read `srcset`. It reads on a white page and on a black one. Where pictures are blocked, "Nosca" shows in its place, and every word is still there.
+- **Outlook.** Supabase fills a template with Go's `html/template`, which removes HTML and CSS comments, so nothing relies on Outlook's conditional comments. The key is a padded cell: in Outlook on Windows its corners are square and its ledge a straight 4px band. That program also draws the column the width of its reading pane (it reads no `max-width`); every other mail app keeps it at 560.
+- **Dark mode.** The emails say they have a dark of their own (`color-scheme: light dark`). Apple Mail and the iPhone's Mail use it: a black page, light words, the key a step lighter. Outlook.com's dark mode is answered through the marks it leaves (`data-ogsc`, `data-ogsb`). The Gmail apps read none of it and recolour an email themselves: Android darkens light grounds and lightens dark words; the iPhone app turns every colour over, dark grounds and white words too. Because the email paints no ground, Gmail's own page shows through in both; the key's green is painted as a picture (a `linear-gradient` of one colour), which Gmail leaves alone; and its white word is kept white on the iPhone by two blended layers only Gmail reads (Rémi Parmentier's fix with `mix-blend-mode`). The previews approximate Gmail's recolouring, which Google does not document and changes without notice: **look at one email in the Gmail app on an iPhone in dark mode** before calling the design done.
+- **Fonts.** Fraunces, from Google Fonts, where a mail app loads it (Apple Mail does); Georgia elsewhere, Gmail included. The body is the phone's own face.
+- **The inbox preview** (the grey line under the subject) is a hidden sentence at the top of each email, "Hello Cian, here's the link to choose a new password.", so the inbox does not read "Nosca NOSCA Choose a new password". A hidden line at the very end carries the email's own token, so Gmail, threading two resets together, does not fold the second one's foot away as repeated text.
 - **How long a link lasts** is **Authentication › Sign In / Providers › Email › Email OTP expiration**: 3600 seconds by default, an hour. The emails say a link works once, and not how long, until that setting has been checked.
 - **Security notices** (Password changed, Email address changed and the others under **Security** on the Templates tab) are separate templates, sent only when switched on there. They are not designed yet.
 - **The app's own Resend email link,** on the screen after sign-up, sends Confirm sign up again. It has nothing to do with Resend the company.
@@ -376,7 +379,9 @@ Some mail systems open every link in a new email before the person sees it, to c
 
 **The code of Supabase's dashboard** (github.com/supabase/supabase, `apps/studio/components/interfaces/Auth/EmailTemplates/`, as of 12 December 2026): the six templates' names and purposes, the Subject and Body fields, the editor opening on source, Save changes, the Security notices, and the Free-plan template lock.
 
-**The code of Supabase's Auth server** (github.com/supabase/auth): how a `token_hash` is checked for each type, the two-address email change, that an invited account is left for the app to give a password, that templates are filled with `html/template`, and that the mail sender encrypts from the start only on port 465.
+**The code of Supabase's Auth server** (github.com/supabase/auth): how a `token_hash` is checked for each type, the two-address email change, that an invited account is left for the app to give a password, that templates are filled with `html/template`, and that the mail sender encrypts from the start only on port 465. And, as of its commit of 11 December 2026 (`internal/mailer/templatemailer/templatemailer.go`), that all six templates are handed the account's `user_metadata` as `.Data`: the invitation, the confirmation, the magic link, the reset, the email change (to both addresses) and the reauthentication alike.
+
+**Dark mode in mail apps (checked 12 December 2026):** the Discourse team's own investigation of their digest email in dark mode ([meta.discourse.org, 2023](https://meta.discourse.org/t/investigating-activity-summary-email-dark-mode-issues/282272)) and [Really Good Emails](https://reallygoodemails.com/school/feedback-fridays/stop-treating-email-dark-mode-like-an-afterthought-annett-forcier), both on Gmail for iPhone inverting every colour but leaving a one-colour `linear-gradient` as it is; Rémi Parmentier's fix for Gmail's dark mode with `mix-blend-mode` (screen round difference); [Bird's notes on each client's dark mode](https://docs.bird.com/taxi/email-and-taxi-for-email-best-practice/dark-mode/different-email-clients-in-dark-mode) (full inversion on Gmail for iPhone, partial on Android). None of it is Google's own word, which is why Part 16 asks for a look on a real iPhone. caniemail.com could not be reached from the session that wrote this.
 
 **This repository:** `node_modules/@supabase/auth-js` 2.120.0 (`verifyOtp` raises `PASSWORD_RECOVERY` for `recovery`, and signs in with no event when the server answers with no session); `scripts/e2e/email-link.cjs`.
 

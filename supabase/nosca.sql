@@ -1278,6 +1278,66 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- THE EMAILS' FIRST NAME (12 December). Supabase's six emails greet a
+-- person by their account's user_metadata.first_name ("Hello Cian,";
+-- supabase/email/, scripts/email-templates.mjs), and the whole name where
+-- an account has only that. Sign-up writes first_name from now on
+-- (src/pages/Auth.jsx). email_names_backfill() gives every older account
+-- one from its profile's name — never over a first name that is there, and
+-- never a name that is only the address's local part (an account made
+-- with no name, which the profile stood in for): "Hello," reads better
+-- than "Hello cian.murphy2,". trg_profile_name_meta keeps both in step
+-- when a person changes their name on Account. Neither may stop anything:
+-- the backfill is guarded where the file calls it, and the trigger gives
+-- up quietly, so an email's greeting never stops a name being saved.
+create or replace function public.first_word(p text) returns text
+language sql immutable set search_path = '' as $fn$
+  select nullif(substring(coalesce(p, '') from '\S+'), '')
+$fn$;
+revoke all on function public.first_word(text) from public, anon, authenticated;
+
+create or replace function public.email_names_backfill() returns integer
+language plpgsql security definer set search_path = '' as $fn$
+declare n integer;
+begin
+  update auth.users u
+     set raw_user_meta_data = coalesce(u.raw_user_meta_data, '{}'::jsonb)
+         || jsonb_build_object('first_name', public.first_word(p.name))
+    from public.profiles p
+   where p.id = u.id
+     and public.first_word(p.name) is not null
+     and btrim(p.name) is distinct from split_part(coalesce(u.email, ''), '@', 1)
+     and public.first_word(u.raw_user_meta_data ->> 'first_name') is null;
+  get diagnostics n = row_count;
+  return n;
+end $fn$;
+revoke all on function public.email_names_backfill() from public, anon, authenticated;
+
+do $do$
+begin
+  perform public.email_names_backfill();
+exception when others then
+  raise notice 'The emails'' first names were not filled in (%): they greet by the whole name until the file is run again.', sqlerrm;
+end $do$;
+
+create or replace function public.profile_name_to_meta() returns trigger
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  if new.name is distinct from old.name and public.first_word(new.name) is not null then
+    update auth.users
+       set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb)
+           || jsonb_build_object('name', btrim(new.name), 'first_name', public.first_word(new.name))
+     where id = new.id;
+  end if;
+  return new;
+exception when others then
+  return new;   -- an email's greeting never stops a name being saved
+end $fn$;
+revoke all on function public.profile_name_to_meta() from public, anon, authenticated;
+drop trigger if exists trg_profile_name_meta on public.profiles;
+create trigger trg_profile_name_meta after update of name on public.profiles
+  for each row execute function public.profile_name_to_meta();
+
 
 -- ============================================================
 -- 5b · THE PILOT'S DOOR — A COACH'S ACCESS CODE
