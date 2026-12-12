@@ -941,8 +941,6 @@ export default function Auth({ invite, mode, onInviteUsed, start, updateHooks })
     return () => { alive = false; };
   }, [stage, door]);
 
-  const go = (s) => { setErr(""); setStage(s); };
-
   /* the front door's update (App.jsx): whether a reload now would lose anything held here beyond the page's
      fields — a request on its way, the details held while the codes are asked — and what to write down for the
      reloaded page. The fields themselves are the gate's to read (typedOnPage) */
@@ -964,6 +962,8 @@ export default function Auth({ invite, mode, onInviteUsed, start, updateHooks })
     };
     return () => { if (updateHooks.current) updateHooks.current = null; };
   }, [updateHooks, mode]);
+
+  const go = (s) => { setErr(""); setStage(s); };
 
   if (mode === "recovery") return <SetPassword />;
 
