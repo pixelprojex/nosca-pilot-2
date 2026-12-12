@@ -63,6 +63,15 @@ const MARKUP = JSON.parse(fs.readFileSync(path.join(__dirname, "markup-plan.json
   });
   /* the home scrolled to its foot: the afternoon's rows, Tomorrow, Actions and All lessons */
   const toFoot = (page) => page.evaluate(() => { const s = [...document.querySelectorAll('[data-scroll="screen"]')].pop(); if (!s) return null; s.scrollTop = s.scrollHeight; return s.scrollTop; });
+  /* scrolled until `sel` has gone wholly under the compact header, three points to spare for its shadow: measured, never
+     a fixed distance (12 December: under the Pavilion's taller title a fixed 150 left the List · Calendar switch standing
+     cut under the header, as 96 had before) */
+  const underHeader = (page, sel) => page.evaluate((q) => {
+    const s = [...document.querySelectorAll('[data-scroll="screen"]')].pop(), el = document.querySelector(q);
+    if (!s || !el) return null;
+    s.scrollTop += Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - s.getBoundingClientRect().top + 3));
+    return s.scrollTop;
+  }, sel);
 
   /* ---------------- the coach, in golf ---------------- */
   await step("home", async () => {
@@ -96,8 +105,9 @@ const MARKUP = JSON.parse(fs.readFileSync(path.join(__dirname, "markup-plan.json
     const { ctx, page, errors } = await boot(L.D.buildDb("golf"), "coach");
     await L.tap(page, '[aria-label="Diary"]', 1500);
     await L.scrollTo(page, 0); await L.wait(page, 900); await shot(page, "product-diary-list");
-    /* scrolled until the List · Calendar switch has gone wholly under the compact header (at 96 it stood cut) */
-    await L.scrollTo(page, 150); await L.wait(page, 800); await shot(page, "coach-diary-list");
+    /* scrolled until the List · Calendar switch has gone wholly under the compact header (at 96 it stood cut, and at
+       150 under the Pavilion's title) */
+    log.push("diary list scrolled to " + (await underHeader(page, '[data-tour="cal-view"]'))); await L.wait(page, 800); await shot(page, "coach-diary-list");
     await L.scrollTo(page, 0); await L.wait(page, 400);
     await page.locator('[data-tour="cal-view"] button', { hasText: "Calendar" }).first().dispatchEvent("click").catch(() => {}); await L.wait(page, 1300);
     await L.scrollTo(page, 60); await L.wait(page, 800); await shot(page, "coach-diary-calendar");
