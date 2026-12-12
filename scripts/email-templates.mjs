@@ -20,6 +20,12 @@ painted the website's ivory edge to edge, and Gmail framed it as a box inside it
   border or a shadow, so every client that rounds a corner draws both, and the whole capsule is the link. Outlook on
   Windows draws it square on a straight 4px ledge (no conditional comments are possible: see below).
 
+  READ AGAIN THE SAME AFTERNOON, against Linear's, Apple's and Airbnb's own letters: the headline no longer repeats
+  the key word for word ("Reset your password" over Choose a new password); no sentence says "tap below" (half the
+  people read it on a computer); the inbox's preview line is a sentence of its own, never "Hello Fionn Breathnach,
+  here's the link …"; a change of email is two short paragraphs, the addresses first; the dark key stands on the
+  brand's own green (#123C30), where a near-black ledge vanished into a black page; the footer's link is plain grey.
+
   What the mail apps do in dark mode was read from Litmus's and Email on Acid's dark-mode guides, hteumeuleu's
   tests, caniemail.com and Rémi Parmentier's Gmail blend-mode fix; the Gmail-app half (2 and 3 below) is checked on a
   real iPhone in dark mode before anybody calls it done, because Gmail changes its recolouring without notice.
@@ -79,7 +85,7 @@ const C = {
 };
 const D = {
   head: "#F5F5F7", ink: "#F5F5F7", body: "#D1D1D6", quiet: "#98989D", hair: "#38383A",
-  face: "#1F5A47", ledge: "#0F3328",
+  face: "#1F5A47", ledge: "#123C30",
 };
 const SERIF = "Georgia,'Times New Roman',serif";
 const SANS = "'Segoe UI',Helvetica,Arial,sans-serif";
@@ -96,58 +102,61 @@ const link = (type) => `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&amp;t
 const strong = (v) => `<strong class="n-ink" style="font-weight:600; color:${C.ink};">${v}</strong>`;
 
 /* THE SIX, in the order the dashboard lists them (Authentication › Emails › Templates), each under the dashboard's
-   own name. `type` is the kind the app reads off the link (LINK_KINDS in src/lib/supabase.js). `preheader` follows
-   "Hello Cian," in the inbox's preview line; `says` is the email's one or two sentences under "Hello Cian,". */
+   own name. `type` is the kind the app reads off the link (LINK_KINDS in src/lib/supabase.js). `preheader` is the
+   inbox's preview line, a sentence of its own (a whole name or none read badly after "Hello"); `says` is the email's one or two sentences under "Hello Cian,", a paragraph each where it is a list. */
 export const EMAILS = [
   {
     file: "confirm-signup.html", name: "Confirm sign up", purpose: "After sign-up",
     subject: "Welcome to Nosca",
-    preheader: "one tap confirms your email and you’re in.",
+    preheader: "Confirm your address to finish setting up your account.",
     title: "Confirm your email",
-    says: "Tap below to confirm this address and finish setting up your Nosca account.",
+    says: "Welcome to Nosca. Confirm this is your address to finish setting up your account.",
     key: { label: "Confirm email", type: "email" },
-    note: "Didn&rsquo;t sign up for Nosca? You can ignore this email.",
+    note: "Didn&rsquo;t sign up? You can ignore this email.",
   },
   {
     file: "invite-user.html", name: "Invite user", purpose: "When you invite someone from the dashboard",
     subject: "You’re invited to Nosca",
-    preheader: "accept the invitation, then choose a password.",
-    title: "You&rsquo;re invited",
-    says: "You&rsquo;ve been invited to join Nosca. Accept, then choose a password.",
+    preheader: "Accept the invitation, then choose a password.",
+    title: "You&rsquo;re invited to Nosca",
+    says: "Accept the invitation, then choose a password to finish setting up your account.",
     key: { label: "Accept invitation", type: "invite" },
     note: "Not expecting this? You can ignore it.",
   },
   {
     file: "magic-link.html", name: "Magic link or OTP", purpose: "A one-tap link to sign in",
     subject: "Your Nosca sign-in link",
-    preheader: "one tap signs you in.",
+    preheader: "Your link to sign in. It works once.",
     title: "Sign in to Nosca",
-    says: "Tap below to sign in. The link works once.",
+    says: "Use the button below to sign in. It works once.",
     key: { label: "Sign in", type: "magiclink" },
     note: "Didn&rsquo;t ask to sign in? You can ignore this email.",
   },
   {
     file: "change-email.html", name: "Change email address", purpose: "When an account’s email changes",
     subject: "Confirm your new email for Nosca",
-    preheader: "confirm the new address for your Nosca account.",
+    preheader: "Confirm the new address for your Nosca account.",
     title: "Confirm your new email",
-    says: `Your Nosca email is changing from ${strong("{{ .Email }}")} to ${strong("{{ .NewEmail }}")}. If this reached both addresses, tap the button in each.`,
+    says: [
+      `Your Nosca email is changing from ${strong("{{ .Email }}")} to ${strong("{{ .NewEmail }}")}.`,
+      "If this email reached both addresses, confirm from each.",
+    ],
     key: { label: "Confirm change", type: "email_change" },
-    note: "Didn&rsquo;t ask for this? Don&rsquo;t tap. Sign in to Nosca and change your password.",
+    note: "Didn&rsquo;t ask for this? Don&rsquo;t confirm it. Sign in to Nosca and change your password.",
   },
   {
     file: "reset-password.html", name: "Reset password", purpose: "When someone taps Forgot password",
     subject: "Reset your Nosca password",
-    preheader: "here’s the link to choose a new password.",
-    title: "Choose a new password",
-    says: "Someone asked to reset the password for your Nosca account. If it was you, tap below.",
+    preheader: "Choose a new password for your Nosca account.",
+    title: "Reset your password",
+    says: "Someone asked to reset the password for your Nosca account. If it was you, choose a new one below.",
     key: { label: "Choose a new password", type: "recovery" },
     note: "If it wasn&rsquo;t you, ignore this email. Your password stays as it is.",
   },
   {
     file: "reauthentication.html", name: "Reauthentication", purpose: "A code to confirm it’s you",
     subject: "{{ .Token }} is your Nosca code",
-    preheader: "enter the code in Nosca to confirm it’s you.",
+    preheader: "Your one-time code to confirm it’s you.",
     title: "Confirm it&rsquo;s you",
     says: "Enter this code in Nosca to continue.",
     code: true,
@@ -231,7 +240,7 @@ const key = (e) => `              <table role="presentation" border="0" cellpadd
 const code = () => `              <p class="n-figures n-code" style="margin:0; font-family:${SANS}; font-size:40px; line-height:48px; font-weight:500; letter-spacing:0.2em; color:${C.ink}; mso-line-height-rule:exactly;">{{ .Token }}</p>`;
 
 const hidden = "display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;";
-const preheader = (text) => `<div style="${hidden}">${HELLO} ${text}${"&#847;&zwnj;&nbsp;".repeat(90)}</div>`;
+const preheader = (text) => `<div style="${hidden}">${text}${"&#847;&zwnj;&nbsp;".repeat(90)}</div>`;
 
 /** One email, whole, as Supabase is given it. */
 export function render(e) {
@@ -274,13 +283,13 @@ ${row("0", `              <table role="presentation" border="0" cellpadding="0" 
               </table>`)}
 ${row("44px 0 0 0", `              <h1 class="n-serif n-h" style="margin:0; font-family:${SERIF}; font-size:34px; line-height:40px; font-weight:400; letter-spacing:-0.015em; color:${C.head}; mso-line-height-rule:exactly;">${e.title}</h1>`, "n-gap")}
 ${row("22px 0 0 0", `              <p class="n-sans n-body" style="margin:0; font-family:${SANS}; font-size:17px; line-height:26px; color:${C.body}; mso-line-height-rule:exactly;">${HELLO}</p>
-              <p class="n-sans n-body" style="margin:10px 0 0 0; font-family:${SANS}; font-size:17px; line-height:26px; color:${C.body}; mso-line-height-rule:exactly;">${e.says}</p>`)}
+${[].concat(e.says).map((p) => `              <p class="n-sans n-body" style="margin:10px 0 0 0; font-family:${SANS}; font-size:17px; line-height:26px; color:${C.body}; mso-line-height-rule:exactly;">${p}</p>`).join("\n")}`)}
 ${row(e.code ? "26px 0 0 0" : "30px 0 0 0", e.code ? code() : key(e))}
 ${row(e.code ? "22px 0 0 0" : "26px 0 0 0", `              <p class="n-sans n-quiet" style="margin:0; font-family:${SANS}; font-size:15px; line-height:22px; color:${C.quiet}; mso-line-height-rule:exactly;">${e.note}</p>`)}
 ${row("48px 0 0 0", `              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
                 <tr><td class="n-hair" height="1" bgcolor="${C.hair}" style="height:1px; line-height:1px; font-size:1px; background-color:${C.hair}; mso-line-height-rule:exactly;">&nbsp;</td></tr>
               </table>`)}
-${row("18px 0 0 0", `              <p class="n-sans n-quiet" style="margin:0; font-family:${SANS}; font-size:13px; line-height:20px; color:${C.quiet}; mso-line-height-rule:exactly;">Nosca &middot; Made in Ireland &middot; <a href="https://nosca.ie" target="_blank" rel="noopener" style="color:${C.quiet}; text-decoration:underline;">nosca.ie</a></p>`)}
+${row("18px 0 0 0", `              <p class="n-sans n-quiet" style="margin:0; font-family:${SANS}; font-size:13px; line-height:20px; color:${C.quiet}; mso-line-height-rule:exactly;">Nosca &middot; Made in Ireland &middot; <a href="https://nosca.ie" target="_blank" rel="noopener" style="color:${C.quiet}; text-decoration:none;">nosca.ie</a></p>`)}
       </table>
     </td>
   </tr>

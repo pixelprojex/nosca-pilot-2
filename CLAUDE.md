@@ -1069,7 +1069,9 @@ seeded data and no account.
     sets it (11px, 500, tracked .42em); a Fraunces headline in the ink
     (Georgia in Gmail, which loads no font); "Hello Cian,"; one or two
     sentences; the key; one quiet line; a hairline and "Nosca · Made in
-    Ireland · nosca.ie"; a hidden preheader that reads as a sentence. The
+    Ireland · nosca.ie"; a hidden preheader that reads as a sentence of
+    its own (never "Hello …"). The headline never repeats the key word for
+    word, and no sentence says "tap" (a computer clicks). The
     gold mark and the green key are the only colour. This supersedes the
     ivory card topped in the bottle green (11 December) and the ivory page
     edge to edge (the morning of 12 December), which Gmail framed as a box
@@ -1080,7 +1082,8 @@ seeded data and no account.
     the ledge a second capsule under the face, never a border or a
     shadow — its word white, 17/700, padded to its words, never full
     width; the link fills it. Square on a straight ledge in Outlook on
-    Windows.
+    Windows. In the emails' own dark it is `#1F5A47` on the brand's
+    `#123C30`, a ledge that still reads on a black page.
   - **Dark.** `color-scheme: light dark`; Apple Mail and the iPhone's Mail
     take the emails' own dark (`prefers-color-scheme`); Outlook.com's
     through `data-ogsc` / `data-ogsb`. The Gmail apps read none of it and
@@ -1108,6 +1111,11 @@ seeded data and no account.
     name changed on Account (`trg_profile_name_meta`, which gives up
     quietly: a greeting never stops a name being saved). behaviour.sql 20;
     `signup.cjs` reads `first_name` off the sign-up.
+  - **The picture beside "Nosca" in an inbox is not in a template.** Gmail
+    draws the profile picture of the Google Account that owns info@nosca.ie
+    (a pink N while there is none): `docs/brand/nosca-sender-picture.png`,
+    written by `scripts/sender-picture.py` from cast-mark.py's renderer, is
+    uploaded there (`supabase/email/README.md` Part 17, with BIMI for later).
   - **Five kinds of link wait for the tap** (the bullet above):
     `LINK_KINDS` is the type `verifyOtp` checks each with (a magic link
     as `email`), `LINK_WORDS` words each page, an invitation's tap opens

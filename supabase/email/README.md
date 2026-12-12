@@ -12,6 +12,7 @@ Written 11 December 2026 for the domain nosca.ie, and brought up to date on 12 D
 | 4 | URL Configuration: the Site URL becomes `https://nosca.ie` (Part 8) | The Site URL works: the emails' mark loads from it (12 December). Check the Redirect URLs |
 | 5 | The six templates, Nosca's own design (Part 9) | The second design pasted and working on 12 December (a reset arrived at 12:54). **The third, a white page, is on the new setup page to paste** |
 | 6 | Test (Part 10) | The reset email works. The other five after 5 |
+| 7 | The Nosca rings beside "Nosca" in Gmail, where a pink N is now (Part 17) | **To do**: a Google Account for info@nosca.ie with the picture, about ten minutes with a parent |
 
 **The setup page does 4, 5 and 6 for you.** It is the **Email setup** page published with this work: every template with a Copy button for its subject and another for its body, a preview of how it arrives, and the exact clicks; then the URL Configuration with Copy buttons, and the test. You do not need to open these files to follow it.
 
@@ -230,7 +231,7 @@ The setup page has a Copy button for each subject and each body, so nothing is t
 
 **Hello Cian.** Every email opens with the person's first name, from the account's `user_metadata.first_name`: sign-up sends it, and `supabase/nosca.sql` gives every older account one from its profile's name and keeps it in step when the name changes on Account (section 5, "THE EMAILS' FIRST NAME"), once the file is run again. Until then an older account is greeted by its whole name ("Hello Cian Murphy,"), and an account with no name at all by "Hello,".
 
-**Keep the links exactly as written.** Each key, and the link printed under it, goes to the app's own page, `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`, where the person taps once (Part 12). Supabase's own `{{ .ConfirmationURL }}` is not used: a mail scanner spends it by opening it.
+**Keep the links exactly as written.** Each key goes to the app's own page, `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`, where the person taps once (Part 12). Supabase's own `{{ .ConfirmationURL }}` is not used: a mail scanner spends it by opening it.
 
 **What Supabase checks.** It runs each template through SpamAssassin and lists any "Issues to resolve". With custom SMTP on, a template still saves. **Preview** shows roughly how it looks ("Email rendering may differ").
 
@@ -360,10 +361,55 @@ Some mail systems open every link in a new email before the person sees it, to c
 - **Outlook.** Supabase fills a template with Go's `html/template`, which removes HTML and CSS comments, so nothing relies on Outlook's conditional comments. The key is a padded cell: in Outlook on Windows its corners are square and its ledge a straight 4px band. That program also draws the column the width of its reading pane (it reads no `max-width`); every other mail app keeps it at 560.
 - **Dark mode.** The emails say they have a dark of their own (`color-scheme: light dark`). Apple Mail and the iPhone's Mail use it: a black page, light words, the key a step lighter. Outlook.com's dark mode is answered through the marks it leaves (`data-ogsc`, `data-ogsb`). The Gmail apps read none of it and recolour an email themselves: Android darkens light grounds and lightens dark words; the iPhone app turns every colour over, dark grounds and white words too. Because the email paints no ground, Gmail's own page shows through in both; the key's green is painted as a picture (a `linear-gradient` of one colour), which Gmail leaves alone; and its white word is kept white on the iPhone by two blended layers only Gmail reads (Rémi Parmentier's fix with `mix-blend-mode`). The previews approximate Gmail's recolouring, which Google does not document and changes without notice: **look at one email in the Gmail app on an iPhone in dark mode** before calling the design done.
 - **Fonts.** Fraunces, from Google Fonts, where a mail app loads it (Apple Mail does); Georgia elsewhere, Gmail included. The body is the phone's own face.
-- **The inbox preview** (the grey line under the subject) is a hidden sentence at the top of each email, "Hello Cian, here's the link to choose a new password.", so the inbox does not read "Nosca NOSCA Choose a new password". A hidden line at the very end carries the email's own token, so Gmail, threading two resets together, does not fold the second one's foot away as repeated text.
+- **The inbox preview** (the grey line under the subject) is a hidden sentence at the top of each email, "Choose a new password for your Nosca account.", so the inbox does not read "Nosca NOSCA Reset your password". It never opens with "Hello": with only a whole name on the account it read "Hello Fionn Breathnach, here's …". A hidden line at the very end carries the email's own token, so Gmail, threading two resets together, does not fold the second one's foot away as repeated text.
 - **How long a link lasts** is **Authentication › Sign In / Providers › Email › Email OTP expiration**: 3600 seconds by default, an hour. The emails say a link works once, and not how long, until that setting has been checked.
 - **Security notices** (Password changed, Email address changed and the others under **Security** on the Templates tab) are separate templates, sent only when switched on there. They are not designed yet.
 - **The app's own Resend email link,** on the screen after sign-up, sends Confirm sign up again. It has nothing to do with Resend the company.
+
+---
+
+## Part 17. The picture beside Nosca's name in an inbox (to do)
+
+**What the founder saw (12 December):** in the Gmail app on an iPhone, a pink circle with an N beside "Nosca" ("How do I change it to the Nosca logo?").
+
+**Why.** Gmail shows a picture beside a sender only when the address the email came from (info@nosca.ie) belongs to a Google Account with a profile picture, or the reader has saved the sender in their contacts with one, and only when the email passes Gmail's sender checks (Nosca's do: Resend signs them for nosca.ie, Part 4). info@nosca.ie has no Google Account, so Gmail draws an N on a colour it picks. Nothing in a template can change it.
+
+**The picture** is `docs/brand/nosca-sender-picture.png`, 1024 square: the cast gold rings on the brand's bottle green (`#123C30`), two thirds of the width, so they read in Gmail's 40-point circle and the corners of their box stay well inside it. `python3 scripts/sender-picture.py` writes it with `scripts/cast-mark.py`'s own renderer.
+
+**Today: €0, about ten minutes, with a parent.** Google's minimum age for an account in Ireland is 16, so a parent makes the account with their own birthday and keeps it for Nosca. nosca.ie's email is with Titan, not Google Workspace, so info@nosca.ie is free to have a Google Account of its own. On a computer:
+
+1. Save `docs/brand/nosca-sender-picture.png` (the setup page has a **Save picture** key).
+2. Open a private window: in Chrome, **⋮** › **New Incognito window**; in Safari, **File** › **New Private Window**.
+3. Go to **accounts.google.com/signup**.
+4. Type `Nosca` as the first name, leave the last name empty, and click **Next**.
+5. The parent types their birthday and gender, and clicks **Next**.
+6. On the page that offers a new Gmail address, click **Use your existing email**.
+7. Type `info@nosca.ie` and click **Next**.
+8. Open the inbox where info@nosca.ie's email arrives and find Google's email with a six-digit code.
+9. Type the code into Google's page and click **Next**.
+10. Make a strong password, save it in the parent's password manager, and click **Next**.
+11. If Google asks for a phone number, use the parent's, and type in the code it texts.
+12. Click **I agree**.
+13. Go to **myaccount.google.com** and click **Personal info**.
+14. Click **Profile picture**, then **Change** (or **Add profile picture**).
+15. Click **Upload from computer** and choose `nosca-sender-picture.png`.
+16. Leave the crop as it is and click **Save as profile picture**.
+17. Go to **aboutme.google.com**, click **Profile picture**, and check it says **Anyone**; if not, choose **Anyone**.
+
+If step 7 says the address is already used, info@nosca.ie already has a Google Account: sign in to it at accounts.google.com (**Forgot password?** if need be) and do steps 13 to 17.
+
+**Check it the next day:** on nosca.ie, **Sign in › Forgot password?** with your own email, and open the reset in the Gmail app: the rings should be where the N was. Gmail usually takes up to a day, at most about three. A red question mark in its place would mean the email failed Gmail's sender checks.
+
+**Where it shows:** the Gmail app on iPhone and Android, and gmail.com. Apple's Mail and Outlook keep their letter.
+
+**Optional, €0:** the `_dmarc` record of Part 4 (`v=DMARC1; p=none;`), if nosca.ie does not have one yet. `p=none` blocks nothing. Never move it to `quarantine` or `reject` before both senders, Resend and the Titan mailbox, have been seen to pass aligned DKIM: until then it could send the founder's own mail to spam (Google's own DMARC rollout guide says the same).
+
+**Later, once the company is registered** (BIMI, the standard behind brand logos in an inbox, needs `_dmarc` at `quarantine` or `reject` first):
+
+- **Apple's Mail:** Apple's **Branded Mail** (Apple Business, free) shows the logo, for a company Apple has verified.
+- **Gmail and Yahoo:** BIMI with a **CMC** certificate, about $1,000 to $1,400 a year (list prices, November and December 2026). A CMC needs the logo to have been on the domain for 12 months, checked against the Internet Archive, so December 2027 at the earliest; saving `nosca.ie/about/` in the Wayback Machine (**Save Page Now**) starts that record today, for free. The certificate's logo is an SVG (SVG Tiny PS), and should match what the archive shows.
+- **Gmail's blue tick, and Apple's Mail:** BIMI with a **VMC**, about $1,450 to $1,750 a year, which needs a registered trade mark first (an EU trade mark: €850 for one class, roughly four to six months if nobody objects).
+- **Outlook** shows none of these yet. **Gravatar** is read by none of Gmail, Outlook and Apple Mail.
 
 ---
 
@@ -388,3 +434,5 @@ Some mail systems open every link in a new email before the person sees it, to c
 **Resend:** nosca.ie's own domain page, as the founder saw it on 11 December (the DKIM record and the two Enable Sending CNAMEs); [Send with Supabase SMTP](https://resend.com/docs/send-with-supabase-smtp); [Regions](https://resend.com/docs/dashboard/domains/regions); [DMARC](https://resend.com/docs/dashboard/domains/dmarc); [Open and click tracking](https://resend.com/docs/dashboard/domains/tracking); [Pricing](https://resend.com/docs/knowledge-base/what-is-resend-pricing); [DPA](https://resend.com/legal/dpa).
 
 **DNS:** Netlify DNS answers on `nsone.net` nameservers; [dns.google](https://dns.google) for every check.
+
+**The picture beside the name (Part 17), read through search summaries on 12 December 2026:** Resend's "How do I send with an avatar?" and its BIMI page (a CMC shows in Gmail and Yahoo); Google Account Help, "Create a Google Account" with an existing email address, "Age requirements on Google Accounts" (16 in Ireland) and "Change who can see your profile picture"; Customer.io on Gmail taking 24 to 72 hours to show a new picture; Google Workspace Admin Help, "Set up BIMI" (a VMC or a CMC, DMARC at quarantine or reject) and the Workspace Updates post of September 2024 (Gmail accepts a CMC, without the blue tick); DigiCert on a CMC's twelve months of prior use, checked against the Internet Archive; Apple's "Prepare to use Branded Mail"; Google's "Recommended DMARC rollout"; the EUIPO's fee for one class; the certificate prices from Suped's, SSL Dragon's and Verified Everywhere's comparisons (November 2026).
