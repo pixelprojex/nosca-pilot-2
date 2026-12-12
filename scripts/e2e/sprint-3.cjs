@@ -121,7 +121,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await M.click(page, `Call off 3 lessons`, 800);
       const confirm = sheet(page).locator("button", { hasText: /^Call off 3 lessons$/ }).first();
       const r = (await confirm.count()) ? await styleOf(confirm, "borderRadius") : "none";
-      check(`(a${width}) the password's confirm is the app's Button (16px corners)`, r === "16px", r);
+      /* the Pavilion (12 December): the app's Button is the capsule (it was the 16px corner) */
+      check(`(a${width}) the password's confirm is the app's Button (the capsule)`, r === "999px", r);
       await ctx.close();
     }
 
@@ -131,7 +132,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator("button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const log = page.locator('[data-tour="peek-log"]');
       const r1 = (await log.count()) ? await styleOf(log, "borderRadius") : "none", sh = (await log.count()) ? await styleOf(log, "boxShadow") : "none";
-      check("(b) the peek's Log is the Button: 16px corners and the cast shadow, no glow of its own", r1 === "16px" && sh !== "none" && !/0px 6px 18px/.test(sh), `${r1} · ${sh.slice(0, 60)}`);
+      check("(b) the peek's Log is the Button: the capsule and the cast shadow, no glow of its own", r1 === "999px" && sh !== "none" && !/0px 6px 18px/.test(sh), `${r1} · ${sh.slice(0, 60)}`);
       await shot("b-peek");
       await page.keyboard.press("Escape").catch(() => {}); await tap(page, '[data-scrim], .scrim', 400).catch(() => {});
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
@@ -142,7 +143,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       if (await pick.count()) { await pick.click(); await page.waitForTimeout(700); }
       const submit = page.getByRole("button", { name: /Submit register/ }).first();
       const r2 = (await submit.count()) ? await styleOf(submit, "borderRadius") : "none";
-      check("(b) the register's Submit is the Button too (16px corners)", r2 === "16px", r2);
+      check("(b) the register's Submit is the Button too (the capsule)", r2 === "999px", r2);
       await shot("b-register");
       await ctx.close();
     }
@@ -203,7 +204,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const end = page.locator('[data-tour="recur-end"]').first();
       const endBox = await boxOf(end);
       await shot("e-manager-320");
-      check("(e) the manager's day chips are 44 tall on the control's corner", chipH >= 44 && chipR === "10px", `${chipH} ${chipR}`);
+      /* the Pavilion (12 December): every key is a capsule — the app's Button and a key drawn on the control's corner alike */
+      check("(e) the manager's day chips are 44 tall, capsules", chipH >= 44 && chipR === "999px", `${chipH} ${chipR}`);
       check("(e) Weekly · Fortnightly · Monthly keep their air at 320, and End sits on a line of its own under them", segs.length === 3 && segs.every((s) => s.over <= 1) && endBox.height >= 40 && endBox.y >= Math.max(...segs.map((s) => s.y)) - 1, JSON.stringify({ segs, end: endBox }));
       await ctx.close();
     }
@@ -241,7 +243,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="agenda-edit"]').first().dispatchEvent("click"); await page.waitForTimeout(900);
       const off = page.locator('[data-tour="editday-calloff"]').first();
       const offR = (await off.count()) ? await styleOf(off, "borderRadius") : "none", offC = (await off.count()) ? await styleOf(off, "color") : "none", offB = (await off.count()) ? await styleOf(off, "borderTopWidth") : "none";
-      check("(g) EditDay's Call off is the outlined red Button, not a bare word", offR === "16px" && offC === DANGER && px(offB) >= 1, `${offR} ${offC} ${offB}`);
+      check("(g) EditDay's Call off is the outlined red Button, not a bare word", offR === "999px" && offC === DANGER && px(offB) >= 1, `${offR} ${offC} ${offB}`);
       await shot("g-editday-calloff-320");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="today-archive"]', 1000);
@@ -293,8 +295,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await tap(page, '[aria-label="Diary"]', 1000);
       const on = page.locator('[data-tour="cal-view"] button[aria-pressed="true"]');
       if ((await on.count()) && (await on.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
-      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
-      /* the white card of the visual render (28 November), as the day cards above it are */
+      const foot = await page.locator('[data-tour="cal-recurring"]').first().evaluate((el) => { const r = el.getBoundingClientRect(); const day = document.querySelector(".nsc-day"); const d = day ? day.getBoundingClientRect() : null; const lc = getComputedStyle(el.parentElement); return { card: lc.backgroundColor === "rgb(255, 255, 255)" && lc.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px"), bg: getComputedStyle(el).backgroundColor, l: Math.round(r.left), w: Math.round(r.width), dl: d ? Math.round(d.left) : null, dw: d ? Math.round(d.width) : null, rule: getComputedStyle(el).borderTopWidth }; });
+      /* the white card of the visual render (28 November), as the day cards above it are — floating since the Pavilion (12 December) */
       check("(h) the Diary's Recurring lessons is a card lined up with the day boxes above it", foot.card && foot.dl != null && Math.abs(foot.l - foot.dl) <= 1 && Math.abs(foot.w - foot.dw) <= 1, JSON.stringify(foot));
       await shot("h-diary-foot");
       /* the Calendar view on a day with hours and nothing booked: a line, no Set hours */
@@ -308,7 +310,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="roster-row"]').filter({ hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       await M.click(page, "Drills", 900);
       const h2 = page.locator("[data-sheet] h2", { hasText: /^Drills for Cian/ }).first();
-      check("(h) Set drills' title is the one sheet heading (Fraunces, TYPE.head: 20 since the calm ladder of the 22:00 release of 28 November, 24 that evening), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "20px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
+      check("(h) Set drills' title is the one sheet heading (Fraunces, TYPE.head: 22 since the Pavilion of 12 December, 20 since the calm ladder of the 22:00 release of 28 November, 24 that evening), not a 23px literal", (await h2.count()) === 1 && (await styleOf(h2, "fontSize")) === "22px", (await h2.count()) ? await styleOf(h2, "fontSize") : "none");
       await ctx.close();
     }
 
@@ -424,7 +426,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const st = M.norm(await sheet(page).innerText());
       await shot("j-recur-setup");
       check("(j) Set up's cadence is the manager's Segmented", segs === 3, String(segs));
-      check("(j) the stepper's two controls are 44 square on the control's corner, not 34px pills", step.length === 2 && step.every((x) => x.w >= 44 && x.h >= 44 && parseFloat(x.r) < 22), JSON.stringify(step));
+      /* the Pavilion (12 December): a key is a capsule, so the stepper's two are round keys 44 across — never the 34px pills */
+      check("(j) the stepper's two controls are 44 across, round porcelain keys, not 34px pills", step.length === 2 && step.every((x) => x.w >= 44 && x.h >= 44 && parseFloat(x.r) >= 22), JSON.stringify(step));
       check("(j) the preview is one grey line, First · the day in the one form — no box of sentences", /^First · (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}$/.test(first) && !/First three/.test(st), first);
       await ctx.close();
     }
@@ -479,7 +482,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       /* the width off the element's own style: Chrome reads EDGE_W's 1.5px back as 1px at a scale of one, as boxes.cjs notes */
       /* the app's quiet key, since the afternoon of 21 November Duolingo's white key: its light grey ring */
       /* the paper key since the visual render of 28 November: the warm ring #E2DACB */
-      check("(k) C14: New group's weeks stepper is the app's quiet key, 44 square, the paper key's warm ring", st.length === 2 && st.every((b) => b.w === 44 && b.h === 44 && b.edge === "1.5px rgb(220, 220, 225)" && b.key), JSON.stringify(st));
+      /* the Pavilion (12 December): the quiet key's ring is the sport's cloth (golf's #A4C9AC), where it was a grey */
+      check("(k) C14: New group's weeks stepper is the app's quiet key, 44 square, the porcelain key's ring of the sport's cloth", st.length === 2 && st.every((b) => b.w === 44 && b.h === 44 && b.edge === "1.5px rgb(164, 201, 172)" && b.key), JSON.stringify(st));
       await ctx.close();
     }
 
@@ -543,7 +547,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
          archive's filters became one white group card (C1) and a filter on its own a group of one (FilterBox) */
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await openSettings(page); await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
-      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px") } : null; });
+      const area = await page.evaluate(() => { const s = [...document.querySelectorAll("button span")].find((x) => x.textContent === "Area"); const b = s && s.closest("button"); const g = b && b.closest(".nsc-group"); return b ? { group: !!g, ring: g ? getComputedStyle(g).borderTopColor : null, white: !!g && getComputedStyle(g).backgroundColor === "rgb(255, 255, 255)" && getComputedStyle(g).boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px") } : null; });
       await shot("l-library");
       check("(l) C22: the drill library's Area row sits as the archive's Filter row does: a row of one white group card on its warm line", !!area && area.group && area.white, JSON.stringify(area));
       /* C23: every wordless tile on the log is one height */

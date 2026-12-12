@@ -418,9 +418,10 @@ function freshDb({ hours = true, away = null, family = false, requestFor = "adul
       check("(q7) …in its hour: the request at ten stands before Saoirse's four o'clock", JSON.stringify(order) === JSON.stringify(["cal-ask", "cal-block"]), JSON.stringify(order));
       /* Decline beside Accept is the red quiet key, as a player's Cancel beside Reschedule is (boxes.cjs's RED_KEY) */
       const dk = await blk.first().locator('[data-tour="cal-decline"]').evaluate((b) => { const s = getComputedStyle(b); return { bg: s.backgroundColor, ring: s.borderTopColor, fg: s.color }; }).catch(() => null);
-      check("(q7b) …its Decline is the red quiet key: the brick's pale ringed in its ledge, the word in the brick",
+      check("(q7b) …its Decline is the red quiet key: porcelain ringed in the brick's cloth, the word in the brick",
             /* a paper key since the visual render of 28 November: white on the brick's pale ring, the brick's word */
-            !!dk && dk.bg === "rgb(255, 255, 255)" && dk.ring === "rgb(234, 202, 198)" && dk.fg === "rgb(154, 50, 42)", JSON.stringify(dk));
+            /* porcelain in the brick's cloth ring since the Pavilion (12 December) */
+            !!dk && dk.bg === "rgb(255, 255, 255)" && dk.ring === "rgb(224, 177, 170)" && dk.fg === "rgb(154, 50, 42)", JSON.stringify(dk));
       await blk.first().locator('[data-tour="cal-accept"]').click(); await page.waitForTimeout(1800);
       const req = db.bookings.find((b) => b.id === CC06);
       const after = await page.evaluate(() => ({ asks: document.querySelectorAll('[data-tour="cal-ask"]').length, blocks: [...document.querySelectorAll('[data-tour="cal-block"]')].map((b) => b.innerText.replace(/\s+/g, " ").slice(0, 60)) }));

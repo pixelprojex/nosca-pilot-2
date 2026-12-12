@@ -119,7 +119,7 @@ const { check, results, summary } = M.checker("away");
       /* 18 November (B4): the Away row is the column's own box — the wash at 8px, 14 in — and its line in the label grey (t.faint on the wash read 4.4:1) */
       const aw = await page.locator('[data-tour="cal-away"]').first().evaluate((el) => { const cs = getComputedStyle(el); const line = el.querySelector("span span:last-child"); const l = el.parentElement, lc = l ? getComputedStyle(l) : null;
         return { r: cs.borderRadius, pl: cs.paddingLeft, c: line ? getComputedStyle(line).color : null,
-                 card: !!lc && l.classList.contains("nsc-list") && lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" }; }).catch(() => null);
+                 card: !!lc && l.classList.contains("nsc-list") && lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "22px" /* the Pavilion's card (12 Dec; 20 before) */ }; }).catch(() => null);
       /* the list's white card since 21 November (it was the wash at 8px, 14 in), its line in the sub grey, #5D5950 */
       /* a Lares card for the morning of 28 November (sky, 18px corners); since the visual render that afternoon a row of
          the column's one white card — no corners of its own, 16 in — its line still in the sub grey */

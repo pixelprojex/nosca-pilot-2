@@ -81,7 +81,7 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
     const top = (sel) => { const el = s.querySelector(sel); return el ? Math.round(el.getBoundingClientRect().top) : null; };
     const keys = [...s.querySelectorAll('[data-tour="sheet-add-coach"], [data-tour="sheet-family"]')].map((k) => {
       const r = k.getBoundingClientRect(); return { word: k.innerText.trim(), top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height),
-        fill: k.hasAttribute("data-fill"), face: getComputedStyle(k).backgroundColor };
+        fill: k.hasAttribute("data-fill"), face: getComputedStyle(k).backgroundColor, ring: getComputedStyle(k).borderTopColor, fg: getComputedStyle(k.querySelector("span") || k).color };
     });
     const rows = [...s.querySelectorAll('[data-tour="family-rows"] > [data-row]')].map((r) => (r.querySelector("[data-row-label]") || r).innerText.trim());
     return { account: top('[data-tour="sheet-account"]'), keys, coach: (() => { const lab = [...s.querySelectorAll("div")].find((d) => d.innerText.trim() === "Your coach"); return lab ? Math.round(lab.getBoundingClientRect().top) : null; })(),
@@ -121,11 +121,12 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
         check("(a) the doors are Progress · Settings · About Nosca: no Photos and no Family row on a real account",
           !!L && L.rows.join(" · ") === "Progress · Settings · About Nosca" && !/\bPhotos\b/.test(tx), JSON.stringify(L && L.rows));
         check("(a) the keys are keys, side by side at 60 and over, their words whole", !!k1 && k1.h >= 60 && k2.h >= 60 && Math.abs(k1.w - k2.w) <= 1, JSON.stringify([k1, k2]));
-        /* the colour study of 11 December: function keys, so the sport's own family as the plus sheet's eight are —
-           golf's pale fairway, never the white key */
-        check("(a) the two keys wear the sport's family, as every function key does: the pale face, not white", !!k1 && !!k2 && k1.fill && k2.fill
-          && k1.face === k2.face && (() => { const c = (k1.face.match(/\d+/g) || []).map(Number); return c.length >= 3 && c.slice(0, 3).every((v) => v >= 200) && c.slice(0, 3).some((v) => v < 250); })(),
-          JSON.stringify([k1 && k1.face, k2 && k2.face]));
+        /* the colour study of 11 December: function keys, so the sport's own family as the plus sheet's eight are. The
+           Pavilion (12 December): porcelain — the white face in a ring of golf's cloth (#A4C9AC), the word in the deep
+           fairway — where the pale face on its thick ledge was what the founder called "incredibly tacky" */
+        check("(a) the two keys wear the sport's family, as every function key does: porcelain in the cloth's ring, the word in the deep ink", !!k1 && !!k2 && k1.fill && k2.fill
+          && k1.face === "rgb(255, 255, 255)" && k2.face === k1.face && k1.ring === "rgb(164, 201, 172)" && k2.ring === k1.ring && k1.fg === "rgb(40, 89, 55)",
+          JSON.stringify([k1 && [k1.face, k1.ring, k1.fg], k2 && [k2.face, k2.ring, k2.fg]]));
       }
 
       await tap(page, '[data-tour="sheet-add-coach"]', 700);

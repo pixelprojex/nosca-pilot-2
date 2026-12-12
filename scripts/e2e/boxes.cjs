@@ -39,8 +39,12 @@ const HAIRLINE = { golf: "rgb(235, 235, 240)" };
 const CARD_RING = { golf: "rgb(193, 218, 198)" };
 /* the white card of 28 November (the visual render): its 1px warm line, drawn as a ring of its shadow, and the warm
    rule between its rows */
-const CARD_LINE = "rgb(226, 226, 231)", ROW_RULE = "rgb(235, 235, 240)";
-const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "20px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1.5px`);
+/* THE PAVILION (12 December): the card floats — a breath of a line (rgba 24 26 32 / 0.055) at 1px and the studio
+   light's long soft shadow, 22px corners — and the rule between its rows is 1px of #EEEEF1. It stood on a solid 2px
+   ledge of its #E2E2E7 line at 20px, the rules 1.5px */
+const CARD_LINE = "rgba(24, 26, 32, 0.055)", ROW_RULE = "rgb(238, 238, 241)";
+const FLOAT_LONG = /rgba\(16, 20, 24, 0\.24\) 0px 24px 44px -22px/;
+const whiteCard = (cs) => cs.backgroundColor === "rgb(255, 255, 255)" && cs.borderTopLeftRadius === "22px" && cs.boxShadow.includes(`${CARD_LINE} 0px 0px 0px 1px`) && FLOAT_LONG.test(cs.boxShadow);
 
 function freshDb() {
   const db = M.emptyDb();
@@ -107,9 +111,10 @@ const audit = (page, scope, edge) => page.evaluate(([scope, edge]) => {
          but the last. It was a Lares card per row that morning, Duolingo's
          white card per row from 21 November, the sport's wash with no edge from 14 November */
       const lcs = getComputedStyle(list), last = box === list.lastElementChild;
-      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "20px" && /rgb\(226, 226, 231\) 0px 0px 0px 1.5px/.test(lcs.boxShadow) && /rgb\(226, 226, 231\) 0px 2px 0px 1.5px/.test(lcs.boxShadow);
+      /* the Pavilion (12 December): the card floats on a breath of a line and a long soft shadow, 22px corners */
+      const card = lcs.backgroundColor === "rgb(255, 255, 255)" && lcs.borderTopLeftRadius === "22px" && /rgba\(24, 26, 32, 0\.055\) 0px 0px 0px 1px/.test(lcs.boxShadow) && /rgba\(16, 20, 24, 0\.24\) 0px 24px 44px -22px/.test(lcs.boxShadow);
       const flat = ["Top", "Left", "Right"].every((x) => parseFloat(cs[`border${x}Width`]) === 0) && cs.borderTopLeftRadius === "0px" && cs.boxShadow === "none";
-      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(235, 235, 240)");
+      const foot = last ? parseFloat(cs.borderBottomWidth) === 0 : (parseFloat(cs.borderBottomWidth) === 1 && cs.borderBottomColor === "rgb(238, 238, 241)");
       if (!card || !flat || !foot) out.bad.push(`${label(box)} · (want a row on the list's one white card: no ring, no corners, no ledge, a warm rule under all but the last) card ${lcs.backgroundColor} r${lcs.borderTopLeftRadius} ${lcs.boxShadow} · row ${cs.borderTopWidth} r${cs.borderTopLeftRadius} ${cs.boxShadow} foot ${cs.borderBottomWidth} ${cs.borderBottomColor}`);
       const bw = box.getBoundingClientRect().width;
       [box, ...box.querySelectorAll("*")].forEach((el) => {
@@ -145,7 +150,8 @@ const addCtl = (page, sel) => page.evaluate((sel) => {
   const cs = getComputedStyle(b), r = b.getBoundingClientRect(), svg = b.querySelector("svg");
   return { w: Math.round(r.width), h: Math.round(r.height), radius: cs.borderTopLeftRadius, bg: cs.backgroundColor, shadow: cs.boxShadow, stroke: svg ? svg.getAttribute("stroke") : null, label: b.getAttribute("aria-label") };
 }, sel);
-const sameAdd = (c) => !!c && c.w === 40 && c.h === 40 && c.radius === "10px" && c.shadow !== "none" && !!c.stroke && contrast(c.stroke, c.bg) >= 4.5;
+/* the Pavilion (12 December): the add key is the enamel capsule, 40 round (it was 40 square on the control's 10px corner) */
+const sameAdd = (c) => !!c && c.w === 40 && c.h === 40 && c.radius === "999px" && c.shadow !== "none" && !!c.stroke && contrast(c.stroke, c.bg) >= 4.5;
 const addSaid = (c) => c ? `${c.w}×${c.h} r${c.radius} bg ${c.bg} stroke ${c.stroke} ${c.stroke ? contrast(c.stroke, c.bg).toFixed(2) : "-"}:1 shadow ${c.shadow === "none" ? "none" : "yes"} "${c.label}"` : "missing";
 /* the subtitle under a screen's title */
 const metaOf = (page, title) => page.evaluate((title) => {
@@ -165,7 +171,12 @@ const metaOf = (page, title) => page.evaluate((title) => {
        on a ledge a step deeper — golf's sage, the yard's plaster — where it was the white key in every sport */
     /* PAPER KEYS (28 November, the visual render): the quiet key is the card's white on a warm ring (#E2DACB) and a
        warm ledge (#DED5C4), the same in every sport */
-    const KEYS = { paper: { face: "rgb(255, 255, 255)", ring: "rgb(220, 220, 225)", lip: "rgb(210, 210, 216)" } };
+    /* THE PAVILION (12 December): the quiet key is porcelain — the white face in a fine ring of the sport's cloth tone on a
+       two-point pale base of it (golf's #A4C9AC on #D6E7DA, the yard's #D7B3B7 on #EDDDDF, the brand's #ABC5BB on
+       #D9E5E0), the word in the deep ink — where it was the white key on a grey ring and ledge in every sport */
+    const KEYS = { golf: { face: "rgb(255, 255, 255)", ring: "rgb(164, 201, 172)", lip: "rgb(214, 231, 218)" },
+                   equestrian: { face: "rgb(255, 255, 255)", ring: "rgb(215, 179, 183)", lip: "rgb(237, 221, 223)" },
+                   brand: { face: "rgb(255, 255, 255)", ring: "rgb(171, 197, 187)", lip: "rgb(217, 229, 224)" } };
     const keysIn = (page, scope, re) => page.evaluate(([scope, src]) => {
       const root = scope ? document.querySelector(scope) : document; if (!root) return []; const r = new RegExp(src);
       return [...root.querySelectorAll("button")].filter((b) => { const x = b.getBoundingClientRect(); return x.width > 0 && x.height > 0 && r.test((b.getAttribute("aria-label") || b.textContent).replace(/\s+/g, " ").trim()); })
@@ -180,7 +191,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
     /* A RED QUIET KEY (24 November): what cancels or ends, where it is not the one confirm, is the brick's own pale
        ringed in the pale's ledge on a ledge a step toward the brick, the word in the brick — in every sport alike */
     /* the red quiet key is a paper key since the visual render of 28 November: white, the brick's pale as its ring and ledge, the brick's word */
-    const RED_KEY = { face: "rgb(255, 255, 255)", ring: "rgb(234, 202, 198)", lip: "rgb(224, 184, 179)", fg: "rgb(154, 50, 42)" };
+    /* the Pavilion (12 December): porcelain in the brick's cloth ring on its pale base, the word in the brick */
+    const RED_KEY = { face: "rgb(255, 255, 255)", ring: "rgb(224, 177, 170)", lip: "rgb(241, 220, 217)", fg: "rgb(154, 50, 42)" };
     const isRed = (os) => os.length > 0 && os.every((o) => o.bg === RED_KEY.face && o.ring === RED_KEY.ring && o.inline === "1.5px" && o.shadow.includes(RED_KEY.lip) && o.fg === RED_KEY.fg && sRatio(sRgb(o.fg), sRgb(o.bg)) >= 4.5);
     const toldK = (os) => os.map((o) => `${o.label}: ${o.bg} ring ${o.ring} ${o.inline} · ${o.shadow.slice(0, 40)}`).join(" | ");
   const boot = async (role, d = db, at = "08:00") => {
@@ -275,14 +287,14 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const cs = getComputedStyle(day);
         const names = rows.map((r) => [...r.querySelectorAll("span")].find((x) => /\s/.test(x.textContent) && !x.querySelector("*"))).filter(Boolean);
         return { day: true, n: rows.length, edgeW: cs.borderTopWidth, edge: cs.borderTopColor, radius: cs.borderTopLeftRadius,
-                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
+                 white: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px"),
                  inner: rows.slice(0, -1).map((r) => `${getComputedStyle(r).borderBottomWidth} ${getComputedStyle(r).borderBottomColor}`),
                  last: rows.length ? getComputedStyle(rows[rows.length - 1]).borderBottomStyle : null,
                  cut: names.filter((x) => x.scrollWidth > x.clientWidth + 1 || /…/.test(x.textContent)).map((x) => x.textContent),
                  names: names.map((x) => x.textContent) };
       });
       await shot("02-register-375");
-      check("(b) the group's register is one box on golf's edge with its members as rows inside it — the clinic's three, not the roster's four — a 1px hairline between and none under the last", !!reg && reg.day && reg.n === 3 && !reg.names.includes("Aoife Doyle") && reg.white && reg.radius === "20px" && reg.inner.length === reg.n - 1 && reg.inner.every((x) => x === `1px ${ROW_RULE}`) && reg.last === "none", JSON.stringify(reg));
+      check("(b) the group's register is one box on golf's edge with its members as rows inside it — the clinic's three, not the roster's four — a 1px hairline between and none under the last", !!reg && reg.day && reg.n === 3 && !reg.names.includes("Aoife Doyle") && reg.white && reg.radius === "22px" && reg.inner.length === reg.n - 1 && reg.inner.every((x) => x === `1px ${ROW_RULE}`) && reg.last === "none", JSON.stringify(reg));
       check("(b2) at 375 every name is whole — Eoin Bermingham and Saoirse Kelly are not cut", !!reg && reg.names.includes("Eoin Bermingham") && reg.names.includes("Saoirse Kelly") && reg.cut.length === 0, JSON.stringify(reg && { names: reg.names, cut: reg.cut }));
       await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
       /* the day's lessons, then the walk-ins */
@@ -397,7 +409,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       await page.locator("[data-sheet] button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const pr = await page.evaluate(() => {
         const s = document.querySelector("[data-sheet]"); const day = s && s.querySelector(".nsc-day"); if (!day) return null;
-        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
+        const rows = [...day.children]; const dc = getComputedStyle(day); return { n: rows.length, edge: dc.borderTopColor, white: dc.backgroundColor === "rgb(255, 255, 255)" && dc.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px"), inner: rows.slice(0, -1).every((r) => getComputedStyle(r).borderBottomWidth === "1px"), last: getComputedStyle(rows[rows.length - 1]).borderBottomStyle };
       });
       await shot("09-tip-prompts");
       check("(k3) the tip sheet's prompts are one white card with the prompts as rows inside it", !!pr && pr.n >= 2 && pr.white && pr.inner && pr.last === "none", JSON.stringify(pr));
@@ -552,8 +564,9 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const walk = await keysIn(page, "[data-sheet]", /not in the diary/i);
         /* the white key (22 November): it was a dashed outline on the card's light grey line — 1.29:1, no face and no
            ledge, the one dashed control in a key-built app. Told by its word (4.5:1 and over) and its four-point ledge */
-        check(`(r4 ${sport}) "Someone not in the diary" is the white key — the white face, the 1.5px light grey ring, a four-point grey ledge, its words 4.5:1 and over`,
-          walk.length === 1 && isStone(walk) && /0px 4px 0px/.test(walk[0].shadow) && sRatio(sRgb(walk[0].fg), sRgb(walk[0].bg)) >= 4.5, toldK(walk));
+        /* the Pavilion (12 December): porcelain — the white face in the sport's cloth ring on a two-point pale base */
+        check(`(r4 ${sport}) "Someone not in the diary" is the porcelain key — the white face, the 1.5px ring of the sport's cloth, a two-point pale base, its words 4.5:1 and over`,
+          walk.length === 1 && isStone(walk) && /0px 2px 0px/.test(walk[0].shadow) && sRatio(sRgb(walk[0].fg), sRgb(walk[0].bg)) >= 4.5, toldK(walk));
         await ctx.close();
       }
     }
@@ -634,8 +647,10 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const man = await meet(page, '[data-scroll="screen"]', "recurring manager");
         await shot("13-manager-end");
         const end = await keysIn(page, '[data-scroll="screen"]', /^End$/);
-        check("(s3) the manager's End is the red quiet key on the control's corner, 40 tall — not a hairline pill",
-          isRed(end) && end.every((o) => o.radius === "10px" && o.h >= 40), toldK(end) + ` ${JSON.stringify(end.map((o) => [o.radius, o.h]))}`);
+        /* the Pavilion (12 December): the red quiet key is porcelain in the brick's cloth, a capsule as every key is — its
+           face, ring and base say it is a key, where the old hairline pill had none */
+        check("(s3) the manager's End is the red quiet key, a porcelain capsule 40 tall — not a hairline pill",
+          isRed(end) && end.every((o) => o.radius === "999px" && o.h >= 40), toldK(end) + ` ${JSON.stringify(end.map((o) => [o.radius, o.h]))}`);
         await tap(page, '[aria-label="Today"]', 900); await toSettings(page);
         await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
         /* the bin sits inside a drill's unfolded row */
@@ -691,8 +706,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
           return { ink: h ? getComputedStyle(h).color : null, days: pick(/^(Mo|Tu|We|Th|Fr|Sa|Su)$/), freq: pick(/^(Weekly|Fortnightly|Monthly)$/) }; });
         await shot("13-recurring-sheet");
         await closeSheet(page);
-        /* the serif heading, TYPE.head: 20 since the calm ladder of the 22:00 release of 28 November (24 that evening, 25 in the condensed serif that afternoon, 22 before) */
-        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 20px", [sNew, sInv, sMsg, sRec].every((x) => x === "20px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
+        /* the serif heading, TYPE.head: 22 since the Pavilion of 12 December (20 since the calm ladder of the 22:00 release of 28 November, 24 that evening, 25 in the condensed serif that afternoon, 22 before) */
+        check("(s12) one sheet title: New group, Invite players, New message and the recurring Set up sheet carry the one heading's 22px", [sNew, sInv, sMsg, sRec].every((x) => x === "22px"), JSON.stringify({ sNew, sInv, sMsg, sRec }));
         /* since 18 November the cadence is the manager's Segmented (B20): one chosen, its thumb, never the accent */
         /* the chosen day is Duolingo's chosen answer since 21 November (the ink before): golf's colour faint, the six others white keys */
         /* the evening of 28 November: the chosen answer is the paper in a ring of the lead with the lead's word, the six others paper keys */
@@ -724,7 +739,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
            Submit review under it are — it was hand-drawn at 50 on the control's 10px corner at 15px */
         const msgB = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="coach-message"]'); if (!b) return null; const cs = getComputedStyle(b);
           return { lip: b.hasAttribute("data-lip"), h: Math.round(b.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, size: cs.fontSize, weight: cs.fontWeight, glyph: !!b.querySelector("svg.lucide-message-circle") }; });
-        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/600 (a label is 600 since the calm ladder of the 22:00 release) with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
+        /* the Pavilion (12 December): the Button is a capsule (it was the 16px corner) */
+        check("(s5b) Message on the coach's profile is the app's Button — 52 tall, the capsule, at 17/600 (a label is 600 since the calm ladder of the 22:00 release) with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "999px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
         /* since 11 December (parting ways) Leave opens the one sheet that says what leaving does, Stay under it */
         await tap(page, '[data-tour="coach-leave"]', 700);
         const lv = await meet(page, '[data-sheet]', "leave coach");
@@ -741,9 +757,10 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const fam = await meet(page, '[data-scroll="screen"]', "family screen");
         await shot("13-family-copy");
         const copyK = await keysIn(page, '[data-scroll="screen"]', /^Copy$/);
-        check("(s7) Copy on the family code card is the white key on the control's corner, and Share beside it carries the same corner",
-          copyK.length >= 1 && isStone(copyK) && copyK.every((o) => o.radius === "10px")
-            && (await page.evaluate(() => { const b = document.querySelector('[data-tour="family-share"]'); return b ? getComputedStyle(b).borderTopLeftRadius : null; })) === "10px", told(fam).slice(0, 300));
+        check("(s7) Copy on the family code card is the porcelain key, a capsule, and Share beside it carries the same shape",
+          /* the Pavilion (12 December): a key drawn on the control's corner is the capsule every key is */
+          copyK.length >= 1 && isStone(copyK) && copyK.every((o) => o.radius === "999px")
+            && (await page.evaluate(() => { const b = document.querySelector('[data-tour="family-share"]'); return b ? getComputedStyle(b).borderTopLeftRadius : null; })) === "999px", told(fam).slice(0, 300));
         await page.locator('[data-scroll="screen"]').getByText("Name", { exact: true }).first().click().catch(() => {}); await page.waitForTimeout(600);
         const ren = await meet(page, '[data-scroll="screen"]', "rename");
         const cancelK = await keysIn(page, '[data-scroll="screen"]', /^Cancel$/);

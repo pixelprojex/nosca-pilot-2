@@ -1,61 +1,106 @@
 [
  {
   "file": "coach-today-golf.webp",
-  "what": "HERO. The coach's home (Today) in golf green, Thursday 26 November, 11:20 am. Niamh Byrne's day as boxed rows: Aoife Brennan 9:00 am and Darragh O'Neill 10:00 am finished, each with Log; Cian Murphy 11:00 am live (Now) with the Register key in the sport's colour; Róisín Walsh 2:00 pm, Saoirse Kelly 4:00 pm and the Thursday clinic 5:00 pm; Tomorrow folded with 3. The mark top left, Saved, Search, the bell and the profile pill; the tab bar with the raised plus. Also the golf frame of the six-sport series.",
+  "what": "HERO. The coach's home (Today) in golf green, Thursday 26 November, 11:20 am, in the Pavilion look: the date as the large serif headline over a short gold rule; Today, with Cian Murphy's 11:00 am lesson on now as the deep green card floating over the day (Now, the time in the serif, his monogram in a gold ring, the white Register key); then Niamh Byrne's day on one floating card: Aoife Brennan 9:00 am and Darragh O'Neill 10:00 am finished, each with Log, Róisín Walsh 2:00 pm and Saoirse Kelly 4:00 pm, and the Thursday clinic at 5:00 pm running on under the tab bar. Every face a monogram in a gold ring, every name in the serif. The cast-gold mark top left, Saved, Search, the bell and the profile pill; the floating tab bar with the raised plus. Also the golf frame of the six-sport series.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 47.5
+  "kb": 52.0
  },
  {
   "file": "coach-today-actions.webp",
-  "what": "The same home scrolled down: the afternoon's rows, Tomorrow 3, then Actions with Ciara Gallagher's lesson request (Mon 30 Nov 10:00 am) and Accept · Decline, Messages 2, and All lessons 17.",
+  "what": "The same home scrolled down: Tomorrow's card going under the header, Actions with Ciara Gallagher's lesson request (Mon 30 Nov · 10:00 am) and Accept · Decline, This week (Thu 26 to Wed 2, today ringed in gold, a dot a lesson), All lessons 17 and About Nosca.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 35.9
+  "kb": 37.3
  },
  {
   "file": "coach-plus-golf.webp",
-  "what": "The raised plus opened over the home: Log a lesson across the top in the sport's colour, then the eight actions two to a row, each glyph on its coloured tile: Register (with the live lesson's dot), Capture, Tip, Drills, Add player, New group, Call off in red, Competition. The tops of the sheet's small Edit link touch the bottom edge, under where a phone frame's home indicator sits.",
+  "what": "The raised plus opened over the home: Log a lesson across the top, the one deep key in the sport's green, then the eight actions two to a row as porcelain capsules with the word in the ink: Register (with the live lesson's dot), Capture, Tip, Drills, Add player, New group, Call off in red, Competition; Edit at the foot.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 38.6
+  "kb": 39.2
  },
  {
   "file": "coach-peek.webp",
-  "what": "A lesson's peek, opened from the home (Róisín Walsh, 2:00 pm · 45 min): her last lesson (Sun 22 Nov, Putting), All lessons, the one Log key, then six round keys: Profile, Capture, Register, Move, and Call off and Cancel in red.",
+  "what": "A lesson's peek, opened from the home (Róisín Walsh, her monogram in a gold ring and her name in the serif, 2:00 pm · 45 min): her last lesson (Sun 22 Nov, Putting) and All lessons on one card, the one Log key, then six round porcelain keys: Profile, Capture, Register, Move, and Call off and Cancel in red.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 41.4
+  "kb": 40.8
  },
  {
   "file": "coach-log-who.webp",
-  "what": "Logging a lesson, step one, Who: the search, filter tiles (All, U12, U14, U16, Adults, Thursday clinic), then the roster as face tiles with today's times (Cian 11:00 am, Aoife 9:00 am, Darragh 10:00 am, Róisín 2:00 pm, Saoirse 4:00 pm, Tadhg, Méabh) and the Thursday clinic under Groups, which runs on past the bottom edge.",
+  "what": "Logging a lesson, step one, Who: the search, its filter tiles (All, U12, U14, U16, Adults, Thursday clinic) scrolled up under it, then the roster as face tiles, each a monogram in a gold ring, with today's times (Cian 11:00 am, Aoife 9:00 am, Darragh 10:00 am, Róisín 2:00 pm, Saoirse 4:00 pm, Tadhg, Méabh) and the Thursday clinic (4) under Groups.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 28.4
+  "kb": 37.5
  },
  {
   "file": "coach-log-golf.webp",
-  "what": "Logging a lesson, the one page: Cian Murphy, Today, his level HI 15.8, golf's own areas as tiles with Chipping and Putting chosen, Video · Photo · Voice as round keys, Notes with dictation, and Log it in golf green. Also the golf frame of the 'each sport in its own words' series.",
+  "what": "Logging a lesson, the one page: Cian Murphy in the serif, Today, his level HI 15.8, golf's own areas as tiles with Chipping and Putting chosen (ticked), Video · Photo · Voice as round porcelain keys, Notes with dictation, and Log it in golf green. Also the golf frame of the 'each sport in its own words' series.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 33.5
+  "kb": 36.3
  },
  {
   "file": "coach-register.webp",
-  "what": "The register for the 5:00 pm Thursday clinic (10 people): All present · All absent, then each person with Present and Absent: Cian, Saoirse, Ellie and Darragh marked present in green, Aoife absent in red, Róisín not yet marked.",
+  "what": "The register for the 5:00 pm Thursday clinic (4 people): All present · All absent, then each member, a monogram in a gold ring and the name in the serif, with Present and Absent: Ciara Gallagher, Tadhg Ryan and Méabh Daly present in green, Oisín Fitzgerald absent in red; Someone not in the diary, 3 of 4 present, and Submit register.",
+  "role": "coach",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 54.7
+ },
+ {
+  "file": "coach-calloff.webp",
+  "what": "Call off, from the plus: Thu 26 Nov, Why, with Weather chosen (ticked) above Unwell, Course closed, Double booked, Family reasons and Something else, and Next.",
+  "role": "coach",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 29.4
+ },
+ {
+  "file": "coach-diary-list.webp",
+  "what": "The Diary's List view, scrolled until the List · Calendar switch has gone under the compact header: the week strip Thu 26 to Wed 2 with today ringed in gold and a dot a day, and Today's card from 9:00 am to 5:00 pm (each booked hour a monogram in a gold ring and the name in the serif, the free 3:00 pm with its plus, the clinic marked with a bar). Tomorrow begins under the tab bar.",
+  "role": "coach",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 50.8
+ },
+ {
+  "file": "coach-diary-calendar.webp",
+  "what": "The Diary's Calendar view, scrolled a little: the List · Calendar switch, November 2026 on its card with today (26) ringed and a dot under each day with lessons, then Today · 6 booked · 1 free and Aoife Brennan's 9:00–9:45 am box (Finished). The next box sits under the tab bar.",
+  "role": "coach",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 31.7
+ },
+ {
+  "file": "coach-chat.webp",
+  "what": "Chat, the coach's list: the title in the serif with its + key, Róisín Walsh and Saoirse Kelly unread (the name bold, the time and the dot in the sport's colour), Saoirse's row led by her mother's words ('Orla: She's very excited…'), then Darragh, Aoife, Cian, Tadhg and Méabh, each a monogram in a gold ring, with their last line and the day.",
+  "role": "coach",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 67.3
+ },
+ {
+  "file": "coach-thread.webp",
+  "what": "A thread with Cian Murphy (his monogram in a gold ring in the header): the coach's bubbles in golf green, Cian's white on their line, gathered in runs with one time each, day dividers (Thu 19 Nov, Yesterday), Seen under the last line, and the composer with dictation.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
@@ -63,80 +108,44 @@
   "kb": 48.2
  },
  {
-  "file": "coach-calloff.webp",
-  "what": "Call off, from the plus: Thu 26 Nov, Why, with Weather chosen (ticked, on the sport's tint) above Unwell, Course closed, Double booked, Family reasons and Something else, and Next.",
-  "role": "coach",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 30.8
- },
- {
-  "file": "coach-diary-list.webp",
-  "what": "The Diary's List view, scrolled a little so the title sits in the compact header: the List · Calendar switch, the week strip Thu 26 to Thu 3 with dots, and Today's box from 9:00 am to 5:00 pm (the free 3:00 pm with a plus, the clinic marked with a bar). Tomorrow begins under the tab bar.",
-  "role": "coach",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 47.3
- },
- {
-  "file": "coach-diary-calendar.webp",
-  "what": "The Diary's Calendar view, scrolled a little: November 2026 with today (26) chosen and a dot under each day with lessons, then Today · 6 booked · 1 free and Aoife Brennan's 9:00–9:45 am box (Finished). The next box sits under the tab bar.",
-  "role": "coach",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 33.8
- },
- {
-  "file": "coach-chat.webp",
-  "what": "Chat, the coach's list in Messages' shape: Róisín Walsh and Saoirse Kelly unread (the time and dot in the sport's colour), Saoirse's row led by her mother's words ('Orla: She's very excited…'), then Darragh, Aoife, Cian, Tadhg and Méabh with their last line and the day.",
-  "role": "coach",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 57.4
- },
- {
-  "file": "coach-thread.webp",
-  "what": "A thread with Cian Murphy: the coach's bubbles in golf green, Cian's in grey, gathered in runs with one time each, day dividers (Thu 19 Nov, Yesterday), Seen under the last line, and the composer with dictation.",
-  "role": "coach",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 46.6
- },
- {
   "file": "coach-thread-junior.webp",
-  "what": "A junior's thread as the coach reads it (Saoirse Kelly · Parent replies): the coach's lines in green, Saoirse's own line in grey, and her mother's lines labelled 'Orla · parent', so a parent's words never read as the child's. The oldest bubble runs off the top, as a thread does.",
+  "what": "A junior's thread as the coach reads it (Saoirse Kelly · Parent replies): the coach's lines in green, Saoirse's own line in white, and her mother's lines labelled 'Orla · parent', so a parent's words never read as the child's. The oldest bubble runs off the top, as a thread does.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 45.8
+  "kb": 47.2
  },
  {
   "file": "coach-settings.webp",
-  "what": "Settings: Niamh Byrne · Golf coach, the search field, then the Coaching group, each row's glyph in white on its coloured tile: Default view (List), Reviews, Hours, Away, Setup, then Lessons as a player.",
+  "what": "Settings: Niamh Byrne's own card (her monogram in a gold ring, the name in the serif, her address), the search field, then the categories Coaching, General, Notifications, Storage, Privacy and Help & About.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 24.9
+  "kb": 27.5
  },
  {
   "file": "coach-player-file.webp",
-  "what": "A player's file (Cian Murphy, HI 15.8): Message, Tip, Drills and Log as round keys, the List · Feed switch, and his lessons as rows (a clip's poster or the sport's flag, the focus, the day, a Download disc each).",
+  "what": "A player's file (Cian Murphy): the deep band with the pinstripes, his monogram large in a white and gold ring half over its edge, his name in the serif, HI 15.8, Message, Tip, Drills and Log as round keys (Log the deep one), the List · Feed switch, and his lessons as rows (a clip's poster, the focus, the day and the files, a Download disc each).",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 42.7
+  "kb": 46.5
  },
  {
   "file": "coach-markup.webp",
-  "what": "Mark it up on a clip of Cian's lesson, drawn in the app: a yellow ring round the ball, a yellow line tracing its flight, and the Angle tool's white line against a dashed vertical reading 9°. Under the dark stage: play, a frame back and on, the scrub, ½×, the five tools with the pen chosen, Photo, the three inks (the third reaches the screen's edge, as the app lays it out at 390), Talk over it and Save. The clip is the test suite's stylised ball-flight clip, not real footage.",
+  "what": "Mark it up on Cian's putt (real footage), drawn in the app: the Angle tool's white line along the shaft at address reading 5°, a yellow ring round the ball and a yellow arrow along its start line. Under the dark stage: play, a frame back and on, the scrub, ½× and the time, the five tools with the arrow chosen, Photo, the three inks, Talk over it and Save.",
+  "role": "coach",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 115.6
+ },
+ {
+  "file": "coach-compare.webp",
+  "what": "Compare: two of Cian's clips on the dark stage, Thu 19 Nov · Clip 1 (the putt) over Thu 29 Oct (the chip, upright), each with its own frame back, play, frame on, scrub and time (0:00.0 and 0:00.2, the second nudged a few frames on its own); then Play both, ½×, Swap and Save.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
@@ -144,53 +153,26 @@
   "kb": 110.6
  },
  {
-  "file": "coach-compare.webp",
-  "what": "Compare: two of Cian's clips side by side on the dark stage, Thu 19 Nov · Clip 1 and Thu 29 Oct, the second nudged a few frames on its own pill so the two balls sit at different heights; one transport for both, then Swap, Change and Save. Same stylised clip as the mark-up.",
-  "role": "coach",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 105.5
- },
- {
   "file": "player-feed.webp",
-  "what": "The player's home, the full-bleed lesson feed (Cian Murphy): the clip fills the screen; List · Feed top left and the header's controls on a pill top right; the glass panel with Chipping · Putting, Thu 19 Nov · HI 15.8, Download, ½× and sound, the coach's note cut to one line with 'more', View lesson and the star, and the strip for the lesson's two files. The clip is the test suite's stylised ball-flight clip (a white ball over a green field).",
+  "what": "The player's home, the full-bleed lesson feed (Cian Murphy): the putt fills the screen; List · Feed top left and the header's star, search, bell and pill standing on the film top right; the glass panel with Chipping · Putting in the serif, Thu 19 Nov · HI 15.8, Download, ½× and sound, the coach's note cut to one line with 'more', View lesson and the star, and the strip for the lesson's files.",
   "role": "player",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 125.4
+  "kb": 126.7
  },
  {
   "file": "player-lesson.webp",
-  "what": "A lesson page as the player sees it: Thu 19 Nov · Niamh Byrne, Chipping · Putting, HI 15.8, the clip at its own shape with one play disc, then Compare and Study; the lesson's second file begins under the tab bar.",
+  "what": "A lesson page as the player sees it, layered: the putt on the full-width deep green stage with one play disc, the white page rising over its foot with Chipping · Putting in the serif, Thu 19 Nov · Niamh Byrne and HI 15.8, then Compare and Study, the lesson's three files as thumbnails and the coach's note.",
   "role": "player",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 104.4
+  "kb": 108.5
  },
  {
   "file": "player-drills.webp",
-  "what": "The Drills tab: Gate drill by Fri 27 Nov, Clock drill by Mon 30 Nov, Ladder drill by Wed 2 Dec, Towel drill ticked and struck, All drills 4, and Log a practice.",
-  "role": "player",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 27.0
- },
- {
-  "file": "player-progress.webp",
-  "what": "Progress (Cian Murphy): 8 lessons since Thu 28 May, the Handicap Index line falling from 20.1 to 15.8, then Worked on with counts and bars (Putting 3, Full swing 2, Chipping 2, Bunker play 1, On course 1).",
-  "role": "player",
-  "sport": "golf",
-  "w": 780,
-  "h": 1688,
-  "kb": 30.0
- },
- {
-  "file": "player-progress-attendance.webp",
-  "what": "Further down Progress: lessons a month as columns (June to November), Attendance 7 of 8 lessons (88%) as discs with one missed (Thu 6 Aug), Drills 1 of 4 done, and Share a report.",
+  "what": "The Drills tab: Gate drill by Fri 27 Nov, Clock drill by Mon 30 Nov, Ladder drill by Wed 2 Dec, Towel drill ticked and struck, All drills 4, Log a practice, and the Reminder at 8:00 am.",
   "role": "player",
   "sport": "golf",
   "w": 780,
@@ -198,157 +180,175 @@
   "kb": 28.3
  },
  {
+  "file": "player-progress.webp",
+  "what": "Progress (Cian Murphy): 8 lessons since Thu 28 May, the Handicap Index card (HI 15.8, from HI 20.1 · Thu 28 May, the line falling from 20.1 to 15.8), then Worked on with counts and bars (Putting 3, Full swing 2, Chipping 2, Bunker play 1, On course 1).",
+  "role": "player",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 30.8
+ },
+ {
+  "file": "player-progress-attendance.webp",
+  "what": "Further down Progress: Lessons a month as columns (June to November), Attendance 7 of 8 lessons (88%) as discs with one missed (Thu 6 Aug), Drills 1 of 4 done (25%), and Share a report.",
+  "role": "player",
+  "sport": "golf",
+  "w": 780,
+  "h": 1688,
+  "kb": 30.1
+ },
+ {
   "file": "player-feed-tennis.webp",
-  "what": "The player's feed in tennis teal: Serve · Forehand, Thu 19 Nov · Yellow ball, the coach's note, View lesson. Same stylised clip.",
+  "what": "The player's feed in tennis teal: a forehand on court, Serve · Forehand, Thu 19 Nov · Yellow ball, the coach's note, View lesson and the star.",
   "role": "player",
   "sport": "tennis",
   "w": 780,
   "h": 1688,
-  "kb": 118.7
+  "kb": 128.2
  },
  {
   "file": "player-drills-tennis.webp",
-  "what": "The Drills tab in tennis teal: Serve targets by Fri 27 Nov, Ball toss by Mon 30 Nov, Wall rally by Wed 2 Dec, Shadow swings ticked, All drills 4, Log a practice.",
+  "what": "The Drills tab in tennis teal: Serve targets by Fri 27 Nov, Ball toss by Mon 30 Nov, Wall rally by Wed 2 Dec, Shadow swings ticked and struck, All drills 4, Log a practice, Reminder 8:00 am.",
   "role": "player",
   "sport": "tennis",
   "w": 780,
   "h": 1688,
-  "kb": 29.3
+  "kb": 30.0
  },
  {
   "file": "parent-family.webp",
-  "what": "A parent's home (Orla Kelly): Orla's family, Next up Saoirse Thu 26 Nov · 4:00 pm, Children (Ellie and Saoirse, each with 1 drill and their next lesson), and Coming up (Ellie Fri 27 Nov and Fri 4 Dec, Saoirse Tue 8 Dec and Wed 16 Dec, all 4:00 pm). The parent's tab bar: Family, Lessons, Diary, Chat.",
+  "what": "A parent's home (Orla Kelly): Orla's family in the serif with Manage, Next up Saoirse Thu 26 Nov · 4:00 pm, Children (Ellie and Saoirse, each a monogram in a gold ring with 1 drill and their next lesson), and Coming up (Ellie Fri 27 Nov and Fri 4 Dec, then Saoirse). The parent's tab bar: Family, Lessons, Diary, Chat.",
   "role": "parent",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 37.0
+  "kb": 37.5
  },
  {
   "file": "junior-home.webp",
-  "what": "An under-18's own home (Saoirse Kelly, 12): her lesson feed, Short game, Tue 17 Nov · HI 28.4, the coach's note, View lesson. Same stylised clip.",
+  "what": "An under-18's own home (Saoirse Kelly, 12): her lesson feed, a chip onto the green, Short game, Tue 17 Nov · HI 28.4, the coach's note, View lesson and the star.",
   "role": "junior",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 123.9
+  "kb": 123.7
  },
  {
   "file": "coach-today-tennis.webp",
-  "what": "Series 'same screen, six sports' (Tennis, #01836E): the coach's home exactly as coach-today-golf, re-tinted: the mark, the Register key, and the tab bar's capsule and swell take the sport's colour; the page stays white. The 5:00 pm group reads Thursday clinic.",
+  "what": "Series 'same screen, six sports' (Tennis, court #125856): the coach's home exactly as coach-today-golf in the sport's own colours (the next lesson's deep card, the Register key's word, the tab bar's mark); the page stays white and the monograms' rings gold. The 5:00 pm group reads Thursday clinic and runs on under the tab bar.",
   "role": "coach",
   "sport": "tennis",
   "w": 780,
   "h": 1688,
-  "kb": 48.3
+  "kb": 52.9
  },
  {
   "file": "coach-today-rowing.webp",
-  "what": "Series 'same screen, six sports' (Rowing, #1B74A1): the coach's home exactly as coach-today-golf, re-tinted: the mark, the Register key, and the tab bar's capsule and swell take the sport's colour; the page stays white. The 5:00 pm group reads Thursday squad.",
+  "what": "Series 'same screen, six sports' (Rowing, river #264A70): the coach's home exactly as coach-today-golf in the sport's own colours (the next lesson's deep card, the Register key's word, the tab bar's mark); the page stays white and the monograms' rings gold. The 5:00 pm group reads Thursday squad and runs on under the tab bar.",
   "role": "coach",
   "sport": "rowing",
   "w": 780,
   "h": 1688,
-  "kb": 48.6
+  "kb": 53.0
  },
  {
   "file": "coach-today-squash.webp",
-  "what": "Series 'same screen, six sports' (Squash, #C74B17): the coach's home exactly as coach-today-golf, re-tinted: the mark, the Register key, and the tab bar's capsule and swell take the sport's colour; the page stays white. The 5:00 pm group reads Thursday clinic.",
+  "what": "Series 'same screen, six sports' (Squash, sienna #844925): the coach's home exactly as coach-today-golf in the sport's own colours (the next lesson's deep card, the Register key's word, the tab bar's mark); the page stays white and the monograms' rings gold. The 5:00 pm group reads Thursday clinic and runs on under the tab bar.",
   "role": "coach",
   "sport": "squash",
   "w": 780,
   "h": 1688,
-  "kb": 48.2
+  "kb": 52.5
  },
  {
   "file": "coach-today-padel.webp",
-  "what": "Series 'same screen, six sports' (Padel, #6536B6): the coach's home exactly as coach-today-golf, re-tinted: the mark, the Register key, and the tab bar's capsule and swell take the sport's colour; the page stays white. The 5:00 pm group reads Thursday clinic.",
+  "what": "Series 'same screen, six sports' (Padel, aubergine #4D3566): the coach's home exactly as coach-today-golf in the sport's own colours (the next lesson's deep card, the Register key's word, the tab bar's mark); the page stays white and the monograms' rings gold. The 5:00 pm group reads Thursday clinic and runs on under the tab bar.",
   "role": "coach",
   "sport": "padel",
   "w": 780,
   "h": 1688,
-  "kb": 47.3
+  "kb": 51.8
  },
  {
   "file": "coach-today-equestrian.webp",
-  "what": "Series 'same screen, six sports' (Equestrian, #8C2941): the coach's home exactly as coach-today-golf, re-tinted: the mark, the Register key, and the tab bar's capsule and swell take the sport's colour; the page stays white. The 5:00 pm group reads Junior jumping.",
+  "what": "Series 'same screen, six sports' (Equestrian, claret #6B2935): the coach's home exactly as coach-today-golf in the sport's own colours (the next lesson's deep card, the Register key's word, the tab bar's mark); the page stays white and the monograms' rings gold. The 5:00 pm group reads Junior jumping and runs on under the tab bar.",
   "role": "coach",
   "sport": "equestrian",
   "w": 780,
   "h": 1688,
-  "kb": 47.3
+  "kb": 51.9
  },
  {
   "file": "coach-log-tennis.webp",
-  "what": "Series 'each sport in its own words' (Tennis, #01836E): the log page for Cian Murphy with tennis's own areas as tiles, Serve and Forehand chosen, his level Yellow ball, Video · Photo · Voice, Notes, and Log it in the sport's colour.",
+  "what": "Series 'each sport in its own words' (Tennis, court #125856): the log page for Cian Murphy with tennis's own areas as tiles, Serve and Forehand chosen, his level Yellow ball, Video · Photo · Voice as porcelain keys, Notes, and Log it in the sport's colour.",
   "role": "coach",
   "sport": "tennis",
   "w": 780,
   "h": 1688,
-  "kb": 31.9
+  "kb": 34.7
  },
  {
   "file": "coach-log-rowing.webp",
-  "what": "Series 'each sport in its own words' (Rowing, #1B74A1): the log page for Cian Murphy with rowing's own areas as tiles, Technique and Rhythm & rating chosen, his level Club 1, Video · Photo · Voice, Notes, and Log it in the sport's colour.",
+  "what": "Series 'each sport in its own words' (Rowing, river #264A70): the log page for Cian Murphy with rowing's own areas as tiles, Technique and Rhythm & rating chosen, his level Club 1, Video · Photo · Voice as porcelain keys, Notes, and Log it in the sport's colour.",
   "role": "coach",
   "sport": "rowing",
   "w": 780,
   "h": 1688,
-  "kb": 29.5
+  "kb": 32.0
  },
  {
   "file": "coach-log-squash.webp",
-  "what": "Series 'each sport in its own words' (Squash, #C74B17): the log page for Cian Murphy with squash's own areas as tiles, Drives and Volleys chosen, his level Double yellow, Video · Photo · Voice, Notes, and Log it in the sport's colour.",
+  "what": "Series 'each sport in its own words' (Squash, sienna #844925): the log page for Cian Murphy with squash's own areas as tiles, Drives and Volleys chosen, his level Double yellow, Video · Photo · Voice as porcelain keys, Notes, and Log it in the sport's colour.",
   "role": "coach",
   "sport": "squash",
   "w": 780,
   "h": 1688,
-  "kb": 34.1
+  "kb": 37.1
  },
  {
   "file": "coach-log-padel.webp",
-  "what": "Series 'each sport in its own words' (Padel, #6536B6): the log page for Cian Murphy with padel's own areas as tiles, Net game and Overheads chosen, his level Intermediate, Video · Photo · Voice, Notes, and Log it in the sport's colour.",
+  "what": "Series 'each sport in its own words' (Padel, aubergine #4D3566): the log page for Cian Murphy with padel's own areas as tiles, Net game and Overheads chosen, his level Intermediate, Video · Photo · Voice as porcelain keys, Notes, and Log it in the sport's colour.",
   "role": "coach",
   "sport": "padel",
   "w": 780,
   "h": 1688,
-  "kb": 33.0
+  "kb": 35.6
  },
  {
   "file": "coach-log-equestrian.webp",
-  "what": "Series 'each sport in its own words' (Equestrian, #8C2941): the log page for Cian Murphy with equestrian's own areas as tiles, Flatwork and Pole work chosen, his level Jumping · Bramble (the horse he rides), Video · Photo · Voice, Notes, and Log it in the sport's colour.",
+  "what": "Series 'each sport in its own words' (Equestrian, claret #6B2935): the log page for Cian Murphy with equestrian's own areas as tiles, Flatwork and Pole work chosen, his level Jumping · Bramble (the horse he rides), Video · Photo · Voice as porcelain keys, Notes, and Log it in the sport's colour.",
   "role": "coach",
   "sport": "equestrian",
   "w": 780,
   "h": 1688,
-  "kb": 36.5
+  "kb": 39.5
  },
  {
   "file": "coach-import-review.webp",
-  "what": "The WhatsApp import's Review, as the coach: Import, \"Cian will see these lessons\", 11 lessons found in a season of Niamh's chat with Cian, List · Feed, All · To check 1, the newest days first (Chipping Thu 13 Nov 2025 · 2 files, Putting Thu 6 Nov 2025 · 2 files, Full swing Thu 30 Oct 2025 · 1 file), each with its first picture made on the phone and a tick; Import 11 lessons and \"Cian is told once\". Nothing has been added yet.",
+  "what": "The WhatsApp import's Review, as the coach: Import in the serif, \"Cian will see these lessons\", 11 lessons found in a season of Niamh's chat with Cian, List · Feed, All · To check 1, the newest days first (Chipping Thu 13 Nov 2025 · 2 files, Putting Thu 6 Nov 2025 · 2 files, Full swing Thu 30 Oct 2025 · 1 file, Putting Sun 26 Oct 2025 · 1 file), each with its first picture made on the phone and a tick; Import 11 lessons and \"Cian is told once\". Nothing has been added yet.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 44.4
+  "kb": 45.2
  },
  {
   "file": "coach-import-day.webp",
-  "what": "One day of the import opened (Thu 6 Nov 2025): the note built from the coach's own lines, word for word (\"Putting lesson today. Pace first, then line. Let the stroke swing through; never hit at it.\"), Files (the day's video and photo, each ticked, with its time and who sent it) and the Messages they came from.",
+  "what": "One day of the import opened (Thu 6 Nov 2025): the note built from the coach's own lines (\"Putting lesson today. Pace first, then line. Let the stroke swing through; never hit at it.\"), Files (the day's video and photo, each ticked, with its time and who sent it) and the Messages they came from, each of the coach's lines ticked.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 40.5
+  "kb": 41.4
  },
  {
   "file": "coach-import-feed.webp",
-  "what": "The import's List · Feed preview on Feed: the Chipping day of Thu 13 Nov 2025 as a feed card, its clip playing straight from the chosen chat, the note's first line under it. A preview: nothing has been added or uploaded.",
+  "what": "The import's List · Feed preview on Feed: the Chipping day of Thu 13 Nov 2025 as a feed card, its clip playing straight from the chosen chat, the note's first line under it, View lesson and the star. A preview: nothing has been added or uploaded.",
   "role": "coach",
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 122.8
+  "kb": 122.3
  },
  {
   "file": "splash-golf.webp",
@@ -357,7 +357,7 @@
   "sport": "golf",
   "w": 780,
   "h": 1688,
-  "kb": 31.2
+  "kb": 31.4
  },
  {
   "file": "splash-tennis.webp",
@@ -366,7 +366,7 @@
   "sport": "tennis",
   "w": 780,
   "h": 1688,
-  "kb": 32.7
+  "kb": 33.1
  },
  {
   "file": "splash-rowing.webp",
@@ -375,7 +375,7 @@
   "sport": "rowing",
   "w": 780,
   "h": 1688,
-  "kb": 33.2
+  "kb": 33.6
  },
  {
   "file": "splash-squash.webp",
@@ -384,7 +384,7 @@
   "sport": "squash",
   "w": 780,
   "h": 1688,
-  "kb": 28.7
+  "kb": 27.9
  },
  {
   "file": "splash-padel.webp",
@@ -393,7 +393,7 @@
   "sport": "padel",
   "w": 780,
   "h": 1688,
-  "kb": 30.6
+  "kb": 31.1
  },
  {
   "file": "splash-equestrian.webp",
@@ -402,7 +402,7 @@
   "sport": "equestrian",
   "w": 780,
   "h": 1688,
-  "kb": 29.7
+  "kb": 30.1
  },
  {
   "file": "mark.svg",

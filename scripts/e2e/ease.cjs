@@ -31,7 +31,10 @@ const CARD = "rgb(255, 255, 255)", EDGE = "rgb(226, 226, 231)", NONE = "rgba(0, 
 /* the white card's warm ring and ledge (Settings' groups, CARD_WHITE) since 28 November */
 const WHITE_RING = "rgb(226, 226, 231)", WHITE_LEDGE = "rgb(226, 226, 231)";
 /* the white card of 28 November (the visual render): its warm line as a 1px ring of its shadow */
-const CARD_LINE_RING = "rgb(226, 226, 231) 0px 0px 0px 1.5px";
+/* THE PAVILION (12 December): the card floats — a breath of a line (rgba 24 26 32 / 0.055) as a 1px ring of its
+   shadow, the studio light's long soft shadow under it, 22px corners — where it stood on a 1.5px ring and a solid 2px
+   ledge of #E2E2E7 at 20px */
+const CARD_LINE_RING = "rgba(24, 26, 32, 0.055) 0px 0px 0px 1px";
 
 function freshDb() {
   const db = M.emptyDb();
@@ -66,7 +69,7 @@ const rows = (page, scope) => page.evaluate((scope) => {
     /* the day's one coloured card (the lesson on now, or next — 22 November, art direction) is a box of the list and not a white row */
     const lc = getComputedStyle(el.parentElement);
     out.push({ kind: el.hasAttribute("data-next-card") ? "card" : "row", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius,
-               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "20px" && lc.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
+               shadow: cs.boxShadow, onCard: lc.backgroundColor === "rgb(255, 255, 255)" && lc.borderTopLeftRadius === "22px" && lc.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px"),
                edges: ["Top", "Right", "Bottom", "Left"].map((k) => `${cs[`border${k}Width`]} ${cs[`border${k}Color`]}`) }); });
   root.querySelectorAll(".nsc-day").forEach((el) => { if (!vis(el)) return; const cs = getComputedStyle(el);
     out.push({ kind: "day", text: (el.innerText || "").replace(/\s+/g, " ").slice(0, 24), bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, edges: [`${cs.borderTopWidth} ${cs.borderTopColor}`] }); });
@@ -184,7 +187,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       {
         const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const week = await page.evaluate(() => { const w = document.querySelector('[data-tour="home-week"]'); if (!w) return null; const cs = getComputedStyle(w);
-          return { card: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
+          return { card: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgba(24, 26, 32, 0.055) 0px 0px 0px 1px"),
                    days: [...w.querySelectorAll("button[data-week-day]")].map((b) => ({ n: Number(b.getAttribute("data-count")), today: b.getAttribute("data-today") === "1",
                      ring: getComputedStyle(b.querySelector("[data-week-date]")).boxShadow, d: b.querySelector("[data-week-date]").textContent.trim(),
                      dots: b.querySelectorAll("span.rounded-full").length - 1 })) }; });
@@ -217,7 +220,9 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       /* 9 December (B, on the founder's yes): one colour family a sport — the eight are the sport's pale face in a ring of
          its cloth, every one alike (Call off the brick's quiet key), beside the one deep Log a lesson; never eight hues */
       const cap = await tile(page, "Capture");
-      check("(b) the home has no board of actions — they live on the plus, whose eight share the sport's one colour family (its pale face in a ring of its cloth) beside the one deep Log a lesson", board === 0 && !!add && !!cap && add.bg === cap.bg && add.bg !== "rgb(255, 255, 255)" && !/rgba\(0, 0, 0, 0\)/.test(add.edge) && !/40, 89, 55/.test(add.bg), JSON.stringify({ board, add, cap }));
+      /* the Pavilion (12 December): the eight are porcelain — the white face in a ring of the sport's cloth (golf's
+         #A4C9AC), every one alike — beside the one deep enamel Log a lesson */
+      check("(b) the home has no board of actions — they live on the plus, whose eight share the sport's one colour family (porcelain in a ring of its cloth) beside the one deep Log a lesson", board === 0 && !!add && !!cap && add.bg === cap.bg && add.bg === "rgb(255, 255, 255)" && /rgb\(164, 201, 172\)/.test(add.edge) && add.edge === cap.edge, JSON.stringify({ board, add, cap }));
       await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
       await tap(page, '[aria-label="Today"]', 900);
       const g1 = await gap(page, '[data-scroll="screen"] h1', "Today");
@@ -291,15 +296,16 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, n: kids.length,
                  own: kids.filter((k) => getComputedStyle(k).backgroundColor !== "rgba(0, 0, 0, 0)").length,
                  rules: kids.slice(0, -1).filter((k) => getComputedStyle(k).borderBottomWidth === "1px").length, lastRule: kids.length ? getComputedStyle(kids[kids.length - 1]).borderBottomWidth : null }; }));
-      check("(f) Settings' rows sit in groups: each a white box at 20px, iOS's grouped list, the rows inside on a fine rule, the last with none",
-        groups.length >= 2 && groups.reduce((n, g) => n + g.n, 0) >= 7 && groups.every((g) => g.bg === CARD && g.radius === "20px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
+      check("(f) Settings' rows sit in groups: each a white box at 22px (the Pavilion's floating card), iOS's grouped list, the rows inside on a fine rule, the last with none",
+        groups.length >= 2 && groups.reduce((n, g) => n + g.n, 0) >= 7 && groups.every((g) => g.bg === CARD && g.radius === "22px" && g.own === 0 && g.rules === g.n - 1 && g.lastRule === "0px"), JSON.stringify(groups).slice(0, 300));
       /* 23 November: "I don't want you to have the icons in the settings, as it makes it look very tacky." A Settings row
          is label · value · chevron and nothing leading it: the label on the group's 16 inset with nothing before it, 56
          tall, the only glyph a chevron (none beside a switch or a value that opens nothing); what a row holds is its
          value, whole, in the sub grey on the label's line at the right — never a small line under the label on some rows
-         and a value on the right on others */
+         and a value on the right on others. Its words are 17 since the Pavilion of 12 December (the phone's own
+         settings size; 16 before) */
       const srows = await settingsRows(page);
-      const badLead = srows.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.h !== 56 || r.glyphs.some((g) => g !== "chevron-right") || r.glyphs.length > 1 || r.size !== "16px");
+      const badLead = srows.filter((r) => !r || r.lead !== 0 || r.before !== 0 || r.inset !== 16 || r.h !== 56 || r.glyphs.some((g) => g !== "chevron-right") || r.glyphs.length > 1 || r.size !== "17px");
       check("(f2) no Settings row leads with a glyph: every row is its label on the group's 16 inset, 56 tall, and its only glyph a chevron",
         srows.length >= 8 && badLead.length === 0 && srows.filter((r) => r.glyphs.length === 1).length >= 6, `${srows.length} rows · ` + JSON.stringify(badLead.slice(0, 3)));
       const valued = srows.filter((r) => r && r.value), subs = await page.evaluate(() => [...document.querySelectorAll('[data-scroll="screen"] .nsc-group [data-row] span')].filter((s) => s.children.length === 0 && s.textContent.trim() && getComputedStyle(s).fontSize === "13px").map((s) => s.textContent.trim()));
@@ -341,7 +347,7 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       if ((await onList.count()) && (await onList.getAttribute("aria-label")) !== "List") await tap(page, '[data-tour="cal-view"] [aria-label="List"]', 700);
       const diary = await rows(page, '[data-scroll="screen"]'); await shot("06-diary-list");
       /* 28 November: a day is one white card of rows; a lit day (the person's next lesson whole) is the lead's colour */
-      check("(h) the Diary's List view: a day's box is one white card of rows on its warm line; any list row beside it sits on its own white card", !!diary && diary.some((r) => r.kind === "day") && diary.filter((r) => r.kind === "day").every((r) => (r.bg === CARD || r.bg !== NONE) && r.shadow.includes(CARD_LINE_RING) === (r.bg === CARD) && r.radius === "20px") && diary.filter((r) => r.kind === "row").every(soft), say(diary));
+      check("(h) the Diary's List view: a day's box is one white card of rows on its warm line; any list row beside it sits on its own white card", !!diary && diary.some((r) => r.kind === "day") && diary.filter((r) => r.kind === "day").every((r) => (r.bg === CARD || r.bg !== NONE) && r.shadow.includes(CARD_LINE_RING) === (r.bg === CARD) && r.radius === "22px") && diary.filter((r) => r.kind === "row").every(soft), say(diary));
       await tap(page, '[data-tour="quick"]', 900); await tap(page, '[data-tour="quick-group"]', 1000);
       await shot("07-sheet-people");
       /* since 24 November New group's people — several are chosen — are the rows of ONE grouped box (Settings' own),

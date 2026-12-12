@@ -194,7 +194,8 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
         {right || <span style={{ width: 44 }} />}
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 px-6" style={{ overscrollBehavior: "contain" }}>
-        <h1 style={{ ...TYPE.screen, color: t.ink, paddingTop: SPACE.tight, ...rise(0) }}>{title}</h1>
+        {/* the front door's one headline is the monument the app's screens carry (12 December) */}
+        <h1 style={{ ...TYPE.monument, color: t.ink, paddingTop: SPACE.tight, ...rise(0) }}>{title}</h1>
         <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, ...rise(20) }} />
         {sub && <p data-auth-sub="" style={{ ...TYPE.body, color: t.sub, marginTop: 6, ...rise(40) }}>{sub}</p>}
         <div style={{ paddingTop: SPACE.block - 4, paddingBottom: SPACE.block, ...rise(70) }}>{children}</div>
@@ -256,8 +257,9 @@ function AuthField({ label, value, onChange, type = "text", error, onBlur, revea
   return (
     <label className="block" style={{ marginBottom: SPACE.row }}>
       <span className="block" style={{ ...TYPE.eyebrow, color: bad ? DANGER : t.sub, marginBottom: 6 }}>{label}</span>
-      <span className="flex items-center" style={{ minHeight: 54, gap: 4, paddingLeft: 16, paddingRight: reveal || mic ? 4 : 16, borderRadius: R.surface, background: t.wash,
-                                                  border: `${EDGE_W}px solid ${bad ? DANGER : focus ? t.accent : "transparent"}`, boxShadow: lipOf(SOFT_LIP(t), 2),
+      {/* a field is recessed, never raised (12 December, the Pavilion): white, a fine ring, a faint shade inside its top edge */}
+      <span className="flex items-center" style={{ minHeight: 54, gap: 4, paddingLeft: 16, paddingRight: reveal || mic ? 4 : 16, borderRadius: R.surface, background: "#FFFFFF",
+                                                  border: `${EDGE_W}px solid ${bad ? DANGER : focus ? t.accent : "#DEDEE4"}`, boxShadow: "inset 0 1px 2px rgba(16,20,24,0.07)",
                                                   transition: "border-color 160ms" }}>
         <input type={reveal && shown ? "text" : type} value={value} autoFocus={autoFocus} autoComplete={autoComplete} inputMode={inputMode}
                aria-label={typeof label === "string" ? label : undefined} aria-invalid={bad || undefined}
