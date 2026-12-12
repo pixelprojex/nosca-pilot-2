@@ -1,0 +1,12 @@
+[
+ {"id": "n02-nosca", "kind": "editorial", "ratio": "4:5", "word": "Nosca", "meaning": "a coaching app,<br>made in Ireland", "stock": "ireland-connemara-road", "pos": "62% 0%", "zoom": 1.75, "at": 610},
+ {"id": "n04-foighne", "kind": "editorial", "veil": "none", "word": "Foighne", "meaning": "patience", "stock": "frost-meadow-mist", "pos": "10% 50%"},
+ {"id": "n05-what-did-she-work-on", "kind": "photography", "sentence": "What did she<br>work on three<br>weeks ago?", "stock": "squash-lone-player", "pos": "12% 0%", "zoom": 1.4, "scrim": "radial-gradient(78% 30% at 30% 47%,rgba(5,12,10,.62) 0%,rgba(5,12,10,0) 100%)"},
+ {"id": "n06-watch-again", "kind": "editorial", "line": "Lessons your players<br>can watch again.", "shot": "player-feed", "screen": "screen-feed-chipping", "stock": "golf-links-bunker", "pos": "30% 50%"},
+ {"id": "n07-cleachtadh", "kind": "campaign", "colour": "claret", "word": "Cleachtadh", "meaning": "practice", "stock": "rowing-blades-green", "pos": "50% 50%"},
+ {"id": "n08-log-a-lesson", "kind": "editorial", "grade": "print", "sentence": "Log a lesson<br>in under a minute.", "stock": "tennis-empty-court", "pos": "38% 100%"},
+ {"id": "n09-nascadh", "kind": "photography", "word": "Nascadh", "meaning": "linking", "photo": "equestrian-hand-4", "pos": "42% 50%", "dim": 0.16},
+ {"id": "n10-draw-on-a-clip", "kind": "editorial", "line": "Draw on a clip to<br>show what you mean.", "shot": "coach-markup", "clip": [0, 226, 780, 938], "clipStock": "tennis-ball-bounce", "clipPos": "50% 50%", "clipSize": "auto 100%", "marks": "<g fill='none' stroke='#F6D852' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><circle cx='482' cy='463' r='34'/><path d='M482 427 L481 178'/><path d='M481 178 L466 204 M481 178 L496 204'/></g>", "stock": "tennis-clay-ball", "pos": "70% 30%", "zoom": 1.6},
+ {"id": "n11-five-reasons", "kind": "campaign", "colour": "green", "ratio": "4:5", "sentence": "Five reasons<br>to coach<br>with Nosca.", "stock": "golf-five-balls", "pos": "50% 0%", "zoom": 1.15},
+ {"id": "n12-misneach", "kind": "editorial", "word": "Misneach", "meaning": "courage", "stock": "rowing-canal-mist", "pos": "50% 50%"}
+]
