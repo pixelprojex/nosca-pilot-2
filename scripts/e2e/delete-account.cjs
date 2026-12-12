@@ -59,8 +59,8 @@ const { check, summary } = M.checker("delete-account");
     }), UID);
     let before = null; for (let i = 0; i < 20 && !(before && before.snap); i++) { before = await kept(); if (!before.snap) await page.waitForTimeout(300); }
     check("(k) signed in, the phone keeps the account's last load and the keys under its id", !!before && before.snap === true && before.lessons > 100 && before.keys.length >= 2, JSON.stringify(before));
-    /* header avatar → You */
-    await M.tap(page, 'button[aria-label="Your profile"]', 800);
+    /* the face → the account sheet → Settings (the face opens the sheet for a coach too since 12 December) */
+    await M.toSettings(page, 800);
     let t = await text();
     /* the first row is the person and opens Account (28 November): it names the rows Account holds, Delete account among them, and no category is called Account */
     check("You opens on the person's own row and its categories: Delete account is not on the first page — it is Account's, the page the first row opens", t.includes("Sign out") && !t.includes("Delete account") && !t.includes("Account & Privacy") && (await page.locator('[data-tour="settings-profile"]').count()) === 1 && (await M.hasSetting(page, "settings-delete")), t.slice(0, 160));

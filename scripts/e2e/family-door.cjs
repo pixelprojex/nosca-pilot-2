@@ -143,7 +143,8 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       await page.waitForTimeout(1200);
       await tap(page, '[data-tour="profile-pill"]', 900);
       const pend = await textOf(page, '[data-tour="sheet-family-pending"]');
-      check("(a) the sheet reads the ask under Your family, as a coach's request reads under Your coach", /Orla's family/.test(pend) && /Asked · waiting for an adult in the family/.test(pend), pend);
+      /* one word since the renovation (12 December; the founder: "Cut down any text you can get rid of"): Asked */
+      check("(a) the sheet reads the ask under Your family, as a coach's request reads: the family's name and Asked", /Orla's family/.test(pend) && /^Orla's family\s*Asked$/.test(pend.trim()), pend);
       await tap(page, '[data-tour="sheet-family-pending"]', 800);
       const line = await textOf(page, '[data-tour="sheet-code-line"]');
       await shot("a-sheet-waiting");

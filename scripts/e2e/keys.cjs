@@ -89,6 +89,15 @@ const cardOf = (page) => page.evaluate(() => {
            inList: !!c.parentElement && c.parentElement.classList.contains("nsc-list"), transform: s.transform };
 });
 const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^)]+)\)/); return m ? Number(m[1].split(",")[5]) : 0; };
+/* NO GLOW (12 December, the renovation): every shadow a key or a card casts has no blur — a solid ledge, a ring, a lit
+   edge inside the face. The computed form is "<colour> x y blur spread [inset]"; the blur is the third length */
+const blursOf = (shadow) => String(shadow || "none").split(/,(?![^(]*\))/).map((x) => x.trim()).filter((x) => x && x !== "none")
+  .map((x) => { const l = x.replace(/rgba?\([^)]*\)/, "").match(/-?\d+(?:\.\d+)?px/g) || []; return Number((l[2] || "0px").replace("px", "")); });
+const noBlur = (shadow) => blursOf(shadow).every((b) => b === 0);
+/* a colour with its alpha, laid over the ground it stands on — what the eye reads */
+const over = (fg, bg) => { const a = String(fg).match(/[\d.]+/g).map(Number), b = String(bg).match(/[\d.]+/g).map(Number); const k = a.length > 3 ? a[3] : 1;
+  return `rgb(${[0, 1, 2].map((i) => Math.round(a[i] * k + b[i] * (1 - k))).join(", ")})`; };
+const capsule = (page, sel) => page.locator(sel).first().evaluate((el) => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); return parseFloat(cs.borderTopLeftRadius) >= r.height / 2 - 0.5; }).catch(() => false);
 
 (async () => {
   const server = await M.startServer(distDir, PORT);
@@ -111,6 +120,23 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
        glyph over the word, Call off red on a deeper red */
     const board = await page.locator('[data-tour="today-board"], [data-scroll="screen"] button[data-round]').count();
     check("(a) the home carries no board of actions — they are the plus's", board === 0, String(board));
+    /* (m) THE HEADER IS THE FACE (12 December, the renovation): the mark at the left, the person's own face at the right,
+       nothing else — no star, search or bell, no name, no chevron, no capsule; the face opens the account sheet, whose
+       first row is Alerts · Search · Saved */
+    const head = await page.evaluate(() => {
+      const f = document.querySelector('[data-tour="profile-pill"]'); if (!f) return null;
+      const row = f.closest("header") || f.parentElement; const av = f.querySelector(".rounded-full");
+      return { glyphs: [...document.querySelectorAll('[data-scroll="screen"] ~ * button, header button')].filter((b) => /^(Alerts|Search|Saved)$/.test(b.getAttribute("aria-label") || "")).length,
+               old: document.querySelectorAll("[data-header-keys], [data-pill-name]").length, face: av ? Math.round(av.getBoundingClientRect().width) : 0,
+               /* any words beside the face's own initials (and the count's figure) */
+               words: (f.innerText || "").replace(av ? av.innerText : "", "").replace(/\d+/g, "").trim(), chevron: !!f.querySelector("svg"), row: !!row };
+    });
+    const topKeys = await page.locator('button[aria-label="Alerts"], button[aria-label="Search"], button[aria-label="Saved"]').count();
+    check("(m) the header is the face alone: no star, search or bell beside it, no name and no chevron on it, 36 across", !!head && topKeys === 0 && head.old === 0 && head.face === 36 && head.words === "" && !head.chevron, JSON.stringify({ head, topKeys }));
+    await M.openAccount(page);
+    const quick = await page.locator('[data-tour="sheet-quick"] button').evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    check("(m) …and the face opens the account sheet, whose first row is Alerts · Search · Saved", quick.join(",") === "Alerts,Search,Saved", JSON.stringify(quick));
+    await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
     await tap(page, '[data-tour="quick"]', 900);
     const reg = await look(page, '[data-tour="quick-attend"]'), off = await look(page, '[data-tour="quick-weather"]'), logBlock = await look(page, '[data-tour="quick-log"]');
     const regTile = await page.locator('[data-tour="quick-attend"]').first().evaluate((el) => el.hasAttribute("data-tile") && !el.hasAttribute("data-round")).catch(() => false);
@@ -128,11 +154,15 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     /* ONE FAMILY A SPORT (9 December, the founder's B): Register is the lead's pale on a ring of its cloth and a
        three-point ledge of the family, the word in the lead's ink — one family with every function key beside it */
     const cap = await look(page, '[data-tour="quick-capture"]');
-    check("(a) Register on the plus is the sport's own family: a pale face in a ring of its cloth on a three-point ledge, the word in the ink at 4.5:1 and over — never white, never a second deep key", regTile && !!reg && reg.bg !== "rgb(255, 255, 255)" && reg.bg !== ACCENT && reg.border !== "rgba(0, 0, 0, 0)" && lipOf(reg.shadow) === 3 && contrast(reg.fg, reg.bg) >= 4.5 && reg.w > reg.h && (!cap || cap.bg === reg.bg), JSON.stringify({ reg, cap: cap && cap.bg }));
+    /* THE RENOVATION (12 December): the sport's clean family — golf's face #E1F2E4 in a ring #C1D8C6 on a solid
+       three-point ledge #95B49C — a petite capsule 44 drawn, the word in the lead, no blur under it */
+    const regCap = await capsule(page, '[data-tour="quick-attend"]');
+    check("(a) Register on the plus is the sport's own clean family: its pale face in a ring of the family on a solid three-point ledge of it, the word in the lead at 4.5:1 and over — a petite capsule, 44 drawn, never white, never a second deep key, never a glow", regTile && !!reg && reg.bg === "rgb(225, 242, 228)" && reg.border === "rgb(193, 216, 198)" && lipOf(reg.shadow) === 3 && /rgb\(149, 180, 156\) 0px 3px 0px/.test(reg.shadow) && noBlur(reg.shadow) && contrast(reg.fg, reg.bg) >= 4.5 && reg.w > reg.h && reg.h === 44 && regCap && (!cap || cap.bg === reg.bg), JSON.stringify({ reg, regCap, cap: cap && cap.bg }));
     /* Call off is filled like its neighbours, in the brick's light colour with the brick's ink — #E0B1AA since the
        cloth of the reds and the blues was capped (24 November; #DAA198 before, a salmon) */
-    check("(a) …Call off the red quiet key on the same paper: the brick's pale ring and ledge, the word in the brick", !!off && off.bg === "rgb(255, 255, 255)" && off.border === "rgb(234, 202, 198)" && off.fg === "rgb(154, 50, 42)" && lipOf(off.shadow) === 3 && /rgb\(224, 184, 179\)/.test(off.shadow), JSON.stringify(off));
-    check("(a) …and Log a lesson the accent across the top, the glyph beside the word", !!logBlock && logBlock.bg === ACCENT && lipOf(logBlock.shadow) === 3 && logBlock.h >= 60 && logBlock.h < 70, JSON.stringify(logBlock));
+    check("(a) …Call off the red quiet key: the brick's clean pale #FCECE9 in its ring #E7C9C4 on a solid ledge #C99F99, the word in the brick", !!off && off.bg === "rgb(252, 236, 233)" && off.border === "rgb(231, 201, 196)" && off.fg === "rgb(154, 50, 42)" && lipOf(off.shadow) === 3 && /rgb\(201, 159, 153\) 0px 3px 0px/.test(off.shadow) && noBlur(off.shadow) && contrast(off.fg, off.bg) >= 4.5, JSON.stringify(off));
+    const logCap = await capsule(page, '[data-tour="quick-log"]');
+    check("(a) …and Log a lesson the accent across the top, the glyph beside the word: the one action's capsule, 48 drawn on its four-point ledge", !!logBlock && logBlock.bg === ACCENT && lipOf(logBlock.shadow) === 4 && noBlur(logBlock.shadow) && logBlock.h >= 48 && logBlock.h < 52 && logCap, JSON.stringify({ logBlock, logCap }));
     await page.keyboard.press("Escape"); await page.mouse.click(20, 120); await page.waitForTimeout(700);
 
     /* (c) content stands on a foot: a row of a list on three points of the wash made deeper, and one that is a
@@ -177,16 +207,19 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const down = await cardOf(page);
       await page.mouse.move(5, 5); await page.mouse.up(); await page.waitForTimeout(400);
       const up = await cardOf(page);
-      check("(c0) …and the whole card sinks onto its ledge under the finger and comes back", ty(down.transform) === 3 && lipOf(down.shadow) === 1 && ty(up.transform) === 0 && lipOf(up.shadow) === 4, JSON.stringify({ down: [down.transform, down.shadow], up: [up.transform, up.shadow] }));
+      /* the renovation (12 December): the press takes the whole ledge, and the card casts nothing but it */
+      check("(c0) …and the whole card sinks the whole of its ledge under the finger and comes back, with no blur under it at rest", ty(down.transform) === 4 && lipOf(down.shadow) === 0 && ty(up.transform) === 0 && lipOf(up.shadow) === 4 && noBlur(up.shadow), JSON.stringify({ down: [down.transform, down.shadow], up: [up.transform, up.shadow] }));
       /* (c1) GOLD AS FOIL (24 November): the card carries the business card's pinstripe wedge in its top-right corner —
          a hairline of the card's gold at a third of its strength, clipped by the corner, ornament only — and its
          eyebrow in the light foil; the time and the name stay white */
       const foil = await foilOf(page);
       /* over the photograph the foil is drawn at its strength, as the card's own is (28 November) */
-      check("(c1) the day's card carries the card's pinstripe wedge in its top-right corner: the card's gold at its strength on the deep ground, clipped by the corner, taking no tap and saying nothing",
-        !!foil && foil.wedge && foil.metal && foil.mask && foil.opacity > 0.5 && foil.corner && foil.clip === "hidden" && foil.taps === "none" && foil.hidden === "true", JSON.stringify(foil));
-      check("(c1) …and its eyebrow is the light foil, 4.5:1 and over on the card, while the name stays white",
-        !!foil && foil.eyebrow === FOIL_LIGHT && contrast(foil.eyebrow, foil.bg) >= 4.5 && card.fg === "rgb(255, 255, 255)", JSON.stringify({ foil, name: card.fg }));
+      /* GOLD IS THE BRAND MARK AND A STAR (12 December, the renovation): the in-app card carries no pinstripes, and its
+         eyebrow is a soft white (white at .72), never the light foil */
+      check("(c1) the day's card carries no gold: no pinstripe wedge in its corner",
+        !!foil && !foil.wedge, JSON.stringify(foil));
+      check("(c1) …and its eyebrow is a soft white, 4.5:1 and over on the card as the eye reads it, while the name stays white",
+        !!foil && !!foil.eyebrow && foil.eyebrow !== FOIL_LIGHT && contrast(over(foil.eyebrow, foil.bg), foil.bg) >= 4.5 && card.fg === "rgb(255, 255, 255)", JSON.stringify({ foil, name: card.fg }));
     }
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
 
@@ -194,7 +227,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
        that stays, and a finger that moves (a scroll starting on it) presses nothing: the one press */
     await page.locator("button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
     const peekKeys = await page.locator('[data-tour="peek-actions"] > button').evaluateAll((els) => els.map((e) => { const f = e.querySelector("[data-face]"); const r = f ? f.getBoundingClientRect() : null; return { round: e.hasAttribute("data-round"), w: r ? Math.round(r.width) : 0, top: Math.round(e.getBoundingClientRect().top), word: (e.innerText || "").trim() }; }));
-    check("(b) the peek's actions are round keys, 56 across, three to a row", peekKeys.length >= 5 && peekKeys.every((k) => k.round && k.w === 56) && new Set(peekKeys.map((k) => k.top)).size === 2, JSON.stringify(peekKeys));
+    /* petite (12 December, the renovation): 52 three across, where they were 56 */
+    check("(b) the peek's actions are round keys, 52 across, three to a row", peekKeys.length >= 5 && peekKeys.every((k) => k.round && k.w === 52) && new Set(peekKeys.map((k) => k.top)).size === 2, JSON.stringify(peekKeys));
     const pressed = await page.evaluate(async () => {
       const el = document.querySelector('[data-tour="peek-actions"] button[data-round]'); if (!el) return null;
       const f = el.querySelector("[data-face]"), r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + 20;
@@ -213,7 +247,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     check("(b) …and it comes back up on release", !!pressed && pressed.upTransform === "none" && /0px 3px 0px/.test(pressed.upShadow), JSON.stringify(pressed));
     const peekLog = await look(page, '[data-tour="peek-log"]');
     await shot("b-peek");
-    check("(e) the peek's Log is the accent on a four-point lip, 50 drawn", !!peekLog && peekLog.bg === ACCENT && lipOf(peekLog.shadow) === 4 && peekLog.h >= 50, JSON.stringify(peekLog));
+    const peekCap = await capsule(page, '[data-tour="peek-log"]');
+    check("(e) the peek's Log is the accent capsule on its solid four-point ledge, 48 drawn, no glow", !!peekLog && peekLog.bg === ACCENT && lipOf(peekLog.shadow) === 4 && noBlur(peekLog.shadow) && peekLog.h >= 48 && peekLog.h < 52 && peekCap, JSON.stringify({ peekLog, peekCap }));
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
 
     /* (d) the tab bar: the icons alone, their names kept, a capsule round the one you are on, the plus a key */
@@ -224,21 +259,27 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
     check("(d) the tab bar carries no words, only icons — each keeps its name for VoiceOver", tabs.length >= 4 && tabs.every((x) => x.text === "" && !!x.label) && ["Today", "Diary", "Roster", "Chat"].every((n) => tabs.some((x) => x.label === n)), JSON.stringify(tabs));
     /* 28 November: the tab that is on carries a short bar of the card's gold under its icon; the capsule's box stays
        50 × 38 (the walkthrough measures it) and paints nothing */
-    const mark = await page.evaluate(() => { const m = document.querySelector("[data-tour-pill] [data-tab-mark]"); if (!m) return null; const r = m.getBoundingClientRect(), cs = getComputedStyle(m), pr = m.parentElement.getBoundingClientRect();
-      return { w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, pillBg: getComputedStyle(m.parentElement).backgroundColor, centred: Math.abs((r.left + r.right) / 2 - (pr.left + pr.right) / 2) < 1 }; });
-    check("(d) the tab that is on is marked by a short bar of the card's gold under its icon, centred in the 50 × 38 box, which paints nothing", !!pill && pill.w === 50 && pill.h === 38 && !!mark && mark.bg === FOIL && mark.w === 18 && mark.h === 3 && mark.centred && mark.pillBg === "rgba(0, 0, 0, 0)", JSON.stringify({ pill, mark }));
+    /* THE COLOUR ROUND THE TAB THAT IS ON (12 December, the renovation; 91040b2's, brought back at the founder's word):
+       a 50 × 38 capsule of the sport's colour at 13% round the icon, with a 2px lip of it along its foot — the gold bar
+       under the icon (28 November) is gone */
+    const mark = await page.evaluate(() => { const p = document.querySelector("[data-tour-pill]"); if (!p) return null; const cs = getComputedStyle(p);
+      return { opacity: Number(cs.opacity), radius: parseFloat(cs.borderTopLeftRadius), gold: !!document.querySelector("[data-tab-mark]") }; });
+    check("(d) the tab that is on stands in a capsule of the sport's colour at 13%, 50 × 38, with its lip of the colour along the foot — no gold bar under the icon", !!pill && pill.w === 50 && pill.h === 38 && pill.bg === ACCENT && !!mark && Math.abs(mark.opacity - 0.13) < 0.005 && mark.radius === 19 && !mark.gold && /inset/.test(pill.shadow) && pill.shadow.includes(`${ACCENT} 0px -2px 0px`) && noBlur(pill.shadow), JSON.stringify({ pill, mark }));
     check("(d) the raised plus is the big plus on the bar's swell, as it always was — no box of its own", !plus && (await page.locator('[data-tour="quick"] svg').count()) === 1 && (await page.locator('[data-tour="quick"] span').first().evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgba(0, 0, 0, 0)", JSON.stringify(plus));
 
     /* (f) the segmented thumb stands on a lip */
     await tap(page, '[aria-label="Diary"]', 1000);
-    const thumb = await page.locator('[data-tour="cal-view"] span[data-lip]').first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, shadow: cs.boxShadow }; }).catch(() => null);
+    const thumb = await page.locator('[data-tour="cal-view"] span[data-lip]').first().evaluate((el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, shadow: cs.boxShadow, radius: cs.borderTopLeftRadius }; }).catch(() => null);
     /* the night of 28 November (c39ebb1): the thumb is a crisp key — the white face in the key's ring (#DCDCE1) on its
        solid ledge (#D2D2D8); that afternoon it was a white face lifted by a soft shadow, before that a lip */
-    check("(f) the segmented control's thumb is a crisp key: the white face in the key's ring on its solid ledge", !!thumb && thumb.bg === "rgb(255, 255, 255)" && /rgb\(220, 220, 225\) 0px 0px 0px 1px/.test(thumb.shadow) && /rgb\(210, 210, 216\) 0px 2px 0px 1px/.test(thumb.shadow), JSON.stringify(thumb));
+    /* ONE SWITCH (12 December, the renovation): a capsule thumb of the sport's pale in a ring of the family on a crisp
+       two-point ledge of it — golf's #E1F2E4, #C1D8C6, #95B49C — the chosen word in the lead */
+    const segWord = await page.locator('[data-tour="cal-view"] button[aria-pressed="true"]').first().evaluate((el) => getComputedStyle(el).color).catch(() => null);
+    check("(f) the segmented control's thumb is the sport's pale capsule in its family's ring on a crisp ledge, the chosen word in the lead", !!thumb && thumb.bg === "rgb(225, 242, 228)" && /rgb\(193, 216, 198\) 0px 0px 0px 1px/.test(thumb.shadow) && /rgb\(149, 180, 156\) 0px 2px 0px/.test(thumb.shadow) && noBlur(thumb.shadow) && segWord === ACCENT, JSON.stringify({ thumb, segWord }));
 
     /* (g) a text box: on the soft foot of a row */
     await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
-    await tap(page, '[aria-label="Your profile"]', 900);
+    await M.toSettings(page);
     const field = page.locator('input[aria-label="Search settings"]').first();
     const ring0 = (await field.count()) ? await field.evaluate((el) => getComputedStyle(el.parentElement).boxShadow) : null;
     if (await field.count()) { await field.focus(); await page.waitForTimeout(300); }
@@ -264,8 +305,10 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       await page.getByRole("button", { name: "Log it", exact: true }).click(); await page.waitForTimeout(1700);
       const disc = await page.evaluate(() => { const d = document.querySelector('[aria-live="polite"] [data-foil]'); return d ? { shadow: getComputedStyle(d).boxShadow, bg: getComputedStyle(d).backgroundColor, cast: !!d.querySelector('[data-mark="cast"]'), glint: !!d.querySelector('[data-burst-glint]') } : null; });
       await shot("k-burst");
-      check("(k) the Logged burst's medal is the accent's disc with a fine ring of the card's gold set in from its edge, the cast gold piece at its heart",
-        !!disc && disc.bg === ACCENT && disc.shadow.includes(`${FOIL} 0px 0px 0px 6.5px inset`) && disc.shadow.includes(`${ACCENT} 0px 0px 0px 5px inset`) && disc.cast && disc.glint, JSON.stringify(disc));
+      /* the renovation (12 December): the medal is the accent's disc on its solid ledge with the lit edge — no gold rim and
+         no blur; the cast gold piece (the brand mark) at its heart */
+      check("(k) the Logged burst's medal is the accent's disc on its solid ledge, no gold ring and no glow, the cast gold piece at its heart",
+        !!disc && disc.bg === ACCENT && !disc.shadow.includes(FOIL) && lipOf(disc.shadow) === 4 && noBlur(disc.shadow) && disc.cast && disc.glint, JSON.stringify(disc));
     }
 
     await ctx.close();
@@ -282,24 +325,26 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
         await M.injectSession(p2, M.session(su, d));
         await p2.goto(BASE, { waitUntil: "networkidle" }); await M.settle(p2);
         const c = await cardOf(p2), f = await foilOf(p2);
-        read.push({ sport, n: c.n, bg: c.bg, fg: c.fg, ratio: c.n ? Math.round(contrast(c.fg, c.bg) * 100) / 100 : 0, foil: f && f.eyebrow, foilRatio: f && f.eyebrow ? Math.round(contrast(f.eyebrow, c.bg) * 100) / 100 : 0 });
+        read.push({ sport, n: c.n, bg: c.bg, fg: c.fg, ratio: c.n ? Math.round(contrast(c.fg, c.bg) * 100) / 100 : 0, foil: f && f.eyebrow, foilRatio: f && f.eyebrow ? Math.round(contrast(over(f.eyebrow, c.bg), c.bg) * 100) / 100 : 0 });
         if (sport === "tennis") await p2.screenshot({ path: path.join(outDir, "i-card-tennis.png") });
         /* the plus sheet's eight: no two keys of different functions the same colour */
         await tap(p2, '[data-tour="quick"]', 900);
         const faces = await plusFaces(p2);
         let close = { d: 9 };
         for (let i = 0; i < faces.length; i++) for (let j = i + 1; j < faces.length; j++) { const d = dE(faces[i].bg, faces[j].bg); if (d < close.d) close = { d: Math.round(d * 1000) / 1000, a: faces[i].word, b: faces[j].word }; }
-        apart.push({ sport, n: faces.length, white: faces.filter((f) => f.bg === "rgb(255, 255, 255)").length, faces: new Set(faces.filter((f) => f.bg !== "rgb(255, 255, 255)").map((f) => f.bg)).size, ...close });
+        apart.push({ sport, n: faces.length, white: faces.filter((f) => f.bg === "rgb(255, 255, 255)").length, brick: faces.filter((f) => f.bg === "rgb(252, 236, 233)").length,
+                     faces: new Set(faces.filter((f) => f.bg !== "rgb(255, 255, 255)" && f.bg !== "rgb(252, 236, 233)").map((f) => f.bg)).size, ...close });
         if (sport === "rowing") await p2.screenshot({ path: path.join(outDir, "a2-plus-rowing.png") });
         await c2.close();
       }
       check("(i) the words on the day's card read 4.5:1 and over in all six sports, one card a screen", read.length === 6 && read.every((r) => r.n === 1 && r.ratio >= 4.5), JSON.stringify(read));
-      check("(i) …and its eyebrow, in the light foil, reads 4.5:1 and over on the card in all six sports", read.length === 6 && read.every((r) => r.foil === FOIL_LIGHT && r.foilRatio >= 4.5), JSON.stringify(read.map((r) => [r.sport, r.foil, r.foilRatio])));
+      check("(i) …and its eyebrow, a soft white (never the foil), reads 4.5:1 and over on the card in all six sports", read.length === 6 && read.every((r) => r.foil && r.foil !== FOIL_LIGHT && r.foilRatio >= 4.5), JSON.stringify(read.map((r) => [r.sport, r.foil, r.foilRatio])));
       /* NO TWO KEYS OF A SPORT THE SAME COLOUR (24 November): the cool and red cloth tones were capped, and in rowing
          the lead's blue and Capture's met at one grey-blue (0.005 apart) — the sets were changed so every pair stays apart */
       /* the eight are their functions' cloth tones again since the evening of 28 November (deep for an afternoon), Call off
          the brick's quiet key on the paper: no two of a sport closer than the palette script's separation */
-      check("(a2) the plus sheet's eight keys are one family in every sport: every function key one face, Call off the paper key in the brick", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 1 && x.faces === 1), JSON.stringify(apart));
+      /* the renovation (12 December): Call off is the brick's clean pale, so no key of the eight is white */
+      check("(a2) the plus sheet's eight keys are one family in every sport: every function key one face, Call off the brick's pale, none white", apart.length === 6 && apart.every((x) => x.n === 8 && x.white === 0 && x.brick === 1 && x.faces === 1), JSON.stringify(apart));
     }
     /* (j) A RED QUIET KEY (24 November): what cancels, where it is not the one confirm, is the brick's own pale on
        the pale's ledge with the word in the brick — never the sport's pale with a red word on it. A player's own
@@ -318,8 +363,8 @@ const ty = (transform) => { const m = String(transform || "").match(/matrix\(([^
       const cancel = await keyOf('[data-tour="day-cancel"]'), resched = await keyOf('[data-tour="day-reschedule"]');
       await p3.screenshot({ path: path.join(outDir, "j-red-key.png") });
       /* a paper key since the visual render of 28 November: white, on the brick's pale as its ring and ledge */
-      check("(j) a player's Cancel is the red quiet key: the paper face on the brick's pale ring and ledge, the word in the brick at 4.5:1 and over",
-        !!cancel && cancel.bg === "rgb(255, 255, 255)" && cancel.ring === "rgb(234, 202, 198)" && cancel.fg === "rgb(154, 50, 42)" && contrast(cancel.fg, cancel.bg) >= 4.5 && lipOf(cancel.lip) === 3, JSON.stringify(cancel));
+      check("(j) a player's Cancel is the red quiet key: the brick's clean pale in its ring on a solid ledge, the word in the brick at 4.5:1 and over",
+        !!cancel && cancel.bg === "rgb(252, 236, 233)" && cancel.ring === "rgb(231, 201, 196)" && cancel.fg === "rgb(154, 50, 42)" && contrast(cancel.fg, cancel.bg) >= 4.5 && lipOf(cancel.lip) === 3 && noBlur(cancel.lip), JSON.stringify(cancel));
       /* both paper keys since the visual render of 28 November: told apart by the red one's ring and ledge, the brick's pale, and its word */
       check("(j) …beside Reschedule, the paper key — the red one told by its brick ring, ledge and word",
         !!resched && !!cancel && resched.ring !== cancel.ring && resched.lip !== cancel.lip && resched.fg !== cancel.fg, JSON.stringify({ cancel, resched }));

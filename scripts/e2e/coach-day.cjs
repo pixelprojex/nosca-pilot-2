@@ -135,7 +135,8 @@ const last = (arr, table) => arr.filter((x) => x.table === table).slice(-1)[0];
       });
       /* deepened and finished (28 November, the visual render): the brick itself, #9A322A, its word white (it was the brick's cloth #E0B1AA with the brick's ink);
          that evening, one deep key a screen: the red quiet key — the paper face, the brick's word — beside the one deep Log a lesson */
-      check("(b) Call off is the red of the family: the red quiet key, the paper face with the brick's word, no small square inside", red.word === "rgb(154, 50, 42)" && red.sq === null && red.face === "rgb(255, 255, 255)", JSON.stringify(red));
+      /* the brick's clean pale since the renovation (12 December), where it was the paper face */
+      check("(b) Call off is the red of the family: the red quiet key, the brick's pale face with the brick's word, no small square inside", red.word === "rgb(154, 50, 42)" && red.sq === null && red.face === "rgb(252, 236, 233)", JSON.stringify(red));
 
       /* ---------- (c) Call off: a reason, the days, the lessons, the password ---------- */
       await tap(page, '[data-tour="quick-weather"]', 900);

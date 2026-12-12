@@ -156,8 +156,9 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       await page.waitForTimeout(800);
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t2 = await sheetText(page); await shot("h-sheet-one-coach");
-      check("(h) one coach again: no switch, Niamh's card under Your coach, golf's colours",
-        (await page.locator('[data-tour="sheet-coaches"]').count()) === 0 && /Your coach/.test(t2) && /Niamh Byrne/.test(t2) && (await sport(page)) === "golf", t2.slice(0, 200));
+      /* the coach's own row says what they are ("Golf coach"): no "Your coach" label over one coach (12 December, the renovation) */
+      check("(h) one coach again: no switch, Niamh's card reading Golf coach, golf's colours",
+        (await page.locator('[data-tour="sheet-coaches"]').count()) === 0 && /Niamh Byrne Golf coach/.test(t2) && !/Your coach/.test(t2) && (await sport(page)) === "golf", t2.slice(0, 200));
       await ctx.close();
     }
 
@@ -180,7 +181,7 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       const { ctx, page, shot } = await boot(db, "player");
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t = await sheetText(page); await shot("i-one-coach-project");
-      check("(i) a project with one coach a player: no switch, the one coach as before", (await page.locator('[data-tour="sheet-coaches"]').count()) === 0 && /Your coach/.test(t) && /Niamh Byrne/.test(t) && (await sport(page)) === "golf", t.slice(0, 200));
+      check("(i) a project with one coach a player: no switch, the one coach as before", (await page.locator('[data-tour="sheet-coaches"]').count()) === 0 && /Niamh Byrne Golf coach/.test(t) && !/Your coach/.test(t) && (await sport(page)) === "golf", t.slice(0, 200));
       await ctx.close();
     }
 

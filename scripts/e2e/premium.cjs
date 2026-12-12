@@ -146,8 +146,10 @@ const monumentOf = (page) => page.evaluate(() => {
         return { bandW: Math.round(b.width), vw: innerWidth, faceW: Math.round(fc.width), over: Math.round(b.bottom - fc.top), under: Math.round(fc.bottom - b.bottom), nameUnder: t.top >= fc.bottom, left: Math.round(fc.left), titleLeft: Math.round(t.left), shadow: getComputedStyle(face).boxShadow };
       });
       await shot("c-player-file");
-      check("(c) the player file's face, 96 across, stands half over its band's lower edge, the name under it on the one left edge",
-        !!f && f.bandW === f.vw && f.faceW >= 96 && f.over >= 44 && f.under >= 44 && f.nameUnder && Math.abs(f.left - 24) <= 2 && Math.abs(f.titleLeft - 22) <= 3 && /rgba\(16, 24, 18, 0\.1\)/.test(f.shadow), JSON.stringify(f));
+      /* the renovation (12 December): the face is cut out of the band by a ring of the page alone — no gold ring and no
+         shadow under it ("the golden circles around profile pictures … very, very, very tacky") */
+      check("(c) the player file's face, 96 across, stands half over its band's lower edge in a ring of the page — no gold, no shadow — the name under it on the one left edge",
+        !!f && f.bandW === f.vw && f.faceW >= 96 && f.over >= 44 && f.under >= 44 && f.nameUnder && Math.abs(f.left - 24) <= 2 && Math.abs(f.titleLeft - 22) <= 3 && /^rgb\(255, 255, 255\) 0px 0px 0px 4px$/.test(f.shadow), JSON.stringify(f));
       await ctx.close();
     }
 
@@ -156,8 +158,10 @@ const monumentOf = (page) => page.evaluate(() => {
       const { ctx, page } = await boot("coach");
       const card = await page.evaluate(() => { const c = document.querySelector("[data-next-card]"); if (!c) return null; const s = getComputedStyle(c).boxShadow;
         return { shadow: s, light: !!c.querySelector("[data-studio-light]") }; });
-      check("(d) the day's deep card keeps its solid four-point ledge first in its shadow, then a contact shadow and a broad one, and the light on its face",
-        !!card && /^rgb\([^)]+\) 0px 4px 0px 0px/.test(card.shadow) && /rgba\(14, 22, 17, 0\.1\) 0px 2px 4px 0px/.test(card.shadow) && /0px 18px 32px -14px/.test(card.shadow) && card.light, JSON.stringify(card));
+      /* the renovation (12 December): the studio light's contact and broad shadows and the light on the face are gone —
+         a blur is the tell of an AI site — and the card stands on its solid ledge with the one lit edge inside its top */
+      check("(d) the day's deep card stands on its solid four-point ledge with one lit edge inside its top, and nothing blurred: no contact shadow, no broad one, no light laid on its face",
+        !!card && /^rgb\([^)]+\) 0px 4px 0px 0px, rgba\(255, 255, 255, 0\.18\) 0px 1px 0px 0px inset$/.test(card.shadow) && !card.light, JSON.stringify(card));
       await tap(page, '[aria-label="Roster"], [aria-label="Players"]', 900);
       await page.locator('[data-tour="roster-row"]', { hasText: "Cian" }).first().dispatchEvent("click"); await page.waitForTimeout(1100);
       await page.waitForFunction(() => !!document.querySelector('[data-tour="player-lessons"] [data-grade]'), null, { timeout: 15000 }).catch(() => {});

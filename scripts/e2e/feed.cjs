@@ -94,7 +94,9 @@ const { check, results, summary } = M.checker("feed");
       check("(a) the column offers a sound button on a video", (await sndBtn.count()) >= 1, `sound=${await sndBtn.count()}`);
       check("(a) and an open button", (await page.locator('[data-tour="feed-open"]').count()) >= 1, "no open button");
       check("(a) no coach's face on the card, and the way in says View lesson", (await page.locator('[data-feed-card] [aria-label="Niamh Byrne"]').count()) === 0 && (await page.locator('[data-feed-card] button[data-tour="feed-open"]', { hasText: "View lesson" }).count()) >= 1, "coach avatar present or no View lesson");
-      check("(a) the header's controls ride on the feed", (await page.locator('[data-tour="feed-header"] [aria-label="Alerts"]').count()) === 1 && (await page.locator('[data-tour="feed-header"] [aria-label="Search"]').count()) === 1 && (await page.locator('[data-tour="feed-header"] [aria-label="Your profile"]').count()) === 1, "");
+      /* the header is the face alone since 12 December (the renovation): it rides on the feed, and Alerts and Search are
+         the account sheet's first row */
+      check("(a) the header's control rides on the feed: the face, and the sheet it opens carries Alerts and Search", (await page.locator('[data-tour="feed-header"] [aria-label="Your profile"]').count()) === 1 && (await page.locator('[data-tour="feed-header"] button').count()) === 1 && (await M.sheetHas(page, "sheet-alerts")) && (await M.sheetHas(page, "sheet-search")), "");
 
       /* two files on one lesson: the dots, and a second frame to swipe to */
       check("(a) two files on a lesson are two segments of the strip, counted", (await page.locator('[data-tour="feed-strip"][aria-label*="of 2"]').count()) >= 1, "no frame counter");
@@ -239,7 +241,7 @@ const { check, results, summary } = M.checker("feed");
       check("(k) a tap stars it: the button reads Starred, and the lesson id is on the person's own preferences row", (await starBtn.getAttribute("aria-pressed")) === "true" && (await starBtn.getAttribute("aria-label")) === "Starred" && !!pref && Array.isArray(pref.starred) && pref.starred.includes(L.one), JSON.stringify(pref && pref.starred));
       await shot("10-feed-starred");
       await tap(page, 'button[aria-label="List"]', 1200);
-      check("(k) the header carries Saved, and the starred lesson's row carries the star", (await page.locator('[data-tour="saved"]').count()) === 1 && (await page.locator('[data-tour="log-row"] [aria-label="Starred"]').count()) === 1);
+      check("(k) the account sheet carries Saved, and the starred lesson's row carries the star", (await M.sheetHas(page, "sheet-saved")) && (await page.locator('[data-tour="log-row"] [aria-label="Starred"]').count()) === 1);
       await tap(page, '[data-tour="saved"]', 1200);
       const t1 = await text(); await shot("11-starred");
       check("(k) Saved opens on Starred and lists that lesson alone", /Saved/.test(t1) && (await page.locator('[data-tour="saved-kind"] button[aria-label="Starred"]').getAttribute("aria-pressed")) === "true" && /1 starred/.test(t1) && t1.includes("Short game") && !t1.includes("Putting"), t1.slice(0, 200));
@@ -262,7 +264,8 @@ const { check, results, summary } = M.checker("feed");
     /* ---------- (l) a coach stars from the lesson page; the home says so ---------- */
     {
       const { ctx, page, text } = await boot("coach");
-      check("(l) the coach's home carries Saved in the header, before Search", (await page.locator('[data-tour="saved"]').count()) === 1 && (await page.locator('[data-tour="search"]').count()) === 1);
+      /* Saved before Search in the header until 12 December; the account sheet's first row is Alerts · Search · Saved since */
+      check("(l) the coach's face opens the account sheet, which carries Search and Saved", (await M.sheetHas(page, "sheet-saved")) && (await M.sheetHas(page, "sheet-search")));
       await tap(page, '[data-tour="today-archive"]', 1200);
       await page.locator(".nsc-list button", { hasText: "Putting" }).first().click(); await page.waitForTimeout(1200);
       await page.locator('[data-tour="lesson-star"]').click(); await page.waitForTimeout(700);

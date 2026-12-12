@@ -130,7 +130,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
 
       /* the home's own row, and Settings */
       await tap(page, '[aria-label="Today"]', 900);
-      check("(e) the home's header carries Saved", (await page.locator('[data-tour="saved"]').count()) === 1);
+      check("(e) the home's face opens the account sheet, which carries Saved", await M.sheetHas(page, "sheet-saved"));
       await tap(page, '[data-tour="saved"]', 1000);
       const seg = page.locator('[data-tour="saved-kind"]');
       check("(e2) nothing is starred, so Saved opens on Downloads: the two halves as one control, Downloads pressed, the count and the size as the line", (await seg.count()) === 1 && (await seg.locator('button[aria-label="Downloads"]').getAttribute("aria-pressed")) === "true" && /1 download · \d+ (KB|MB)/.test(await text()), (await text()).slice(0, 120));
@@ -231,7 +231,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
       try { await page.reload({ waitUntil: "load", timeout: 30000 }); } catch (e) { opened = false; errors.push(`reload offline: ${e.message.slice(0, 120)}`); }
       await M.settle(page, { wait: 8000 });
       const t5 = await text();
-      check("(p) with no network the app opens on its kept shell and last load: the coach's home, Offline said", opened && /Offline/.test(t5) && (await page.locator('[data-tour="saved"]').count()) === 1, `${opened} · ${t5.slice(0, 200)}`);
+      check("(p) with no network the app opens on its kept shell and last load: the coach's home, Offline said", opened && /Offline/.test(t5) && (await page.locator('[data-tour="profile-pill"]').count()) === 1, `${opened} · ${t5.slice(0, 200)}`);
       await shot("05-offline-home");
       await openDownloads(page);
       check("(q) Downloads lists both, offline", (await page.locator('[data-download-row="saved"]').count()) === 2, (await text()).slice(0, 160));
@@ -271,7 +271,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
       const t8 = await text();
       check("(w) Remove all empties the phone: Nothing downloaded, and the home row goes", t8.includes("Nothing downloaded") && (await page.locator('[data-tour="downloads-row"]').count()) === 0, t8.slice(0, 120));
       await tap(page, '[aria-label="Back"]', 700);
-      check("(w2) Saved stays in the header with nothing on the phone", (await page.locator('[data-tour="saved"]').count()) === 1);
+      check("(w2) Saved stays in the account sheet with nothing on the phone", await M.sheetHas(page, "sheet-saved"));
       await ctx.close();
     }
 
@@ -291,7 +291,7 @@ const JS_ASSET = (() => { try { return JSON.parse(fs.readFileSync(path.join(dist
       await tap(page, '[aria-label="Back"]', 700);
       /* the list view carries the Downloads row */
       await page.locator('[data-tour="feed-view"] button, [data-tour="log-view"] button', { hasText: "List" }).first().click().catch(() => {}); await page.waitForTimeout(800);
-      check("(z2) the player's header carries Saved, which opens on Downloads with the lesson", (await page.locator('[data-tour="saved"]').count()) === 1, (await text()).slice(0, 160));
+      check("(z2) the player's account sheet carries Saved, which opens on Downloads with the lesson", await M.sheetHas(page, "sheet-saved"), (await text()).slice(0, 160));
       await openDownloads(page);
       check("(z3) …and lists it", (await page.locator('[data-tour="downloads-row"]').count()) === 1 && /Short game/.test(await text()), (await text()).slice(0, 160));
       await ctx.close();

@@ -19,6 +19,9 @@
    (g)  Start a family instead opens the Family screen; in a family the key reads Your family and opens it
    (h)  at 320: the keys' words whole, the six boxes inside the sheet, nothing cut or under 12px
    (i)  the console is clean
+   (j)  the renovation (12 December): the sheet opens on the person — the face 64, the name, the address — then Alerts ·
+        Search · Saved, then the two keys as petite capsules (44 drawn), then the coach with no "Your coach" over it (the
+        row says "Golf coach"); a request reads "Asked"; a parent's own row is not drawn again under her
    Usage: node account-sheet.cjs <distDir> <port> <outDir> */
 const path = require("path"), fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -84,7 +87,9 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
         fill: k.hasAttribute("data-fill"), face: getComputedStyle(k).backgroundColor };
     });
     const rows = [...s.querySelectorAll('[data-tour="family-rows"] > [data-row]')].map((r) => (r.querySelector("[data-row-label]") || r).innerText.trim());
-    return { account: top('[data-tour="sheet-account"]'), keys, coach: (() => { const lab = [...s.querySelectorAll("div")].find((d) => d.innerText.trim() === "Your coach"); return lab ? Math.round(lab.getBoundingClientRect().top) : null; })(),
+    return { account: top('[data-tour="sheet-account"]'), keys, coach: top('[data-tour="sheet-coach"]'), coachLabel: [...s.querySelectorAll("div")].some((d) => d.innerText.trim() === "Your coach"),
+             quick: [...s.querySelectorAll('[data-tour="sheet-quick"] button')].map((b) => b.getAttribute("aria-label")), quickTop: top('[data-tour="sheet-quick"]'),
+             face: (() => { const a = s.querySelector('[data-tour="sheet-account"] .rounded-full'); return a ? Math.round(a.getBoundingClientRect().width) : null; })(),
              doors: top('[data-tour="family-rows"]'), rows };
   });
   /* every element with words inside the sheet: cut, off the screen, or under the 12px floor */
@@ -115,12 +120,14 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       const tx = await sheetText(page);
       const [k1, k2] = (L && L.keys) || [];
       if (!oneCoach) {
-        check("(a) the sheet opens on the person, then Add a coach and Join a family side by side, then the coach, then the doors",
+        check("(a) the sheet opens on the person, then Alerts · Search · Saved, then Add a coach and Join a family side by side, then the coach, then the doors",
           !!L && L.account != null && !!k1 && !!k2 && k1.word === "Add a coach" && k2.word === "Join a family" && k1.top === k2.top && k2.left > k1.left
-            && k1.top > L.account && L.coach != null && L.coach > k1.top && L.doors > L.coach, JSON.stringify(L));
+            && L.quick.join(",") === "Alerts,Search,Saved" && L.quickTop > L.account && k1.top > L.quickTop && L.coach != null && L.coach > k1.top && L.doors > L.coach, JSON.stringify(L));
+        check("(j) the person is the sheet's head, the face 64 and no gold; the coach's row carries no \"Your coach\" over it", !!L && L.face === 64 && !L.coachLabel, JSON.stringify({ face: L && L.face, label: L && L.coachLabel }));
         check("(a) the doors are Progress · Settings · About Nosca: no Photos and no Family row on a real account",
           !!L && L.rows.join(" · ") === "Progress · Settings · About Nosca" && !/\bPhotos\b/.test(tx), JSON.stringify(L && L.rows));
-        check("(a) the keys are keys, side by side at 60 and over, their words whole", !!k1 && k1.h >= 60 && k2.h >= 60 && Math.abs(k1.w - k2.w) <= 1, JSON.stringify([k1, k2]));
+        /* petite capsules since the renovation (12 December): 44 drawn, where they were 60 */
+        check("(a) the keys are keys, side by side, petite capsules 44 drawn, their words whole", !!k1 && k1.h === 44 && k2.h === 44 && Math.abs(k1.w - k2.w) <= 1, JSON.stringify([k1, k2]));
         /* the colour study of 11 December: function keys, so the sport's own family as the plus sheet's eight are —
            golf's pale fairway, never the white key */
         check("(a) the two keys wear the sport's family, as every function key does: the pale face, not white", !!k1 && !!k2 && k1.fill && k2.fill
@@ -172,7 +179,7 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
         await openSheet(page);
         const tx2 = await sheetText(page); await shot("d-asked-beside-coach");
         check("(d) the request reads under the coach they have, and its page withdraws it",
-          (await page.locator('[data-tour="sheet-pending"]').count()) === 1 && /Sinéad Walsh/.test(tx2) && /Asked · waiting for them to accept/.test(tx2) && /Niamh Byrne/.test(tx2), tx2.slice(0, 240));
+          (await page.locator('[data-tour="sheet-pending"]').count()) === 1 && /Sinéad Walsh Asked/.test(tx2) && /Niamh Byrne/.test(tx2), tx2.slice(0, 240));
       }
       await ctx.close();
     }
@@ -198,7 +205,10 @@ const IGNORED = /Failed to load resource|Blocked call to navigator\.vibrate/;
       await page.waitForTimeout(1200);
       await openSheet(page);
       const tx = await sheetText(page); await shot("e-parent-waiting");
-      check("(e) the sheet now carries the request under Your coach", /Your coach/.test(tx) && (await page.locator('[data-tour="sheet-pending"]').count()) === 1 && /Asked · waiting for them to accept/.test(tx), tx.slice(0, 200));
+      /* the renovation (12 December): no "Your coach" over it — the row is the coach's name and "Asked"; and the parent's
+         own row is not drawn again under her own head */
+      check("(e) the sheet now carries the request: the coach's name and Asked", (await page.locator('[data-tour="sheet-pending"]').count()) === 1 && /Niamh Byrne Asked/.test(tx), tx.slice(0, 200));
+      check("(j) a parent's sheet opens on her and does not draw her own row again under it", /Orla Kelly parent@t\.ie/.test(tx) && !/Orla Kelly You/.test(tx) && /Saoirse Kelly/.test(tx), tx.slice(0, 200));
       await tap(page, '[data-tour="sheet-pending"]', 700);
       const line2 = M.norm(await page.locator('[data-tour="sheet-code-line"]').innerText().catch(() => ""));
       check("(e) its page says who was asked, and withdraws it", line2 === "You've asked Niamh Byrne. They accept from their app." && (await page.locator('[data-tour="sheet-code-withdraw"]').count()) === 1, line2);

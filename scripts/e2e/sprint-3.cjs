@@ -121,7 +121,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await M.click(page, `Call off 3 lessons`, 800);
       const confirm = sheet(page).locator("button", { hasText: /^Call off 3 lessons$/ }).first();
       const r = (await confirm.count()) ? await styleOf(confirm, "borderRadius") : "none";
-      check(`(a${width}) the password's confirm is the app's Button (16px corners)`, r === "16px", r);
+      /* the app's Button is a petite capsule since the renovation (12 December), where it was 16px corners */
+      check(`(a${width}) the password's confirm is the app's Button (a capsule)`, r === "999px", r);
       await ctx.close();
     }
 
@@ -131,7 +132,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator("button", { hasText: "Cian Murphy" }).first().click(); await page.waitForTimeout(900);
       const log = page.locator('[data-tour="peek-log"]');
       const r1 = (await log.count()) ? await styleOf(log, "borderRadius") : "none", sh = (await log.count()) ? await styleOf(log, "boxShadow") : "none";
-      check("(b) the peek's Log is the Button: 16px corners and the cast shadow, no glow of its own", r1 === "16px" && sh !== "none" && !/0px 6px 18px/.test(sh), `${r1} · ${sh.slice(0, 60)}`);
+      /* no blur at all since the renovation (12 December): a solid four-point ledge and the lit edge inside the face */
+      check("(b) the peek's Log is the Button: a capsule on its solid ledge, no glow of its own", r1 === "999px" && /^rgb\([^)]+\) 0px 4px 0px 0px, rgba\(255, 255, 255, 0\.18\) 0px 1px 0px 0px inset$/.test(sh), `${r1} · ${sh.slice(0, 90)}`);
       await shot("b-peek");
       await page.keyboard.press("Escape").catch(() => {}); await tap(page, '[data-scrim], .scrim', 400).catch(() => {});
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
@@ -142,7 +144,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       if (await pick.count()) { await pick.click(); await page.waitForTimeout(700); }
       const submit = page.getByRole("button", { name: /Submit register/ }).first();
       const r2 = (await submit.count()) ? await styleOf(submit, "borderRadius") : "none";
-      check("(b) the register's Submit is the Button too (16px corners)", r2 === "16px", r2);
+      check("(b) the register's Submit is the Button too (a capsule)", r2 === "999px", r2);
       await shot("b-register");
       await ctx.close();
     }
@@ -203,7 +205,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const end = page.locator('[data-tour="recur-end"]').first();
       const endBox = await boxOf(end);
       await shot("e-manager-320");
-      check("(e) the manager's day chips are 44 tall on the control's corner", chipH >= 44 && chipR === "10px", `${chipH} ${chipR}`);
+      check("(e) the manager's day chips are 44 tall, capsules as every key since the renovation (12 December)", chipH >= 44 && chipR === "999px", `${chipH} ${chipR}`);
       check("(e) Weekly · Fortnightly · Monthly keep their air at 320, and End sits on a line of its own under them", segs.length === 3 && segs.every((s) => s.over <= 1) && endBox.height >= 40 && endBox.y >= Math.max(...segs.map((s) => s.y)) - 1, JSON.stringify({ segs, end: endBox }));
       await ctx.close();
     }
@@ -241,7 +243,7 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       await page.locator('[data-tour="agenda-edit"]').first().dispatchEvent("click"); await page.waitForTimeout(900);
       const off = page.locator('[data-tour="editday-calloff"]').first();
       const offR = (await off.count()) ? await styleOf(off, "borderRadius") : "none", offC = (await off.count()) ? await styleOf(off, "color") : "none", offB = (await off.count()) ? await styleOf(off, "borderTopWidth") : "none";
-      check("(g) EditDay's Call off is the outlined red Button, not a bare word", offR === "16px" && offC === DANGER && px(offB) >= 1, `${offR} ${offC} ${offB}`);
+      check("(g) EditDay's Call off is the outlined red Button (a capsule), not a bare word", offR === "999px" && offC === DANGER && px(offB) >= 1, `${offR} ${offC} ${offB}`);
       await shot("g-editday-calloff-320");
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page);
       await tap(page, '[data-tour="today-archive"]', 1000);
@@ -424,7 +426,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const st = M.norm(await sheet(page).innerText());
       await shot("j-recur-setup");
       check("(j) Set up's cadence is the manager's Segmented", segs === 3, String(segs));
-      check("(j) the stepper's two controls are 44 square on the control's corner, not 34px pills", step.length === 2 && step.every((x) => x.w >= 44 && x.h >= 44 && parseFloat(x.r) < 22), JSON.stringify(step));
+      /* round keys 44 across since the renovation (12 December): every key that acts is a capsule */
+      check("(j) the stepper's two controls are 44 across, round keys, not 34px pills", step.length === 2 && step.every((x) => x.w >= 44 && x.h >= 44 && parseFloat(x.r) >= 22), JSON.stringify(step));
       check("(j) the preview is one grey line, First · the day in the one form — no box of sentences", /^First · (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}$/.test(first) && !/First three/.test(st), first);
       await ctx.close();
     }
@@ -553,7 +556,8 @@ const boxOf = async (loc) => (await loc.first().boundingBox()) || { x: 0, y: 0, 
       const hs = await page.evaluate(() => { const f = document.querySelector('[data-tour="wiz-focus"] button'); const d = document.querySelector('[data-tour="wiz-drills"]'); const word = (b) => { const cs = getComputedStyle(b.querySelector("span")); return `${cs.fontSize}/${cs.fontWeight}`; };
         return f && d ? { focus: Math.round(f.getBoundingClientRect().height), drills: Math.round(d.getBoundingClientRect().height), word: word(f), drillsWord: word(d) } : null; });
       /* 58 since 22 November (art direction): the areas are the page's answers — the word 17/600 on a 58 key — and Drills · Tip match them (they were 52 at 15) */
-      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 58, the word 17/600 on both (a label is 600 since the calm ladder of the 22:00 release; 700 for an evening before it)", !!hs && hs.focus === hs.drills && hs.focus === 58 && hs.word === "17px/600" && hs.drillsWord === "17px/600", JSON.stringify(hs));
+      /* petite since the renovation (12 December): 44 capsules, the word 15/600 (58 at 17 before) */
+      check("(l) C23: the log's focus tiles and the Drills · Tip pair are one height — 44, the word 15/600 on both", !!hs && hs.focus === hs.drills && hs.focus === 44 && hs.word === "15px/600" && hs.drillsWord === "15px/600", JSON.stringify(hs));
       /* a chosen area keeps the chosen answer's face and carries the tick disc on its top-right corner; an unchosen
          one carries none, and Drills · Tip never do, open or not — that corner is the count's and the dot's */
       await page.locator('[data-tour="wiz-focus"] button').first().dispatchEvent("click"); await page.waitForTimeout(600);

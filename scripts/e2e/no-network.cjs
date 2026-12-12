@@ -251,7 +251,8 @@ const told = (list) => list.map((x) => `${x.text}${x.cut ? " [CUT]" : ""}`).join
     /* ---------- (g) Sign out with no network ---------- */
     {
       const db = freshDb(); const { ctx, page, text, shot } = await bootHeld(db, "coach");
-      await tap(page, 'button[aria-label="Your profile"]', 800);
+      /* the face opens the account sheet for a coach too since 12 December (the renovation): Settings is its key */
+      await M.toSettings(page, 800);
       db.offline = true;
       await page.locator('[data-tour="settings-signout"]').first().click().catch(() => {});
       let t = ""; for (let i = 0; i < 40; i++) { await page.waitForTimeout(400); t = await text(); if (/Create account/.test(t)) break; }

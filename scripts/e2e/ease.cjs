@@ -186,11 +186,12 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
         const week = await page.evaluate(() => { const w = document.querySelector('[data-tour="home-week"]'); if (!w) return null; const cs = getComputedStyle(w);
           return { card: cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow.includes("rgb(226, 226, 231) 0px 0px 0px 1.5px"),
                    days: [...w.querySelectorAll("button[data-week-day]")].map((b) => ({ n: Number(b.getAttribute("data-count")), today: b.getAttribute("data-today") === "1",
-                     ring: getComputedStyle(b.querySelector("[data-week-date]")).boxShadow, d: b.querySelector("[data-week-date]").textContent.trim(),
+                     ring: getComputedStyle(b.querySelector("[data-week-date]")).boxShadow, bg: getComputedStyle(b.querySelector("[data-week-date]")).backgroundColor, fg: getComputedStyle(b.querySelector("[data-week-date]")).color, d: b.querySelector("[data-week-date]").textContent.trim(),
                      dots: b.querySelectorAll("span.rounded-full").length - 1 })) }; });
         const d0 = dayFrom(0), d2 = dayFrom(2);
-        check("(a5) This week: the seven days from today on one white card, today first and ringed in the card's gold, a dot for each lesson confirmed — tomorrow's request counts nothing",
-          !!week && week.card && week.days.length === 7 && week.days[0].today && /rgb\(194, 162, 76\)/.test(week.days[0].ring) && week.days.slice(1).every((x) => !x.today && !/194, 162, 76/.test(x.ring))
+        /* the renovation (12 December): today is the sport's own pale with the date in the lead, never a ring of gold */
+        check("(a5) This week: the seven days from today on one white card, today first on golf's pale with the date in the lead and no gold anywhere, a dot for each lesson confirmed — tomorrow's request counts nothing",
+          !!week && week.card && week.days.length === 7 && week.days[0].today && week.days[0].bg === "rgb(225, 242, 228)" && week.days[0].fg === "rgb(40, 89, 55)" && week.days.every((x) => !/194, 162, 76/.test(x.ring)) && week.days.slice(1).every((x) => !x.today && x.bg === "rgba(0, 0, 0, 0)")
           && week.days.map((x) => x.n).join() === "1,0,1,0,0,0,0" && week.days[0].d === String(d0.getDate()) && week.days[2].d === String(d2.getDate()), JSON.stringify(week));
         await page.locator('[data-tour="home-week"] button[data-week-day]').nth(2).click(); await page.waitForTimeout(1100);
         const onDiary = await page.evaluate(() => { const v = document.querySelector('[data-tour="cal-view"] button[aria-pressed="true"]'); const day = document.querySelector("[data-cal-day]");
@@ -455,13 +456,14 @@ const gap = (page, fromSel, toText) => page.evaluate(([fromSel, toText]) => {
       /* 28 November, the visual render: the empty tab is the business card in the page — the sport's deep ground with the
          gold pinstripes (no stock photograph inside the app), the tab's glyph in a 52px gold-ringed disc, the line in the
          serif at 30 on the card under the disc (Fraunces at 620 since the evening, the condensed serif's 700 before) — never a box of a list */
+      /* the renovation (12 December): the deep card carries no pinstripes and its disc no gold ring — a fine white ring */
       const hero = (o, words) => !!o && o.n === 1 && o.disc[0] === 52 && o.disc[1] === 52 && o.round && o.discBg !== NONE && o.discBg !== CARD && o.glyph >= 20 && o.line === words && o.size === "30px" && o.weight === "620" && o.under && !o.boxed
-        && !o.photo && o.deep && o.stripes && o.lineOn;
+        && !o.photo && o.deep && !o.stripes && o.lineOn;
       const c = await bootAs(E.coach);
       await tap(c.page, '[aria-label="Today"]', 900);
       const h1 = await heroOf(c.page); await c.shot("09-empty-coach-home");
-      check("(m) a coach with nobody yet: No players yet on the card's deep ground, under the sport's glyph in its gold ring, and the one next step — Add player, the app's Button",
-        hero(h1, "No players yet") && h1.buttons.length === 1 && h1.buttons[0].tour === "today-add-player" && h1.buttons[0].text === "Add player" && h1.buttons[0].h >= 50, JSON.stringify(h1));
+      check("(m) a coach with nobody yet: No players yet on the card's deep ground, under the sport's glyph in a fine white ring, and the one next step — Add player, the app's Button (48, a capsule)",
+        hero(h1, "No players yet") && h1.buttons.length === 1 && h1.buttons[0].tour === "today-add-player" && h1.buttons[0].text === "Add player" && h1.buttons[0].h >= 48, JSON.stringify(h1));
       await tap(c.page, '[aria-label="Chat"]', 900);
       const h2 = await heroOf(c.page); await c.shot("10-empty-coach-chat");
       check("(m1) the coach's Chat with nothing said: No conversations yet under Chat's own glyph, and no second action — the header's plus is the screen's", hero(h2, "No conversations yet") && h2.buttons.length === 0 && (await c.page.locator('[data-tour="chat-new"]').count()) === 1, JSON.stringify(h2));

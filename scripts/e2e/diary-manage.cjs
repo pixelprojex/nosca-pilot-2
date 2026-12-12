@@ -107,7 +107,7 @@ const { check, results, summary } = M.checker("diary-manage");
       check("(a1) the coach's Diary carries one Manage beside the title: the quiet key — the paper face, the word in the ink at 15 — no glyph, never the accent",
         (await w.count()) === 1 && !!said && said.text === "Manage" && said.glyphs === 0 && said.color === INK && said.size === "15px" && said.bg === "rgb(255, 255, 255)" && said.besideTitle && said.right <= 390 - 20,
         JSON.stringify(said));
-      check("(a2) …and answers a finger 44 tall, 38 drawn", !!fit && fit.missed.length === 0 && fit.drawn[1] >= 38, JSON.stringify(fit));
+      check("(a2) …and answers a finger 44 tall, a petite capsule 36 drawn (the renovation, 12 December; 38 before)", !!fit && fit.missed.length === 0 && fit.drawn[1] >= 36, JSON.stringify(fit));
       await ctx.close();
     }
     for (const role of ["adult", "parent"]) {

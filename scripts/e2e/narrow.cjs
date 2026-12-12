@@ -137,7 +137,8 @@ const { check, results, summary } = M.checker("narrow");
        to shrink its header for each of them (the roster, Family and the
        feed do not), with the full right-hand cluster beside the title */
     /* the pill: its face, and the name span if it carries one */
-    const pillOf = (page) => page.evaluate(() => { const p = document.querySelector('[data-tour="profile-pill"]'); if (!p) return null; const nm = p.querySelector("span.truncate"); return { narrow: p.dataset.narrow === "1", w: Math.round(p.getBoundingClientRect().width), name: nm ? nm.textContent.trim() : null }; });
+    /* the header is the face alone since 12 December (the renovation): no name, no chevron, at every width */
+    const pillOf = (page) => page.evaluate(() => { const p = document.querySelector('[data-tour="profile-pill"]'); if (!p) return null; const av = p.querySelector(".rounded-full"); return { w: Math.round(p.getBoundingClientRect().width), words: (p.innerText || "").replace(av ? av.innerText : "", "").replace(/\d+/g, "").trim(), chevron: !!p.querySelector("svg") }; });
     for (const role of ["coach", "adult", "parent", "junior"]) {
       const { ctx, page, shot } = await boot(role, 320);
       await tap(page, '[aria-label="Diary"]', 900);
@@ -151,7 +152,7 @@ const { check, results, summary } = M.checker("narrow");
          grey line under it, and it is measured like every other title */
       if (role !== "parent") check(`(a) ${role}'s Diary at 320: the compact header's title reads whole once the screen has scrolled — never "D…"`, !!o && o.text === "Diary" && !o.cut && o.w >= 60, said(o));
       else check("(a) the parent's Diary at 320, booking for Saoirse: the compact header's title reads Book, whole once the screen has scrolled", !!o && o.text === "Book" && !o.cut && o.w >= 40, said(o));
-      check(`(a1) ${role}'s pill at 320 is the face and the chevron — no first name, under 70px`, !!pill && pill.narrow && pill.w <= 70 && pill.name === null, JSON.stringify(pill));
+      check(`(a1) ${role}'s header at 320 is the face alone — no first name, no chevron, 40 across`, !!pill && pill.w === 40 && pill.words === "" && !pill.chevron, JSON.stringify(pill));
       await ctx.close();
     }
     {
@@ -160,7 +161,7 @@ const { check, results, summary } = M.checker("narrow");
       const o = await compactTitle(page);
       const pill = await pillOf(page);
       check("(a2) guard: the coach's Diary at 375 reads whole too", !!o && o.text === "Diary" && !o.cut, said(o));
-      check("(a3) at 375 the pill keeps its first name", !!pill && !pill.narrow && pill.name === "Niamh", JSON.stringify(pill));
+      check("(a3) at 375 the header is the face alone too — one control, the same at every width", !!pill && pill.w === 40 && pill.words === "" && !pill.chevron, JSON.stringify(pill));
       await ctx.close();
     }
 
@@ -256,6 +257,8 @@ const { check, results, summary } = M.checker("narrow");
     }
 
     /* ---------- (d2) the roster's two keys, whole ---------- */
+    /* the renovation (12 December): two across, a key of one line is a petite capsule, 48 drawn; at 350 and under its
+       glyph and gap draw in a step so the word still reads on one line beside it */
     /* Add player · New group share a line with their glyph on a 60 key, two
        across: at 320 the word had 59px and the keys read "Add pl…" and
        "New g…" (seen on the 23 November pass). The word takes a second line
@@ -270,8 +273,8 @@ const { check, results, summary } = M.checker("narrow");
                  cut: s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1, inside: s.getBoundingClientRect().right <= b.getBoundingClientRect().right - 8 };
       }));
       if (width === 320) await shot("04b-roster-keys");
-      check(`(d2) at ${width} the roster's Add player · New group read whole beside their glyph on a 60 key${width === 320 ? " — the word on a second line, never an ellipsis" : ", on one line"}`,
-        keys.length === 2 && keys.map((k) => k.text).join(" · ") === "Add player · New group" && keys.every((k) => !k.cut && k.inside && k.glyph && k.h === 60 && (width === 320 ? k.lines <= 2 : k.lines === 1)), JSON.stringify(keys));
+      check(`(d2) at ${width} the roster's Add player · New group read whole beside their glyph on a 48 capsule, on one line`,
+        keys.length === 2 && keys.map((k) => k.text).join(" · ") === "Add player · New group" && keys.every((k) => !k.cut && k.inside && k.glyph && k.h === 48 && k.lines === 1), JSON.stringify(keys));
       await ctx.close();
     }
 

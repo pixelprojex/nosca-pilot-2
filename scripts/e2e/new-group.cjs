@@ -137,8 +137,9 @@ const brief = (sh) => sh ? `${sh.title} · "${sh.ph}" · ${sh.people.length} peo
       const SEL_RING = "rgb(40, 89, 55)", SEL_FG = "rgb(40, 89, 55)";      // fairway #285937
       const QUIET = "rgb(255, 255, 255)";                                     // the paper key
       const on = C ? C.days.filter((d) => d.ring === SEL_RING) : [], off = C ? C.days.filter((d) => d.ring !== SEL_RING) : [];
-      check("(e) the chosen day is the chosen answer, the paper in golf's lead with the lead's word; the six others are the paper key; none is the success green",
-        !!C && on.length === 1 && on[0].d === "Sa" && on[0].fg === SEL_FG && on[0].bg === QUIET && off.length === 6 && new Set(off.map((d) => d.bg)).size === 1 && off[0].bg === QUIET && off.every((d) => d.fg !== SEL_FG) && !C.days.some((d) => d.bg === STEADY),
+      /* the renovation (12 December): the chosen answer is golf's own pale (#E1F2E4) in a ring of the lead */
+      check("(e) the chosen day is the chosen answer, golf's pale in a ring of its lead with the lead's word; the six others are the paper key; none is the success green",
+        !!C && on.length === 1 && on[0].d === "Sa" && on[0].fg === SEL_FG && on[0].bg === "rgb(225, 242, 228)" && off.length === 6 && new Set(off.map((d) => d.bg)).size === 1 && off[0].bg === QUIET && off.every((d) => d.fg !== SEL_FG) && !C.days.some((d) => d.bg === STEADY),
         C ? JSON.stringify(C.days.map((d) => `${d.d} ${d.bg} ${d.ring} ${d.fg}`)) : "no sheet");
       await page.locator("[data-sheet] button", { hasText: /^Th$/ }).first().click(); await page.waitForTimeout(300);
       const C2 = await shape(page);

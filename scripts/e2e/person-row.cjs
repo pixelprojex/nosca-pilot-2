@@ -248,8 +248,9 @@ const { check, results, summary } = M.checker("person-row");
     const asks375 = found.asks375, asks320 = found.asks320;
     /* 28 November, the night: Accept and Decline are keys, 40 tall, on a line of their own under the name at
        375 and 320, so the day and the time stay on one line */
-    check("(g) Accept · Decline are keys on a line of their own under the name at 375 and 320, on Today, 40 tall",
-      asks375.length >= 1 && asks375.every((r) => r.acts && r.acts.under === true) && asks320.length >= 2 && asks320.every((r) => r.acts && r.acts.under === true) && asks375.concat(asks320).every((r) => r.btnH.length === 2 && r.btnH.every((h) => h >= 40)),
+    /* petite capsules since the renovation (12 December): 36 drawn and 44 to a finger (40 before) */
+    check("(g) Accept · Decline are keys on a line of their own under the name at 375 and 320, on Today, 36 drawn",
+      asks375.length >= 1 && asks375.every((r) => r.acts && r.acts.under === true) && asks320.length >= 2 && asks320.every((r) => r.acts && r.acts.under === true) && asks375.concat(asks320).every((r) => r.btnH.length === 2 && r.btnH.every((h) => h >= 36)),
       JSON.stringify({ at375: asks375.map((r) => [r.name.slice(0, 12), r.acts && r.acts.under, r.btnH]), at320: asks320.map((r) => [r.name.slice(0, 12), r.acts && r.acts.under, r.btnH]) }));
     const short = all.filter((r) => r.rowH < 64);
     check("(h) every row is at least 64 tall at rest", short.length === 0, short.slice(0, 3).map(line).join(" | "));
@@ -287,8 +288,8 @@ const { check, results, summary } = M.checker("person-row");
     const besideBad = asksB.filter((r) => r.beside && (r.nameLines > 1 || !r.acts || r.acts.box.top > r.nameBox.bottom));
     const underBad = asksB.filter((r) => !r.beside && (!r.acts || (r.facts && r.acts.box.top < r.facts.box.bottom - 12)));
     const longUnder = asksB.filter((r) => r.name === LONG);
-    check("(q4) Accept · Decline beside the name only where the whole name fits on its line beside them, else a line of their own at the foot of the request — the long name's at both widths — keys 40 tall",
-      asksB.length >= 4 && besideBad.length === 0 && underBad.length === 0 && longUnder.length >= 2 && longUnder.every((r) => !r.beside) && asksB.every((r) => r.acts && r.acts.btnH.length === 2 && r.acts.btnH.every((h) => h >= 40)),
+    check("(q4) Accept · Decline beside the name only where the whole name fits on its line beside them, else a line of their own at the foot of the request — the long name's at both widths — keys 36 drawn",
+      asksB.length >= 4 && besideBad.length === 0 && underBad.length === 0 && longUnder.length >= 2 && longUnder.every((r) => !r.beside) && asksB.every((r) => r.acts && r.acts.btnH.length === 2 && r.acts.btnH.every((h) => h >= 36)),
       JSON.stringify({ asks: asksB.map((r) => [r.where, r.name.slice(0, 12), r.beside, r.nameLines, r.acts && r.acts.btnH]) }));
     const loose = notices.filter((r) => !r.card || r.ownBox), heads = bell.map((b) => ({ cards: b.cards.filter((c) => c.head !== "Requests"), heads: [...new Set(b.notices.map((r) => r.cardHead))] }));
     check("(q5) one card a day, never a card a notice: every notice is a row on its day's card, the cards as many as the days, and no row a box of its own; the bell draws no person row",

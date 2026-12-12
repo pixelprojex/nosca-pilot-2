@@ -94,7 +94,8 @@ const offenders = (page) => page.evaluate((FLOOR) => {
      its own pointer logic and ignores the click after a drag; a dispatched
      one is a plain tap), so nothing here waits on Playwright's stability */
   const tabIf = async (page, label) => { const el = page.locator(`[aria-label="${label}"]`); if (await el.count()) { await el.first().dispatchEvent("click"); await page.waitForTimeout(900); return true; } return false; };
-  const clickIf = async (page, sel, wait = 900) => { const el = page.locator(sel); if (await el.count()) { await el.first().dispatchEvent("click"); await page.waitForTimeout(wait); return true; } return false; };
+  /* the header's Alerts and Saved are the account sheet's keys since 12 December (the renovation): the face, then the key */
+  const clickIf = async (page, sel, wait = 900) => { if (await M.viaSheet(page, sel)) { await page.waitForTimeout(wait); return true; } const el = page.locator(sel); if (await el.count()) { await el.first().dispatchEvent("click"); await page.waitForTimeout(wait); return true; } return false; };
   const back = async (page) => { const b = page.locator('[aria-label="Back"]'); if (await b.count()) { await b.first().dispatchEvent("click"); await page.waitForTimeout(600); } };
   const closeSheet = async (page) => { await page.keyboard.press("Escape").catch(() => {}); const s = page.locator('[data-sheet] [aria-label="Close"]'); if (await s.count()) await s.first().click(); await page.mouse.click(10, 10).catch(() => {}); await page.waitForTimeout(500); };
 

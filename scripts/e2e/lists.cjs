@@ -241,7 +241,8 @@ const rowSaid = (rows) => rows ? `${rows.length} rows · ${rows.slice(0, 2).map(
       const addR = await page.locator('[data-tour="avail-add"] button').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).borderRadius)));
       await shot("s3-hours-add");
       const addCols = await page.locator('[data-tour="avail-add"]').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length).catch(() => 0);
-      check("(s3) Hours' Add a time is the app's tiles — the control's corner, never a pill — three across, as its Start times, so no time wraps at 320", addR.length > 6 && addR.every((r) => r > 0 && r < 20) && addCols === 3, JSON.stringify({ r: addR.slice(0, 4), cols: addCols }));
+      /* the renovation (12 December): the TimeGrid's cells are petite capsules — still a grid three across, never a rail */
+      check("(s3) Hours' Add a time is the app's time grid — capsules in columns, never a rail of pills — three across, as its Start times, so no time wraps at 320", addR.length > 6 && addR.every((r) => r >= 20) && addCols === 3, JSON.stringify({ r: addR.slice(0, 4), cols: addCols }));
       await M.back(page);
 
       /* (w) the profile's remove-sport rows — the card on Settings' first page, a Back above Coaching's */

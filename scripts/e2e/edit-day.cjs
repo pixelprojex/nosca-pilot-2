@@ -171,8 +171,11 @@ const { check, summary } = M.checker("edit-day");
     const addCells = page.locator('[data-tour="editday-add-grid"] button');
     const addTimes = await addCells.allInnerTexts();
     const radii = await addCells.evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).borderRadius)));
-    check("(c1) Add a time is a grid of the half hours not on the day, tiles and never pills, 9:00 am among them",
-          addTimes.length > 20 && addTimes.includes("9:00 am") && addTimes.includes("7:30 am") && !addTimes.includes("10:00 am") && radii.every((r) => r < 20), JSON.stringify({ n: addTimes.length, r: radii.slice(0, 3) }));
+    const widths = await addCells.evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().width)))]);
+    /* the renovation (12 December): every key of one line is a petite capsule, so each time is one — but still a grid of
+       equal columns, never a wrapping rail of pills of every width */
+    check("(c1) Add a time is a grid of the half hours not on the day — capsules of one width in columns, never a rail of pills — 9:00 am among them",
+          addTimes.length > 20 && addTimes.includes("9:00 am") && addTimes.includes("7:30 am") && !addTimes.includes("10:00 am") && radii.every((r) => r >= 20) && widths.length === 1, JSON.stringify({ n: addTimes.length, r: radii.slice(0, 3), widths }));
     await page.locator('[data-tour="editday-add-grid"] button', { hasText: /^9:00 am$/ }).dispatchEvent("click"); await page.waitForTimeout(900);
     const h2 = hours();
     check("(c2) adding 9:00 am back unblocks it (the way a blocked time comes back), and writes no extra",

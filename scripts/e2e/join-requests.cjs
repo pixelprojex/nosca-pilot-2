@@ -108,8 +108,9 @@ const line = (r) => `${r.name.slice(0, 14)} face ${r.face} ${r.fs}/${r.fw} sub "
         !!eoin && eoin.sub.t === `Golf · ${nice(dayFrom(-2))}` && !!max && max.sub.t === `Golf · Under 18 · ${nice(dayFrom(-1))}`, `${eoin && eoin.sub.t} | ${max && max.sub.t}`);
       /* 28 November, the night: a request is answered on keys — Accept the deep lead with the white word on its
          ledge, Decline the red quiet key — 40 tall, on a line of their own under the name so the facts keep theirs */
-      check("(d) Accept · Decline are keys — Accept the sport's deep lead with the white word, Decline the paper key with the brick's word — 40 tall, on a line of their own under the name at 375",
-        R.every((r) => r.btns.length === 2 && r.btns[0].label === "Accept" && r.btns[1].label === "Decline" && r.btns.every((b) => b.h >= 40) && r.btns[0].bg === ACCENT_GOLF && r.btns[0].fg === "rgb(255, 255, 255)" && r.btns[1].bg !== ACCENT_GOLF && r.btns[1].fg !== ACCENT_GOLF && r.actsH >= 44) && !!eoin && eoin.under === true,
+      /* petite capsules since the renovation (12 December): 36 drawn, 44 to a finger; Decline the brick's clean pale */
+      check("(d) Accept · Decline are keys — Accept the sport's deep lead with the white word, Decline the brick's pale with the brick's word — 36 drawn, on a line of their own under the name at 375",
+        R.every((r) => r.btns.length === 2 && r.btns[0].label === "Accept" && r.btns[1].label === "Decline" && r.btns.every((b) => b.h >= 36) && r.btns[0].bg === ACCENT_GOLF && r.btns[0].fg === "rgb(255, 255, 255)" && r.btns[1].bg === "rgb(252, 236, 233)" && r.btns[1].fg !== ACCENT_GOLF && r.actsH >= 44) && !!eoin && eoin.under === true,
         R.map(line).join(" | "));
       check("(e) nothing is cut at 375: both names whole, the keys on their own line under the long one too — no grey line past its box, both keys inside the row", R.every((r) => !r.nameCut && r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)) && !!max && max.under === true, R.map((r) => `${r.name.slice(0, 12)} cut ${r.nameCut} wrapped ${r.wrapped} over ${r.sub && r.sub.over} right ${r.btns.map((b) => b.right).join("/")} box ${r.boxRight}`).join(" | "));
       /* no card: nothing of the old shape — a 46px face, a filled Accept, a disc with a tick */
@@ -152,8 +153,8 @@ const line = (r) => `${r.name.slice(0, 14)} face ${r.face} ${r.fs}/${r.fw} sub "
       /* at 320 the row cannot give a name its 84px beside the pair, so the pair takes a line of its
          own under both names (the one row's rule, as Today's requests and the bell's); with the
          row's width the long name sits whole on one line */
-      check("(i) at 320 Accept · Decline sit on a line of their own under both names, 44 tall, and the long name is whole; nothing runs past its box",
-        R.length === 2 && !!max && !max.nameCut && max.under === true && max.btns.every((b) => b.h >= 40) && !!eoin && !eoin.nameCut && eoin.under === true && eoin.btns.every((b) => b.h >= 40) && R.every((r) => r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)),
+      check("(i) at 320 Accept · Decline sit on a line of their own under both names, 36 drawn, and the long name is whole; nothing runs past its box",
+        R.length === 2 && !!max && !max.nameCut && max.under === true && max.btns.every((b) => b.h >= 36) && !!eoin && !eoin.nameCut && eoin.under === true && eoin.btns.every((b) => b.h >= 36) && R.every((r) => r.sub && !r.sub.over && r.btns.every((b) => b.right <= r.boxRight)),
         R.map((r) => `${line(r)} wrapped ${r.wrapped} cut ${r.nameCut} right ${r.btns.map((b) => b.right).join("/")} box ${r.boxRight}`).join(" | "));
       await ctx.close();
     }

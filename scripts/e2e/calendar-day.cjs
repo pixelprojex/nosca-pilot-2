@@ -47,7 +47,10 @@ const CLOTH = { golf: "#A4C9AC", equestrian: "#D7B3B7" };   // claret's cloth ca
 const mixRgb = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(", ")})`; };
 /* the chosen answer since the evening of 28 November: the paper face, the word and its tick in the sport's lead
    (for an afternoon it was the deep lead filling the row — a chosen reason read as the action) */
-const SEL = (sport) => ({ face: "rgb(255, 255, 255)", fg: mixRgb(ACCENT[sport], "#000000", 0) });
+/* since the renovation (12 December) the chosen answer is the sport's own clean pale (FAM: golf #E1F2E4, the yard's
+   #F8E8EA) with the word and its tick in the lead — the paper face read as one more white row */
+const FAM_FACE = { golf: "rgb(225, 242, 228)", equestrian: "rgb(248, 232, 234)" };
+const SEL = (sport) => ({ face: FAM_FACE[sport], fg: mixRgb(ACCENT[sport], "#000000", 0) });
 const GROUP = "rgb(110, 90, 147)";
 const WEEK = ["9:00 am", "10:00 am", "11:00 am", "11:30 am", "4:00 pm", "5:00 pm"];
 const TODAY = M.ymd(new Date());
@@ -119,7 +122,7 @@ const lum = (c) => { const v = String(c).match(/[\d.]+/g); if (!v) return 1; con
     await page.locator(`[data-tour="${tour}"]`, { hasText: new RegExp(`^${pick}$`) }).first().click(); await page.waitForTimeout(500);
     const on = (await reasons(page, tour)).find((r) => r.t === pick);
     const sel = SEL(sport);
-    check(`(${id}) …and the chosen one is the chosen answer — the word in the sport's lead on the card's white, never the action's deep fill`, !!on && on.bg === sel.face && on.fg === sel.fg, JSON.stringify({ on, sel }));
+    check(`(${id}) …and the chosen one is the chosen answer — the word in the sport's lead on its own clean pale, never the action's deep fill`, !!on && on.bg === sel.face && on.fg === sel.fg, JSON.stringify({ on, sel }));
   };
 
   try {

@@ -145,7 +145,8 @@ const addCtl = (page, sel) => page.evaluate((sel) => {
   const cs = getComputedStyle(b), r = b.getBoundingClientRect(), svg = b.querySelector("svg");
   return { w: Math.round(r.width), h: Math.round(r.height), radius: cs.borderTopLeftRadius, bg: cs.backgroundColor, shadow: cs.boxShadow, stroke: svg ? svg.getAttribute("stroke") : null, label: b.getAttribute("aria-label") };
 }, sel);
-const sameAdd = (c) => !!c && c.w === 40 && c.h === 40 && c.radius === "10px" && c.shadow !== "none" && !!c.stroke && contrast(c.stroke, c.bg) >= 4.5;
+/* a round key since the renovation (12 December): 40 across, the capsule's corner, the accent on its solid ledge, the white plus */
+const sameAdd = (c) => !!c && c.w === 40 && c.h === 40 && parseFloat(c.radius) >= 20 && /0px 3px 0px/.test(c.shadow || "") && !!c.stroke && contrast(c.stroke, c.bg) >= 4.5;
 const addSaid = (c) => c ? `${c.w}×${c.h} r${c.radius} bg ${c.bg} stroke ${c.stroke} ${c.stroke ? contrast(c.stroke, c.bg).toFixed(2) : "-"}:1 shadow ${c.shadow === "none" ? "none" : "yes"} "${c.label}"` : "missing";
 /* the subtitle under a screen's title */
 const metaOf = (page, title) => page.evaluate((title) => {
@@ -180,7 +181,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
     /* A RED QUIET KEY (24 November): what cancels or ends, where it is not the one confirm, is the brick's own pale
        ringed in the pale's ledge on a ledge a step toward the brick, the word in the brick — in every sport alike */
     /* the red quiet key is a paper key since the visual render of 28 November: white, the brick's pale as its ring and ledge, the brick's word */
-    const RED_KEY = { face: "rgb(255, 255, 255)", ring: "rgb(234, 202, 198)", lip: "rgb(224, 184, 179)", fg: "rgb(154, 50, 42)" };
+    /* the brick's clean pale since the renovation (12 December): #FCECE9 in its ring #E7C9C4 on a solid ledge #C99F99 */
+    const RED_KEY = { face: "rgb(252, 236, 233)", ring: "rgb(231, 201, 196)", lip: "rgb(201, 159, 153)", fg: "rgb(154, 50, 42)" };
     const isRed = (os) => os.length > 0 && os.every((o) => o.bg === RED_KEY.face && o.ring === RED_KEY.ring && o.inline === "1.5px" && o.shadow.includes(RED_KEY.lip) && o.fg === RED_KEY.fg && sRatio(sRgb(o.fg), sRgb(o.bg)) >= 4.5);
     const toldK = (os) => os.map((o) => `${o.label}: ${o.bg} ring ${o.ring} ${o.inline} · ${o.shadow.slice(0, 40)}`).join(" | ");
   const boot = async (role, d = db, at = "08:00") => {
@@ -300,7 +302,7 @@ const metaOf = (page, title) => page.evaluate((title) => {
       /* the Message picker */
       await tap(page, '[aria-label="Chat"]', 900);
       const chatAdd = await addCtl(page, '[data-tour="chat-new"]');
-      check("(d) Chat's add control is the app's one: 40 square, the control's corner, the accent, a cast shadow and a white plus", sameAdd(chatAdd) && chatAdd.label === "New message", addSaid(chatAdd));
+      check("(d) Chat's add control is the app's one: 40 across, round, the accent on its solid ledge and a white plus", sameAdd(chatAdd) && chatAdd.label === "New message", addSaid(chatAdd));
       await tap(page, '[data-tour="chat-new"]', 900);
       const pick = await audit(page, "[data-sheet]", EDGE.golf);
       const tp = await holder(page, '[data-sheet] [data-tour="thread-person"]');
@@ -618,8 +620,9 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const jacts = await page.evaluate(() => [...document.querySelectorAll('[data-tour="request-card"] .ml-auto button')].map((b) => { const cs = getComputedStyle(b); return { label: b.textContent.trim(), bg: cs.backgroundColor, bw: cs.borderTopWidth, bs: cs.borderTopStyle, fg: cs.color, h: Math.round(b.getBoundingClientRect().height) }; }));
         const jink = await page.evaluate(() => { const n = document.querySelector('[data-tour="request-card"] [data-name]'); return n ? getComputedStyle(n).color : null; });
         const jAcc = jacts.find((a) => a.label === "Accept"), jDec = jacts.find((a) => a.label === "Decline");
-        check("(s1) a join request is the one person row on the list's white card, answered on keys — Accept the deep lead with the white word, Decline the red quiet key with the brick's word, both 40 tall",
-          fine(jr) && jacts.length === 2 && !!jAcc && !!jDec && jAcc.bg === "rgb(40, 89, 55)" && jAcc.fg === "rgb(255, 255, 255)" && jDec.bg === "rgb(255, 255, 255)" && jDec.fg === "rgb(154, 50, 42)" && jacts.every((a) => a.h === 40),
+        /* petite capsules since the renovation (12 December): 36 drawn, 44 to a finger; Decline the brick's clean pale */
+        check("(s1) a join request is the one person row on the list's white card, answered on keys — Accept the deep lead with the white word, Decline the red quiet key with the brick's word, both 36 drawn",
+          fine(jr) && jacts.length === 2 && !!jAcc && !!jDec && jAcc.bg === "rgb(40, 89, 55)" && jAcc.fg === "rgb(255, 255, 255)" && jDec.bg === RED_KEY.face && jDec.fg === "rgb(154, 50, 42)" && jacts.every((a) => a.h === 36),
           `${said(jr)} · ${JSON.stringify(jacts).slice(0, 200)} ink ${jink} · ${told(join).slice(0, 120)}`);
         await tap(page, '[aria-label="Today"]', 900);
         await page.locator("button", { hasText: /^Decline$/ }).first().click(); await page.waitForTimeout(900);
@@ -634,8 +637,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const man = await meet(page, '[data-scroll="screen"]', "recurring manager");
         await shot("13-manager-end");
         const end = await keysIn(page, '[data-scroll="screen"]', /^End$/);
-        check("(s3) the manager's End is the red quiet key on the control's corner, 40 tall — not a hairline pill",
-          isRed(end) && end.every((o) => o.radius === "10px" && o.h >= 40), toldK(end) + ` ${JSON.stringify(end.map((o) => [o.radius, o.h]))}`);
+        check("(s3) the manager's End is the red quiet key, a capsule 40 tall on its solid ledge — not a hairline pill",
+          isRed(end) && end.every((o) => o.radius === "999px" && o.h >= 40), toldK(end) + ` ${JSON.stringify(end.map((o) => [o.radius, o.h]))}`);
         await tap(page, '[aria-label="Today"]', 900); await toSettings(page);
         await M.toSetting(page, "settings-library"); await tap(page, '[data-tour="settings-library"]', 1000);
         /* the bin sits inside a drill's unfolded row */
@@ -696,7 +699,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
         /* since 18 November the cadence is the manager's Segmented (B20): one chosen, its thumb, never the accent */
         /* the chosen day is Duolingo's chosen answer since 21 November (the ink before): golf's colour faint, the six others white keys */
         /* the evening of 28 November: the chosen answer is the paper in a ring of the lead with the lead's word, the six others paper keys */
-        check("(s13) the recurring sheet's chosen day is the chosen answer — the paper in golf's lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.ring === "rgb(40, 89, 55)" && d.fg === "rgb(40, 89, 55)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 7 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
+        /* the renovation (12 December): the chosen answer is golf's own pale (#E1F2E4) in a ring of the lead, the word in the lead */
+        check("(s13) the recurring sheet's chosen day is the chosen answer — golf's pale in a ring of its lead — the six others the paper key, and the cadence is the Segmented with one chosen", !!recDays && recDays.days.length === 7 && recDays.days.filter((d) => d.ring === "rgb(40, 89, 55)" && d.fg === "rgb(40, 89, 55)" && d.bg === "rgb(225, 242, 228)").length === 1 && recDays.days.filter((d) => d.bg === "rgb(255, 255, 255)").length === 6 && recDays.freq.length === 3 && recDays.freq.filter((d) => d.p === "true").length === 1, JSON.stringify(recDays).slice(0, 300));
         await ctx.close();
       }
       /* the To log screen: person rows in one boxed list, Log as the row's action */
@@ -724,7 +728,8 @@ const metaOf = (page, title) => page.evaluate((title) => {
            Submit review under it are — it was hand-drawn at 50 on the control's 10px corner at 15px */
         const msgB = await page.evaluate(() => { const b = document.querySelector('[data-scroll="screen"] [data-tour="coach-message"]'); if (!b) return null; const cs = getComputedStyle(b);
           return { lip: b.hasAttribute("data-lip"), h: Math.round(b.getBoundingClientRect().height), radius: cs.borderTopLeftRadius, size: cs.fontSize, weight: cs.fontWeight, glyph: !!b.querySelector("svg.lucide-message-circle") }; });
-        check("(s5b) Message on the coach's profile is the app's Button — 52 tall on the 16px corner at 17/600 (a label is 600 since the calm ladder of the 22:00 release) with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h >= 52 && msgB.radius === "16px" && msgB.size === "17px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
+        /* the renovation (12 December): the Button is a petite capsule, 48 drawn at 16/600 */
+        check("(s5b) Message on the coach's profile is the app's Button — a capsule 48 tall at 16/600 with its glyph, Submit review's own key", !!msgB && msgB.lip && msgB.h === 48 && msgB.radius === "999px" && msgB.size === "16px" && msgB.weight === "600" && msgB.glyph, JSON.stringify(msgB));
         /* since 11 December (parting ways) Leave opens the one sheet that says what leaving does, Stay under it */
         await tap(page, '[data-tour="coach-leave"]', 700);
         const lv = await meet(page, '[data-sheet]', "leave coach");
@@ -741,9 +746,10 @@ const metaOf = (page, title) => page.evaluate((title) => {
         const fam = await meet(page, '[data-scroll="screen"]', "family screen");
         await shot("13-family-copy");
         const copyK = await keysIn(page, '[data-scroll="screen"]', /^Copy$/);
-        check("(s7) Copy on the family code card is the white key on the control's corner, and Share beside it carries the same corner",
-          copyK.length >= 1 && isStone(copyK) && copyK.every((o) => o.radius === "10px")
-            && (await page.evaluate(() => { const b = document.querySelector('[data-tour="family-share"]'); return b ? getComputedStyle(b).borderTopLeftRadius : null; })) === "10px", told(fam).slice(0, 300));
+        /* capsules since the renovation (12 December), as every key that acts */
+        check("(s7) Copy on the family code card is the white key, a capsule, and Share beside it carries the same corner",
+          copyK.length >= 1 && isStone(copyK) && copyK.every((o) => o.radius === "999px")
+            && (await page.evaluate(() => { const b = document.querySelector('[data-tour="family-share"]'); return b ? getComputedStyle(b).borderTopLeftRadius : null; })) === "999px", told(fam).slice(0, 300));
         await page.locator('[data-scroll="screen"]').getByText("Name", { exact: true }).first().click().catch(() => {}); await page.waitForTimeout(600);
         const ren = await meet(page, '[data-scroll="screen"]', "rename");
         const cancelK = await keysIn(page, '[data-scroll="screen"]', /^Cancel$/);

@@ -341,7 +341,8 @@ const leaks = [];
         if (!rt || !dx) return null;
         return { h: Math.round(rt.getBoundingClientRect().height), radius: getComputedStyle(rt).borderRadius, rUp: hit(rt, -20), rDown: hit(rt, 20), xUp: hit(dx, -20), xDown: hit(dx, 20), xL: hit(dx, 0, -20), xR: hit(dx, 0, 18) };
       });
-      check("(h) Retry is 36 tall on the control's corner and answers a finger 44 tall; the cross answers 44 square", !!reach && reach.h >= 36 && parseFloat(reach.radius) < 100 && reach.rUp && reach.rDown && reach.xUp && reach.xDown && reach.xL && reach.xR, JSON.stringify(reach));
+      /* a capsule since the renovation (12 December), as every key that acts */
+      check("(h) Retry is a capsule 36 tall and answers a finger 44 tall; the cross answers 44 square", !!reach && reach.h >= 36 && parseFloat(reach.radius) >= 18 && reach.rUp && reach.rDown && reach.xUp && reach.xDown && reach.xL && reach.xR, JSON.stringify(reach));
       const lessonH = db.posts.filter((x) => x.table === "lessons").pop().rows[0];
       check("(h) the lesson itself was written before the uploads, with one media row so far", !!lessonH && lessonH.player_id === IDS.junior && db.media.filter((m) => m.lesson_id === lessonH.id).length === 1, JSON.stringify(db.media.filter((m) => lessonH && m.lesson_id === lessonH.id).map((m) => m.storage_path)));
       if (await retry.count()) { await retry.click(); await page.waitForTimeout(1800); }

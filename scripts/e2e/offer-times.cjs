@@ -183,7 +183,10 @@ function freshDb({ hours = true, away = null, family = false, requestFor = "adul
       check("(d2) decline offers no time another player holds (Saoirse's 4:00 pm)", !dt.includes("4:00 pm"), dt.join(", "));
       check("(d3) decline does not offer the requested time back (10:00 am)", !dt.includes("10:00 am"), dt.join(", "));
       const radii = await page.locator('[data-tour="decline-offer"] button').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).borderRadius)));
-      check("(d5) the decline's times are the app's tiles — the control's corner, never a pill", radii.length === 3 && radii.every((r) => r > 0 && r < 20), JSON.stringify(radii));
+      /* the renovation (12 December): the TimeGrid's cells are petite capsules, in a grid of equal columns — never a
+         wrapping rail of pills of every width */
+      const cw = await page.locator('[data-tour="decline-offer"] button').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().width)))]);
+      check("(d5) the decline's times are the app's time grid — capsules of one width in columns, never a rail", radii.length === 3 && radii.every((r) => r >= 20) && cw.length === 1, JSON.stringify({ radii, cw }));
       await ctx.close();
     }
     {
@@ -419,8 +422,8 @@ function freshDb({ hours = true, away = null, family = false, requestFor = "adul
       /* Decline beside Accept is the red quiet key, as a player's Cancel beside Reschedule is (boxes.cjs's RED_KEY) */
       const dk = await blk.first().locator('[data-tour="cal-decline"]').evaluate((b) => { const s = getComputedStyle(b); return { bg: s.backgroundColor, ring: s.borderTopColor, fg: s.color }; }).catch(() => null);
       check("(q7b) …its Decline is the red quiet key: the brick's pale ringed in its ledge, the word in the brick",
-            /* a paper key since the visual render of 28 November: white on the brick's pale ring, the brick's word */
-            !!dk && dk.bg === "rgb(255, 255, 255)" && dk.ring === "rgb(234, 202, 198)" && dk.fg === "rgb(154, 50, 42)", JSON.stringify(dk));
+            /* the brick's clean pale since the renovation (12 December): #FCECE9 in its ring #E7C9C4, the brick's word */
+            !!dk && dk.bg === "rgb(252, 236, 233)" && dk.ring === "rgb(231, 201, 196)" && dk.fg === "rgb(154, 50, 42)", JSON.stringify(dk));
       await blk.first().locator('[data-tour="cal-accept"]').click(); await page.waitForTimeout(1800);
       const req = db.bookings.find((b) => b.id === CC06);
       const after = await page.evaluate(() => ({ asks: document.querySelectorAll('[data-tour="cal-ask"]').length, blocks: [...document.querySelectorAll('[data-tour="cal-block"]')].map((b) => b.innerText.replace(/\s+/g, " ").slice(0, 60)) }));

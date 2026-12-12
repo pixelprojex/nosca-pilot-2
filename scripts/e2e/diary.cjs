@@ -94,11 +94,13 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
           const b = svg.getBBox(); const r = svg.getBoundingClientRect(); const s = r.width / svg.viewBox.baseVal.width;
           /* lucide sets the stroke on the svg, the mark on its paths */
           const sw = parseFloat(svg.getAttribute("stroke-width") || svg.querySelector("path, circle").getAttribute("stroke-width")) * s; return { top: r.top + b.y * s - sw / 2, h: b.height * s + sw, left: r.left + b.x * s - sw / 2 }; };
-        return { mark: ink('[data-tour="brand-mark"] svg'), search: ink('[data-tour="search"] svg'), bell: ink('[data-tour="alerts"] svg') };
+        /* the header is the face alone since 12 December (the renovation): the mark stands on the face's line */
+        const f = document.querySelector('[data-tour="profile-pill"] .rounded-full'), fr = f ? f.getBoundingClientRect() : null;
+        return { mark: ink('[data-tour="brand-mark"] svg'), face: fr ? { top: fr.top, h: fr.height } : null };
       });
       const near = (a, b, d) => a && b && Math.abs(a - b) <= d;
-      check("(g3) the mark top-left stands as tall as the search and the bell, on their line, in from the edge", !!heads.mark && !!heads.bell && near(heads.mark.h, (heads.search.h + heads.bell.h) / 2, 1.5)
-        && near(heads.mark.top + heads.mark.h / 2, heads.bell.top + heads.bell.h / 2, 1.5) && heads.mark.left >= 16 && heads.mark.left <= 24, JSON.stringify(heads));
+      check("(g3) the mark top-left stands on the face's line, half its height or so, in from the edge", !!heads.mark && !!heads.face && heads.mark.h >= 16 && heads.mark.h <= 24
+        && near(heads.mark.top + heads.mark.h / 2, heads.face.top + heads.face.h / 2, 1.5) && heads.mark.left >= 16 && heads.mark.left <= 24, JSON.stringify(heads));
       await tap(page, '[aria-label="Diary"]');
       const hours = page.locator('[data-tour="cal-hours"]');
       const h0 = (await hours.count()) ? M.norm(await hours.innerText()) : ""; await shot("04-coach-diary-hours-unset");
@@ -387,8 +389,9 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       await shot("28-coach-recurring-ended");
       await back(page);
 
-      /* (f) Your profile: name, sport, date of birth, club, photo, password */
-      await tap(page, '[aria-label="Your profile"]');
+      /* (f) Your profile: name, sport, date of birth, club, photo, password — the face opens the account sheet, and its
+         Settings key the first page (12 December, the renovation) */
+      await tap(page, '[aria-label="Your profile"]'); await tap(page, '[data-tour="sheet-settings"]');
       await leak("coach you"); await shot("29-coach-you");
       /* Settings is a first page of categories (28 November): every page's words, each read for seeds as well */
       let you0 = M.norm(await M.rootText(page));
@@ -503,7 +506,8 @@ const litOf = (page) => page.evaluate(() => { const all = [...document.querySele
       const { ctx, page, leak, shot } = await boot("adult");
       await tap(page, '[data-tour="profile-pill"]', 900);
       const ts = await leak("adult switcher"); await shot("38-adult-switcher");
-      check("(j) an adult's pill opens the switcher: their coach, Join a family and Settings", ts.includes("Your coach") && (await page.locator('[data-sheet] [data-tour="sheet-family"]').innerText().catch(() => "")).trim() === "Join a family" && (await page.locator('[data-tour="sheet-settings"]').count()) === 1 && !ts.includes("Marcus Tran"), ts.slice(0, 200));
+      /* no "Your coach" over the coach's row since 12 December (the renovation): the row says "Golf coach" itself */
+      check("(j) an adult's pill opens the switcher: their coach, Join a family and Settings", (await page.locator('[data-sheet] [data-tour="sheet-coach"]').count()) === 1 && /Golf coach/.test(ts) && (await page.locator('[data-sheet] [data-tour="sheet-family"]').innerText().catch(() => "")).trim() === "Join a family" && (await page.locator('[data-tour="sheet-settings"]').count()) === 1 && !ts.includes("Marcus Tran"), ts.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t1 = await leak("adult you"); await shot("39-adult-you");
       await M.toSetting(page, "settings-dashboard");

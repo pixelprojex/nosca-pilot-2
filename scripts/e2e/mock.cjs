@@ -2811,7 +2811,39 @@ async function injectSession(page, sess, { seen = true, key = "nosca.auth" } = {
 /* the tab bar swallows a click that lands within 150 ms of its own
    pointerup, which is exactly what a synthetic tap does — so tabs are
    clicked as the DOM event */
-const tap = async (page, sel, wait = 700) => { await page.locator(sel).first().dispatchEvent("click"); await page.waitForTimeout(wait); };
+/* THE HEADER IS THE FACE (12 December, the renovation). The star, the search and the bell moved from every root
+   screen's header into the account sheet the face opens (Alerts · Search · Saved, its first row), and a coach's face
+   opens that sheet too, where Settings is one more key. A suite that taps one of those where it is not on the screen
+   takes the two taps a person takes: the face, then the sheet's own key (`viaSheet`). A Settings row asked for while
+   the account sheet is open goes through the sheet's Settings first. Nothing is tapped that a person could not tap. */
+const SHEET_KEYS = [
+  [/aria-label="Alerts"\]|data-tour="alerts"\]/, '[data-tour="sheet-alerts"]'],
+  [/aria-label="Search"\]|data-tour="search"\]/, '[data-tour="sheet-search"]'],
+  [/aria-label="Saved"\]|data-tour="saved"\]/, '[data-tour="sheet-saved"]'],
+];
+const asButtons = (sel) => sel.split(",").map((x) => x.trim()).map((x) => (x.startsWith("[") ? `button${x}` : x)).join(", ");
+const viaSheet = async (page, sel) => {
+  const via = SHEET_KEYS.find(([re]) => re.test(sel));
+  if (via) {
+    if (await page.locator(asButtons(sel)).count()) return false;
+    if (!(await page.locator(via[1]).count())) {
+      if (!(await page.locator('[data-tour="profile-pill"]').count())) return false;
+      await page.locator('[data-tour="profile-pill"]').first().dispatchEvent("click"); await page.waitForTimeout(800);
+    }
+    if (!(await page.locator(via[1]).count())) return false;
+    await page.locator(via[1]).first().dispatchEvent("click");
+    return true;
+  }
+  /* a Settings row, category or page asked for while the account sheet is open: its Settings key first */
+  if (/data-category|data-holds|data-tour="settings-|data-settings-page/.test(sel) && !(await page.locator(sel).count()) && (await page.locator('[data-tour="sheet-settings"]').count())) {
+    await page.locator('[data-tour="sheet-settings"]').first().dispatchEvent("click"); await page.waitForTimeout(800);
+  }
+  return false;
+};
+const tap = async (page, sel, wait = 700) => {
+  if (await viaSheet(page, sel)) { await page.waitForTimeout(wait); return; }
+  await page.locator(sel).first().dispatchEvent("click"); await page.waitForTimeout(wait);
+};
 const byText = (page, t) => page.locator("button", { hasText: t }).first();
 const click = async (page, t, wait = 800) => { await byText(page, t).click(); await page.waitForTimeout(wait); };
 const back = async (page, wait = 700) => { const b = page.locator('[aria-label="Back"]'); if (await b.count()) { await b.first().dispatchEvent("click"); await page.waitForTimeout(wait); } };
@@ -2825,9 +2857,17 @@ const back = async (page, wait = 700) => { const b = page.locator('[aria-label="
    `tour` on screen — already there, or the page holding it opened, from
    Settings' first page — and says whether it is there now; `hasSetting`
    says whether Settings offers it at all, without moving. */
-const hasSetting = async (page, tour) => (await page.locator(`[data-tour="${tour}"]`).count()) > 0 || (await page.locator(`[data-holds~="${tour}"]`).count()) > 0;
+/* the account sheet's Settings key, where the face opened the sheet (12 December): Settings is one tap further */
+const fromSheet = async (page, wait = 800) => {
+  if (!(await page.locator("[data-settings-page], [data-category]").count()) && (await page.locator('[data-tour="sheet-settings"]').count())) {
+    await page.locator('[data-tour="sheet-settings"]').first().dispatchEvent("click"); await page.waitForTimeout(wait);
+  }
+};
+const hasSetting = async (page, tour) => { await fromSheet(page); return (await page.locator(`[data-tour="${tour}"]`).count()) > 0 || (await page.locator(`[data-holds~="${tour}"]`).count()) > 0; };
 const toSetting = async (page, tour, wait = 800) => {
   const here = async () => (await page.locator(`[data-tour="${tour}"]`).count()) > 0;
+  if (await here()) return true;
+  await fromSheet(page, wait);
   if (await here()) return true;
   /* on another category's page: Back to the first page, which holds them all (and draws Notifications' own row) */
   if (!(await page.locator(`[data-holds~="${tour}"]`).count()) && (await page.locator("[data-settings-page]").count())) { await back(page); if (await here()) return true; }
@@ -2840,7 +2880,21 @@ const codeBoxes = (page) => page.locator('input[autocapitalize="characters"]');
 /* six boxes; the first takes the whole code and the boxes share it out */
 const fillCode = async (page, code, from = 0) => { await codeBoxes(page).nth(from).fill(code); await page.waitForTimeout(900); };
 /* the bell's badge — never the transparent span that widens its hit area */
-const bellCount = async (page) => { const b = page.locator('[aria-label="Alerts"] span:not([aria-hidden="true"])'); return (await b.count()) ? Number(norm(await b.first().innerText())) : 0; };
+/* the count of unread notices: on the face's corner since 12 December (the bell moved into the account sheet) */
+const bellCount = async (page) => { const b = page.locator('[data-tour="profile-pill"] [data-count]'); return (await b.count()) ? Number(norm(await b.first().innerText())) : 0; };
+/* the account sheet, from the face; a key of it (Alerts, Search, Saved, Settings …) */
+const openAccount = async (page, wait = 900) => { if (!(await page.locator('[data-tour="sheet-account"], [data-tour="sheet-quick"]').count())) { await page.locator('[data-tour="profile-pill"]').first().dispatchEvent("click"); await page.waitForTimeout(wait); } };
+const fromAccount = async (page, tour, wait = 900) => { await openAccount(page); await page.locator(`[data-tour="${tour}"]`).first().dispatchEvent("click"); await page.waitForTimeout(wait); };
+/* whether the account sheet carries a key (Saved, Search, Alerts …): the face opened, the key counted, the sheet closed
+   again by its scrim, so the screen is left as it was */
+const sheetHas = async (page, tour, wait = 900) => {
+  const open = (await page.locator('[data-tour="sheet-account"], [data-tour="sheet-quick"]').count()) > 0;
+  if (!open) await openAccount(page, wait);
+  const n = await page.locator(`[data-sheet] [data-tour="${tour}"]`).count();
+  if (!open) { await page.locator("[data-sheet-scrim]").first().click({ position: { x: 20, y: 20 }, timeout: 3000 }).catch(() => {}); await page.waitForTimeout(600); }
+  return n > 0;
+};
+const toSettings = async (page, wait = 900) => { if (!(await page.locator("[data-settings-page], [data-category]").count())) await fromAccount(page, "sheet-settings", wait); };
 
 /* A ROW OF WORDS CARRIES NO ICON (23 November). What a suite reads off a
    row of words — a Settings row, a door (All lessons, Progress), a row of
@@ -2963,7 +3017,7 @@ module.exports = {
   session, issueLink, issueEmailChange, signupTrigger, notify, groupMembers, scopeFor, lessonsView, attach, startServer, stopServer,
   importKey, importSpan, importRpc, importSweep, importRoute, IMPORT_AREAS, IMPORT_FOCUS,
   deleteAccountIn, orphanSweep, exportOf, groupWithout, SWEEP_HOLD_MS,
-  norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, rowLead, plainRow, checker, SEEDED,
+  norm, rootText, rootEmpty, SPLASH_MS, settle, injectSession, tap, byText, click, back, toSetting, hasSetting, codeBoxes, fillCode, bellCount, openAccount, fromAccount, toSettings, viaSheet, sheetHas, rowLead, plainRow, checker, SEEDED,
   factsFit, factsWhole, fingerFit,
   claimsOf, mfaCode, seedAdminWorld, adminKind,
 };

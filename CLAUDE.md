@@ -97,6 +97,79 @@ seeded data and no account.
 
 ## Rules — each of these cost a deploy to learn
 
+- **The renovation (12 December): the before, made petite and calm. Duolingo capsule keys on solid ledges, no glow
+  anywhere, your face alone in the header, one clean colour family a sport.** The founder swiped the 37 before/after
+  pairs of the Pavilion (the bullet below) and preferred the before ("I actually prefer all of the befores … all I
+  wanted was a luxury premium upgrade"). Of the keys: "one of the biggest problems that identifies an AI site is having
+  the glowing things around the button … bring back the Duolingo buttons … rounder … the smaller, more petite round
+  buttons … they click like a physical button". Of the header: "so confusing … maybe we can just have the profile
+  picture, and then when you click on it, that's how you access it all". Of the faces: "the golden circles … very,
+  very, very tacky … the default photo, the colours of it should match the sport". Of the tab bar: "go way back, find
+  the code, bring it back". So Nosca.jsx and Auth.jsx went back to db0c100 (main before #207), and on that base:
+  - **Keys** (`press3d(c, h, by, extra, lit)`, `KEY_LEDGE` 3, `LIP_H` = `LIP_PRESS` = 4, `keyRadius`). Every key that
+    acts or is chosen is a capsule on a SOLID ledge, with no blur of any kind. The press sinks the WHOLE ledge
+    (`data-by` is the ledge's height; `.n-key` sinks 3). The one finish is a 1px lit edge inside the top of the face:
+    `ENAMEL` (white at .18) on a deep face, `LIT` (.65) on a pale or white one. A deep `.n-key` drawn by hand sets
+    `--key-lit: ENAMEL`. KEY_SHEEN, StudioLight and `DEEP_AMBIENT` are gone.
+  - **Key sizes**, the face as drawn (every key still answers a 44 finger):
+    - the `Button` 48 on its 4, 16/600;
+    - a word key 44 on 3: the plus sheet's eight, the account sheet's two, the log's areas, Drills · Tip;
+    - two across with a glyph 48: the roster's Add player · New group, the group page's two;
+    - round keys 52 three across, 48 four, 42 more;
+    - `TimeGrid` and the free times of Hours and EditDay 44 (EditDay's booked tile keeps 52 and 18 for who is on it);
+    - Accept · Decline, Manage and the like 36;
+    - `PlusKey` and the download disc on a 2px ledge.
+    A key drawn by hand on the control's corner (10 or 12) is made a capsule by one CSS rule.
+  - **Cards** are db0c100's: white on a 1.5px `#E2E2E7` line and a solid 2px ledge, radius 20, rules 1.5px `#EBEBF0`.
+    A deep card (the next lesson, the coach's card, the burst's medal, an empty tab) stands on its 4px ledge with the
+    lit edge and nothing else.
+  - **The tab bar** is 91040b2's: a 50 × 38 capsule of the sport's colour at 13% round the tab that is on, with a 2px
+    lip of it along its foot (`PILL_LIP`), the bar's 5% wash of the sport, the icon 2.2 on and 1.8 off. The gold bar
+    under the icon (`data-tab-mark`) is gone; carried by a finger the capsule lifts to 24%, with no glow.
+  - **The header is your face** (`HeaderFace`): the mark at the left of a root screen and the person's own face, 36,
+    at the right, and nothing else. The count of unread notices rides on the face's corner (`[data-count]`). The face
+    opens the account sheet for EVERY role (a coach's opened Settings), and its first row is three round keys,
+    **Alerts · Search · Saved** (`sheet-quick`; `sheet-alerts`, `sheet-search`, `sheet-saved`). "Alerts", never
+    "Notifications": the screen is Alerts, and Settings › Notifications is another page. The face keeps
+    `data-tour="profile-pill"` and "Your profile". A pushed screen's feed carries a round neutral Back at its left
+    (`FeedBack`), and `NoCoach`'s header is the face too.
+  - **The mock reaches what moved the way a person does** (mock.cjs). `tap(page, sel)` asked for the header's Alerts,
+    Search or Saved where it is not on the screen opens the face and taps the sheet's key (`viaSheet`). A Settings row
+    asked for while the sheet is open goes through its Settings key (`toSetting`, `hasSetting`). `openAccount`,
+    `fromAccount`, `toSettings` and `sheetHas` say it in a suite; `bellCount` reads the face's count.
+  - **Faces carry no gold.** A face with no picture is the sport's pale disc (`famOf(lead).disc`) with the initials in
+    the serif in the lead, and no ring. A picture stands on a 0.5px neutral hairline; a face on a deep card in a 1px
+    ring of white at .22. The account sheet's portrait is 64 and the name 24.
+  - **One List · Feed everywhere: `Segmented`.** A capsule track of the wash (a solid white track over a film, `film`)
+    with a capsule thumb of the sport's pale on its ring and a 2px ledge, the chosen word in the lead. `compact` (124,
+    112 at 350 and under) shares a line: the archive's search, Import review's count line. At 350 and under the
+    archive's switch takes a line of its own under the search. `ViewToggle`, the bare words over the film and the
+    feed's dark scrim are gone.
+  - **One clean family a sport** (`FAM`, `famOf`): each lead's face (L .945), ring (.86), ledge (.74) and face disc
+    (.905), made in OKLCH on its own hue, the chroma held lower on the blue, purple and red sports. A coach's own
+    colour outside the table is mixed toward white. Read by `fillOf`, `roundOf`, `SEL` (the pale face in a ring of the
+    lead, on a ledge of the lead made light), the blank poster, today's day (the pale fill, the figure in the lead),
+    and the bell's nameless disc and its badge (the lead: one family, never a colour a kind). `RED_KEY` is the brick's
+    clean pale `#FCECE9`, ring `#E7C9C4`, ledge `#C99F99`, the word `DANGER` (6.4:1).
+  - **Gold is the brand mark and a filled star.** Gone from the app: the rule under every title (`data-title-rule`,
+    sign-up's too), the tab's bar, today's ring, the gold words on deep cards (`foilOn` returns `ON_DEEP`, white at
+    .72), the pinstripes on in-app cards (`CardFoil`: the next lesson, the player file's band, the coach's card), the
+    rings on `EmptyState`, `EmptyHero`, the feed's seal and the Logged medal, and the line under the invite code. The
+    business card's own pictures keep their gold: the splash, the landing's mark and rule, the Arrival code, the About
+    card and /install. **The founder's call:** whether the pinstripes come back on the one deep card.
+  - **The account sheet** opens on the person for every real account (a parent's too, whose own "You" row is then not
+    drawn under it): Alerts · Search · Saved; Add a coach · Join a family (or Your family) as 44 word keys; then the
+    coach (no "Your coach" label: the row reads "Tennis coach"; a request reads "Asked"); then the rows. A coach's
+    sheet has no Progress or Tips (those are a player's).
+  This supersedes, where they say otherwise: the whole of "The Pavilion" bar the person-first account sheet and the
+  capsule shape; "The header is two keys"; the gold's places under "Gold as foil" (the tab's mark, today's ring, the
+  card's pinstripes, the title rule); the Segmented's thumb "a key" in white; `ViewToggle` under "One grammar"; the plus
+  sheet's 60-tall keys and the Button's 52; and the coach's face opening Settings. `keys.cjs`, `boxes.cjs`, `ease.cjs`,
+  `lists.cjs`, `narrow.cjs`, `person-row.cjs`, `account-sheet.cjs`, `hit-areas.cjs`, `notifications.cjs`, `premium.cjs`,
+  `sprint-3.cjs`, `multi-coach.cjs`, `diary.cjs`, `feed.cjs`, `families-requests.cjs`, `calendar-day.cjs`, `core-loop.cjs`
+  and `type-floor.cjs` read it; the rest reach the moved keys through `M.tap`. **Not done here:** the website's
+  pictures of the app are still the Pavilion's (5aa2eae) and are retaken from this look in their own round.
+
 - **Real people are never seeded (5 December).** The design harness is
   public — `?demo`, `#demo` and `/demo` open it with no account, and
   this repository is public too — and until today it carried the
@@ -772,7 +845,8 @@ seeded data and no account.
   coach's through Coach on Nosca on their Account (12 December, the
   bullet "A player coaches too").
 
-- **The Pavilion: porcelain keys, one enamel action, floating cards, faces in a gold ring (12 December).** The
+- **The Pavilion: porcelain keys, one enamel action, floating cards, faces in a gold ring (12 December). Taken back
+  the same day by the renovation (the first bullet of Rules), bar the person-first account sheet and the capsule.** The
   founder, 11 December, of the player's account sheet (pale teal keys on thick ledges, the grey monogram, rows on
   heavy ledges, grey glassy pills over the clip): "This looks so incredibly tacky … I want a complete visual upgrade
   … not classy enough, not professional enough, not premium enough, not exclusive enough"; and later, "all of the

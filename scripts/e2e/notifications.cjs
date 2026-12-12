@@ -108,7 +108,7 @@ const { check, results, summary } = M.checker("notifications");
       await page.locator('[data-tour="catchup-done"]').click(); await page.waitForTimeout(1000);
       const p = readPatches().slice(-1)[0];
       check("(b) Done PATCHes read_at for everything unread", !!p && p.body.read_at && p.query.includes(N.booking2) && p.query.includes("read_at=is.null") && p.n === 1 && db.notifications.filter((n) => n.user_id === IDS.adult && !n.read_at).length === 0, p ? p.query : "no PATCH");
-      check("(b) the bell reads 0", (await M.bellCount(page)) === 0 && (await page.locator('[aria-label="Alerts"] span:not([aria-hidden="true"])').count()) === 0, String(await M.bellCount(page)));
+      check("(b) the bell reads 0", (await M.bellCount(page)) === 0 && (await page.locator('[data-tour="profile-pill"] [data-count]').count()) === 0, String(await M.bellCount(page)));
       await page.goto(BASE, { waitUntil: "networkidle" }); await M.settle(page, { carryOn: false });
       const t1 = await text(); await shot("06-adult-no-catchup");
       check("(b) a fresh open with nothing unread shows no catch-up", (await catchup(page).count()) === 0 && !t1.includes("While you were away"), t1.slice(0, 120));
@@ -478,8 +478,11 @@ const { check, results, summary } = M.checker("notifications");
       await page.screenshot({ path: path.join(outDir, "25-catchup-thirty.png") });
       check("(h) thirty unread draw thirty rows in the catch-up and no Show earlier; the count says thirty", cRows === 30 && cMore === 0 && (await M.rootText(page)).includes("30 new"), JSON.stringify({ cRows, cMore }));
       await page.locator('[data-tour="catchup-done"]').click(); await page.waitForTimeout(800);
+      /* the bell is the account sheet's Alerts since 12 December (the renovation): the face first, then the key, and the
+         time counted from the key's tap */
+      await M.openAccount(page);
       const t0 = Date.now();
-      await page.locator('[aria-label="Alerts"]').first().dispatchEvent("click");
+      await page.locator('[data-tour="sheet-alerts"]').first().dispatchEvent("click");
       await page.locator('[data-tour="alerts-list"] [data-bell-row]').nth(29).waitFor({ timeout: 8000 });
       const openMs = Date.now() - t0;
       const first = await page.evaluate(() => ({ rows: document.querySelectorAll("[data-bell-row]").length, cards: document.querySelectorAll('[data-tour="alerts-list"] [data-bell-card]').length,

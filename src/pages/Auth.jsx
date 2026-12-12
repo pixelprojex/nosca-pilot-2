@@ -195,7 +195,6 @@ export function AuthShell({ onBack, right, title, sub, children, footer }) {
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 px-6" style={{ overscrollBehavior: "contain" }}>
         <h1 style={{ ...TYPE.screen, color: t.ink, paddingTop: SPACE.tight, ...rise(0) }}>{title}</h1>
-        <span aria-hidden="true" data-title-rule="" style={{ display: "block", width: 28, height: 2, borderRadius: 1, background: FOIL, marginTop: 10, ...rise(20) }} />
         {sub && <p data-auth-sub="" style={{ ...TYPE.body, color: t.sub, marginTop: 6, ...rise(40) }}>{sub}</p>}
         <div style={{ paddingTop: SPACE.block - 4, paddingBottom: SPACE.block, ...rise(70) }}>{children}</div>
       </div>

@@ -115,7 +115,11 @@ const NEVER = /sign out|log out|delete|leave|remove|withdraw|clear all|call off|
 
       /* the screens to sweep: home, every tab, and the two header doors */
       const doors = [["home", []], ...(await page.evaluate(() => Array.from(document.querySelectorAll('[data-tour^="tab-"]')).map((t) => [t.getAttribute("data-tour"), [`[data-tour="${t.getAttribute("data-tour")}"]`]]))),
-                     ["you", ['[aria-label="Your profile"]']], ["alerts", ['[aria-label="Alerts"]']], ["quick", ['[data-tour="quick"]']],
+                     /* the face opens the account sheet for every role since 12 December (the renovation): the sheet is a
+                        door of its own (Alerts · Search · Saved, the two keys, the rows), Settings' first page another, and
+                        Alerts is the sheet's key */
+                     ["you", ['[aria-label="Your profile"]']], ["settings", ['[aria-label="Your profile"]', '[data-tour="sheet-settings"]']],
+                     ["alerts", ['[aria-label="Your profile"]', '[data-tour="sheet-alerts"]']], ["quick", ['[data-tour="quick"]']],
                      /* Settings is a first page of categories (28 November): each category's own page is a door, reached
                         through the switcher's Settings where there is one (a step marked ? is passed by where it is not
                         there), so every row Settings holds is still tapped; Notifications is its own screen */

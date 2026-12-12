@@ -263,12 +263,14 @@ const leaks = [];
          since the colour study (22-23 November): golf's olive here, never a bright hue, never the slate */
       await tap(page, '[aria-label="Alerts"]', 1000);
       const ma = await kindMark(page, /accepted you/); await shot("12a-eoin-bell");
-      check("(c) the bell draws '<coach> accepted you' in the request's own colour of the sport's set (golf's olive) with the request's glyph — never the slate and a bell", !!ma && ma.bg === "rgb(79, 91, 41)" && /lucide-user-plus/.test(ma.glyph), JSON.stringify(ma));
+      /* one family since the renovation (12 December): the badge is the sport's lead (golf's fairway) for every kind, the
+         kind told by its glyph — a colour a kind was a rainbow down one list */
+      check("(c) the bell draws '<coach> accepted you' in the sport's own lead with the request's glyph — never the slate and a bell", !!ma && ma.bg === "rgb(40, 89, 55)" && /lucide-user-plus/.test(ma.glyph), JSON.stringify(ma));
       await M.back(page, 900);
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t1b = await leak("eoin switcher"); await shot("12b-eoin-switcher");
       /* 11 December: Add a coach stays on the sheet once a coach is there, as a key (the founder could not find it) */
-      check("(c) …and the switcher names the coach, with Add a coach still a key", t1b.includes("Your coach") && t1b.includes("Niamh Byrne") && (await page.locator('[data-sheet] [data-tour="sheet-add-coach"]').count()) === 1, t1b.slice(0, 200));
+      check("(c) …and the switcher names the coach, with Add a coach still a key", (await page.locator('[data-sheet] [data-tour="sheet-coach"]').count()) === 1 && t1b.includes("Niamh Byrne") && (await page.locator('[data-sheet] [data-tour="sheet-add-coach"]').count()) === 1, t1b.slice(0, 200));
       await ctx.close();
     }
     {
@@ -283,7 +285,7 @@ const leaks = [];
       check("(c) the coachless screen names who couldn't take them on (declinedBy)", t0.includes("Niamh Byrne couldn't take you on"), t0.slice(0, 200));
       await tap(page, '[aria-label="Alerts"]', 1000);
       const md = await kindMark(page, /take you on/); await shot("14a-aoife-bell");
-      check("(c) the bell draws '<coach> can't take you on' in the request's own colour of the sport's set (golf's olive) with the request's glyph — never the slate and a bell", !!md && md.bg === "rgb(79, 91, 41)" && /lucide-user-plus/.test(md.glyph), JSON.stringify(md));
+      check("(c) the bell draws '<coach> can't take you on' in the sport's own lead with the request's glyph — never the slate and a bell", !!md && md.bg === "rgb(40, 89, 55)" && /lucide-user-plus/.test(md.glyph), JSON.stringify(md));
       await ctx.close();
     }
 
@@ -295,7 +297,7 @@ const leaks = [];
          is a row there until there is one, when it becomes its own tab */
       await tap(page, '[data-tour="profile-pill"]', 900);
       const t0s = await leak("cian switcher"); await shot("14-cian-switcher");
-      check("(d) the header pill opens the switcher, not a family", t0s.includes("Your coach") && !/Byrne family|Murphy family/.test(t0s) && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, t0s.slice(0, 200));
+      check("(d) the header pill opens the switcher, not a family", (await page.locator('[data-sheet] [data-tour="sheet-coach"]').count()) === 1 && !/Byrne family|Murphy family/.test(t0s) && (await page.locator('[data-tour="sheet-settings"]').count()) === 1, t0s.slice(0, 200));
       await tap(page, '[data-tour="sheet-settings"]', 900);
       const t0 = await leak("cian you"); await shot("14-cian-you");
       check("(d) …and Settings on it opens the person's own account", t0.includes("Cian Murphy") && (await M.hasSetting(page, "settings-dashboard")) && t0.includes("Sign out"), t0.slice(0, 200));
@@ -325,8 +327,9 @@ const leaks = [];
       const { ctx, page, leak, shot } = await boot("dara");
       /* no coach yet, so no tabs and no pill: You → Family is the way in */
       const t00 = await leak("dara coachless");
-      check("(e) an adult with neither coach nor family opens on Add your coach, with You reachable", t00.includes("Add your coach") && (await page.locator('[aria-label="You"]').count()) === 1, t00.slice(0, 160));
-      await tap(page, '[aria-label="You"]', 900);
+      /* the coachless screen's header is the face too since 12 December (the renovation): it opens the account sheet */
+      check("(e) an adult with neither coach nor family opens on Add your coach, with their face reachable", t00.includes("Add your coach") && (await page.locator('[data-tour="profile-pill"]').count()) === 1, t00.slice(0, 160));
+      await tap(page, '[data-tour="profile-pill"]', 900);
       await M.toSetting(page, "settings-dashboard");
       const youRow = page.locator('[data-tour="settings-dashboard"]');
       check("(e) You carries a Family row, with no family named", (await youRow.count()) === 1 && /Family/.test(await youRow.innerText()) && !/family$/i.test(M.norm(await youRow.innerText()).replace(/^Family\s*/, "")), (await youRow.count()) ? await youRow.innerText() : "no row");
