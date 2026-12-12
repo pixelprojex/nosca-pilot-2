@@ -22,7 +22,9 @@ same session and update the Launch Book.
 - **Captions start with a small letter.** The founder, 12 December: "all of the captions that you make for me
   should be starting with an lowercase letter." Only the first character changes ("nosca is a coaching app …",
   "every coach says these …"); the rest of a caption is written as before. Alt text, comments and the words on a
-  cover or a slide are not captions and keep their capitals.
+  cover or a slide are not captions and keep their capitals. **Hashtags are all lowercase** (the founder, the same
+  day: "There's not meant to be any uppercase letters in hashtags on Instagram"): #nosca #coachingireland
+  #gaeilge #madeinireland, never #Nosca or #CoachingIreland.
 - **The order of posting is the grid; the Social Kit is one numbered queue.** The founder, 12 December, after
   archiving the four picture posts: "when you post a new post, it just goes in order of how recently things were
   posted, unless the things are pinned at the top, and all I want pinned is the Noska word … set me the new order
