@@ -291,28 +291,29 @@ Look for "DNS", "DNS records", "Zone editor" or "Manage DNS" for nosca.ie, and a
 
 **Where:** **Authentication › URL Configuration**. First, write down what is there now, so you can undo it.
 
-1. **Site URL:** `https://nosca.ie`, with no slash at the end. Choose **Save changes**.
-   - This is where a link goes when the app does not say where, or names an address that is not allowed.
-   - It is also the `{{ .SiteURL }}` the two templates put in front of `/confirm`, so every new email links to nosca.ie.
-   - The app lives at nosca.ie since 12 December. nosca.netlify.app still serves it, and the first address, the one on the cards, forwards to nosca.ie.
+1. **Site URL:** `https://nosca.netlify.app`, with no slash at the end. Choose **Save changes**.
+   - This is where a link goes when the app does not say where.
+   - It is also the `{{ .SiteURL }}` a template can use.
+   - The app lives at nosca.netlify.app; the first address, the one on the cards, forwards there.
 2. **Redirect URLs:** choose **Add URL**. In the "Add new redirect URLs" box, add these four, choosing **Add URL** for each new line, then **Save URLs**:
-   - `https://nosca.ie/**`
-   - `https://www.nosca.ie/**`
+   - `https://nosca.netlify.app`
    - `https://nosca.netlify.app/**`
+   - `https://nosca-pilot-2.netlify.app`
    - `https://nosca-pilot-2.netlify.app/**`
 
-**What the four lines do.**
+**Why each address appears twice.**
 
-- Each lets a link bring someone back to any page of that address: the app's own two names, the Netlify name that still serves it, and the first address on the cards.
-- Any address on the Site URL's own host (nosca.ie) is always allowed, with or without a page after it.
-- When someone asks for a reset, the app names the address they are on, bare, with no slash (for example `https://nosca.netlify.app`). Supabase compares it as a pattern, and `…app/**` needs a slash after the address, so a bare address from any host but nosca.ie matches none of the four: Supabase then uses the Site URL, and the person lands on nosca.ie. That is where the app lives now, so nothing more is needed.
+- When someone asks for a reset, the app tells Supabase to send them back to the address they are on, written bare, with no slash: `https://nosca-pilot-2.netlify.app`.
+- Supabase compares it as a pattern, and `…app/**` needs a slash after the address. So the `/**` line alone does not match the bare address; the bare line does.
+- The `/**` line covers any page under the address.
+- Any address on the Site URL's own host is always allowed. The first two lines are only there in case the Site URL ever changes.
 
 **What else to know:**
 
-- **The App Store and Google Play app needs nothing here.** Inside it, the app asks for `https://nosca.ie`. Only if it later opens email links itself, with its own scheme (`ie.nosca.app://…`), would that scheme go here.
+- **The App Store and Google Play app needs nothing here.** Inside it, the app asks for `https://nosca.netlify.app`. Only if it later opens email links itself, with its own scheme (`ie.nosca.app://…`), would that scheme go here.
 - **Deploy previews are optional:** `https://**--nosca.netlify.app/**` is Supabase's own pattern for Netlify previews. It is not needed.
 - **Leave any `localhost` lines; remove anything that is not yours.** Never add `**` alone: it would allow sending people anywhere.
-- **If an address is missing from the list, nothing breaks.** Supabase uses the address of the page the request came from, if that is allowed, else the Site URL. The person simply lands on nosca.ie.
+- **If an address is missing from the list, nothing breaks.** Supabase uses the address of the page the request came from, if that is allowed, else the Site URL. The person simply lands on nosca.netlify.app.
 
 ---
 
@@ -329,7 +330,7 @@ Look for "DNS", "DNS records", "Zone editor" or "Manage DNS" for nosca.ie, and a
    - **Body:** choose **Source** and replace everything with the whole of `supabase/email/reset-password.html`.
    - Choose **Save changes**.
 3. **Keep the links exactly as written.**
-   - Each file's key, and the link printed under it, go to `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`: the app's own page at nosca.ie/confirm, where the person taps once (Part 12).
+   - Each file's key, and the link printed under it, go to `{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=…`: the app's own page at nosca.netlify.app/confirm, where the person taps once (Part 12).
    - That page is in the app from the build of 11 December. On your phone, Settings › Version should show that build or a later one before you paste the templates.
    - Links sent before the change still work: the app reads both kinds.
 4. **Supabase checks each template for spam signs (SpamAssassin).** If it lists "Issues to resolve", read them. With custom SMTP on, the template still saves.
@@ -362,7 +363,7 @@ Look for "DNS", "DNS records", "Zone editor" or "Manage DNS" for nosca.ie, and a
 
 ### A. Gmail and Outlook
 
-1. **Make a test account with the Gmail address.** At nosca.ie, choose **Create account › Join as › Player** (a player needs no access code). Use the Gmail address, a date of birth over 18, and go through to the end. You get "Confirm your email for Nosca".
+1. **Make a test account with the Gmail address.** At nosca.netlify.app, choose **Create account › Join as › Player** (a player needs no access code). Use the Gmail address, a date of birth over 18, and go through to the end. You get "Confirm your email for Nosca".
 2. **In Gmail, check that:**
    - the email is in the **Inbox**, not in Spam or Promotions;
    - it is from **Nosca <info@nosca.ie>**;
@@ -439,7 +440,7 @@ Anyone who was refused earlier ("Email can't be sent to this address yet") can n
 
 ### How it works now
 
-- **The emails link to the app's own page:** `https://nosca.ie/confirm?token_hash=…&type=email` for a sign-up, `…&type=recovery` for a reset (the two templates beside this file).
+- **The emails link to the app's own page:** `https://nosca.netlify.app/confirm?token_hash=…&type=email` for a sign-up, `…&type=recovery` for a reset (the two templates beside this file).
 - **Opening the page spends nothing.** The app reads the link off the address before anything else, keeps it for the tab (a reload still has it) and clears the address (`HELD_LINK` in `src/lib/supabase.js`).
 - **The page has one key:** "Confirm email" for a sign-up, "Continue" for a reset (`ConfirmLink` in `src/pages/Auth.jsx`). Only that tap asks Supabase to check the link (`verifyOtp`).
   - A sign-up then opens the app, signed in.
@@ -450,7 +451,7 @@ Anyone who was refused earlier ("Email can't be sent to this address yet") can n
 - **The reset link must say `type=recovery`.** The Auth server treats a reset token checked as `type=email` as a sign-in link, and the app would open signed in instead of on New password.
 - **Links sent before the change still work,** because the app goes on reading Supabase's own links too (`detectSessionInUrl`, `LINK_ERROR`).
 - **Proof:** `scripts/e2e/email-link.cjs` (7 checks): opening the page and reloading it send nothing; one tap is one request and opens New password; a spent link says so; a sign-up's link opens the app; a link of another kind is the front door; Back; no network; 320 wide.
-- **A side benefit:** the links point at nosca.ie instead of supabase.co, which spam filters also prefer.
+- **A side benefit:** the links point at nosca.netlify.app instead of supabase.co, which spam filters also prefer.
 
 ### Not built: a 6-digit code
 
@@ -512,7 +513,7 @@ Supabase's other fix is a code typed into the app (`{{ .Token }}` in the templat
 
 ## Part 16. Good to know (kept from the old README)
 
-- **The mark** loads from `https://nosca.ie/email/mark.png` (`public/email/mark.png` in the repository).
+- **The mark** loads from `https://nosca.netlify.app/email/mark.png` (`public/email/mark.png` in the repository).
   - It is live on both addresses (checked 11 December).
   - Where a mail app blocks pictures, "Nosca" shows in its place. The heading and the key still say everything.
 - **How long a link lasts** is set under **Authentication › Sign In / Providers › Email › Email OTP expiration**.
