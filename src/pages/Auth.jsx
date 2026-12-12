@@ -989,6 +989,16 @@ export default function Auth({ invite, mode, onInviteUsed, start }) {
                         : role === "parent" ? "parent"
                         : (typeof d.age === "number" && d.age < ADULT ? "junior" : "adult");
 
+      /* A CODE THE LAST TRY SPENT COMES BACK FIRST (12 December; nosca.sql section 6b). A coach's code is claimed with
+         the account, before its email is confirmed, so "Use a different email" after a mistyped address sent the coach
+         back to a code the database now called used. The try still waiting on its email, made a moment ago with this
+         code, gives it back — asked with the address it was made with — and goes. A project without the function
+         (PGRST202), or an answer that never comes, leaves it all as it was: the sign-up below says what it says. */
+      if (role === "coach" && gated && access && inbox && inbox.kind === "signup" && inbox.email
+          && String(inbox.email).trim().toLowerCase() !== String(d.email || "").trim().toLowerCase()) {
+        try { await supabase.rpc("release_unconfirmed_code", { p_code: access, p_email: inbox.email }); } catch (e) { /* the sign-up decides */ }
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: d.email,
         password: d.password,
