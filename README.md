@@ -137,13 +137,14 @@ Look at the `storage_policies` column of the row from Part 1:
      bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
      ```
 
-   **Policy 3 — deleting**
+   **Policy 3 — deleting** (only a file no lesson still names: a
+   coach whose player has left cannot empty that player's lessons)
    - Policy name: `media: delete from your own folder`
    - Allowed operation: `DELETE`
    - Target roles: `authenticated`
    - USING expression:
      ```
-     bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text
+     bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text and not public.media_named(name)
      ```
 
 **Profile pictures are not listed.** The `avatars` bucket is public, so
