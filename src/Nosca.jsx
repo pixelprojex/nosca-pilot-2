@@ -1084,10 +1084,16 @@ export const ENAMEL = "inset 0 1px 0 rgba(255,255,255,0.32)";
    face onto its ledge and the shadow tightens to a contact shadow. The ledge is still the first shadow. */
 export const KEY_LEDGE = 2;
 export const press3d = (c, h = LIP_H, by = h - 1, extra = "") => {
+  /* a DEEP CARD (the next lesson, the lit row, the About card) brings its own long shadow and keeps its solid ledge
+     whole — the premium pass of 10 December's "the deep cards keep their solid ledge" — where a key takes the short one */
+  if (extra) {
+    const rest = `${lipOf(c, h)}, ${ENAMEL}, ${extra}`, down = `${lipOf(c, h - by)}, ${ENAMEL}, ${extra}`;
+    return { rest, handlers: { "data-press": "", "data-rest": rest, "data-dn": down, "data-by": by } };
+  }
   const lh = Math.min(h, KEY_LEDGE);
   const hex = /^#[0-9a-f]{6}$/i.test(String(c || ""));
   const amb = !hex || lumOf(c) > 0.35 ? AMBIENT : `0 1px 1.5px rgba(16,20,24,0.10), 0 9px 18px -9px ${c}99`;
-  const rest = `${lipOf(c, lh)}, ${ENAMEL}, ${amb}${extra ? `, ${extra}` : ""}`, down = `${lipOf(c, 0)}, ${ENAMEL}, ${AMBIENT_DOWN}${extra ? `, ${extra}` : ""}`;
+  const rest = `${lipOf(c, lh)}, ${ENAMEL}, ${amb}`, down = `${lipOf(c, 0)}, ${ENAMEL}, ${AMBIENT_DOWN}`;
   /* the press itself is the one listener's below: the key carries its two shapes */
   return { rest, handlers: { "data-press": "", "data-rest": rest, "data-dn": down, "data-by": lh } };
 };
@@ -2919,6 +2925,10 @@ ${LIST_CSS}    .nsc-day { background: var(--surface, #fff); border: none; border
     .n-key { background-color: var(--tint); box-shadow: 0 2px 0 var(--key-lip, var(--tint-lip)), ${AMBIENT}; transition: transform .15s cubic-bezier(.2,.7,.3,1), box-shadow .15s cubic-bezier(.2,.7,.3,1), background-color .18s, color .18s, border-color .18s; -webkit-tap-highlight-color: transparent; }
     input::placeholder, textarea::placeholder { color: var(--faint, #8E958F); opacity: 1; }
     .n-key[data-down]:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--key-lip, var(--tint-lip)), ${AMBIENT_DOWN}; transition: none; }
+    /* THE PAVILION'S KEYS ARE CAPSULES (12 December): a key drawn by hand on the control's corner (10, or 12) is the capsule
+       every Button and tile is — one shape for every key; a card drawn as a key (16 and over) keeps its corner */
+    button.n-key[style*="border-radius: 10px"], button.n-key[style*="border-radius: 12px"],
+    button[data-lip][style*="border-radius: 10px"], button[data-lip][style*="border-radius: 12px"] { border-radius: 999px !important; }
     /* a control that stands bare (the profile in the header): no face, no ledge, no shadow */
     .n-key[data-bare], .n-key[data-bare][data-down] { box-shadow: none; background-color: transparent; background-image: none !important; }
     /* OVER THE FILM (12 December): the feed's controls stand bare on the picture — a soft scrim at the top of the
@@ -15932,7 +15942,7 @@ function OnAccent({ children }) {
    child's, an inline one it cannot) pushed the next section 12px further
    off than under any other list */
 const accentCard = (t, last = false) => {
-  const p = press3d(LIP(t.accent), LIP_H, LIP_PRESS);
+  const p = press3d(LIP(t.accent), LIP_H, LIP_PRESS, DEEP_AMBIENT);
   return { style: { background: t.accent, "--edge": t.accent, "--card-ring": t.accent, borderRadius: 18, boxShadow: p.rest, marginBottom: last ? LIP_H - 4 : 12 + LIP_H }, handlers: p.handlers };
 };
 /* THE CARD'S CORNER: the business card's pinstripe wedge, in the top-right
