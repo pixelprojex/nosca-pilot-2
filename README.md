@@ -173,9 +173,10 @@ picture**, then **New policy** → "For full customization":
      sign in.)
    - **Minimum password length**: set it to **8**. The app already
      insists on eight characters; this makes the server agree.
-2. **Authentication** → **URL Configuration**: set **Site URL** to your
-   Netlify address (for example `https://nosca.netlify.app`) and add the
-   same address under **Redirect URLs**. Without this, the "Forgot
+2. **Authentication** → **URL Configuration**: set **Site URL** to the
+   app's address (`https://nosca.ie`; a fresh copy of the app uses its own
+   Netlify address) and add the same address under **Redirect URLs**, as
+   `https://nosca.ie/**`. Without this, the "Forgot
    password?" email links land on the wrong page.
 3. Optional: in Netlify's environment variables add
    `VITE_SUPPORT_EMAIL` with the address you want "Email support" and
