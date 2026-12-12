@@ -4,7 +4,8 @@
    app's own screens:
      1. a person changes their own details, never what they are: not
         their role, their account type or an invite code, and no date of
-        birth that would move them across eighteen;
+        birth that would move them across eighteen — and a junior none at
+        all, which is the adults' to set (11 December);
      2. a coach writes for their own players and nobody else's: an account
         that is no coach writes nothing as one, and a coach whose player
         has left puts nothing new in front of them — the lesson still in
@@ -117,16 +118,42 @@ const { check, summary } = M.checker("own-rows");
       check("(c3) …and a date on their own side of it is saved as before", row.date_of_birth === "1990-05-05" && !t2.includes(ACROSS), JSON.stringify({ dob: row.date_of_birth, t: t2.slice(-160) }));
       await ctx.close();
     }
+    /* A JUNIOR'S DATE OF BIRTH IS THE ADULTS' (11 December, trg_profiles_dob_guard): somebody under 18 — by
+       the date alone too — writes none of it, not an adult's year, not nothing, and not a correction on their
+       own side of 18 either, which (d) let them do until then; an adult of the family sets it, through
+       set_junior_birthday and never across 18. What they are is still nobody's to write but the adults', and
+       the rest of their own details are still theirs. */
     {
       const { ctx, api } = await boot("dara");
       const me = `profiles?id=eq.${IDS.dara}`; const was = db.profiles[IDS.dara].date_of_birth;
       const up = await api("PATCH", me, { date_of_birth: "1990-01-01" });
       const none = await api("PATCH", me, { date_of_birth: null });
       const within = await api("PATCH", me, { date_of_birth: yearsAgo(16) });
-      check("(d) somebody under 18 by their date alone cannot write an adult's year, or no date at all, and still corrects the date on their own side",
-        refused(up) && refused(none) && within.status === 200 && db.profiles[IDS.dara].date_of_birth === yearsAgo(16) && was !== yearsAgo(16) && M.juniorRow(db.profiles[IDS.dara], db.now()),
-        JSON.stringify({ up: up.status, none: none.status, within: within.status, dob: db.profiles[IDS.dara].date_of_birth }));
+      const own = await api("PATCH", me, { bio: "Left wing" });
+      const adultsWords = (r) => refused(r) && /A parent changes a junior's date of birth/.test((r.body && r.body.message) || "");
+      check("(d) somebody under 18 by their date alone writes no date of birth of their own — not an adult's year, not none, not a correction on their own side (the adults' since 11 December) — and the rest of their details are still theirs",
+        refused(up) && refused(none) && adultsWords(within) && db.profiles[IDS.dara].date_of_birth === was && M.juniorRow(db.profiles[IDS.dara], db.now())
+          && own.status === 200 && db.profiles[IDS.dara].bio === "Left wing",
+        JSON.stringify({ up: up.status, none: none.status, within: [within.status, within.body && within.body.message], own: own.status, dob: db.profiles[IDS.dara].date_of_birth, was }));
       await ctx.close();
+    }
+    {
+      /* the junior of a family the same, and her parent sets it for her: her side of 18, never across it */
+      const j = await boot("junior");
+      const was = db.profiles[IDS.junior].date_of_birth;
+      const mine = await j.api("PATCH", `profiles?id=eq.${IDS.junior}`, { date_of_birth: yearsAgo(13) });
+      await j.ctx.close();
+      const p = await boot("parent");
+      const set = await p.api("POST", "rpc/set_junior_birthday", { p_junior: IDS.junior, p_dob: yearsAgo(13) });
+      const across = await p.api("POST", "rpc/set_junior_birthday", { p_junior: IDS.junior, p_dob: yearsAgo(19) });
+      await p.ctx.close();
+      const s = await boot("stranger");
+      const theirs = await s.api("POST", "rpc/set_junior_birthday", { p_junior: IDS.junior, p_dob: yearsAgo(14) });
+      await s.ctx.close();
+      check("(d2) a junior's own correction is refused too, and an adult of her family makes it — on her side of 18 only; nobody outside the family can",
+        refused(mine) && set.status === 200 && across.status >= 400 && /across 18/.test((across.body && across.body.message) || "")
+          && theirs.status >= 400 && db.profiles[IDS.junior].date_of_birth === yearsAgo(13) && was !== yearsAgo(13),
+        JSON.stringify({ mine: mine.status, set: set.status, across: [across.status, across.body && across.body.message], stranger: [theirs.status, theirs.body && theirs.body.message], dob: db.profiles[IDS.junior].date_of_birth }));
     }
 
     /* ---------- 2 · a coach writes for their own players, and nobody else's ---------- */
