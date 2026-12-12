@@ -576,6 +576,12 @@ const metaOf = (page, title) => page.evaluate((title) => {
       M.addRequest(dbC, { playerId: GR, coachId: IDS.coach, notify: true });
       M.addBooking(dbC, { coachId: IDS.coach, playerId: IDS.adult, date: M.ymd(dayFrom(3)), time: "9:00 am", status: "requested" });
       M.addRecurring(dbC, { coachId: IDS.coach, playerId: IDS.adult, weekday: 2, time: "9:00 am" });
+      /* a second adult in Orla's family: since the family's door (11 December) the last adult of a family with a
+         junior is offered no Leave — the line under Name says why (`family-leave-guard`, leave_family()'s own
+         words) — so Leave, and the Stay beside it that (s8b) reads, are there only while somebody else would
+         still look after Saoirse */
+      const DK = "00000000-0000-4000-8000-0000000da4a2";
+      M.addUser(dbC, { id: DK, email: "dara@t.ie" }); M.addProfile(dbC, { id: DK, role: "player", name: "Dara Kelly", type: "adult", familyId: FAM, dob: "1984-02-02" });
       /* every visible button under `scope` outlined on all four sides and filled with nothing */
       const outlined = (page, scope) => page.evaluate((scope) => {
         const root = scope ? document.querySelector(scope) : document; if (!root) return [];
